@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import functools
 import inspect
+import sys
 import types
 from dataclasses import dataclass, field
 from typing import Any
@@ -57,6 +58,24 @@ def _defined_here(obj: Any, module_name: str) -> bool:
     """True unless *obj* says it comes from another module."""
     owner = getattr(obj, "__module__", None)
     return not isinstance(owner, str) or owner == module_name
+
+
+_HEAPTYPE = 1 << 9
+
+
+def _named_after_parent(obj: Any, module_name: str) -> bool:
+    """True for a C type or function this extension creates under its parent package's name (numpy's ``dtype``).
+
+    The parent is pure Python, so no stub but this module's can define the class; the parent only
+    re-exports it.
+    """
+    home = getattr(obj, "__module__", None)
+    if not isinstance(home, str) or not module_name.startswith(home + "."):
+        return False
+    if isinstance(obj, type) and obj.__flags__ & _HEAPTYPE:
+        return False
+    home_file = getattr(sys.modules.get(home), "__file__", None) or ""
+    return home_file.endswith(".py")
 
 
 def _bound_here(obj: Any, module_name: str) -> bool:
@@ -132,7 +151,7 @@ def build_compiled_table(
     namespace = vars(module)
     local_classes = {
         obj: key for key, obj in namespace.items()
-        if isinstance(obj, type) and _defined_here(obj, name) and obj.__name__ == key
+        if isinstance(obj, type) and (_defined_here(obj, name) or _named_after_parent(obj, name)) and obj.__name__ == key
     }
     mapper = TypeMapper(name, set(namespace), sibling_imports(module))
     scope = Scope(name, mapper, diagnostics if diagnostics is not None else DiagnosticCollector(),
@@ -157,7 +176,7 @@ def build_compiled_table(
                     if obj in local_classes:
                         _add(table, ClassSymbol(key, lineno, ast_info=class_info(obj, scope, lineno)), visible)
                 elif is_compiled_callable(obj) or callable(obj) and _defined_here(obj, name) or _bound_here(obj, name):
-                    if _defined_here(obj, name) or _bound_here(obj, name):
+                    if _defined_here(obj, name) or _bound_here(obj, name) or _named_after_parent(obj, name):
                         _add(table, _function_symbol(key, obj, scope, lineno), visible)
                     elif not isinstance(obj, _FUNCTION_TYPES):  # numpy's ufuncs: callable objects, so values
                         ann = value_type(obj, mapper, local_classes)

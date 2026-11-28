@@ -207,3 +207,21 @@ def test_callable_objects_claiming_another_home_are_values():
 
     text, _ = _render(fake_module(add=Universal(), gcd=fractions.Fraction))
     assert "add: " in text and "def add" not in text
+
+
+
+def test_c_types_named_after_the_parent_package_are_defined_in_the_extension():
+    import collections
+
+    class Local:
+        """A Python class claiming the parent: Python classes are defined where their source is."""
+
+    Local.__module__ = "collections"
+    ext = types.ModuleType("collections._fake")
+    ext.OrderedDict = collections.OrderedDict  # a C type whose __module__ is the pure-Python parent
+    ext.Local = Local
+    built = build_compiled_table(ext).table
+    assert isinstance(built.get("OrderedDict"), ClassSymbol) and "Local" not in built
+    unrelated = types.ModuleType("other._fake")
+    unrelated.OrderedDict = collections.OrderedDict
+    assert not isinstance(build_compiled_table(unrelated).table.get("OrderedDict"), ClassSymbol)
