@@ -98,7 +98,12 @@ skip_covered = false
 line-length = 110
 target-version = "py310"
 include = ["stubpy/**/*.py", "tests/**/*.py", "scripts/**/*.py"]
-extend-exclude = ["build", "*.egg-info", "scripts/devkit", ".venvs"]
+extend-exclude = [
+    "build",
+    "*.egg-info",
+    "scripts/devkit",
+    ".venvs",
+]
 
 [tool.ruff.lint]
 select = [
@@ -123,7 +128,14 @@ tools = ["stubpy_tools:app", "corpora_tools:app"]   # python scripts/dev.py stub
 
 [tool.devkit.check]            # dev.py check: ruff, pytest, docs with warnings as errors
 lint = ["stubpy", "scripts", "tests"]
-tests = ["-q", "-p", "no:cacheprovider", "tests", "--doctest-modules", "stubpy"]
+tests = [
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests",
+    "--doctest-modules",
+    "stubpy",
+]
 docs = "docs"
 
 [tool.devkit.docs]             # dev.py docs [--open] [--clean]
@@ -133,7 +145,11 @@ out = "docs/_build/html"
 [tool.devkit.version]          # dev.py version show | bump patch | set X.Y.Z
 file = "stubpy/__init__.py"
 tag = "{version}"
-also = [{file = "README.md", pattern = "rev: {version}"}, {file = "docs/guides/ci.rst", pattern = "rev: {version}"}, {file = "examples/pre-commit-config.yaml", pattern = "rev: {version}"}]
+also = [
+    {file = "README.md", pattern = "rev: {version}"},
+    {file = "docs/guides/ci.rst", pattern = "rev: {version}"},
+    {file = "examples/pre-commit-config.yaml", pattern = "rev: {version}"},
+]
 
 [tool.devkit.notebooks]        # dev.py notebooks build | check (examples/*.py to .ipynb)
 source = "examples"
@@ -148,8 +164,18 @@ log_dir = "build/test-logs"
 
 [tool.devkit.tiers.quick]
 help = "The whole suite, quiet (about 10 s)."
-args = ["tests", "-q", "-p", "no:cacheprovider"]
+args = [
+    "tests",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+]
 
 [tool.devkit.tiers.cov]
 help = "The whole suite with a coverage report."
-args = ["tests", "-q", "--cov=stubpy", "--cov-report=term-missing"]
+args = [
+    "tests",
+    "-q",
+    "--cov=stubpy",
+    "--cov-report=term-missing",
+]
