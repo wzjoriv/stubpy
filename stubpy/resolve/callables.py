@@ -64,8 +64,19 @@ def _cached(kind: str, obj: Any, compute: Callable[[], Any]) -> Any:
     return value
 
 
+_MISSING = object()
+_MAX_UNWRAP = 100
+
+
 def _attr(obj: Any, name: str) -> Any:
+    """``obj.name`` when the object or its class really defines it; ``None`` otherwise.
+
+    A ``__getattr__`` that makes up attributes (dask's ``Delayed`` returns a new object for every name) is not
+    consulted, so unwrapping cannot follow an endless chain.
+    """
     try:
+        if inspect.getattr_static(obj, name, _MISSING) is _MISSING:
+            return None
         return getattr(obj, name, None)
     except Exception:
         return None
@@ -102,7 +113,7 @@ def unwrap_callable(obj: Any) -> Any:
     True
     """
     seen: set[int] = set()
-    while id(obj) not in seen:
+    while id(obj) not in seen and len(seen) < _MAX_UNWRAP:
         seen.add(id(obj))
         if isinstance(obj, (type, functools.partial)):
             return obj

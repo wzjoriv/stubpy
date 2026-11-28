@@ -63,7 +63,7 @@ def builtin_type_name(obj: Any, ctx: StubContext | None) -> str | None:
     name = getattr(obj, "__name__", None)
     if isinstance(name, str) and getattr(builtins, name, None) is obj:
         return name
-    exported = next((n for n, v in vars(types).items() if v is obj and not n.startswith("_")), None)
+    exported = next((n for n, v in list(vars(types).items()) if v is obj and not n.startswith("_")), None)
     if exported is None:
         return None
     if ctx is not None:

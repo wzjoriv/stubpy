@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import collections.abc
 import dataclasses
+import re
 import types as _builtin_types
 import typing
 from typing import Any
@@ -43,10 +44,20 @@ def _optional_alias(non_none: list[Any], ctx: StubContext, modern: bool) -> str 
     return None
 
 
+_QUOTED = re.compile(r"""(['"])([\w.\[\], |]*)\1""")
+
+
 @builtin_handler(lambda a: isinstance(a, str))
 def _handle_str_forward_ref(annotation: Any, ctx: StubContext) -> str:
-    """String annotations (forward references, PEP 563 text), with ``union_style`` applied."""
-    return style_text(annotation.strip("'\""), ctx)
+    """String annotations (forward references, PEP 563 text), with ``union_style`` applied.
+
+    Quotes come off in matched pairs, so ``'T' | None`` gives ``T | None``; stubs need no forward-reference quotes.
+    """
+    whole = _QUOTED.fullmatch(annotation)
+    if whole:
+        return style_text(whole.group(2), ctx)
+    holds_values = "Literal" in annotation or "(" in annotation  # Literal['a'], Annotated[..., dict(order='C')]
+    return style_text(annotation if holds_values else _QUOTED.sub(r"\2", annotation), ctx)
 
 
 @builtin_handler(lambda a: isinstance(a, typing.ForwardRef))

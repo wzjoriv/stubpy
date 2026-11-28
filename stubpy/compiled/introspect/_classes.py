@@ -141,7 +141,7 @@ def class_info(cls: type, scope: Scope, lineno: int, label: str | None = None) -
     if scope.include_docstrings and own_doc:
         info.docstring = strip_signature_lines(cls.__name__, _enum_doc(own_doc) if pybind_enum else own_doc)
     info.methods.extend(_constructor(cls, scope, label))
-    for name, raw in vars(cls).items():
+    for name, raw in list(vars(cls).items()):
         if name in ("__init__", "__new__") or not _visible(name, scope) or is_hint_ignored(raw):
             continue
         if pybind_enum and name in COMPILED_ENUM_INTERNALS - {"name", "value"}:

@@ -3,6 +3,7 @@ Read ``stubpy.hint`` decorators from live objects and from harvested AST metadat
 """
 from __future__ import annotations
 
+import inspect
 from collections.abc import Mapping
 from typing import Any
 
@@ -57,7 +58,12 @@ def live_hint(obj: Any, attr: str) -> Any:
             continue
         for wrapper in _WRAPPER_ATTRS:
             try:
-                inner = namespace.get(wrapper) if wrapper == "__wrapped__" else getattr(current, wrapper, None)
+                if wrapper == "__wrapped__":
+                    inner = namespace.get(wrapper)
+                elif inspect.getattr_static(current, wrapper, None) is None:
+                    inner = None  # skip names only a __getattr__ makes up (dask Delayed)
+                else:
+                    inner = getattr(current, wrapper, None)
             except Exception:
                 inner = None
             if inner is not None:
