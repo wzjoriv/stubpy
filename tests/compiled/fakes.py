@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import enum
+import math
 import types
 
 MODULE = "fakeext"
@@ -115,7 +116,7 @@ def fake_module(**extra: object) -> types.ModuleType:
         "NAMES": ("a", "b"),
         "_private": FakeBuiltin("_private", "_private() -> None"),
         "np": types.ModuleType("numpy"),
-        "imported": FakeBuiltin("imported", "imported() -> int", module="elsewhere"),
+        "imported": math.hypot,  # a C function imported from another module
     }
     namespace["hinted"].__stubpy_signature__ = "(x: float) -> float"
     namespace.update(extra)

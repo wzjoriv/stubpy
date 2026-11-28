@@ -8,7 +8,7 @@ import ast
 from stubpy.analysis.astutil import is_version_test, taken_branches, taken_index, version_chain
 
 from ._classes import harvest_class
-from ._directives import extract_all, extract_all_extension, has_ignore_directive
+from ._directives import extract_all, extract_all_call, extract_all_extension, has_ignore_directive
 from ._functions import harvest_function, harvest_function_node
 from ._hints import HintNames, hint_names
 from ._literals import infer_type_from_literal
@@ -62,6 +62,7 @@ class ASTHarvester(ast.NodeVisitor):
         self._branches = version_branches
         self._hint_names = HintNames()
         self.result = ASTSymbols()
+        self._all_mutators: set[str] = set()
 
     def harvest(self) -> ASTSymbols:
         """Parse the source (unless a tree was given) and return the populated :class:`ASTSymbols`.
@@ -153,6 +154,8 @@ class ASTHarvester(ast.NodeVisitor):
             The function definition.
         """
         self.result.functions.append(self._function(node))
+        if any(isinstance(n, ast.Name) and n.id == "__all__" for n in ast.walk(node)):
+            self._all_mutators.add(node.name)
 
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
         """Harvest a top-level async function.
@@ -227,10 +230,34 @@ class ASTHarvester(ast.NodeVisitor):
         node : ast.AugAssign
             The augmented assignment.
         """
-        extra = extract_all_extension(node)
-        if extra is not None and self.result.all_exports is not None:
-            self.result.all_exports = self.result.all_exports + extra[0]
-            self.result.all_spliced = self.result.all_spliced + extra[1]
+        if not (isinstance(node.target, ast.Name) and node.target.id == "__all__"):
+            return
+        self._extend_all(extract_all_extension(node))
+
+    def visit_Expr(self, node: ast.Expr) -> None:
+        """Follow ``__all__.extend(...)`` / ``.append("x")``; a call to a module function that touches ``__all__``
+        makes it dynamic.
+
+        Parameters
+        ----------
+        node : ast.Expr
+            The expression statement.
+        """
+        change = extract_all_call(node)
+        if change is not None:
+            self._extend_all(change or None)
+        elif isinstance(node.value, ast.Call) and getattr(node.value.func, "id", None) in self._all_mutators:
+            self._extend_all(None)  # numpy's extend_all(module) appends to the global __all__
+
+    def _extend_all(self, extra: tuple[list[str], list[str]] | None) -> None:
+        """Add *extra* to ``__all__``, or mark it dynamic when the change could not be read."""
+        if self.result.all_exports is None:
+            return
+        if extra is None:
+            self.result.all_dynamic = True
+            return
+        self.result.all_exports = self.result.all_exports + extra[0]
+        self.result.all_spliced = self.result.all_spliced + extra[1]
 
     def visit_TypeAlias(self, node: ast.AST) -> None:
         """Harvest a Python 3.12+ ``type Name = ...`` statement.
