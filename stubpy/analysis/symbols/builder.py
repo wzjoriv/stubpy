@@ -13,6 +13,7 @@ from stubpy._constants import ENUM_BASE_NAMES, UNINFORMATIVE_VALUE_TYPES
 from stubpy.analysis._constants import HIDDEN_MODULE_DUNDERS, MODULE_DUNDER_TYPES
 from stubpy.analysis.harvest.models import ASTSymbols, ClassInfo, FunctionInfo, VariableInfo, on_taken_path
 from stubpy.analysis.hints import is_ignored
+from stubpy.analysis.replaced import replaced_by_instance
 from stubpy.state.diagnostics import DiagnosticCollector, Stage
 
 from .models import AliasSymbol, ClassSymbol, FunctionSymbol, OverloadGroup, VariableSymbol
@@ -121,6 +122,11 @@ def build_symbol_table(
             continue
         live_func = _live_callable(_live_module(fi.branch), fi.name)
         if is_ignored(live_func, fi):
+            continue
+        if fi.decorators and replaced_by_instance(live_func):
+            value = VariableInfo(name=fi.name, lineno=fi.lineno, branch=fi.branch)
+            _place(_variable_symbol(_live_module(fi.branch), value, None, module_name, set(), class_names, enum_names),
+                   fi.branch)
             continue
         _place(FunctionSymbol(name=fi.name, lineno=fi.lineno, live_func=live_func, ast_info=fi), fi.branch)
 
