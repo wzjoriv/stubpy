@@ -33,6 +33,7 @@ from stubpy.resolve import (
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
+from ._ast_params import build_ast_only_params
 from ._branch_overloads import branch_overloads
 from ._def_layout import format_def, hinted_def
 from ._descriptors import find_property_mro, is_abstract_method, is_async_callable, is_async_generator
@@ -47,6 +48,7 @@ from ._variadic_notes import forwarding_callees, note_compiled_overloads, warn_d
 from .annotations import annotation_to_str, format_param
 from .annotations.params import raw_key
 from .annotations.source import hint_text
+from .annotations.style import style_text
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import make_docstring_body
 from .signature import (
@@ -100,7 +102,14 @@ def _cached_property_stub(method_name: str, raw: functools.cached_property, ctx:
 
 def _method_params(cls: type, method_name: str, ctx: StubContext,
                    method_info: FunctionInfo | None) -> list[tuple[inspect.Parameter, dict[str, Any]]]:
-    """Return the method's params, resolving variadics unless the config disables it."""
+    """Return the method's params, resolving variadics unless the config disables it.
+
+    A method whose runtime callable has no readable signature (a C function a decorator returned) takes
+    the source parameters.
+    """
+    live = unwrap_descriptor(inspect.getattr_static(cls, method_name, None))
+    if method_info is not None and live is not None and signature_of(live) is None:
+        return build_ast_only_params(method_info, skip_receiver=False)
     if getattr(ctx.config, "resolve_kwargs", True) and getattr(ctx.config, "resolve_args", True):
         params = resolve_params(
             cls, method_name,
@@ -346,6 +355,8 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     params_with_hints = with_separators(params_with_hints)
 
     ret_str = hint_text(raw, "return", ctx)
+    if not ret_str and method_info is not None and method_info.raw_return_annotation:
+        ret_str = style_text(method_info.raw_return_annotation, ctx)
     ret_str = returns_hint(raw, method_info) or ret_str or structural_return(method_info) or (
         ASYNC_ITERATOR_RETURN if is_agen else dunder_return(method_name)
     ) or inferred_return_text(method_info, ctx, cls.__name__)

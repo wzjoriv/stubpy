@@ -395,3 +395,22 @@ class _NativeLibrary(type(importlib)):
 
 
 native = _NativeLibrary("native")
+
+
+def _native(c_func: Any) -> Any:
+    """Swap the Python definition for a C function with no readable signature (numpy's dispatchers)."""
+    return lambda fn: c_func
+
+
+@_native(max)
+def largest(values: list[float], default: float | None = None) -> float:
+    return 0.0
+
+
+class Stats:
+    """Methods swapped for C functions."""
+
+    @staticmethod
+    @_native(min)
+    def smallest(values: list[float], default: float | None = None) -> float:
+        return 0.0
