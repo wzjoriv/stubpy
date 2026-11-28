@@ -35,6 +35,7 @@ from ..signatures import (
 )
 from ..typemap import TypeMapper
 from ._doc_types import variant_docs
+from ._overload_merge import merge_indistinguishable
 
 
 @dataclass
@@ -213,7 +214,11 @@ def callable_infos(name: str, obj: Any, scope: Scope, *, owner: type | None = No
         if isinstance(hint_ret, str):
             info.hint_returns = hint_ret
         infos.append(info)
-    return infos
+    merged = merge_indistinguishable(infos)
+    if overloaded and len(merged) == 1:
+        merged[0].is_overload = False
+        merged[0].decorators = [d for d in merged[0].decorators if d != "overload"]
+    return merged
 
 
 def _own_name_signatures(name: str, obj: Any) -> list[Signature]:
