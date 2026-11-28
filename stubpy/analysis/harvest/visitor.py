@@ -63,6 +63,7 @@ class ASTHarvester(ast.NodeVisitor):
         self._hint_names = HintNames()
         self.result = ASTSymbols()
         self._all_mutators: set[str] = set()
+        self._known: dict[str, str] = {}  # module constants typed so far, for constants built from them
 
     def harvest(self) -> ASTSymbols:
         """Parse the source (unless a tree was given) and return the populated :class:`ASTSymbols`.
@@ -196,25 +197,22 @@ class ASTHarvester(ast.NodeVisitor):
                 return
 
         for target in node.targets:
-            if isinstance(target, ast.Name):
-                self.result.variables.append(VariableInfo(
-                    name=target.id,
-                    lineno=node.lineno,
-                    annotation_str=None,
-                    value_repr=unparse(node.value),
-                    inferred_type_str=infer_type_from_literal(node.value, self._known_types()) if node.value else None,
-                ))
+            for name, value in _unpacked(target, node.value):
+                self._add_variable(name, node.lineno, value)
 
-    def _known_types(self) -> dict[str, str]:
-        """Module variables typed so far, by name: what later constants built from them can use."""
-        known: dict[str, str] = {}
-        for v in self.result.variables:
-            text = v.annotation_str or v.inferred_type_str
-            if text in ("str", "bytes", "int", "float"):
-                known[v.name] = text
-            else:
-                known.pop(v.name, None)
-        return known
+    def _add_variable(self, name: str, lineno: int, value: ast.expr | None) -> None:
+        inferred = infer_type_from_literal(value, self._known) if value is not None else None
+        self.result.variables.append(VariableInfo(
+            name=name,
+            lineno=lineno,
+            annotation_str=None,
+            value_repr=unparse(value) if value is not None else None,
+            inferred_type_str=inferred,
+        ))
+        if inferred in ("str", "bytes", "int", "float"):
+            self._known[name] = inferred
+        else:
+            self._known.pop(name, None)
 
     def _is_class_alias(self, value: ast.expr | None) -> bool:
         """``True`` for ``Alias = Name`` where ``Name`` is a CamelCase class defined or imported in the module."""
@@ -438,3 +436,21 @@ def ast_harvest(source: str, tree: ast.Module | None = None, version_branches: b
     'TypeVar'
     """
     return ASTHarvester(source, tree, version_branches).harvest()
+
+
+def _unpacked(target: ast.expr, value: ast.expr | None) -> list[tuple[str, ast.expr | None]]:
+    """``(name, value)`` for each name *target* binds; ``A, (B, C) = 1, (2, 3)`` pairs every name with its part.
+
+    When the shapes do not match (``A, B = pair()``, a starred target) the names get no value: the runtime
+    value types them in import mode.
+    """
+    if isinstance(target, ast.Name):
+        return [(target.id, value)]
+    if not isinstance(target, (ast.Tuple, ast.List)):
+        return []
+    parts = value.elts if isinstance(value, (ast.Tuple, ast.List)) else None
+    starred = any(isinstance(e, ast.Starred) for e in target.elts)
+    if parts is None or starred or len(parts) != len(target.elts):
+        names = [e.value if isinstance(e, ast.Starred) else e for e in target.elts]
+        return [pair for e in names for pair in _unpacked(e, None)]
+    return [pair for e, part in zip(target.elts, parts, strict=True) for pair in _unpacked(e, part)]
