@@ -226,7 +226,10 @@ class ASTSymbols:
     all_spliced : list of str
         Names spliced into ``__all__`` with ``*name`` (usually another
         module's ``__all__`` imported under that name); ``all_exports`` is
-        then incomplete on its own.
+        then incomplete on its own. ``mod.__all__`` of an imported module is recorded as ``"mod.__all__"``.
+    all_dynamic : bool
+        ``True`` when ``__all__`` is changed in a way the source cannot be read for (``__all__ += helper()``,
+        ``__all__.remove(...)``); only the runtime ``__all__`` is then trustworthy.
     imports : list of ImportInfo
         Top-level imports, in source order.
     skip_file : bool
@@ -244,5 +247,6 @@ class ASTSymbols:
     typevar_decls: list[TypeVarInfo] = field(default_factory=list)
     all_exports: list[str] | None = None
     all_spliced: list[str] = field(default_factory=list)
+    all_dynamic: bool = False
     imports: list[ImportInfo] = field(default_factory=list)
     skip_file: bool = False

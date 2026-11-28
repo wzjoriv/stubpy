@@ -285,7 +285,8 @@ def _record_all(
 ) -> None:
     """Set ``ctx.all_exports`` from a literal ``__all__``, else the live module's, else the source with its splices."""
     names: list[str] | None = None
-    if ast_symbols is not None and ast_symbols.all_exports is not None and not ast_symbols.all_spliced:
+    literal = ast_symbols is not None and ast_symbols.all_exports is not None
+    if literal and not ast_symbols.all_spliced and not ast_symbols.all_dynamic:
         names = list(ast_symbols.all_exports)
     if names is None:
         names = runtime_all(module)

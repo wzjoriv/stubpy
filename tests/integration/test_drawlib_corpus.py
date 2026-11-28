@@ -531,3 +531,11 @@ def test_hostile_runtime_patterns_from_the_battle_rounds(corpus, source_only):
     assert 'nodes: Rows[_T] | None = None' in stub
     assert "SPAN: int" in stub and "SPAN: int" in _stub(source_only[1], "runtime.pyi")
     assert "native: _NativeLibrary" in stub
+
+
+def test_star_reexports_survive_every_way_of_building_all(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "palette/__init__.pyi")
+        assert "swatch as swatch" in stub and "mix as mix" in stub and "ramp as ramp" in stub
+    assert '__all__ = ["DEFAULT", "swatch", "WHITE", "mix", "ramp"]' in _stub(corpus[1], "palette/__init__.pyi")
+    assert "__all__" not in _stub(source_only[1], "palette/__init__.pyi")

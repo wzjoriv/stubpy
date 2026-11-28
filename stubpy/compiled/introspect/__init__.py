@@ -4,6 +4,7 @@ Build the :class:`~stubpy.extend.SymbolTable` of a live compiled module.
 from __future__ import annotations
 
 import ast
+import functools
 import inspect
 import types
 from dataclasses import dataclass, field
@@ -158,6 +159,9 @@ def build_compiled_table(
                 elif is_compiled_callable(obj) or callable(obj) and _defined_here(obj, name) or _bound_here(obj, name):
                     if _defined_here(obj, name) or _bound_here(obj, name):
                         _add(table, _function_symbol(key, obj, scope, lineno), visible)
+                    elif not isinstance(obj, _FUNCTION_TYPES):  # numpy's ufuncs: callable objects, so values
+                        ann = value_type(obj, mapper, local_classes)
+                        _add(table, VariableSymbol(key, lineno, annotation_str=ann), visible)
                 elif (stmt := _foreign_type_alias(key, obj, name)) is not None:
                     mapper.imports.setdefault(key, stmt)
                 else:
@@ -167,6 +171,9 @@ def build_compiled_table(
             clear_instances()
     scope.diagnostics.info(Stage.SYMBOL_TABLE, name, f"Compiled module introspected: {len(table)} symbols")
     return CompiledTable(table, dict(mapper.imports), exported)
+
+
+_FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, types.MethodType, functools.partial)
 
 
 def _foreign_type_alias(key: str, obj: Any, module_name: str) -> str | None:

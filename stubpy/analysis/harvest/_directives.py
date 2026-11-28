@@ -34,13 +34,16 @@ def has_ignore_directive(source: str) -> bool:
 def _all_items(node: ast.expr) -> tuple[list[str], list[str]] | None:
     """Return ``(strings, spliced_names)`` of a list/tuple display or a ``+`` of displays, else ``None``.
 
-    ``*name`` entries are spliced names; any other non-string entry makes the result ``None``.
+    ``*name`` entries and ``mod.__all__`` operands are spliced names; any other non-string entry makes the
+    result ``None``.
     """
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         left, right = _all_items(node.left), _all_items(node.right)
         if left is None or right is None:
             return None
         return left[0] + right[0], left[1] + right[1]
+    if isinstance(node, ast.Attribute) and node.attr == "__all__" and isinstance(node.value, ast.Name):
+        return [], [f"{node.value.id}.__all__"]
     if not isinstance(node, (ast.List, ast.Tuple)):
         return None
     strings: list[str] = []
@@ -53,6 +56,23 @@ def _all_items(node: ast.expr) -> tuple[list[str], list[str]] | None:
         else:
             return None
     return strings, spliced
+
+
+def extract_all_call(node: ast.Expr) -> tuple[list[str], list[str]] | None | bool:
+    """``(strings, spliced)`` added by ``__all__.extend(...)`` / ``.append("x")``; ``False`` for another change.
+
+    ``None`` means the statement does not touch ``__all__``.
+    """
+    call = node.value
+    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+            and isinstance(call.func.value, ast.Name) and call.func.value.id == "__all__"):
+        return None
+    if call.func.attr == "extend" and len(call.args) == 1:
+        return _all_items(call.args[0]) or False
+    if call.func.attr == "append" and len(call.args) == 1:
+        arg = call.args[0]
+        return ([arg.value], []) if isinstance(arg, ast.Constant) and isinstance(arg.value, str) else False
+    return False
 
 
 def extract_all(node: ast.Assign) -> tuple[list[str], list[str]] | None:

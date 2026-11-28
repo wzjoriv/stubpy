@@ -192,3 +192,18 @@ def test_enum_defaults_resolve_without_the_annotation_naming_the_enum():
     pick = FakeBuiltin("pick", "pick(m: int = <Mode.FAST: 0>, c: object = <Cap.ROUND: 1>, z = <Nope.X: 2>) -> None\n")
     text, _ = _render(fake_module(pick=pick))
     assert "m: int = Mode.FAST" in text and "c: object = Cap.ROUND" in text and "z=..." in text
+
+
+def test_callable_objects_claiming_another_home_are_values():
+    import fractions
+
+    class Universal:
+        """A numpy-style ufunc: a callable object whose ``__module__`` names the public package."""
+
+        __module__ = "fractions"
+
+        def __call__(self, *args):
+            return args
+
+    text, _ = _render(fake_module(add=Universal(), gcd=fractions.Fraction))
+    assert "add: " in text and "def add" not in text

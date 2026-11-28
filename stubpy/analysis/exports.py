@@ -100,7 +100,8 @@ def module_file(current: Path, module: str) -> Path | None:
 def static_all(path: Path, symbols: ASTSymbols | None = None, _depth: int = 0) -> list[str] | None:
     """Return ``__all__`` of the file at *path* from its source, following ``*other.__all__`` splices.
 
-    A spliced name must come from ``from m import __all__ as name``.
+    A spliced name comes from ``from m import __all__ as name`` or is ``m.__all__`` of an imported module
+    (``from . import m``); a change to ``__all__`` the source cannot be read for gives ``None``.
 
     Parameters
     ----------
@@ -126,15 +127,31 @@ def static_all(path: Path, symbols: ASTSymbols | None = None, _depth: int = 0) -
     symbols = symbols if symbols is not None else harvest_file(path)
     if symbols is None or symbols.all_exports is None or _depth > 16:
         return None
+    if symbols.all_dynamic:
+        return None
     names = list(symbols.all_exports)
     for spliced in symbols.all_spliced:
-        imp = next((i for i in symbols.imports if i.local == spliced and i.name == "__all__"), None)
-        target = module_file(path, imp.module) if imp is not None and imp.module else None
+        ref = _spliced_module(spliced, symbols)
+        target = module_file(path, ref) if ref else None
         extra = static_all(target, None, _depth + 1) if target is not None else None
         if extra is None:
             return None
         names.extend(extra)
     return names
+
+
+def _spliced_module(spliced: str, symbols: ASTSymbols) -> str | None:
+    """The module whose ``__all__`` *spliced* names: ``from m import __all__ as x`` or ``from . import m`` + ``m.__all__``."""
+    if spliced.endswith(".__all__"):
+        local = spliced[: -len(".__all__")]
+        imp = next((i for i in symbols.imports if i.local == local and i.name != "__all__"), None)
+        if imp is None:
+            return None
+        if imp.module is None:
+            return imp.name
+        return f"{imp.module}{imp.name}" if imp.module.endswith(".") else f"{imp.module}.{imp.name}"
+    imp = next((i for i in symbols.imports if i.local == spliced and i.name == "__all__"), None)
+    return imp.module if imp is not None else None
 
 
 def runtime_all(module: _builtin_types.ModuleType | None) -> list[str] | None:
