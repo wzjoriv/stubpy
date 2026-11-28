@@ -12,6 +12,7 @@ from typing import Any
 
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
+from stubpy.analysis.replaced import replaced_by_instance
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -206,6 +207,7 @@ def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: C
     lines: list[str] = []
     assigned = {a.name for a in info.attributes if a.annotation_str is None} if info is not None else set()
     written = _source_names(info)
+    decorated = {m.name for m in info.methods if m.decorators} if info is not None else set()
     for name, value in list(cls.__dict__.items()):
         if name == "__hash__" and value is None:
             if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
@@ -221,7 +223,22 @@ def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: C
             lines.append(f"    {name}: {type(value).__name__}")
         elif (name in assigned or (info is not None and name not in written)) and _is_instance_value(value):
             lines.append(f"    {name}: {annotation_to_str(type(value), ctx)}")
+        elif name in decorated and replaced_by_instance(value) and "<" not in type(value).__qualname__:
+            lines.append(f"    {name}: {_replacement_type(cls, value, ctx)}")
     return lines
+
+
+def _replacement_type(cls: type, value: object, ctx: StubContext) -> str:
+    """The declared type of a method a decorator replaced: its class, or ``Incomplete`` for another module's private class.
+
+    A private class from elsewhere has no name the stub can import (sqlalchemy declares its descriptor as
+    ``property`` for type checkers and binds the real class only at runtime).
+    """
+    kind = type(value)
+    if kind.__module__ != cls.__module__ and kind.__name__.startswith("_"):
+        ctx.extra_imports.setdefault("Incomplete", "from _typeshed import Incomplete")
+        return "Incomplete"
+    return annotation_to_str(kind, ctx)
 
 
 def _source_names(info: ClassInfo | None) -> set[str]:

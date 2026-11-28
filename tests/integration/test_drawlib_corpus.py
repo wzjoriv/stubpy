@@ -518,3 +518,16 @@ def test_star_reexport_of_relabelled_classes(corpus):
     stub = _stub(corpus[1], "exports.pyi")
     assert "class " not in stub
     assert "RenderError as RenderError" in stub and "LayoutError as LayoutError" in stub
+
+
+def test_hostile_runtime_patterns_from_the_battle_rounds(corpus, source_only):
+    stub = _stub(corpus[1], "runtime.pyi")
+    ast.parse(stub)
+    assert "render_later: Deferred" in stub
+    charset = _section(stub, "class Charset")
+    for line in ("LIMIT: int", "chars: class_cached", "DIGITS: range", "UPPER: range", "PATTERN: Pattern"):
+        assert line in charset
+    assert "??" not in charset
+    assert 'nodes: Rows[_T] | None = None' in stub
+    assert "SPAN: int" in stub and "SPAN: int" in _stub(source_only[1], "runtime.pyi")
+    assert "native: _NativeLibrary" in stub

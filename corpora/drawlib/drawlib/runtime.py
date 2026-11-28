@@ -320,3 +320,78 @@ class Fit(namedtuple("Fit", "slope intercept")):
     @property
     def slope(self) -> float:
         return self[0]
+
+
+class Deferred:
+    """A task graph node that answers every attribute with a new node (dask's ``Delayed``)."""
+
+    def __init__(self, parent: Deferred | None = None) -> None:
+        self.parent = parent
+
+    def __getattr__(self, name: str) -> Deferred:
+        return Deferred(self)
+
+    def __call__(self, *args: Any) -> Deferred:
+        return Deferred(self)
+
+
+def deferred(fn: Any) -> Deferred:
+    """Replace a function with a graph node."""
+    return Deferred()
+
+
+@deferred
+def render_later(scale: float) -> int:
+    return int(scale)
+
+
+class class_cached:
+    """A class-level property that stores its result on the owner when read (pyparsing's unicode sets)."""
+
+    def __init__(self, fn: Any) -> None:
+        self.fn = fn
+
+    def __get__(self, obj: Any, cls: type) -> Any:
+        value = self.fn(cls)
+        setattr(cls, "_cached_" + self.fn.__name__, value)
+        return value
+
+
+def _with_ranges(cls: type) -> type:
+    """Attach attributes at runtime, some under names a stub cannot spell (numba's generated tests)."""
+    import re
+
+    for name, lo, hi in (("DIGITS", 48, 58), ("UPPER", 65, 91)):
+        setattr(cls, name, range(lo, hi))
+    cls.PATTERN = re.compile("[a-z]+")
+    setattr(cls, "check_??_?", lambda self: None)
+    return cls
+
+
+@_with_ranges
+class Charset:
+    """Characters with runtime-attached ranges and a cached class property."""
+
+    LIMIT = 3
+
+    @class_cached
+    def chars(cls) -> str:
+        return "abc"
+
+
+def first_node(nodes: "Rows[_T]" | None = None) -> None:
+    """A quoted forward reference inside a ``|`` union (redis)."""
+
+
+SPAN = 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 + 28 + 29 + 30 + 31 + 32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40
+
+
+class _NativeLibrary(type(importlib)):
+    """A foreign-function library module that resolves every C symbol when its namespace is read (cffi)."""
+
+    @property
+    def __dict__(self) -> dict[str, Any]:
+        raise OSError("symbol 'GetPixelFormat' not found in library")
+
+
+native = _NativeLibrary("native")

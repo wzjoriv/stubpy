@@ -72,7 +72,7 @@ def test_a_getattr_that_makes_up_wrappers_is_not_followed_forever(tmp_path):
     src = tmp_path / "graph.py"
     src.write_text(ENDLESS)
     generate(src, tmp_path / "out")
-    assert "def run(" in (tmp_path / "out" / "graph.pyi").read_text()
+    assert "run: Lazy" in (tmp_path / "out" / "graph.pyi").read_text()
 
 
 GROWING = '''

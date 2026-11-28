@@ -3,6 +3,7 @@ AST-only emission: signatures and class stubs synthesised without a live module.
 """
 from __future__ import annotations
 
+import ast
 import dataclasses
 
 from stubpy._constants import PUBLIC_DUNDERS
@@ -252,6 +253,32 @@ def member_text(group: ClassInfo, ctx: StubContext) -> str:
     return "\n".join(lines + ([""] if lines and methods else []) + methods)
 
 
+_FUNCTIONAL_BASES = frozenset({"namedtuple", "NamedTuple", "TypedDict"})
+
+
+def _stub_base(text: str, ctx: StubContext) -> str:
+    """*text* when a stub can spell it as a base, else ``Incomplete``.
+
+    A base computed by a call (``type(importlib)``) only exists at runtime; the functional ``namedtuple`` /
+    ``NamedTuple`` / ``TypedDict`` forms are kept because type checkers understand them.
+    """
+    try:
+        node = ast.parse(text, mode="eval").body
+    except SyntaxError:
+        return text
+    calls = [n for n in ast.walk(node) if isinstance(n, ast.Call)]
+    functional = calls == [node] and _called_name(node) in _FUNCTIONAL_BASES
+    if not calls or functional:
+        return text
+    ctx.extra_imports.setdefault("Incomplete", "from _typeshed import Incomplete")
+    return "Incomplete"
+
+
+def _called_name(call: ast.Call) -> str:
+    func = call.func
+    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+
+
 def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> str:
     """Return a class stub built from AST info alone.
 
@@ -288,7 +315,8 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
     """
     groups = branch_groups(ci)
     ci = unbranched(ci) if groups else ci
-    base_str = f"({', '.join(ci.bases)})" if ci.bases else ""
+    bases = [_stub_base(b, ctx) for b in ci.bases]
+    base_str = f"({', '.join(bases)})" if bases else ""
     lines: list[str] = [f"{indent}@{d}" for d in stub_decorators(ci.decorators)]
     lines.append(f"{indent}class {generic_name(ci.name, ci)}{base_str}:")
     inner = indent + "    "
