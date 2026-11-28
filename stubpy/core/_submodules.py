@@ -19,7 +19,7 @@ _INIT = f"__init__{STUB_SUFFIX}"
 def attribute_submodules(module: types.ModuleType) -> list[str]:
     """The attribute names of *module* holding its own submodules (``__name__`` is ``<module>.<attribute>``)."""
     name = module.__name__
-    return [k for k, v in vars(module).items()
+    return [k for k, v in list(vars(module).items())
             if isinstance(v, types.ModuleType) and getattr(v, "__name__", None) == f"{name}.{k}"]
 
 

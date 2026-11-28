@@ -42,7 +42,7 @@ def methods_defined_on(cls: type) -> list[str]:
     ['child_method']
     """
     names: list[str] = []
-    for name, obj in cls.__dict__.items():
+    for name, obj in list(cls.__dict__.items()):
         if name.startswith("__") and name.endswith("__") and name not in PUBLIC_DUNDERS:
             continue
         kind = type(obj)

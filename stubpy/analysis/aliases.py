@@ -55,7 +55,7 @@ def build_alias_registry(
     """
     if module is None:
         return
-    for local_name, obj in vars(module).items():
+    for local_name, obj in list(vars(module).items()):
         if local_name.startswith("_"):
             continue
         if not isinstance(obj, _builtin_types.ModuleType):
@@ -64,7 +64,11 @@ def build_alias_registry(
         module_alias = local_name
         found_any = False
 
-        for type_name, type_obj in vars(obj).items():
+        try:
+            members = list(vars(obj).items())
+        except Exception:  # cffi libraries resolve every C symbol when their namespace is read
+            continue
+        for type_name, type_obj in members:
             if type_name.startswith("_"):
                 continue
             if _is_type_alias(type_obj):

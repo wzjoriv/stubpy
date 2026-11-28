@@ -206,7 +206,7 @@ def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: C
     lines: list[str] = []
     assigned = {a.name for a in info.attributes if a.annotation_str is None} if info is not None else set()
     written = _source_names(info)
-    for name, value in cls.__dict__.items():
+    for name, value in list(cls.__dict__.items()):
         if name == "__hash__" and value is None:
             if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
                 lines.append("    __hash__: ClassVar[None]  # type: ignore[assignment]")
@@ -268,7 +268,8 @@ def _method_stubs(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubConte
         if m.is_overload:
             overloads.setdefault(m.name, []).append(m)
 
-    method_names = [n for n in stub_method_names(cls, info, is_dc or is_attrs(cls), ctx) if n not in skip]
+    method_names = [n for n in stub_method_names(cls, info, is_dc or is_attrs(cls), ctx)
+                    if n not in skip and declarable(n)]
     if is_attrs(cls) and "__init__" in cls.__dict__ and "__init__" not in method_names + list(skip):
         method_names.insert(0, "__init__")
     init_from_source = info is not None and any(m.name == "__init__" for m in info.methods)

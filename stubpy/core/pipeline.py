@@ -257,7 +257,7 @@ def _probed(module: _builtin_types.ModuleType, path: Path, ctx: StubContext) -> 
     ctx.diagnostics.info(Stage.LOAD, path.name, f"Stubbed from the source because they raise when inspected: "
                                                 f"{', '.join(broken)}")
     view = _builtin_types.ModuleType(module.__name__, module.__doc__)
-    view.__dict__.update((k, v) for k, v in vars(module).items() if k not in broken)
+    view.__dict__.update((k, v) for k, v in list(vars(module).items()) if k not in broken)
     return view
 
 
