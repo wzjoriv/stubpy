@@ -20,8 +20,8 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
 
     Uses the source annotation, else the inferred type (noted as an INFO
     diagnostic).  ``name = func`` re-binding a function of the module stays
-    an assignment; an untyped name another module of the run imports becomes
-    ``Incomplete``; anything else untyped returns ``""``.  A bare ``Final``
+    an assignment; an untyped name the module's ``__all__`` lists or another module of the run imports
+    becomes ``Incomplete``; anything else untyped returns ``""``.  A bare ``Final``
     keeps an ``= ...`` initializer, which it needs to be valid. A ``functools.partial``
     becomes a ``def`` with the parameters left open (``partial[T]`` without a
     live module).
@@ -74,7 +74,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
         elif (target := _module_class(sym, ctx)) is not None:
             ctx.extra_imports.setdefault("TypeAlias", "from typing import TypeAlias")
             return f"{sym.name}: TypeAlias = {target}"
-        elif sym.name in ctx.requested_names:
+        elif sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ()):
             type_str = "Incomplete"
             ctx.extra_imports.setdefault("Incomplete", "from _typeshed import Incomplete")
         else:

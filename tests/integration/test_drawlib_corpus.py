@@ -537,5 +537,14 @@ def test_star_reexports_survive_every_way_of_building_all(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "palette/__init__.pyi")
         assert "swatch as swatch" in stub and "mix as mix" in stub and "ramp as ramp" in stub
-    assert '__all__ = ["DEFAULT", "swatch", "WHITE", "mix", "ramp"]' in _stub(corpus[1], "palette/__init__.pyi")
+    exported = _stub(corpus[1], "palette/__init__.pyi").split("__all__ = [", 1)[1]
+    assert all(f'"{name}"' in exported for name in ("DEFAULT", "swatch", "WHITE", "mix", "ramp", "NORMAL"))
     assert "__all__" not in _stub(source_only[1], "palette/__init__.pyi")
+
+
+def test_tuple_unpacked_constants_are_declared(corpus, source_only):
+    blend = _stub(corpus[1], "palette/blend.pyi")
+    assert "NORMAL: Mode" in blend and "MULTIPLY: Mode" in blend
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "palette/blend.pyi")
+        assert "LIGHT: str" in stub and "DARK: str" in stub

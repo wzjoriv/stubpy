@@ -80,7 +80,7 @@ class TestModuleLevel:
     def test_ast_mode_emits_every_branch_from_the_source(self):
         stub, _ = make_stub_ctx(MODULE, imports="none")
         _parses_on_310(stub)
-        assert "if sys.version_info >= (3, 10):\n    class Thing:\n        def go(self, n=...): ..." in stub
+        assert "if sys.version_info >= (3, 10):\n    X: Incomplete\n\n    class Thing:\n        def go(self, n=...): ..." in stub
         assert "else:\n    X: str\n\n    class Thing:\n        def go(self) -> None: ..." in stub
         assert "    if sys.platform == 'win32':\n        def helper() -> str: ...\n    else:\n" in stub
 
