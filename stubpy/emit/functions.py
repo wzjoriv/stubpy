@@ -138,10 +138,11 @@ def generate_function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
 
     raw_anns: dict[str, str] = sym.ast_info.raw_arg_annotations if sym.ast_info is not None else {}
 
-    if live_fn is not None:
+    unsigned = live_fn is not None and sym.ast_info is not None and signature_of(live_fn) is None
+    if live_fn is not None and not unsigned:
         ret_str = hint_text(live_fn, "return", ctx)
         params_with_hints = _live_params(sym, ctx)
-    else:
+    else:  # no live function, or one without a readable signature (a C function a decorator returned)
         ret_str = ""
         resolved = static_params(sym.ast_info, ctx) if sym.ast_info is not None else None
         params_with_hints = resolved if resolved is not None else build_ast_only_params(sym.ast_info, skip_receiver=False)

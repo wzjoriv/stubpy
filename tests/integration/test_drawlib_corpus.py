@@ -548,3 +548,9 @@ def test_tuple_unpacked_constants_are_declared(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "palette/blend.pyi")
         assert "LIGHT: str" in stub and "DARK: str" in stub
+
+
+def test_definitions_swapped_for_unsigned_c_functions_keep_the_source_parameters(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "def largest(values: list[float], default: float | None = None) -> float" in stub
+    assert "def smallest(values: list[float], default: float | None = None) -> float" in _section(stub, "class Stats")
