@@ -509,7 +509,10 @@
 <span class="sd">    all_spliced : list of str</span>
 <span class="sd">        Names spliced into ``__all__`` with ``*name`` (usually another</span>
 <span class="sd">        module's ``__all__`` imported under that name); ``all_exports`` is</span>
-<span class="sd">        then incomplete on its own.</span>
+<span class="sd">        then incomplete on its own. ``mod.__all__`` of an imported module is recorded as ``"mod.__all__"``.</span>
+<span class="sd">    all_dynamic : bool</span>
+<span class="sd">        ``True`` when ``__all__`` is changed in a way the source cannot be read for (``__all__ += helper()``,</span>
+<span class="sd">        ``__all__.remove(...)``); only the runtime ``__all__`` is then trustworthy.</span>
 <span class="sd">    imports : list of ImportInfo</span>
 <span class="sd">        Top-level imports, in source order.</span>
 <span class="sd">    skip_file : bool</span>
@@ -527,6 +530,7 @@
     <span class="n">typevar_decls</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">TypeVarInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">all_exports</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">all_spliced</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">all_dynamic</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">imports</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ImportInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">skip_file</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span></div>
 
