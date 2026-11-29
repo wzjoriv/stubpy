@@ -60,6 +60,36 @@ def _outside_subscripts(node: ast.AST) -> list[ast.AST]:
     return found
 
 
+def literal_strings(text: str) -> str:
+    """Wrap each bare string in a docstring type in ``Literal`` (``bool | "auto"`` gives ``bool | Literal['auto']``).
+
+    A bare string in an annotation is a forward reference to a name, not a value.
+
+    Examples
+    --------
+    >>> literal_strings('bool | "auto"'), literal_strings("Literal['a'] | int")
+    ("bool | Literal['auto']", "Literal['a'] | int")
+    """
+    try:
+        tree = ast.parse(text, mode="eval")
+    except SyntaxError:
+        return text
+
+    class _Wrap(ast.NodeTransformer):
+        def visit_Subscript(self, node: ast.Subscript) -> ast.AST:
+            head = node.value
+            name = head.attr if isinstance(head, ast.Attribute) else getattr(head, "id", "")
+            return node if name in ("Literal", "Annotated") else self.generic_visit(node)
+
+        def visit_Constant(self, node: ast.Constant) -> ast.AST:
+            if not isinstance(node.value, str):
+                return node
+            return ast.Subscript(value=ast.Name(id="Literal", ctx=ast.Load()), slice=node, ctx=ast.Load())
+
+    new = _Wrap().visit(tree)
+    return ast.unparse(new) if ast.dump(new) != ast.dump(ast.parse(text, mode="eval")) else text
+
+
 def is_plain_annotation(text: str) -> bool:
     """Return ``True`` when *text* is an annotation built only from builtins, ``typing`` names and ``None``.
 
@@ -162,7 +192,7 @@ def format_param(
     if not ann_str:
         if inferred_type:
             ann_str = inferred_type
-        elif docstring_type and is_plain_annotation(docstring_type):
+        elif docstring_type and is_plain_annotation(docstring_type := literal_strings(docstring_type)):
             ann_str = docstring_type
             if param.default is None and "None" not in ann_str:
                 ann_str += " | None"

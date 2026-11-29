@@ -740,3 +740,10 @@ def test_inherited_typeddict_field_binds_through_the_base_module(corpus):
     assert re.search(r"endpoint: (typing\.)?Optional\[Endpoint\]", section) and "size: int" in section
     assert "target: TextSink" in section and "from .attributes.protocols import TextSink" in stub
     assert "from .sinks import Endpoint" in stub
+
+
+def test_library_deprecation_helper_is_not_pep702_deprecated(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "def draw_legacy(scene: str) -> None: ..." in stub
+    assert "@deprecated('3.8'" not in stub and "alternative=" not in stub
+

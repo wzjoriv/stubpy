@@ -53,6 +53,27 @@ def decorator_base_name(text: str) -> str:
     return ""
 
 
+def _pep702(func: ast.expr, call: ast.Call | None) -> bool:
+    """True for :pep:`702`'s ``deprecated``: bare or from ``warnings`` / ``typing_extensions``, called with one
+    message and at most ``category`` / ``stacklevel``.
+
+    Examples
+    --------
+    >>> _pep702(ast.parse("warnings.deprecated", mode="eval").body, ast.parse("d('use g')", mode="eval").body)
+    True
+    >>> call = ast.parse("d('3.8', alternative='g')", mode="eval").body
+    >>> _pep702(ast.parse("_api.deprecated", mode="eval").body, call)
+    False
+    """
+    if isinstance(func, ast.Attribute) and not (
+            isinstance(func.value, ast.Name) and func.value.id in ("warnings", "typing_extensions", "typing")):
+        return False
+    if call is None:
+        return False
+    message_ok = len(call.args) == 1 and isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)
+    return message_ok and all(k.arg in ("category", "stacklevel") for k in call.keywords)
+
+
 def stub_decorator(text: str) -> str | None:
     """Return the stub form of one source decorator, or ``None`` when a stub drops it.
 
@@ -102,6 +123,8 @@ def stub_decorator(text: str) -> str | None:
         return None
     if base not in STUB_DECORATORS:
         return None
+    if base == "deprecated" and not _pep702(func, call):
+        return None  # a library's own deprecation helper (matplotlib's ``_api.deprecated("3.8", alternative=...)``)
     if call is not None and base in _KEEP_ARGUMENTS:
         return ast.unparse(ast.Call(func=ast.Name(id=base), args=call.args, keywords=call.keywords))
     return base

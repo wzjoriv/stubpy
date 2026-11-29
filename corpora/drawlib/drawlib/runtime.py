@@ -542,3 +542,17 @@ class BufferedOptions(_SinkOptions, total=False):
     """Inherits ``target`` from a private TypedDict in sinks.py: the stub imports ``TextSink`` from where it is."""
 
     size: int
+
+
+class _compat:
+    """A library's own deprecation helper (matplotlib's ``_api.deprecated``), not PEP 702's ``deprecated``."""
+
+    @staticmethod
+    def deprecated(since, alternative=None):
+        return lambda fn: fn
+
+
+@_compat.deprecated("3.8", alternative="render")
+def draw_legacy(scene: str) -> None:
+    pass
+
