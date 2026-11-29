@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Architecture" href="../explanation/architecture.html"><link rel="prev" title="stubpy.extend" href="api/extend.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Exit codes and diagnostics - stubpy 1.0.12</title>
+        <title>Exit codes and diagnostics - stubpy 1.1.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -168,7 +168,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">stubpy 1.0.12</div></a>
+      <a href="../index.html"><div class="brand">stubpy 1.1.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -189,10 +189,10 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">stubpy 1.0.12</span>
+  <span class="sidebar-brand-text">stubpy 1.1.0</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.0.12</span>
+  <span class="sidebar-versions-label">1.1.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -317,7 +317,7 @@ failed import that fell back to the source).</p></td>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
 <td><p>Usage error</p></td>
 <td><p>A target that does not exist or is not Python, a module name that cannot be imported
-when resolving a target, an invalid or unknown key in the config file, <code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">x.pyi</span></code>
+when resolving a target, an import that runs past <code class="docutils literal notranslate"><span class="pre">import_timeout</span></code>, an invalid or unknown key in the config file, <code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">x.pyi</span></code>
 with several targets, or no target given or configured. <code class="docutils literal notranslate"><span class="pre">docstrings</span></code> also exits 2
 when a module behind a stub cannot be imported or parsed (every failure is reported).</p></td>
 </tr>
@@ -459,7 +459,7 @@ Diagnostics of failed modules are always printed, to stderr.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=3f39e25f"></script>
+</div><script src="../_static/documentation_options.js?v=2a705162"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

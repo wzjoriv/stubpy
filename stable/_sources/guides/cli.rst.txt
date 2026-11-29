@@ -70,6 +70,9 @@ overrides the config file.
      - Also allow ``NAME`` (``pkg`` or ``pkg.*``) on top of the standard library. Repeatable.
    * - ``--deny-import NAME``
      - Never import ``NAME``. Repeatable; wins over the allowed names.
+   * - ``--import-timeout SECONDS``
+     - Stop with exit code 2 when one module takes longer than ``SECONDS`` to import (default
+       300; ``0`` disables). See :doc:`modes`.
    * - ``--no-import``
      - Same as ``--imports none``.
    * - ``--include-private``
