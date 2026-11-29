@@ -550,6 +550,17 @@ def test_tuple_unpacked_constants_are_declared(corpus, source_only):
         assert "LIGHT: str" in stub and "DARK: str" in stub
 
 
+def _has_signature(fn) -> bool:
+    import inspect
+
+    try:
+        inspect.signature(fn)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+@pytest.mark.skipif(_has_signature(max), reason="max has a readable signature on this interpreter")
 def test_definitions_swapped_for_unsigned_c_functions_keep_the_source_parameters(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     assert "def largest(values: list[float], default: float | None = None) -> float" in stub
