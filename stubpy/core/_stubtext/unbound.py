@@ -11,6 +11,7 @@ import ast
 import builtins
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -136,8 +137,16 @@ def _decorator(deco: ast.expr, bound: set[str], note, edits: list[_Edit]) -> Non
         edits.append(_Edit((line, -1), (end, -1), ""))
 
 
+def _byte_offsets() -> bool:
+    """True when AST column offsets count UTF-8 bytes (CPython, PyPy); GraalPy counts characters."""
+    return ast.parse("é = 1").body[0].end_col_offset == len("é = 1".encode())  # type: ignore[attr-defined]
+
+
+_BYTES = _byte_offsets()
+
+
 def _apply(text: str, edits: list[_Edit]) -> str:
-    lines = [line.encode("utf-8") for line in text.split("\n")]
+    lines: list[Any] = [line.encode("utf-8") if _BYTES else line for line in text.split("\n")]
     removed: set[int] = set()
     taken: list[tuple[tuple[int, int], tuple[int, int]]] = []
     for e in sorted(edits, key=lambda e: (e.start, (-e.end[0], -e.end[1]))):
@@ -151,8 +160,8 @@ def _apply(text: str, edits: list[_Edit]) -> str:
             continue
         (sl, sc), (el, ec) = e.start, e.end
         first, last = lines[sl - 1], lines[el - 1]
-        lines[sl - 1: el] = [first[:sc] + e.text.encode("utf-8") + last[ec:]]
-    return "\n".join(line.decode("utf-8") for i, line in enumerate(lines) if i not in removed)
+        lines[sl - 1: el] = [first[:sc] + (e.text.encode("utf-8") if _BYTES else e.text) + last[ec:]]
+    return "\n".join(line.decode("utf-8") if _BYTES else line for i, line in enumerate(lines) if i not in removed)
 
 
 def bind_or_replace(text: str, header: str = "") -> tuple[str, list[str]]:
