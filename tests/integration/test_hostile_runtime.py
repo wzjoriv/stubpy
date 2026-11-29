@@ -120,3 +120,14 @@ def test_methods_set_under_names_a_stub_cannot_spell_are_left_out(tmp_path):
     stub = (tmp_path / "out" / "loops.pyi").read_text()
     __import__("ast").parse(stub)
     assert "def ok(self)" in stub and "??" not in stub
+
+
+def test_a_shipped_sibling_stub_is_copied_when_writing_elsewhere(tmp_path):
+    pkg = tmp_path / "shim"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "_core.py").write_text("import importlib\n_impl = importlib.import_module('json')\n")
+    shipped = "class CoreError(Exception): ...\n\ndef run(n: int) -> str: ...\n"
+    (pkg / "_core.pyi").write_text(shipped)
+    generate(pkg, tmp_path / "out")
+    assert (tmp_path / "out" / "shim" / "_core.pyi").read_text() == shipped

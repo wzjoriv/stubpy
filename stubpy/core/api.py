@@ -19,7 +19,7 @@ from stubpy.state.hooks import run_stub_hooks
 
 from ._cache import RunCache
 from ._compiled import ExtensionImportError
-from ._output import _dotted_name, _finish, _keeps_handwritten, _kept, _merged, _placeholder
+from ._output import _dotted_name, _finish, _keeps_handwritten, _kept, _merged, _placeholder, _shipped_stub
 from ._prune import orphan_stubs
 from ._requested import requested_names
 from ._stub_package import finish_distributions
@@ -222,6 +222,10 @@ def _run(
                 job = queue.pop(0)
                 if _keeps_handwritten(job, out, cfg):
                     _finish(_kept(job), report)
+                    continue
+                shipped = _shipped_stub(job, out)
+                if shipped is not None:
+                    _finish(shipped, report)
                     continue
                 ctx = StubContext(config=cfg, module_loader=loader, source_index=index, submodule=job.member)
                 ctx.requested_names = requested.get(job.source.resolve(), set())

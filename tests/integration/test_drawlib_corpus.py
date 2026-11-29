@@ -659,3 +659,9 @@ def test_type_checking_preset_assignments_become_methods(corpus, source_only):
         names = " ".join(_section(_stub(root, "palette/blend.pyi"), "class _ShadeNames").split())
         assert "def lighten( self, amount: float = 0.1, *, clamp: bool = True, ) -> _A_co: ..." in names
         assert "def pulse(self, depth: float = 0.5) -> _A_co: ..." in names
+
+
+def test_a_shipped_sibling_stub_wins_over_the_shim(corpus):
+    shipped = (CORPUS / "palette" / "_backend.pyi").read_text(encoding="utf-8")
+    assert _stub(corpus[1], "palette/_backend.pyi") == shipped
+
