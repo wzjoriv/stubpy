@@ -256,12 +256,20 @@ def member_text(group: ClassInfo, ctx: StubContext) -> str:
 _FUNCTIONAL_BASES = frozenset({"namedtuple", "NamedTuple", "TypedDict"})
 
 
-def _stub_base(text: str, ctx: StubContext) -> str:
-    """*text* when a stub can spell it as a base, else ``Incomplete``.
+def _stub_base(text: str, ctx: StubContext) -> str | None:
+    """*text* when a stub can spell it as a base, else ``Incomplete``; ``None`` drops a keyword computed by a call
+    (``metaclass=make_meta()``).
 
     A base computed by a call (``type(importlib)``) only exists at runtime; the functional ``namedtuple`` /
     ``NamedTuple`` / ``TypedDict`` forms are kept because type checkers understand them.
     """
+    keyword, sep, value = text.partition("=")
+    if sep and keyword.strip().isidentifier():
+        try:
+            computed = isinstance(ast.parse(value, mode="eval").body, ast.Call)
+        except SyntaxError:
+            computed = False
+        return None if computed else text
     try:
         node = ast.parse(text, mode="eval").body
     except SyntaxError:
@@ -315,7 +323,7 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
     """
     groups = branch_groups(ci)
     ci = unbranched(ci) if groups else ci
-    bases = [_stub_base(b, ctx) for b in ci.bases]
+    bases = [b for b in (_stub_base(b, ctx) for b in ci.bases) if b is not None]
     base_str = f"({', '.join(bases)})" if bases else ""
     lines: list[str] = [f"{indent}@{d}" for d in stub_decorators(ci.decorators)]
     lines.append(f"{indent}class {generic_name(ci.name, ci)}{base_str}:")

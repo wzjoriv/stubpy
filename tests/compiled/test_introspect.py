@@ -248,3 +248,11 @@ def test_variadic_generic_class_declares_its_type_var_tuple():
     ext.OrderedDict = collections.OrderedDict
     text, _ = _render(ext)
     assert "_Ts = TypeVarTuple('_Ts')" in text and "class OrderedDict(Generic[Unpack[_Ts]]" in text
+
+
+def test_classes_a_module_only_imported_are_imported_from_their_public_home():
+    from .fakes import FakeBuiltin
+
+    sizes = FakeBuiltin("sizes", "sizes(counts: Counter) -> int\n")
+    text, _ = _render(fake_module(sizes=sizes, Counter=collections.Counter))
+    assert "def sizes(counts: Counter) -> int" in text and "from collections import Counter" in text

@@ -11,7 +11,7 @@ import types
 from dataclasses import dataclass, field
 from typing import Any
 
-from stubpy.analysis.exports import runtime_all
+from stubpy.analysis.exports import public_module, runtime_all
 from stubpy.analysis.harvest import TypeVarInfo
 from stubpy.analysis.symbols import (
     AliasSymbol,
@@ -153,7 +153,7 @@ def build_compiled_table(
         obj: key for key, obj in namespace.items()
         if isinstance(obj, type) and (_defined_here(obj, name) or _named_after_parent(obj, name)) and obj.__name__ == key
     }
-    mapper = TypeMapper(name, set(namespace), sibling_imports(module))
+    mapper = TypeMapper(name, set(namespace), sibling_imports(module), namespace)
     scope = Scope(name, mapper, diagnostics if diagnostics is not None else DiagnosticCollector(),
                   include_docstrings=include_docstrings, include_private=include_private,
                   hand={**capi_attribute_types(module), **pyx_attribute_types(module), **sibling_annotations(module)},
@@ -206,7 +206,8 @@ _FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, types.MethodTy
 
 
 def _foreign_type_alias(key: str, obj: Any, module_name: str) -> str | None:
-    """``from home import Name`` for a ``type`` alias (``TypeAliasType``) defined elsewhere and bound under its name.
+    """``from home import Name`` for a ``type`` alias (``TypeAliasType``) defined elsewhere and bound under its name,
+    from its public module (numpy's ``NDArray`` from ``numpy.typing``, not ``numpy._typing._array_like``).
 
     Examples
     --------
@@ -219,7 +220,7 @@ def _foreign_type_alias(key: str, obj: Any, module_name: str) -> str | None:
     home = getattr(obj, "__module__", None)
     if getattr(obj, "__name__", None) != key or not isinstance(home, str) or home == module_name:
         return None
-    return f"from {home} import {key}"
+    return f"from {public_module(home, key, obj) or home} import {key}"
 
 
 def _alias_text(obj: Any, written: str | None) -> str | None:

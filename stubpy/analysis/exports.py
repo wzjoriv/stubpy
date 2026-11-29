@@ -8,6 +8,7 @@ import sys
 import types as _builtin_types
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from . import vfs
 from ._installed import installed_file
@@ -228,3 +229,29 @@ def star_names(
             return names
     target = module_file(path, module_ref)
     return static_all(target) if target is not None else None
+
+
+def public_module(module: str, name: str, obj: Any) -> str | None:
+    """The importable module without private parts that exposes *obj* as *name*, or ``None``.
+
+    Tries the public ancestors of *module* first (``scipy.sparse.linalg._interface`` gives
+    ``scipy.sparse.linalg``), then each private part without its underscore (numpy's
+    ``numpy._typing._array_like.NDArray`` is ``numpy.typing.NDArray``).
+
+    Examples
+    --------
+    >>> import json
+    >>> public_module("json._private_impl", "JSONDecoder", json.JSONDecoder)
+    'json'
+    """
+    parts = module.split(".")
+    as_written = [".".join(parts[:i]) for i in range(len(parts), 0, -1)]
+    stripped = [".".join(p.lstrip("_") for p in parts[:i]) for i in range(len(parts), 0, -1)]
+    candidates = as_written + stripped  # public ancestors first (scipy.sparse.linalg), then numpy.typing-style
+    for candidate in dict.fromkeys(candidates):
+        if any(part.startswith("_") for part in candidate.split(".")):
+            continue
+        target = sys.modules.get(candidate)
+        if target is not None and getattr(target, name, None) is obj:
+            return candidate
+    return None
