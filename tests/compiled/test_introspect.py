@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import collections
 import types
 
 import pytest
@@ -210,8 +211,9 @@ def test_callable_objects_claiming_another_home_are_values():
 
 
 
+@pytest.mark.skipif(collections.OrderedDict.__module__ != "collections" or collections.OrderedDict.__flags__ & (1 << 9),
+                    reason="needs OrderedDict to be a C type claiming the collections package")
 def test_c_types_named_after_the_parent_package_are_defined_in_the_extension():
-    import collections
 
     class Local:
         """A Python class claiming the parent: Python classes are defined where their source is."""
