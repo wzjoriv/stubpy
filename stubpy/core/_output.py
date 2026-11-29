@@ -26,21 +26,6 @@ def _keeps_handwritten(job: Job, output: str | os.PathLike[str] | None, cfg: Con
         and job.output.is_file()
 
 
-def _shipped_stub(job: Job, output: str | os.PathLike[str] | None) -> StubResult | None:
-    """The package's own ``.pyi`` beside a ``.py`` module, copied when writing to another folder; ``None`` otherwise.
-
-    A package ships a stub next to a module when the source does not show its API (polars' ``_plr`` picks a
-    runtime binary at import); type checkers read that stub, so the copy is what they would see.
-    """
-    shipped = job.source.with_suffix(".pyi")
-    if output is None or job.source.suffix != ".py" or job.member or not shipped.is_file():
-        return None
-    if shipped.resolve() == job.output.resolve():
-        return None
-    note = Diagnostic(Level.INFO, Stage.GENERATOR, job.source.name, f"Copied the package's own {shipped.name}")
-    return StubResult(shipped.read_text(encoding="utf-8"), (note,), job.source, _dotted_name(job.source), job.output)
-
-
 def _kept(job: Job) -> StubResult:
     """The result for an existing stub left untouched: no output, so it is neither written nor compared."""
     note = Diagnostic(Level.INFO, Stage.GENERATOR, job.source.name,

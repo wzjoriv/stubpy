@@ -661,10 +661,6 @@ def test_type_checking_preset_assignments_become_methods(corpus, source_only):
         assert "def pulse(self, depth: float = 0.5) -> _A_co: ..." in names
 
 
-def test_a_shipped_sibling_stub_wins_over_the_shim(corpus):
-    shipped = (CORPUS / "palette" / "_backend.pyi").read_text(encoding="utf-8")
-    assert _stub(corpus[1], "palette/_backend.pyi") == shipped
-
 
 def test_compat_alias_of_a_builtin_does_not_alias_itself(corpus, source_only):
     for _, root in (corpus, source_only):
