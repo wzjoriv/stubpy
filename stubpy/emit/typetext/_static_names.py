@@ -5,6 +5,7 @@ that make them valid in the stub being written.
 from __future__ import annotations
 
 import builtins
+import sys
 from pathlib import Path
 
 from stubpy._constants import TYPING_BACKPORTS, TYPING_CANDIDATES
@@ -72,13 +73,20 @@ def name_imports(names: list[str], there: SourceModule, ctx: StubContext, *,
 
 
 def written_in(owner: object, ctx: StubContext) -> SourceModule | None:
-    """The harvested module whose source holds function *owner*, when that is not the module being stubbed."""
-    namespace = getattr(owner, "__globals__", None)
-    if not isinstance(namespace, dict) or namespace is ctx.module_namespace:
-        return None
+    """The harvested module whose source holds *owner* (a function, or a class), when that is not the module
+    being stubbed."""
     if ctx.source_index is None or ctx.source_module is None:
         return None
-    file = getattr(getattr(owner, "__code__", None), "co_filename", None)
+    code = getattr(owner, "__code__", None)
+    if code is not None:
+        if getattr(owner, "__globals__", None) is ctx.module_namespace:
+            return None
+        file = getattr(code, "co_filename", None)
+    else:
+        module = sys.modules.get(getattr(owner, "__module__", None) or "")
+        if module is None or module.__name__ == ctx.module_name:
+            return None
+        file = getattr(module, "__file__", None)
     if not file or not vfs.is_file(Path(file)):
         return None
     there = ctx.source_index.module_at(Path(file))

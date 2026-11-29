@@ -732,3 +732,11 @@ def test_stub_text_does_not_depend_on_hash_randomization(tmp_path):
     assert texts[0] == texts[1] == texts[2]
     section = _section(texts[0], "class Visitor")
     assert section.index("visit_Add") < section.index("visit_BitAnd") < section.index("visit_Div")
+
+
+def test_inherited_typeddict_field_binds_through_the_base_module(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    section = _section(stub, "class BufferedOptions")
+    assert re.search(r"endpoint: (typing\.)?Optional\[Endpoint\]", section) and "size: int" in section
+    assert "target: TextSink" in section and "from .attributes.protocols import TextSink" in stub
+    assert "from .sinks import Endpoint" in stub

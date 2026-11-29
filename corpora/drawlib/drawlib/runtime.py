@@ -533,3 +533,12 @@ class Visitor:
 
 for _name in {"visit_Add", "visit_Sub", "visit_Mult", "visit_Div", "visit_Mod", "visit_Pow", "visit_BitAnd"}:
     setattr(Visitor, _name, lambda self, *args, **kwargs: None)
+
+
+from .sinks import _SinkOptions
+
+
+class BufferedOptions(_SinkOptions, total=False):
+    """Inherits ``target`` from a private TypedDict in sinks.py: the stub imports ``TextSink`` from where it is."""
+
+    size: int
