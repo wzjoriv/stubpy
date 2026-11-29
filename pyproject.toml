@@ -171,6 +171,102 @@ args = [
     "no:cacheprovider",
 ]
 
+[tool.devkit.tiers.py310]
+help = "The suite on py3.10."
+args = [
+    "tests",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+]
+runner = [
+    "{venv:.venvs/py3.10}",
+    "-m",
+    "pytest",
+]
+
+[tool.devkit.tiers.py314]
+help = "The suite on py3.14."
+args = [
+    "tests",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+]
+runner = [
+    "{venv:.venvs/py3.14}",
+    "-m",
+    "pytest",
+]
+
+[tool.devkit.tiers.py315]
+help = "The suite on py3.15."
+args = [
+    "tests",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+]
+runner = [
+    "{venv:.venvs/py3.15}",
+    "-m",
+    "pytest",
+]
+
+[tool.devkit.tiers.py314t]
+help = "The suite on py3.14t."
+args = [
+    "tests",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+]
+runner = [
+    "{venv:.venvs/py3.14t}",
+    "-m",
+    "pytest",
+]
+
+[tool.devkit.tiers.pypy]
+help = "The suite on pypy3.11."
+args = [
+    "tests",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+]
+runner = [
+    "{venv:.venvs/pypy3.11}",
+    "-m",
+    "pytest",
+]
+
+[tool.devkit.tiers.graalpy]
+help = "The suite on graalpy3.13."
+args = [
+    "tests",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+]
+runner = [
+    "{venv:.venvs/graalpy3.13}",
+    "-m",
+    "pytest",
+]
+
+[tool.devkit.tiers.interpreters]
+help = "The suite on every local interpreter (run before a release PR)."
+parts = [
+    "quick",
+    "py310",
+    "py314",
+    "py315",
+    "py314t",
+    "pypy",
+    "graalpy",
+]
+
 [tool.devkit.tiers.cov]
 help = "The whole suite with a coverage report."
 args = [
