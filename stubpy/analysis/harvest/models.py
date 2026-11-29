@@ -101,6 +101,9 @@ class FunctionInfo:
         Text of a ``@hint.signature(...)`` / ``@hint.returns(...)`` decorator.
     hint_ignore : bool
         Decorated with ``@hint.ignore``.
+    type_ignore : str or None
+        The ``# type: ignore[...]`` comment on the ``def`` line, kept on the stub's ``def`` (pandas marks
+        deliberate overrides this way).
     type_params : list of str
         PEP 695 parameters (``def f[T](...)``).
     docstring : str or None
@@ -150,6 +153,7 @@ class FunctionInfo:
     type_params: list[str] = field(default_factory=list)
     docstring: str | None = None
     branch: Branch = ()
+    type_ignore: str | None = None
 
 
 @dataclass

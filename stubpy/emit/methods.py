@@ -380,5 +380,6 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     ))
     ret_part = f" -> {ret_str}" if ret_str else ""
     n_params = len(param_strs) - len(self_prefix)
-    lines.extend(format_def(indent, keyword, generic_name(method_name, method_info), param_strs, ret_part, n_params, body))
+    lines.extend(format_def(indent, keyword, generic_name(method_name, method_info), param_strs, ret_part, n_params, body,
+                            type_ignore=method_info.type_ignore if method_info is not None else None))
     return "\n".join(lines)

@@ -90,6 +90,7 @@ def format_def(
     ret_part: str,
     n_params: int,
     body: str = "...",
+    type_ignore: str | None = None,
 ) -> list[str]:
     """Lay out a ``def``: inline for up to two parameters, otherwise one per line.
 
@@ -113,6 +114,8 @@ def format_def(
         The parameter count that decides the layout, usually without the receiver.
     body : str, optional
         The body text. Defaults to ``"..."``.
+    type_ignore : str, optional
+        The source's ``# type: ignore[...]`` for this ``def``, kept on its first line. Defaults to None.
 
     Returns
     -------
@@ -143,6 +146,8 @@ def format_def(
             lines.append(f"{indent}    {body}")
     if name in _COMPARISONS and ret_part and ret_part.strip() not in ("-> bool", "-> builtins.bool"):
         lines[0] += "  # type: ignore[override]"  # ndarray-style: object's comparison returns bool
+    if type_ignore and "type: ignore" not in lines[0]:
+        lines[0] += f"  {type_ignore}"
     return lines
 
 
