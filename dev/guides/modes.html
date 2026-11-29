@@ -521,9 +521,17 @@ stubpy prints which file it was importing, the likely causes (waiting for input,
 network or a lock, an endless loop) and the stack of every thread, then exits with code 2.
 Stubs already written stay on disk. Raise the limit for slow imports, set it to <code class="docutils literal notranslate"><span class="pre">0</span></code> to
 disable it, or use <code class="docutils literal notranslate"><span class="pre">--no-import</span></code> to stub the module from its source.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">isolate</span></code> (default off, <code class="docutils literal notranslate"><span class="pre">--isolate</span></code>) keeps one stuck module from ending the run. Each
+module is first imported in a child process with the same <code class="docutils literal notranslate"><span class="pre">import_timeout</span></code>; when the
+child does not finish in time it is killed, and that module is stubbed from its source
+with a WARNING saying its import did not finish in an isolated probe. Every other module
+is imported and stubbed as usual. The cost is speed: each module is imported twice, once
+in the child and once in stubpy itself, so turn it on for packages that have modules
+which hang rather than by default. Pyodide cannot start processes, so there it does nothing.</p></li>
 </ul>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.stubpy]</span>
 <span class="n">import_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span>
+<span class="n">isolate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 </pre></div>
 </div>
 <p><a class="reference internal" href="../reference/api/config.html#stubpy.Config.may_import" title="stubpy.Config.may_import"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Config.may_import</span></code></a> is <code class="docutils literal notranslate"><span class="pre">False</span></code> only for <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>. The

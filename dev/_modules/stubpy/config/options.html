@@ -301,6 +301,7 @@
 <span class="n">_BOOL_FIELDS</span> <span class="o">=</span> <span class="p">(</span>
     <span class="s2">"include_private"</span><span class="p">,</span> <span class="s2">"respect_all"</span><span class="p">,</span> <span class="s2">"include_docstrings"</span><span class="p">,</span> <span class="s2">"infer_types"</span><span class="p">,</span> <span class="s2">"incremental"</span><span class="p">,</span>
     <span class="s2">"resolve_kwargs"</span><span class="p">,</span> <span class="s2">"resolve_args"</span><span class="p">,</span> <span class="s2">"verbose"</span><span class="p">,</span> <span class="s2">"strict"</span><span class="p">,</span> <span class="s2">"array_metadata"</span><span class="p">,</span> <span class="s2">"cache"</span><span class="p">,</span> <span class="s2">"stub_package"</span><span class="p">,</span> <span class="s2">"typecheck"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">,</span>
+    <span class="s2">"isolate"</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">_LIST_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"exclude"</span><span class="p">,</span> <span class="s2">"extend_exclude"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">,</span> <span class="s2">"modules"</span><span class="p">)</span>
 <span class="n">_CHOICE_FIELDS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">type</span><span class="p">[</span><span class="n">_Choice</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
@@ -340,6 +341,11 @@
 <span class="sd">        waiting for input, the network or a lock, or looping forever) stops</span>
 <span class="sd">        the run with exit code 2 and the stack of every thread.  ``0``</span>
 <span class="sd">        disables the limit.  Defaults to ``300.0``.</span>
+<span class="sd">    isolate : bool</span>
+<span class="sd">        Import each module in a child process first; a module whose child</span>
+<span class="sd">        does not finish within *import_timeout* is stubbed from its source</span>
+<span class="sd">        with a WARNING and the run goes on.  Each module is imported twice,</span>
+<span class="sd">        so runs are slower.  No effect on Pyodide.  Defaults to ``False``.</span>
 <span class="sd">    include_private : bool</span>
 <span class="sd">        Stub names that start with ``_``.  Defaults to ``False``.</span>
 <span class="sd">    respect_all : bool</span>
@@ -451,6 +457,7 @@
     <span class="n">imports</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"all"</span>
     <span class="n">deny_imports</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">import_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
+    <span class="n">isolate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">include_private</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">respect_all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">include_docstrings</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
