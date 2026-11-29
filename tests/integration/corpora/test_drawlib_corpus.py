@@ -748,3 +748,10 @@ def test_library_deprecation_helper_is_not_pep702_deprecated(corpus):
     assert "def draw_legacy(scene: str) -> None: ..." in stub
     assert "@deprecated('3.8'" not in stub and "alternative=" not in stub
 
+
+
+def test_star_import_whose_names_the_module_redefines_is_expanded(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "kernels.pyi")
+        assert "import *" not in stub and "from ._internal._kernels import scale as scale" in stub
+        assert stub.count("def blend(") == 1 and "blend as blend" not in stub

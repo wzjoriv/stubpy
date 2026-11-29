@@ -12,7 +12,13 @@ from pathlib import Path
 from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy.analysis import vfs
 from stubpy.analysis.aliases import build_alias_registry
-from stubpy.analysis.exports import runtime_all, star_names, static_all
+from stubpy.analysis.exports import (
+    runtime_all,
+    star_names,
+    star_public_names,
+    static_all,
+    static_public_names,
+)
 from stubpy.analysis.harvest import ASTSymbols, ast_harvest
 from stubpy.analysis.loader import ImportBlockedError, ModuleLoader, ModuleReplacedError, describe_load_error
 from stubpy.analysis.symbols import (
@@ -316,6 +322,11 @@ def _record_stars(
             names = star_names(imp.module, path, package, live=module is not None)
             if names is not None:
                 ctx.star_exports[imp.module] = names
+            else:
+                public = star_public_names(imp.module, package) if module is not None else static_public_names(
+                    path, imp.module)
+                if public is not None:
+                    ctx.star_public[imp.module] = public
 
 
 def _harvest(

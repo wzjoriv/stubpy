@@ -84,6 +84,9 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
             continue
         if imp.name == "*":
             names = ctx.star_exports.get(imp.module or "")
+            public = ctx.star_public.get(imp.module or "")
+            if names is None and public is not None and defined.intersection(public):
+                names = public  # the stub redefines some of them: name the rest instead of a star
             if names is None:
                 line = f"from {imp.module} import *"
             else:

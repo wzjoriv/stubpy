@@ -3,6 +3,7 @@ A module's export list: ``__all__`` with spliced entries, and the names a star i
 """
 from __future__ import annotations
 
+import ast
 import importlib.util
 import sys
 import types as _builtin_types
@@ -229,6 +230,50 @@ def star_names(
             return names
     target = module_file(path, module_ref)
     return static_all(target) if target is not None else None
+
+
+def star_public_names(module_ref: str, package: str | None) -> list[str] | None:
+    """The names ``from <module_ref> import *`` binds from an imported module without ``__all__``: its public
+    attributes, sorted; ``None`` when the module is not imported.
+
+    Examples
+    --------
+    >>> "loads" in star_public_names("pickle", None)
+    True
+    """
+    try:
+        name = importlib.util.resolve_name(module_ref, package or "") if module_ref.startswith(".") else module_ref
+    except (ImportError, ValueError):
+        return None
+    module = sys.modules.get(name)
+    if module is None:
+        return None
+    try:
+        return sorted(n for n in list(vars(module)) if isinstance(n, str) and not n.startswith("_"))
+    except Exception:
+        return None
+
+
+def static_public_names(current: Path, module_ref: str) -> list[str] | None:
+    """The public top-level names the source of *module_ref* binds (defs, classes, assignments, imports), sorted;
+    ``None`` when its file is not found or does not parse. What ``import *`` binds without ``__all__``."""
+    target = module_file(current, module_ref)
+    if target is None:
+        return None
+    try:
+        tree = ast.parse(vfs.read_source(target))
+    except (OSError, SyntaxError, ValueError):
+        return None
+    names: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names.update(t.id for t in targets if isinstance(t, ast.Name))
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            names.update((a.asname or a.name).split(".")[0] for a in node.names if a.name != "*")
+    return sorted(n for n in names if not n.startswith("_"))
 
 
 def public_module(module: str, name: str, obj: Any) -> str | None:
