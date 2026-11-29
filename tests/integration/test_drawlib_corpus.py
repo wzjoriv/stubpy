@@ -686,3 +686,9 @@ def test_runtime_typevar_from_another_module_is_imported(corpus):
 def test_base_built_inside_a_function_is_replaced_by_its_named_ancestor(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     assert "class SvgChecks(RenderChecks):" in stub and "Wrapper" not in stub
+
+
+def test_untyped_union_alias_is_defined(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "Moment: TypeAlias = datetime | date" in stub and "def at(when: Moment) -> None: ..." in stub
+    assert "from datetime import date, datetime" in stub

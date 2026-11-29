@@ -470,3 +470,12 @@ class RenderChecks:
 
 class SvgChecks(RenderChecks):
     """Its runtime base is ``_skip_when_abstract.<locals>.Wrapper``; the stub names ``RenderChecks``."""
+
+
+import datetime as _dt
+
+Moment = _dt.datetime | _dt.date  # an untyped alias: the stub defines it before using it
+
+
+def at(when: Moment) -> None:
+    pass
