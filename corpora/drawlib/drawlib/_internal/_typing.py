@@ -14,6 +14,7 @@ from typing import (
     NewType,
     ParamSpec,
     TypeAlias,
+    Union,
     TypeVar,
 )
 
@@ -45,6 +46,8 @@ __all__ = [
     "ElementId",
     "FillRule",
     "LengthAdjust",
+    "CapStyle",
+    "CapStyles",
     "LineCap",
     "LineJoin",
     "Matrix6",
@@ -88,6 +91,9 @@ LineCap = Literal["butt", "round", "square", "inherit"]
 LineJoin = Literal["miter", "round", "bevel", "inherit"]
 FillRule = Literal["nonzero", "evenodd", "inherit"]
 Units = Literal["userSpaceOnUse", "objectBoundingBox"]
+_CapLike = Union[LineCap, None]
+CapStyle = _CapLike  # an alias of an alias (redis KeyT = _StringLikeT)
+CapStyles = Union[CapStyle, Iterable[CapStyle]]
 SpreadMethod = Literal["pad", "reflect", "repeat"]
 LengthAdjust = Literal["spacing", "spacingAndGlyphs"]
 Align = Literal[
