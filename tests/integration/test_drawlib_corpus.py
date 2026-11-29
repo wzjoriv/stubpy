@@ -645,3 +645,10 @@ def test_paramspec_descriptors_dataclass_subclasses_and_init_false_fields(corpus
     assert "    cache: list[str] = field(init=False)" in _section(stub, "class Gradient")
     assert "@dataclass\nclass LinearGradient" not in stub and "class LinearGradient(Gradient):" in stub
 
+
+
+def test_paramspec_preset_methods_keep_the_source_signature(corpus):
+    stub = _stub(corpus[1], "palette/blend.pyi")
+    darken = " ".join(_section(stub, "class _ShadeNames").split())
+    assert "def darken( self, amount: float = 0.1, *, keep_alpha: bool = True, ) -> _A_co: ..." in darken
+    assert "class ToneShades(_ShadeNames[Gradient]):" in stub

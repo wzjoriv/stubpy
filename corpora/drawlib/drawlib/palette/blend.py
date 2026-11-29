@@ -10,7 +10,7 @@ from .._internal import _typing as _t  # noqa: F401  (the module, as a namespace
 from .._internal._typing import Number
 from .._internal._typing import Points as _Points
 
-__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "BoldMask", "Blender", "HashedMask", "Effect", "Effects", "Gradient", "LinearGradient", "Sample", "Swatch", "Tone", "TintedMask", "mix", "opacity"]
+__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "PresetAccessor", "Shades", "ToneShades", "Stop", "BoldMask", "Blender", "HashedMask", "Effect", "Effects", "Gradient", "LinearGradient", "Sample", "Swatch", "Tone", "TintedMask", "mix", "opacity"]
 
 
 class Mode(enum.Enum):
@@ -145,6 +145,37 @@ def _glow(self, radius: float = 2.0) -> str:
 
 class Effects:
     glow = Effect(_glow)
+
+
+_A_co = typing.TypeVar("_A_co", covariant=True)
+
+
+class _Preset(typing.Generic[_P]):
+    """A method decorator whose ``__get__`` returns the method's parameters bound to the accessor's type."""
+
+    def __init__(self, fn: typing.Callable[typing.Concatenate[typing.Any, _P], object]) -> None:
+        self.fn = fn
+
+    def __get__(self, obj: PresetAccessor[_R], owner: type | None = None) -> typing.Callable[_P, _R]:
+        raise NotImplementedError
+
+
+class PresetAccessor(typing.Generic[_A_co]):
+    pass
+
+
+class _ShadeNames(PresetAccessor[_A_co]):
+    @_Preset
+    def darken(self, amount: float = 0.1, *, keep_alpha: bool = True) -> object:
+        return None
+
+
+class Shades(_ShadeNames[_A_co]):
+    pass
+
+
+class ToneShades(_ShadeNames["Gradient"]):
+    pass
 
 
 @dataclasses.dataclass(frozen=True)

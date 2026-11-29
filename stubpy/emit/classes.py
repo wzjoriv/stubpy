@@ -23,6 +23,7 @@ from ._class_branches import branched_names, live_branch_lines
 from ._instance_attrs import declared_names, source_attribute_lines
 from ._members import public_nested, stub_method_names
 from ._names import bare_final_default, declarable
+from ._preset_methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
 from .annotations.source import aliased_text
 from .annotations.style import style_text
@@ -229,7 +230,7 @@ def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: C
     lines: list[str] = []
     assigned = {a.name for a in info.attributes if a.annotation_str is None} if info is not None else set()
     written = _source_names(info)
-    decorated = {m.name for m in info.methods if m.decorators} if info is not None else set()
+    decorated = {m.name: m for m in info.methods if m.decorators} if info is not None else {}
     for name, value in list(cls.__dict__.items()):
         if name == "__hash__" and value is None:
             if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
@@ -246,7 +247,8 @@ def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: C
         elif (name in assigned or (info is not None and name not in written)) and _is_instance_value(value):
             lines.append(f"    {name}: {annotation_to_str(type(value), ctx)}")
         elif name in decorated and replaced_by_instance(value) and "<" not in type(value).__qualname__:
-            lines.append(f"    {name}: {_replacement_type(cls, value, ctx)}")
+            preset = preset_method_lines(cls, value, decorated[name], ctx)
+            lines.extend(preset if preset is not None else [f"    {name}: {_replacement_type(cls, value, ctx)}"])
     return lines
 
 
