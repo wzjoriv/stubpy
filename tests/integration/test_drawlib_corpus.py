@@ -698,3 +698,8 @@ def test_type_checking_import_used_only_by_a_property_is_imported(corpus, source
     for _, root in (corpus, source_only):
         stub = _stub(root, "runtime.pyi")
         assert "def zone(self) -> tzinfo: ..." in stub and re.search(r"from datetime import .*tzinfo", stub)
+
+
+def test_base_built_at_run_time_under_an_unbound_name_is_replaced_by_its_ancestors(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "class TimedExport(Clock):" in stub and "WithHelpers" not in stub

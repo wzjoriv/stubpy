@@ -112,12 +112,26 @@ def _is_class_keyword(base: str) -> bool:
     return head.isidentifier() and head != "metaclass" and "=" in base
 
 
-def _foreign_local(base: type, cls: type) -> bool:
-    """True when *base* was built inside a function other than the one (if any) that built *cls*."""
+def _unnameable_base(base: type, cls: type, ctx: StubContext) -> bool:
+    """True when no stub can name *base*: built inside another function (tornado's ``abstract_base_test``), or
+    built at run time under a name its module does not bind (Django's ``BaseManager.from_queryset``).
+
+    A base built in the same function as *cls*, or bound to some name in the module being stubbed, is nameable.
+    """
     qualname = getattr(base, "__qualname__", "")
-    if not isinstance(qualname, str) or "<locals>" not in qualname:
+    if not isinstance(qualname, str):
         return False
-    return qualname.rpartition("<locals>")[0] != str(getattr(cls, "__qualname__", "")).rpartition("<locals>")[0]
+    if "<locals>" in qualname:
+        return qualname.rpartition("<locals>")[0] != str(getattr(cls, "__qualname__", "")).rpartition("<locals>")[0]
+    if any(v is base for v in list(ctx.module_namespace.values())):
+        return False
+    module = sys.modules.get(getattr(base, "__module__", None) or "")
+    if module is None:
+        return False
+    found: Any = module
+    for part in qualname.split("."):
+        found = getattr(found, part, None)
+    return found is None  # bound to something else (a decorator's replacement): the stub still defines the name
 
 
 def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
@@ -143,7 +157,7 @@ def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
             bases.append("NamedTuple")
             continue
         text = annotation_to_str(b, ctx)
-        if _foreign_local(b, cls):  # a class built inside another function: no stub can name it
+        if _unnameable_base(b, cls, ctx):
             bases.extend(n for n in _plain_base_names(b, ctx) if n not in bases)
         elif text == cls.__name__ and b is not cls:
             bases.extend(_plain_base_names(b, ctx))

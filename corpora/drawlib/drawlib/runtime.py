@@ -487,3 +487,12 @@ class Clock:
     def zone(self) -> tzinfo:
         """The only use of ``tzinfo``, imported under ``TYPE_CHECKING``: the stub imports it."""
         raise NotImplementedError
+
+
+def _with_helpers(base):
+    """Build a class at run time under a name the module never binds (Django's ``from_queryset``)."""
+    return type(f"{base.__name__}WithHelpers", (base,), {"helper": lambda self: 1})
+
+
+class TimedExport(_with_helpers(Clock)):
+    """Its runtime base is ``ClockWithHelpers``, which no module binds; the stub names ``Clock``."""
