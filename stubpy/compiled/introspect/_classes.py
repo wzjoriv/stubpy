@@ -181,7 +181,23 @@ def _bases(cls: type, scope: Scope) -> list[str]:
         mapped = scope.mapper(f"{base.__module__}.{base.__qualname__}") if base.__module__ != "builtins" else base.__name__
         if mapped and mapped != "Any":
             out.append(mapped)
+    if _runtime_generic(cls):
+        scope.variadic_generic = True
+        out.append(f"Generic[Unpack[{VARIADIC_PARAMS}]]")
     return out
+
+
+VARIADIC_PARAMS = "_Ts"
+
+
+def _runtime_generic(cls: type) -> bool:
+    """True for a C type subscriptable at runtime (numpy's ``ndarray[...]``) whose parameters are not visible.
+
+    Such a class is declared ``Generic[Unpack[_Ts]]``: generic, with any number of type arguments.
+    """
+    if "__class_getitem__" not in vars(cls) or cls.__flags__ & (1 << 9):
+        return False
+    return not any("__class_getitem__" in vars(base) for base in cls.__mro__[1:])
 
 
 def _enum_doc(doc: str) -> str:

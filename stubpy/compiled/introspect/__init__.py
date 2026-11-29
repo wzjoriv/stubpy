@@ -28,7 +28,7 @@ from ..detect import is_compiled_callable
 from ..pyx import pyx_attribute_types, pyx_signatures
 from ..signatures import array_metadata as keep_array_metadata
 from ..typemap import TypeMapper
-from ._classes import class_info
+from ._classes import VARIADIC_PARAMS, class_info
 from ._functions import Scope, callable_infos, is_hint_ignored
 from ._hand_stub import sibling_aliases, sibling_annotations, sibling_imports
 from ._values import clear_instances, value_type
@@ -188,6 +188,14 @@ def build_compiled_table(
                 else:
                     ann = value_type(obj, mapper, local_classes)
                     _add(table, VariableSymbol(key, lineno, annotation_str=ann), visible)
+            if scope.variadic_generic:
+                info = TypeVarInfo(name=VARIADIC_PARAMS, lineno=0, kind="TypeVarTuple",
+                                   source_str=f"TypeVarTuple({VARIADIC_PARAMS!r})")
+                table.add(AliasSymbol(VARIADIC_PARAMS, 0, ast_info=info))
+                for name_, stmt in (("Generic", "from typing import Generic"),
+                                    ("TypeVarTuple", "from typing_extensions import TypeVarTuple"),
+                                    ("Unpack", "from typing_extensions import Unpack")):
+                    mapper.imports.setdefault(name_, stmt)
         finally:
             clear_instances()
     scope.diagnostics.info(Stage.SYMBOL_TABLE, name, f"Compiled module introspected: {len(table)} symbols")

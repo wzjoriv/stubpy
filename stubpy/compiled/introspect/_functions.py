@@ -48,6 +48,7 @@ class Scope:
     include_private: bool = False
     hand: dict[str, str] = field(default_factory=dict)
     pyx: dict[str, tuple[Signature, str | None]] = field(default_factory=dict)
+    variadic_generic: bool = False
 
     def hand_type(self, qualified: str) -> str | None:
         """The annotation a hand-written sibling stub gives *qualified*, when it maps without losing names."""

@@ -229,3 +229,22 @@ def test_c_types_named_after_the_parent_package_are_defined_in_the_extension():
     unrelated = types.ModuleType("other._fake")
     unrelated.OrderedDict = collections.OrderedDict
     assert not isinstance(build_compiled_table(unrelated).table.get("OrderedDict"), ClassSymbol)
+
+
+def test_runtime_generic_c_types_are_variadic_generic():
+    from stubpy.compiled.introspect._classes import _runtime_generic
+
+    class Python(list):
+        """A Python subclass: inherits subscripting, so declares nothing new."""
+
+    assert _runtime_generic(list) and not _runtime_generic(Python) and not _runtime_generic(int)
+
+
+@pytest.mark.skipif(collections.OrderedDict.__module__ != "collections" or collections.OrderedDict.__flags__ & (1 << 9)
+                    or "__class_getitem__" not in vars(collections.OrderedDict),
+                    reason="needs OrderedDict to be a subscriptable C type claiming the collections package")
+def test_variadic_generic_class_declares_its_type_var_tuple():
+    ext = types.ModuleType("collections._fake")
+    ext.OrderedDict = collections.OrderedDict
+    text, _ = _render(ext)
+    assert "_Ts = TypeVarTuple('_Ts')" in text and "class OrderedDict(Generic[Unpack[_Ts]]" in text
