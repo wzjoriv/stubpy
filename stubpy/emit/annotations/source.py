@@ -160,7 +160,7 @@ def aliased_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) 
         return None
     candidates = list(objects.items()) + _chain_objects(tree, namespace)
     if not any((is_named_type(obj) and not _is_typing_form(name, obj)) or _aliases_typing_form(name, obj)
-               or _renamed_typevar(name, obj) for name, obj in candidates):
+               or _renamed_typevar(name, obj) or _declared_alias(name, ctx) for name, obj in candidates):
         return None
     snapshot = dict(ctx.extra_imports)
     if not all(_bind(name, obj, namespace, ctx) for name, obj in objects.items()):
@@ -168,6 +168,13 @@ def aliased_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) 
         ctx.extra_imports.update(snapshot)
         return None
     return restyle(text, getattr(ctx.config, "union_style", "modern") == "modern")
+
+
+def _declared_alias(name: str, ctx: StubContext) -> bool:
+    """True when the module declares *name* as a type alias, even one whose runtime value is only a string
+    (pydantic-core's ``SerSchema: TypeAlias = '...'``)."""
+    table = ctx.symbol_table
+    return table is not None and type(table.get(name, hidden=True)).__name__ == "AliasSymbol"
 
 
 def _is_typing_form(name: str, obj: Any) -> bool:

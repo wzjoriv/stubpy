@@ -123,3 +123,11 @@ DEFAULT_EXCLUDE: tuple[str, ...] = (
 
 #: Marker for an inferred ``return self`` / ``return cls(...)``; emitted as ``Self`` or the class name
 SELF_RETURN = "Self"
+
+MODULE_DUNDER_TYPES: dict[str, str] = {
+    "__version__": "str",
+    "__author__": "str",
+    "__email__": "str",
+    "__license__": "str",
+    "__copyright__": "str",
+}

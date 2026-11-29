@@ -11,6 +11,7 @@ import types
 from dataclasses import dataclass, field
 from typing import Any
 
+from stubpy._constants import MODULE_DUNDER_TYPES
 from stubpy.analysis.exports import public_module, runtime_all
 from stubpy.analysis.harvest import TypeVarInfo
 from stubpy.analysis.symbols import (
@@ -164,6 +165,9 @@ def build_compiled_table(
     with keep_array_metadata(array_metadata):
         try:
             for lineno, (key, obj) in enumerate(namespace.items(), start=1):
+                if key in MODULE_DUNDER_TYPES and isinstance(obj, str):
+                    _add(table, VariableSymbol(key, lineno, annotation_str=MODULE_DUNDER_TYPES[key]), True)
+                    continue
                 if key.startswith("__") or isinstance(obj, types.ModuleType) or is_hint_ignored(obj):
                     continue
                 visible = (include_private or not key.startswith("_")) and (

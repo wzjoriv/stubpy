@@ -227,3 +227,21 @@ def test_unreachable_metaclass_is_left_out(tmp_path):
     generate(src, tmp_path / "out")
     stub = (tmp_path / "out" / "abcs.pyi").read_text()
     assert "class Base:" in stub and "Meta" not in stub
+
+
+def test_decorators_of_a_forwarding_function_go_under_each_copied_overload(tmp_path):
+    pytest.importorskip("typing_extensions")
+    src = tmp_path / "schemas.py"
+    src.write_text(
+        "from typing import overload\n"
+        "from typing_extensions import deprecated\n\n\n"
+        "@overload\ndef build(x: int) -> int: ...\n"
+        "@overload\ndef build(x: str) -> str: ...\n"
+        "def build(x):\n    return x\n\n\n"
+        "@deprecated('use build')\n"
+        "def make(*args, **kwargs):\n    return build(*args, **kwargs)\n"
+    )
+    generate(src, tmp_path / "out")
+    stub = (tmp_path / "out" / "schemas.pyi").read_text()
+    make = stub[stub.index("def make") - 60:]
+    assert make.count("@overload\n@deprecated('use build')\ndef make(") == 2

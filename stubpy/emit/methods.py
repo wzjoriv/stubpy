@@ -41,7 +41,7 @@ from ._dunders import dunder_param_types, dunder_return, protocol_params
 from ._forwarded import forwarded_overloads
 from ._inferred import documented_types, inferred_return_text, with_callee_types
 from ._method_lookup import _class_info, _method_ast_info, descriptor_function, function_ast_infos
-from ._overload_forward import forwarded_python_overloads
+from ._overload_forward import forwarded_python_overloads, under_each_overload
 from ._reads import with_reads
 from ._static import refine_live
 from ._variadic_notes import forwarding_callees, note_compiled_overloads, warn_dynamic_kwargs
@@ -339,7 +339,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
         receiver = "cls" if is_cls else "self"
         py_overloads = forwarded_python_overloads(method_info, ctx, indent, owner_info, receiver, keyword)
         if py_overloads is not None:
-            return "\n".join(lines + py_overloads)
+            return "\n".join(under_each_overload(lines, py_overloads))
 
     params_with_hints = with_reads(_method_params(cls, method_name, ctx, method_info), method_info)
     if not params_with_hints:

@@ -4,10 +4,12 @@ TypedDict stubs.
 from __future__ import annotations
 
 import re
+import sys
 import typing
 from typing import Any
 
 from stubpy.emit.annotations import annotation_to_str
+from stubpy.emit.annotations.source import aliased_text
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -55,6 +57,21 @@ def _qualified(text: str, qualifiers: list[str]) -> str:
     return text
 
 
+def _written(cls: type, name: str, info: Any, ctx: StubContext) -> str | None:
+    """The field's annotation as the source wrote it, alias names kept (``schema: Required[CoreSchema]``), when
+    those names resolve; ``None`` otherwise.
+
+    Rendering the evaluated type expands a union alias into every field, which bloats the stub and makes type
+    checkers slow on large recursive schemas (pydantic-core's ``CoreSchema``).
+    """
+    raw = next((a.annotation_str for a in info.attributes if a.name == name), None) if info is not None else None
+    if not raw or not ctx.module_namespace:
+        return None
+    module = sys.modules.get(cls.__module__)
+    namespace = ctx.module_namespace if cls.__module__ == ctx.module_name else getattr(module, "__dict__", None)
+    return aliased_text(raw, namespace, ctx) if isinstance(namespace, dict) else None
+
+
 def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
     """Return ``class Name(TypedDict[, total=False]):`` with one line per field.
 
@@ -77,6 +94,9 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
         lines.append("    ...")
         return "\n".join(lines)
 
+    from ..classes import class_ast_info
+
+    info = class_ast_info(cls, ctx)
     required = getattr(cls, "__required_keys__", frozenset())
     optional = getattr(cls, "__optional_keys__", frozenset())
     readonly = getattr(cls, "__readonly_keys__", frozenset())
@@ -91,7 +111,11 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
             qualifiers.append("Required")
         if "ReadOnly" in explicit or field_name in readonly:
             qualifiers.append("ReadOnly")
-        text = _qualified(annotation_to_str(_strip_qualifiers(field_type), ctx), qualifiers)
+        written = _written(cls, field_name, info, ctx)
+        if written is not None and (explicit or not qualifiers):
+            text = written
+        else:
+            text = _qualified(written or annotation_to_str(_strip_qualifiers(field_type), ctx), qualifiers)
         fields.append((field_name, text or "Any"))
 
     if all(declarable(name) for name, _ in fields):

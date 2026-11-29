@@ -23,7 +23,7 @@ from ._ast_params import build_ast_only_params
 from ._branch_overloads import branch_overloads
 from ._def_layout import format_def, hinted_def
 from ._inferred import documented_types, inferred_return_text, with_callee_types
-from ._overload_forward import forwarded_python_overloads
+from ._overload_forward import forwarded_python_overloads, under_each_overload
 from ._reads import with_reads
 from ._static import refine_live, static_params
 from ._variadic_notes import forwarding_callees, note_compiled_overloads, warn_dynamic_kwargs
@@ -130,7 +130,7 @@ def generate_function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
         return "\n".join(decorators + hinted)
     py_overloads = forwarded_python_overloads(sym.ast_info, ctx, keyword=keyword)
     if py_overloads is not None:
-        return "\n".join(decorators + py_overloads)
+        return "\n".join(under_each_overload(decorators, py_overloads))
     branched = branch_overloads(sym.ast_info, ctx, lambda info: generate_function_stub(
         _with_info(sym, info), ctx).split("\n"))
     if branched is not None:

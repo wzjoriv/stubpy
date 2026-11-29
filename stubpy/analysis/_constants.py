@@ -31,14 +31,6 @@ DECORATOR_MODULES: dict[str, str] = {
     "singledispatchmethod": "functools",
 }
 
-MODULE_DUNDER_TYPES: dict[str, str] = {
-    "__version__": "str",
-    "__author__": "str",
-    "__email__": "str",
-    "__license__": "str",
-    "__copyright__": "str",
-}
-
 HIDDEN_MODULE_DUNDERS: frozenset[str] = frozenset({"__all__", "__slots__", "__doc__", "__file__", "__path__"})
 
 HINT_MODULE = "stubpy.hint"
