@@ -1,0 +1,195 @@
+"""
+The last gate before a stub is written: no name in it is left unbound.
+
+Every emit path should only produce bound names; this pass guarantees it for the finished text. A type
+position naming something the stub never binds becomes ``Incomplete``, a default becomes ``...``, a
+decorator is dropped and a plain assignment becomes ``name: Incomplete``.
+"""
+from __future__ import annotations
+
+import ast
+import builtins
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from stubpy.state.context import StubContext
+from stubpy.state.diagnostics import Stage
+
+_BUILTINS = frozenset(dir(builtins)) | {"__file__", "__name__", "__doc__", "__path__", "__package__", "__spec__"}
+INCOMPLETE = "Incomplete"
+
+
+@dataclass(frozen=True)
+class _Edit:
+    start: tuple[int, int]
+    end: tuple[int, int]
+    text: str
+
+
+def _bound(tree: ast.Module) -> set[str] | None:
+    """Every name the stub binds in any scope; ``None`` when a star import makes that unknowable."""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                if alias.name == "*":
+                    return None
+                names.add((alias.asname or alias.name).split(".")[0])
+        elif isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(node.name)
+            names.update(p.name for p in getattr(node, "type_params", []))
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            names.add(node.id)
+        elif isinstance(node, ast.arg):
+            names.add(node.arg)
+        elif type(node).__name__ == "TypeAlias":
+            names.add(node.name.id)  # type: ignore[attr-defined]
+            names.update(p.name for p in getattr(node, "type_params", []))
+    return names
+
+
+def _unbound_in(expr: ast.expr | None, bound: set[str]) -> list[ast.expr]:
+    """The maximal ``Name`` / ``a.b`` chains in *expr* whose root name is unbound."""
+    if expr is None:
+        return []
+    found: list[ast.expr] = []
+
+    def visit(node: ast.AST) -> None:
+        if isinstance(node, (ast.Attribute, ast.Name)):
+            cur: ast.AST = node
+            while isinstance(cur, ast.Attribute):
+                cur = cur.value
+            if isinstance(cur, ast.Name):
+                if cur.id not in bound and cur.id not in _BUILTINS:
+                    found.append(node)  # type: ignore[arg-type]
+                return
+        if isinstance(node, ast.Constant):
+            return
+        for child in ast.iter_child_nodes(node):
+            visit(child)
+
+    visit(expr)
+    return found
+
+
+def _span(node: ast.AST) -> tuple[tuple[int, int], tuple[int, int]]:
+    return (node.lineno, node.col_offset), (node.end_lineno or node.lineno, node.end_col_offset or 0)  # type: ignore[attr-defined]
+
+
+def _edits(tree: ast.Module, bound: set[str]) -> tuple[list[_Edit], set[str]]:
+    edits: list[_Edit] = []
+    names: set[str] = set()
+
+    def note(nodes: list[ast.expr]) -> list[ast.expr]:
+        for n in nodes:
+            cur = n
+            while isinstance(cur, ast.Attribute):
+                cur = cur.value
+            names.add(cur.id)  # type: ignore[attr-defined]
+        return nodes
+
+    def types(expr: ast.expr | None) -> None:
+        edits.extend(_Edit(*_span(n), INCOMPLETE) for n in note(_unbound_in(expr, bound)))
+
+    def whole(expr: ast.expr | None, text: str) -> None:
+        if expr is not None and note(_unbound_in(expr, bound)):
+            edits.append(_Edit(*_span(expr), text))
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            a = node.args
+            for arg in [*a.posonlyargs, *a.args, *a.kwonlyargs, a.vararg, a.kwarg]:
+                if arg is not None:
+                    types(arg.annotation)
+            for default in [*a.defaults, *a.kw_defaults]:
+                whole(default, "...")
+            types(node.returns)
+            for deco in node.decorator_list:
+                _decorator(deco, bound, note, edits)
+        elif isinstance(node, ast.ClassDef):
+            for base in node.bases:
+                types(base)
+            for kw in node.keywords:
+                types(kw.value)
+            for deco in node.decorator_list:
+                _decorator(deco, bound, note, edits)
+        elif isinstance(node, ast.AnnAssign):
+            types(node.annotation)
+            if node.value is not None:
+                alias = isinstance(node.annotation, (ast.Name, ast.Attribute)) and (
+                    ast.unparse(node.annotation).rpartition(".")[2] == "TypeAlias")
+                if alias:
+                    types(node.value)
+                else:
+                    whole(node.value, "...")
+        elif type(node).__name__ == "TypeAlias":
+            types(node.value)  # type: ignore[attr-defined]
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if note(_unbound_in(node.value, bound)):
+                edits.append(_Edit(*_span(node), f"{node.targets[0].id}: {INCOMPLETE}"))
+    return edits, names
+
+
+def _decorator(deco: ast.expr, bound: set[str], note, edits: list[_Edit]) -> None:  # type: ignore[no-untyped-def]
+    if note(_unbound_in(deco, bound)):
+        (line, _), (end, _) = _span(deco)
+        edits.append(_Edit((line, -1), (end, -1), ""))
+
+
+def _apply(text: str, edits: list[_Edit]) -> str:
+    lines = [line.encode("utf-8") for line in text.split("\n")]
+    removed: set[int] = set()
+    taken: list[tuple[tuple[int, int], tuple[int, int]]] = []
+    for e in sorted(edits, key=lambda e: (e.start, (-e.end[0], -e.end[1]))):
+        if any(s <= e.start and e.end <= t for s, t in taken):
+            continue  # inside an edit already made (a default holding several unbound names)
+        taken.append((e.start, e.end))
+    keep = [e for e in edits if (e.start, e.end) in taken]
+    for e in sorted(keep, key=lambda e: e.start, reverse=True):
+        if e.start[1] == -1:
+            removed.update(range(e.start[0] - 1, e.end[0]))
+            continue
+        (sl, sc), (el, ec) = e.start, e.end
+        first, last = lines[sl - 1], lines[el - 1]
+        lines[sl - 1: el] = [first[:sc] + e.text.encode("utf-8") + last[ec:]]
+    return "\n".join(line.decode("utf-8") for i, line in enumerate(lines) if i not in removed)
+
+
+def bind_or_replace(text: str, header: str = "") -> tuple[str, list[str]]:
+    """Return the stub body *text* with every unbound name replaced, and the names that were replaced (sorted).
+
+    Names *header* (the stub's import lines) binds count as bound. The caller imports ``Incomplete`` when
+    the result uses it and nothing binds it.
+
+    Examples
+    --------
+    >>> bind_or_replace("from typing import Any\\ndef f(x: Any, y: Gone = Missing) -> Gone: ...\\n")
+    ('from typing import Any\\ndef f(x: Any, y: Incomplete = ...) -> Incomplete: ...\\n', ['Gone', 'Missing'])
+    """
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return text, []
+    try:
+        head = _bound(ast.parse(header)) if header else set()
+    except SyntaxError:
+        head = set()
+    bound = _bound(tree)
+    if bound is None or head is None:
+        return text, []
+    bound |= head
+    edits, names = _edits(tree, bound | {INCOMPLETE})
+    if not edits:
+        return text, []
+    return _apply(text, edits), sorted(names)
+
+
+def bound_stub(body: str, header_for: Callable[[str], str], ctx: StubContext, where: str) -> tuple[str, str]:
+    """Return ``(header, body)`` for a stub whose body names nothing unbound; replaced names become a warning."""
+    header = header_for(body)
+    body, names = bind_or_replace(body, header)
+    if not names:
+        return header, body
+    ctx.diagnostics.warning(Stage.GENERATOR, where, f"names the stub cannot bind were replaced: {', '.join(names)}")
+    ctx.extra_imports.setdefault(INCOMPLETE, f"from _typeshed import {INCOMPLETE}")
+    return header_for(body), body

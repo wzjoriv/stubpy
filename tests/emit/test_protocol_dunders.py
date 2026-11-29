@@ -72,7 +72,7 @@ def test_written_types_are_kept(imports):
     stub, _ = make_stub_ctx(SOURCE, imports=imports)
     typed = stub[stub.index("class Typed"):]
     assert "other: Typed" in typed and "-> Typed" in typed
-    assert "-> Size" in typed
+    assert "-> Incomplete" in typed  # "Size" is never defined: an undefined name never reaches the stub
     assert "spec: int) -> bytes" in typed
 
 

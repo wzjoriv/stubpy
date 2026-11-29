@@ -172,12 +172,21 @@ def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool
 
 
 def bind_names(names: list[str], there: SourceModule, ctx: StubContext, *, listed: bool = False) -> bool:
-    """Record the imports *names* need in the caller's stub; ``False`` when one cannot be bound.
+    """Record the imports *names* need in the caller's stub; ``False`` (and nothing recorded) when one cannot be bound.
 
     With *listed*, a name defined in *there* binds only when its ``__all__`` lists it.
     """
-    here = ctx.source_module
-    local = _local_names(here)
+    needed = name_imports(names, there, ctx, listed=listed)
+    if needed is None:
+        return False
+    ctx.extra_imports.update(needed)
+    return True
+
+
+def name_imports(names: list[str], there: SourceModule, ctx: StubContext, *,
+                 listed: bool = False) -> dict[str, str] | None:
+    """The imports (``{name: statement}``) binding *names*, written in *there*, in the caller's stub, or ``None``."""
+    local = _local_names(ctx.source_module)
     needed: dict[str, str] = {}
     for name in names:
         if hasattr(builtins, name) or name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
@@ -189,10 +198,9 @@ def bind_names(names: list[str], there: SourceModule, ctx: StubContext, *, liste
             continue
         stmt = _statement(name, there, ctx, listed=listed)
         if stmt is None:
-            return False
+            return None
         needed[name] = stmt
-    ctx.extra_imports.update(needed)
-    return True
+    return needed
 
 
 def bind_foreign(p: inspect.Parameter, h: dict, ctx: StubContext) -> ParamWithHints:

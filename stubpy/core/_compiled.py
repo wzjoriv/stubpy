@@ -18,6 +18,7 @@ from stubpy.state.diagnostics import Stage
 from ._body import emit_body
 from ._layout import all_block, stub_text
 from ._submodules import attribute_submodules
+from ._unbound import bound_stub
 from .header import build_header
 
 
@@ -85,7 +86,8 @@ def render_live_module(module: types.ModuleType, ctx: StubContext) -> str:
     ctx.submodules = attribute_submodules(module)
     body = emit_body(None, name, ctx)
     reexports = [f"from . import {child} as {child}" for child in ctx.submodules]
-    header = "\n".join(build_header(body, ctx, None, name, {}, reexports))
+    header, body = bound_stub(body, lambda text: "\n".join(build_header(text, ctx, None, name, {}, reexports)),
+                              ctx, name)
     return stub_text(header, all_block(ctx.all_order, header, body), body)
 
 
