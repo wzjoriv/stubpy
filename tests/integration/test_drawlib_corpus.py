@@ -565,3 +565,10 @@ def test_definitions_swapped_for_unsigned_c_functions_keep_the_source_parameters
     stub = _stub(corpus[1], "runtime.pyi")
     assert "def largest(values: list[float], default: float | None = None) -> float" in stub
     assert "def smallest(values: list[float], default: float | None = None) -> float" in _section(stub, "class Stats")
+
+
+def test_an_alias_of_an_alias_stays_an_alias(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "_internal/_typing.pyi")
+        assert "CapStyle: TypeAlias = _CapLike" in stub and "CapStyles: TypeAlias = " in stub
+

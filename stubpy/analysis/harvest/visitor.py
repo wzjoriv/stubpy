@@ -215,8 +215,13 @@ class ASTHarvester(ast.NodeVisitor):
             self._known.pop(name, None)
 
     def _is_class_alias(self, value: ast.expr | None) -> bool:
-        """``True`` for ``Alias = Name`` where ``Name`` is a CamelCase class defined or imported in the module."""
-        if not isinstance(value, ast.Name) or not value.id[:1].isupper() or (len(value.id) > 1 and value.id.isupper()):
+        """``True`` for ``Alias = Name`` where ``Name`` is a CamelCase class defined or imported in the module, or a
+        type alias defined earlier in it."""
+        if not isinstance(value, ast.Name):
+            return False
+        if value.id in {t.name for t in self.result.typevar_decls if t.kind == "TypeAlias"}:
+            return True  # KeyT = _StringLikeT: an alias of an alias is an alias
+        if not value.id[:1].isupper() or (len(value.id) > 1 and value.id.isupper()):
             return False
         return value.id in {c.name for c in self.result.classes} | {i.local for i in self.result.imports}
 
