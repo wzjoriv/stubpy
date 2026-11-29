@@ -211,11 +211,19 @@ A module that blocks while it is imported would stop the run. Two guards cover e
   network or a lock, an endless loop) and the stack of every thread, then exits with code 2.
   Stubs already written stay on disk. Raise the limit for slow imports, set it to ``0`` to
   disable it, or use ``--no-import`` to stub the module from its source.
+* ``isolate`` (default off, ``--isolate``) keeps one stuck module from ending the run. Each
+  module is first imported in a child process with the same ``import_timeout``; when the
+  child does not finish in time it is killed, and that module is stubbed from its source
+  with a WARNING saying its import did not finish in an isolated probe. Every other module
+  is imported and stubbed as usual. The cost is speed: each module is imported twice, once
+  in the child and once in stubpy itself, so turn it on for packages that have modules
+  which hang rather than by default. Pyodide cannot start processes, so there it does nothing.
 
 .. code-block:: toml
 
    [tool.stubpy]
    import_timeout = 300
+   isolate = true
 
 :attr:`Config.may_import <stubpy.Config.may_import>` is ``False`` only for ``"none"``. The
 policy is :class:`stubpy.config.ImportPolicy`.

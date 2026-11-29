@@ -73,6 +73,9 @@ overrides the config file.
    * - ``--import-timeout SECONDS``
      - Stop with exit code 2 when one module takes longer than ``SECONDS`` to import (default
        300; ``0`` disables). See :doc:`modes`.
+   * - ``--isolate``
+     - Import each module in a child process first, so one that exceeds ``--import-timeout`` is
+       stubbed from its source instead of stopping the run. See :doc:`modes`.
    * - ``--no-import``
      - Same as ``--imports none``.
    * - ``--include-private``

@@ -80,7 +80,7 @@ pre-commit passes and act on the configured targets.
    # .pre-commit-config.yaml
    repos:
      - repo: https://github.com/wzjoriv/stubpy
-       rev: 1.2.0
+       rev: 1.3.0
        hooks:
          - id: stubpy-check
 
