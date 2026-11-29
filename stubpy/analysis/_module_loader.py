@@ -13,13 +13,14 @@ import types
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from stubpy._constants import TARGET_MODULE_PREFIX
+from stubpy._constants import DEFAULT_IMPORT_TIMEOUT, TARGET_MODULE_PREFIX
 from stubpy.compiled.detect import is_current_abi, is_extension_file, module_stem
 from stubpy.state.diagnostics import DiagnosticCollector, Stage
 
 from . import vfs
 from ._extension import extension_alone
 from ._guard import ImportBlockedError, import_guard
+from ._hang_guard import hang_guard
 from ._importing import ImportState, ImportTarget, find_import_target, same_file
 from ._load_errors import ModuleLoadError, ModuleReplacedError, _load_error
 
@@ -68,6 +69,10 @@ class ModuleLoader:
     policy : ImportPolicy, optional
         Which modules may be imported; a blocked import, direct or indirect,
         raises :exc:`ImportBlockedError`.  ``None`` allows everything. Defaults to None.
+    import_timeout : float, optional
+        Seconds one import may take before the process exits with code 2 and
+        the stack of every thread; ``0`` disables the limit.  ``sys.stdin`` is
+        empty during every import.  Defaults to 300.
 
     Examples
     --------
@@ -79,9 +84,11 @@ class ModuleLoader:
     1
     """
 
-    def __init__(self, root: str | Path | None = None, policy: Any = None) -> None:
+    def __init__(self, root: str | Path | None = None, policy: Any = None,
+                 import_timeout: float = DEFAULT_IMPORT_TIMEOUT) -> None:
         self.root = Path(root).resolve() if root is not None else None
         self.policy = policy
+        self.import_timeout = import_timeout
         self._loaded: dict[Path, LoadedModule] = {}
         self._failed: dict[str, BaseException] = {}
         self._modules_before: set[str] | None = None
@@ -154,7 +161,7 @@ class ModuleLoader:
         name = target.name if target is not None else module_stem(path)
         if self.policy is not None and not self.policy.allows(name):
             raise ImportBlockedError(name)
-        with import_guard(self.policy) as guard:
+        with hang_guard(path, self.import_timeout), import_guard(self.policy) as guard:
             try:
                 loaded = self._load(path, target, extension, diagnostics)
             except ImportBlockedError:

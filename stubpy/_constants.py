@@ -8,6 +8,7 @@ import typing
 from typing import Any
 
 TARGET_MODULE_PREFIX = "_stubpy_target_"
+DEFAULT_IMPORT_TIMEOUT = 300.0
 BEGIN_MARKER = "# stubpy: auto-generated begin"
 END_MARKER = "# stubpy: auto-generated end"
 

@@ -581,3 +581,8 @@ def test_metaclass_built_in_a_function_is_left_out(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     assert "class ABCShape:" in stub and "ABCMeta_" not in stub
 
+
+
+def test_module_reading_stdin_is_stubbed(corpus):
+    text = _stub(corpus[1], "_interactive.pyi")
+    assert "ANSWER: str" in text and "def answer() -> str: ..." in text
