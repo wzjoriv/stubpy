@@ -9,10 +9,11 @@ import inspect
 import sys
 import types
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from stubpy._constants import MODULE_DUNDER_TYPES
-from stubpy.analysis.exports import public_module, runtime_all
+from stubpy.analysis.exports import harvest_file, public_module, runtime_all
 from stubpy.analysis.harvest import TypeVarInfo
 from stubpy.analysis.symbols import (
     AliasSymbol,
@@ -68,15 +69,36 @@ def _named_after_parent(obj: Any, module_name: str) -> bool:
     """True for a C type or function this extension creates under its parent package's name (numpy's ``dtype``).
 
     The parent is pure Python, so no stub but this module's can define the class; the parent only
-    re-exports it.
+    re-exports it. The same holds for any pure-Python home that imports the name back from this extension.
     """
     home = getattr(obj, "__module__", None)
-    if not isinstance(home, str) or not module_name.startswith(home + "."):
+    home_file = getattr(sys.modules.get(home), "__file__", None) if isinstance(home, str) else None
+    if not isinstance(home_file, str) or not home_file.endswith(".py"):
         return False
-    if isinstance(obj, type) and obj.__flags__ & _HEAPTYPE:
+    name = getattr(obj, "__name__", None)
+    if isinstance(name, str) and _imports_back(home, home_file, name, module_name):
+        return True  # polars.exceptions does `from polars._plr import ColumnNotFoundError`: only this module defines it
+    if not module_name.startswith(home + "."):
         return False
-    home_file = getattr(sys.modules.get(home), "__file__", None) or ""
-    return home_file.endswith(".py")
+    return not (isinstance(obj, type) and obj.__flags__ & _HEAPTYPE)
+
+
+def _imports_back(home: str, home_file: str, name: str, module_name: str) -> bool:
+    """True when the pure-Python module *home* imports *name* from the extension *module_name*."""
+    symbols = harvest_file(Path(home_file))
+    if symbols is None:
+        return False
+    package = home if home_file.endswith("__init__.py") else home.rpartition(".")[0]
+    for imp in symbols.imports:
+        if imp.name != name or imp.module is None:
+            continue
+        level = len(imp.module) - len(imp.module.lstrip("."))
+        base = package.split(".")[: len(package.split(".")) - (level - 1)] if level else []
+        rest = imp.module[level:]
+        target = ".".join([*base, rest] if rest else base) if level else imp.module
+        if target == module_name:
+            return True
+    return False
 
 
 def _bound_here(obj: Any, module_name: str) -> bool:
