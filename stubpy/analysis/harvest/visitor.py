@@ -221,7 +221,8 @@ class ASTHarvester(ast.NodeVisitor):
             return False
         if value.id in {t.name for t in self.result.typevar_decls if t.kind == "TypeAlias"}:
             return True  # KeyT = _StringLikeT: an alias of an alias is an alias
-        if not value.id[:1].isupper() or (len(value.id) > 1 and value.id.isupper()):
+        bare = value.id.lstrip("_")  # _Query (an alias imported under a private name) is CamelCase too
+        if not bare[:1].isupper() or (len(bare) > 1 and bare.isupper()):
             return False
         return value.id in {c.name for c in self.result.classes} | {i.local for i in self.result.imports}
 

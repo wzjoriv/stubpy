@@ -72,6 +72,27 @@ def _written(cls: type, name: str, info: Any, ctx: StubContext) -> str | None:
     return aliased_text(raw, namespace, ctx) if isinstance(namespace, dict) else None
 
 
+def _generic_base(cls: type, ctx: StubContext) -> str:
+    """``, Generic[T, ...]`` for a generic TypedDict, from the source class the fields come from when it has one.
+
+    click declares ``class ChoiceInfoDict(Base, t.Generic[_ValueT_co])`` under ``TYPE_CHECKING`` and a plain
+    class at runtime; the fields follow the ``TYPE_CHECKING`` text, so the header must too.
+    """
+    from ..classes import class_ast_info
+
+    info = class_ast_info(cls, ctx)
+    written = next((b for b in info.bases if b.split("[")[0].split(".")[-1] == "Generic"), None) if info else None
+    if written is not None:
+        params = written[written.index("[") + 1:-1]
+    else:
+        names = [getattr(p, "__name__", None) for p in getattr(cls, "__parameters__", ())]
+        params = ", ".join(n for n in names if isinstance(n, str))
+    if not params:
+        return ""
+    ctx.extra_imports.setdefault("Generic", "from typing import Generic")
+    return f", Generic[{params}]"
+
+
 def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
     """Return ``class Name(TypedDict[, total=False]):`` with one line per field.
 
@@ -83,7 +104,7 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
     total = getattr(cls, "__total__", True)
     suffix = ", total=False" if not total else ""
     fields: list[tuple[str, str]] = []
-    lines = [f"class {cls.__name__}(TypedDict{suffix}):"]
+    lines = [f"class {cls.__name__}(TypedDict{_generic_base(cls, ctx)}{suffix}):"]
 
     raw = get_own_annotations(cls)
     try:
