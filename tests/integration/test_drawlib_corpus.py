@@ -613,3 +613,9 @@ def test_rebound_private_alias_and_type_checking_generic_typeddict(corpus):
     assert "Path: TypeAlias = _Points" in stub
     assert "class Stop(TypedDict, Generic[_S]):" in stub and "    value: _S" in stub
 
+
+def test_source_type_ignores_stay_on_the_def_line(corpus, source_only):
+    for _, root in (corpus, source_only):
+        bold = _section(_stub(root, "palette/blend.pyi"), "class BoldMask")
+        assert "def scaled(  # type: ignore[override]" in bold
+

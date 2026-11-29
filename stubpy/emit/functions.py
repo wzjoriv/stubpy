@@ -168,4 +168,6 @@ def generate_function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
         inferred_type=infer_default_type(p, types),
     ))
     ret_part = f" -> {ret_str}" if ret_str else ""
-    return "\n".join(decorators + format_def("", keyword, generic_name(sym.name, sym.ast_info), param_strs, ret_part, len(param_strs), body))
+    return "\n".join(decorators + format_def(
+        "", keyword, generic_name(sym.name, sym.ast_info), param_strs, ret_part, len(param_strs), body,
+        type_ignore=sym.ast_info.type_ignore if sym.ast_info is not None else None))

@@ -130,7 +130,8 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     ret_part = f" -> {ret_str}" if ret_str else ""
 
     n_params = len(param_strs) - len(self_prefix)
-    lines.extend(format_def(indent, keyword, generic_name(minfo.name, minfo), param_strs, ret_part, n_params, body))
+    lines.extend(format_def(indent, keyword, generic_name(minfo.name, minfo), param_strs, ret_part, n_params, body,
+                            type_ignore=minfo.type_ignore))
     return lines
 
 

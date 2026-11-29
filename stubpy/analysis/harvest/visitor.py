@@ -4,6 +4,7 @@ The AST pre-pass: collect structural metadata without executing the module.
 from __future__ import annotations
 
 import ast
+import re
 
 from stubpy.analysis.astutil import is_version_test, taken_branches, taken_index, version_chain
 
@@ -22,7 +23,7 @@ from ._nodes import (
     unparse,
 )
 from ._part_models import VersionBlock
-from .models import ASTSymbols, FunctionInfo, ImportInfo, TypeVarInfo, VariableInfo
+from .models import ASTSymbols, ClassInfo, FunctionInfo, ImportInfo, TypeVarInfo, VariableInfo
 
 __all__ = ["ASTHarvester", "ast_harvest", "harvest_function"]
 
@@ -93,6 +94,7 @@ class ASTHarvester(ast.NodeVisitor):
         self._hint_names = hint_names(tree)
         for child in ast.iter_child_nodes(tree):
             self.visit(child)
+        _note_type_ignores(self._source.splitlines(), self.result.functions, self.result.classes)
         return self.result
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
@@ -460,3 +462,17 @@ def _unpacked(target: ast.expr, value: ast.expr | None) -> list[tuple[str, ast.e
         names = [e.value if isinstance(e, ast.Starred) else e for e in target.elts]
         return [pair for e in names for pair in _unpacked(e, None)]
     return [pair for e, part in zip(target.elts, parts, strict=True) for pair in _unpacked(e, part)]
+
+
+_TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[[^\]]*\])?")
+
+
+def _note_type_ignores(lines: list[str], functions: list[FunctionInfo], classes: list[ClassInfo]) -> None:
+    """Record each ``def`` line's ``# type: ignore[...]`` comment, in nested classes too (the AST drops comments)."""
+    for info in functions:
+        line = lines[info.lineno - 1] if 0 < info.lineno <= len(lines) else ""
+        found = _TYPE_IGNORE.search(line)
+        if found:
+            info.type_ignore = found.group(0)
+    for cls in classes:
+        _note_type_ignores(lines, cls.methods, cls.classes)

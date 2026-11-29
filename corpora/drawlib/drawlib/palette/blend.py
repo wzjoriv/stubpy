@@ -8,7 +8,7 @@ from .._internal import _typing as _t  # noqa: F401  (the module, as a namespace
 from .._internal._typing import Number
 from .._internal._typing import Points as _Points
 
-__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "mix", "opacity"]
+__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "BoldMask", "TintedMask", "mix", "opacity"]
 
 
 class Mode(enum.Enum):
@@ -72,3 +72,17 @@ else:
     class Stop(typing.TypedDict):
         offset: float
         value: typing.Any
+
+
+class TintedMask(Mask):
+    """A deliberate override the source marks for type checkers; the stub keeps the mark."""
+
+    def scaled(self, factor: float) -> Mask:
+        return self
+
+
+class BoldMask(TintedMask):
+    def scaled(  # type: ignore[override]
+        self, factor: float, *, axis: int
+    ) -> BoldMask:
+        return self
