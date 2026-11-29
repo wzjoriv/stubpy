@@ -7,7 +7,7 @@ import typing
 from collections import namedtuple
 
 from .._internal import _typing as _t  # noqa: F401  (the module, as a namespace)
-from .._internal._typing import Number
+from .._internal._typing import Number, P  # P: a ParamSpec defined in another module
 from .._internal._typing import Points as _Points
 
 if typing.TYPE_CHECKING:
@@ -163,17 +163,17 @@ class _Preset(typing.Generic[_P]):
         raise NotImplementedError
 
 
-class _Behavior(typing.Generic[_P]):
+class _Behavior(typing.Generic[P]):
     """Like ``_Preset`` for functions taking an element and a time before their own parameters."""
 
-    def __init__(self, fn: typing.Callable[typing.Concatenate[typing.Any, float, _P], object]) -> None:
+    def __init__(self, fn: typing.Callable[typing.Concatenate[typing.Any, float, P], object]) -> None:
         self.fn = fn
 
-    def __get__(self, obj: PresetAccessor[_R], owner: type | None = None) -> typing.Callable[_P, _R]:
+    def __get__(self, obj: PresetAccessor[_R], owner: type | None = None) -> typing.Callable[P, _R]:
         raise NotImplementedError
 
 
-def _behavior(fn: typing.Callable[typing.Concatenate[typing.Any, float, _P], object]) -> _Behavior[_P]:
+def _behavior(fn: typing.Callable[typing.Concatenate[typing.Any, float, P], object]) -> _Behavior[P]:
     return _Behavior(fn)
 
 
