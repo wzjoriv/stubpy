@@ -627,3 +627,13 @@ def test_placeholder_methods_and_restored_hash(corpus, source_only):
         blender = _section(_stub(root, "palette/blend.pyi"), "class Blender")
         assert "def blend(self, a, b): ..." in blender and "NoReturn" not in blender
 
+
+def test_final_attributes_enum_finals_and_computed_namedtuples(corpus, source_only):
+    stub = _stub(corpus[1], "palette/blend.pyi")
+    assert _section(stub, "class Tone").count("token") == 1
+    assert "class Swatch(NamedTuple):" in stub and "    alpha: Any" in stub
+    for _, root in (corpus, source_only):
+        text = _stub(root, "palette/blend.pyi")
+        assert re.search(r"    value: (typing\.)?Final = \.\.\.", _section(text, "class Sample"))
+        assert "[*_SwatchBase._fields" not in text
+
