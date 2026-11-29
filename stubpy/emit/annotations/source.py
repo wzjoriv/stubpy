@@ -7,6 +7,7 @@ import ast
 import builtins
 import inspect
 import sys
+import types
 import typing
 from typing import Any
 
@@ -16,7 +17,7 @@ from stubpy.resolve import function_info_of, get_hints_for_method
 from stubpy.state.context import StubContext
 
 from .defaults import name_in_scope
-from .private_aliases import inline_private_aliases
+from .private_aliases import inline_private_aliases, is_hidden_alias
 from .registry import annotation_to_str
 from .style import restyle
 
@@ -160,7 +161,8 @@ def aliased_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) 
         return None
     candidates = list(objects.items()) + _chain_objects(tree, namespace)
     if not any((is_named_type(obj) and not _is_typing_form(name, obj)) or _aliases_typing_form(name, obj)
-               or _renamed_typevar(name, obj) or _declared_alias(name, ctx) for name, obj in candidates):
+               or _renamed_typevar(name, obj) or _declared_alias(name, ctx) or _parameterized(name, obj, namespace)
+               for name, obj in candidates):
         return None
     snapshot = dict(ctx.extra_imports)
     if not all(_bind(name, obj, namespace, ctx) for name, obj in objects.items()):
@@ -168,6 +170,22 @@ def aliased_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) 
         ctx.extra_imports.update(snapshot)
         return None
     return restyle(text, getattr(ctx.config, "union_style", "modern") == "modern")
+
+
+def _parameterized(name: str, obj: Any, namespace: dict[str, Any]) -> bool:
+    """True for a plain name bound to a parameterized type (``CurveDescriptor = tuple[str, list[float]]``,
+    ``Number = int | float``): an implicit alias, unless it comes from a private module that hides it (those
+    are written as their value, see :func:`inline_private_aliases`)."""
+    if "." in name:
+        return False
+    here = namespace.get("__name__")
+    origin = origin_of(here, name) if isinstance(here, str) else None
+    if origin is not None and origin[0] != here and is_hidden_alias(*origin):
+        return False
+    if isinstance(obj, (types.GenericAlias, types.UnionType)):
+        return True
+    return type(obj).__module__ in ("typing", "typing_extensions") and all(
+        inspect.getattr_static(obj, attr, None) is not None for attr in ("__origin__", "__args__"))
 
 
 def _declared_alias(name: str, ctx: StubContext) -> bool:

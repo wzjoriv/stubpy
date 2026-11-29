@@ -4,9 +4,12 @@ Register the type aliases of imported sub-modules so stubs keep their names.
 from __future__ import annotations
 
 import types as _builtin_types
+from pathlib import Path
 from typing import Any
 
 from stubpy.state.context import AliasEntry, StubContext
+
+from .exports import harvest_file
 
 
 def _is_type_alias(obj: Any) -> bool:
@@ -17,6 +20,27 @@ def _is_type_alias(obj: Any) -> bool:
         return isinstance(obj, _builtin_types.UnionType) or bool(getattr(obj, "__args__", None))
     except Exception:
         return False
+
+
+def _exported_names(module: _builtin_types.ModuleType) -> set[str] | None:
+    """Names *module*'s stub exposes: its ``__all__``, else what it defines or re-exports (``X as X``); ``None``
+    when its source cannot be read.
+
+    A name the module merely imports is not in its stub, so ``mod.Name`` would not resolve there.
+    """
+    names = getattr(module, "__all__", None)
+    if isinstance(names, (list, tuple)) and all(isinstance(n, str) for n in names):
+        return set(names)
+    path = getattr(module, "__file__", None)
+    if not isinstance(path, str) or not path.endswith(".py"):
+        return None
+    symbols = harvest_file(Path(path))
+    if symbols is None:
+        return None
+    plain_imports = {i.local for i in symbols.imports if i.asname != i.name}
+    defined = ({c.name for c in symbols.classes} | {f.name for f in symbols.functions}
+               | {v.name for v in symbols.variables} | {t.name for t in symbols.typevar_decls})
+    return defined | {i.local for i in symbols.imports} - plain_imports
 
 
 def build_alias_registry(
@@ -68,8 +92,9 @@ def build_alias_registry(
             members = list(vars(obj).items())
         except Exception:  # cffi libraries resolve every C symbol when their namespace is read
             continue
+        exported = _exported_names(obj)
         for type_name, type_obj in members:
-            if type_name.startswith("_"):
+            if type_name.startswith("_") or (exported is not None and type_name not in exported):
                 continue
             if _is_type_alias(type_obj):
                 ctx.alias_registry.append(

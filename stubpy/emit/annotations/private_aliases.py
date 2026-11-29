@@ -32,8 +32,14 @@ def _plain_alias(obj: Any) -> bool:
     return is_named_type(obj) and not hasattr(obj, "__supertype__") and type(obj).__name__ != "TypeAliasType"
 
 
-def _hidden_in(module_name: str, name: str) -> bool:
-    """True when *name* lives in a private module that does not list it in ``__all__``."""
+def is_hidden_alias(module_name: str, name: str) -> bool:
+    """True when *name* lives in a private module that does not list it in ``__all__`` (written as its value).
+
+    Examples
+    --------
+    >>> is_hidden_alias("pkg.kinds", "Public")
+    False
+    """
     if not is_private_module(module_name):
         return False
     exported = getattr(sys.modules.get(module_name), "__all__", None)
@@ -46,12 +52,12 @@ def _private_value(node: ast.expr, namespace: dict[str, Any]) -> Any:
         obj = namespace.get(node.id, _MISSING)
         here = namespace.get("__name__")
         origin = origin_of(here, node.id) if isinstance(here, str) else None
-        if obj is _MISSING or origin is None or origin[0] == here or not _hidden_in(*origin):
+        if obj is _MISSING or origin is None or origin[0] == here or not is_hidden_alias(*origin):
             return _MISSING
         return obj if _plain_alias(obj) else _MISSING
     if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
         module = namespace.get(node.value.id)
-        if not isinstance(module, types.ModuleType) or not _hidden_in(module.__name__, node.attr):
+        if not isinstance(module, types.ModuleType) or not is_hidden_alias(module.__name__, node.attr):
             return _MISSING
         obj = getattr(module, node.attr, _MISSING)
         return obj if obj is not _MISSING and _plain_alias(obj) else _MISSING
