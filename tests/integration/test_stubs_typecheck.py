@@ -46,7 +46,7 @@ def _errors(root: Path, version: str | None) -> set[tuple[str, str]]:
             "--cache-dir", str(root.parent / "mypy-cache")]
     if version:
         args += ["--python-version", version]
-    run = subprocess.run(args, cwd=root, capture_output=True, text=True, check=False)
+    run = subprocess.run(args, cwd=root, capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL)
     assert run.returncode in (0, 1), run.stderr + run.stdout
     found = (ERROR.match(line) for line in run.stdout.splitlines())
     return {(m["code"], m["path"].replace("\\", "/")) for m in found if m}

@@ -105,7 +105,7 @@ def test_preset_methods_keep_the_source_signature(stub):
 def test_preset_methods_bind_the_accessor_type(stub):
     (stub.parent / "use.py").write_text(USAGE, encoding="utf-8")
     run = subprocess.run([str(MYPY), "--no-incremental", "--cache-dir", os.devnull, "use.py", "effects.pyi"],
-                         cwd=stub.parent, capture_output=True, text=True)
+                         cwd=stub.parent, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     assert 'Revealed type is "effects.Text"' in run.stdout
     assert run.stdout.count('Revealed type is "int"') == 2
     assert 'Unexpected keyword argument "bogus"' in run.stdout and "Found 1 error" in run.stdout

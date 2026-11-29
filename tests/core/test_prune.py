@@ -55,8 +55,8 @@ def test_git_tracked_stub_is_kept(tmp_path):
     pkg = _package(tmp_path)
     handwritten = pkg / "shapes" / "_native.pyi"
     handwritten.write_text("def fast() -> None: ...\n")
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    subprocess.run(["git", "add", str(handwritten)], cwd=tmp_path, check=True)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL, capture_output=True)
+    subprocess.run(["git", "add", str(handwritten)], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL, capture_output=True)
     report = generate(pkg, config=CFG)
     assert handwritten.exists() and report.pruned == []
 
