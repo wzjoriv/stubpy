@@ -11,7 +11,7 @@ Generate accurate `.pyi` stubs for your Python package, with `**kwargs` and `*ar
 [![GraalPy](https://img.shields.io/badge/GraalPy-25-blue)](https://github.com/wzjoriv/stubpy/actions/workflows/ci.yml)
 [![Free-threaded](https://img.shields.io/badge/free--threaded-3.14t-blue)](https://github.com/wzjoriv/stubpy/actions/workflows/ci.yml)
 [![Pyodide](https://img.shields.io/badge/pyodide-supported-blue)](https://github.com/wzjoriv/stubpy/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/wzjoriv/stubpy/blob/main/LICENSE)
 [![Documentation](https://img.shields.io/badge/docs-wzjoriv.github.io%2Fstubpy-blue)](https://wzjoriv.github.io/stubpy)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
@@ -123,7 +123,7 @@ repos:
 ## Documentation
 
 - [Quickstart](https://wzjoriv.github.io/stubpy/stable/start/quickstart.html)
-- [Examples](https://wzjoriv.github.io/stubpy/stable/start/examples.html): a numbered learning path of scripts and notebooks in [`examples/`](examples/)
+- [Examples](https://wzjoriv.github.io/stubpy/stable/start/examples.html): a numbered learning path, each example also as a notebook ([on GitHub](https://github.com/wzjoriv/stubpy/tree/main/examples))
 - [Command line](https://wzjoriv.github.io/stubpy/stable/guides/cli.html) and [configuration](https://wzjoriv.github.io/stubpy/stable/guides/configuration.html)
 - [`*args` / `**kwargs` back-tracing](https://wzjoriv.github.io/stubpy/stable/guides/forwarding.html)
 - [CI and pre-commit](https://wzjoriv.github.io/stubpy/stable/guides/ci.html)
@@ -132,9 +132,9 @@ repos:
 
 ## Contributing
 
-Setup, the `scripts/dev.py` commands and the project's conventions are in the
+Setup and the project's conventions are in the
 [contributing guide](https://wzjoriv.github.io/stubpy/stable/contributing.html).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/wzjoriv/stubpy/blob/main/LICENSE).
