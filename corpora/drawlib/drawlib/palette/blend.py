@@ -10,6 +10,9 @@ from .._internal import _typing as _t  # noqa: F401  (the module, as a namespace
 from .._internal._typing import Number
 from .._internal._typing import Points as _Points
 
+if typing.TYPE_CHECKING:
+    from . import _shading
+
 __all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "PresetAccessor", "Shades", "ToneShades", "Stop", "BoldMask", "Blender", "HashedMask", "Effect", "Effects", "Gradient", "LinearGradient", "Sample", "Swatch", "Tone", "TintedMask", "mix", "opacity"]
 
 
@@ -160,6 +163,20 @@ class _Preset(typing.Generic[_P]):
         raise NotImplementedError
 
 
+class _Behavior(typing.Generic[_P]):
+    """Like ``_Preset`` for functions taking an element and a time before their own parameters."""
+
+    def __init__(self, fn: typing.Callable[typing.Concatenate[typing.Any, float, _P], object]) -> None:
+        self.fn = fn
+
+    def __get__(self, obj: PresetAccessor[_R], owner: type | None = None) -> typing.Callable[_P, _R]:
+        raise NotImplementedError
+
+
+def _behavior(fn: typing.Callable[typing.Concatenate[typing.Any, float, _P], object]) -> _Behavior[_P]:
+    return _Behavior(fn)
+
+
 class PresetAccessor(typing.Generic[_A_co]):
     pass
 
@@ -168,6 +185,10 @@ class _ShadeNames(PresetAccessor[_A_co]):
     @_Preset
     def darken(self, amount: float = 0.1, *, keep_alpha: bool = True) -> object:
         return None
+
+    if typing.TYPE_CHECKING:  # assignments only type checkers see; _shading is never imported at runtime
+        lighten = _Preset(_shading.lighten)
+        pulse = _behavior(_shading.pulse)
 
 
 class Shades(_ShadeNames[_A_co]):

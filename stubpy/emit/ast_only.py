@@ -332,7 +332,10 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
 
     body = attribute_lines(ci, ctx, inner)
     body += attrs_field_lines(ci, ctx, inner, declared_names(body, ci))
-    body += source_attribute_lines(ci, declared_names(body, ci), ctx, inner)
+    from ._preset_assignments import preset_assignment_lines
+    presets = preset_assignment_lines(ci, declared_names(body, ci), ctx, inner)
+    body += source_attribute_lines(ci, declared_names(body, ci) | set(presets), ctx, inner)
+    body += [line for lines in presets.values() for line in lines]
     if ctx.config.include_docstrings and ci.docstring and ci.docstring.strip():
         doc = docstring_block(ci.docstring, inner)
         body.insert(0, f"{inner}{doc}")
