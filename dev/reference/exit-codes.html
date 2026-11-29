@@ -321,7 +321,7 @@ failed import that fell back to the source).</p></td>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
 <td><p>Usage error</p></td>
 <td><p>A target that does not exist or is not Python, a module name that cannot be imported
-when resolving a target, an invalid or unknown key in the config file, <code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">x.pyi</span></code>
+when resolving a target, an import that runs past <code class="docutils literal notranslate"><span class="pre">import_timeout</span></code>, an invalid or unknown key in the config file, <code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">x.pyi</span></code>
 with several targets, or no target given or configured. <code class="docutils literal notranslate"><span class="pre">docstrings</span></code> also exits 2
 when a module behind a stub cannot be imported or parsed (every failure is reported).</p></td>
 </tr>

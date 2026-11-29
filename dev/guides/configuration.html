@@ -321,7 +321,7 @@ In one folder <code class="docutils literal notranslate"><span class="pre">stubp
 </div>
 <p>Relative <code class="docutils literal notranslate"><span class="pre">targets</span></code> and <code class="docutils literal notranslate"><span class="pre">output_dir</span></code> resolve against the folder that holds the file, not
 the working directory. On Python 3.10 without <code class="docutils literal notranslate"><span class="pre">tomli</span></code> a small built-in parser reads the
-subset stubpy needs (sections, strings, booleans, string arrays, comments).</p>
+subset stubpy needs (sections, strings, booleans, numbers, string arrays, comments).</p>
 <section id="keys">
 <h2>Keys<a class="headerlink" href="#keys" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
@@ -354,57 +354,63 @@ subset stubpy needs (sections, strings, booleans, string arrays, comments).</p>
 <td><p>Module names that are never imported; wins over <code class="docutils literal notranslate"><span class="pre">imports</span></code>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--deny-import</span></code> (repeatable)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">include_private</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">import_timeout</span></code></p></td>
+<td><p>number</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">300</span></code></p></td>
+<td><p>Seconds one module may take to import; a longer import stops the run with exit code 2 and the stack of every thread. <code class="docutils literal notranslate"><span class="pre">0</span></code> disables the limit. See <a class="reference internal" href="modes.html"><span class="doc">Source and runtime</span></a>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--import-timeout</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">include_private</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Stub names that start with <code class="docutils literal notranslate"><span class="pre">_</span></code>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--include-private</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">respect_all</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">respect_all</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>When a module defines <code class="docutils literal notranslate"><span class="pre">__all__</span></code>, stub only the public names it lists.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--no-respect-all</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">include_docstrings</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">include_docstrings</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Use each symbol’s docstring as its stub body instead of <code class="docutils literal notranslate"><span class="pre">...</span></code>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--include-docstrings</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">infer_types</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">infer_types</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Fill in missing parameter and return types from NumPy, Google or Sphinx docstrings. Safe
 return types and forwarded keywords are inferred without it; see <a class="reference internal" href="inference.html"><span class="doc">Inferred types</span></a>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--infer-types</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">array_metadata</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">array_metadata</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Keep the shape, order and device of nanobind arrays as <code class="docutils literal notranslate"><span class="pre">Annotated[NDArray[...],</span> <span class="pre">dict(...)]</span></code>
 instead of a plain <code class="docutils literal notranslate"><span class="pre">NDArray</span></code>; see <a class="reference internal" href="compiled.html"><span class="doc">Compiled modules</span></a>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--array-metadata</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">incremental</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">incremental</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Wrap the stub in <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">auto-generated</span></code> markers and merge it into an existing <code class="docutils literal notranslate"><span class="pre">.pyi</span></code>, keeping edits outside the markers.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--incremental</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prune</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prune</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>After a folder run, remove (<code class="docutils literal notranslate"><span class="pre">generate</span></code>) or report as stale (<code class="docutils literal notranslate"><span class="pre">check</span></code>) the <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> files no module produced; stubs tracked by git are kept.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--prune</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">typecheck</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">typecheck</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Type-check the written stubs with mypy (or pyright) and report each error as a WARNING on its stub; see <a class="reference internal" href="ci.html"><span class="doc">CI and pre-commit</span></a>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--typecheck</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cache</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cache</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Reuse the stub of each module whose source and package imports are unchanged since the last run.
@@ -412,91 +418,91 @@ The cache is reset by a different config, stubpy or Python. Installed packages a
 clear the cache folder after upgrading a dependency the stubs import.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--cache</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cache_dir</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cache_dir</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;.stubpy_cache&quot;</span></code></p></td>
 <td><p>Folder of the run cache, relative to the working folder.</p></td>
 <td></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stub_package</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stub_package</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Write each top-level package as a stub-only distribution <code class="docutils literal notranslate"><span class="pre">&lt;output&gt;/&lt;pkg&gt;-stubs/</span></code>; see <a class="reference internal" href="stub-packages.html"><span class="doc">Stub-only packages</span></a>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--stub-package</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">resolve_kwargs</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">resolve_kwargs</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Expand <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> into the parameters it is forwarded to.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">resolve_args</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">resolve_args</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Expand <code class="docutils literal notranslate"><span class="pre">*args</span></code> into the positional parameters it is forwarded to.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">union_style</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">union_style</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;modern&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;modern&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">modern</span></code> writes <code class="docutils literal notranslate"><span class="pre">X</span> <span class="pre">|</span> <span class="pre">None</span></code>; <code class="docutils literal notranslate"><span class="pre">legacy</span></code> writes <code class="docutils literal notranslate"><span class="pre">Optional[X]</span></code> and <code class="docutils literal notranslate"><span class="pre">Union[X,</span> <span class="pre">Y]</span></code>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--union-style</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">alias_style</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">alias_style</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;compatible&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pep695&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;compatible&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">compatible</span></code> writes <code class="docutils literal notranslate"><span class="pre">X:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">...</span></code>; <code class="docutils literal notranslate"><span class="pre">pep695</span></code> writes <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X</span> <span class="pre">=</span> <span class="pre">...</span></code>; <code class="docutils literal notranslate"><span class="pre">auto</span></code> picks <code class="docutils literal notranslate"><span class="pre">pep695</span></code> on Python 3.12+.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--alias-style</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">version_branches</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">version_branches</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;emit&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;resolve&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;emit&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">emit</span></code> copies <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">sys.version_info</span> <span class="pre">...</span></code> / <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">sys.platform</span> <span class="pre">...</span></code> blocks into the stub with every branch; <code class="docutils literal notranslate"><span class="pre">resolve</span></code> keeps only the branch the running interpreter takes.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--version-branches</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">exclude</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">exclude</span></code></p></td>
 <td><p>list of <code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p>see <a class="reference internal" href="#what-gets-skipped">What gets skipped</a></p></td>
 <td><p>Patterns of files and folders a folder target skips. Setting it replaces the defaults; <code class="docutils literal notranslate"><span class="pre">[]</span></code> turns them all off.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--exclude</span></code> (repeatable)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">extend_exclude</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">extend_exclude</span></code></p></td>
 <td><p>list of <code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
 <td><p>Patterns added to <code class="docutils literal notranslate"><span class="pre">exclude</span></code> (or to its defaults).</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--extend-exclude</span></code> (repeatable)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">output_dir</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">output_dir</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">str</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td><p>Stub root used when no output is given. Without it each stub is written next to its source.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-o</span></code> / <code class="docutils literal notranslate"><span class="pre">--output</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">targets</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">targets</span></code></p></td>
 <td><p>list of <code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
 <td><p>Files, folders or globs to act on when none are given.</p></td>
 <td><p>positional <code class="docutils literal notranslate"><span class="pre">TARGET</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">modules</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">modules</span></code></p></td>
 <td><p>list of <code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
 <td><p>Dotted module names to act on when none are given.</p></td>
 <td><p>positional <code class="docutils literal notranslate"><span class="pre">TARGET</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">verbose</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">verbose</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Report INFO diagnostics on the command line.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--verbose</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">strict</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">strict</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Count WARNING diagnostics as failures (exit code 1).</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--strict</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">target_python</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">target_python</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;3.10&quot;</span></code></p></td>
 <td><p>Oldest Python the stubs must import on. <code class="docutils literal notranslate"><span class="pre">typing</span></code> names added later (<code class="docutils literal notranslate"><span class="pre">Self</span></code>,

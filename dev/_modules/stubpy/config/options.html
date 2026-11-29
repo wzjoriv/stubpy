@@ -291,7 +291,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_EXCLUDE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_EXCLUDE</span><span class="p">,</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.config._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_TARGET_PYTHON</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._choices</span><span class="w"> </span><span class="kn">import</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="n">VersionBranches</span><span class="p">,</span> <span class="n">_Choice</span>
@@ -335,6 +335,11 @@
 <span class="sd">    deny_imports : sequence of str</span>
 <span class="sd">        Dotted names (``pkg`` or ``pkg.*``) never imported, whatever</span>
 <span class="sd">        *imports* allows.  Defaults to none.</span>
+<span class="sd">    import_timeout : float</span>
+<span class="sd">        Seconds one module may take to import.  A longer import (a module</span>
+<span class="sd">        waiting for input, the network or a lock, or looping forever) stops</span>
+<span class="sd">        the run with exit code 2 and the stack of every thread.  ``0``</span>
+<span class="sd">        disables the limit.  Defaults to ``300.0``.</span>
 <span class="sd">    include_private : bool</span>
 <span class="sd">        Stub names that start with ``_``.  Defaults to ``False``.</span>
 <span class="sd">    respect_all : bool</span>
@@ -445,6 +450,7 @@
 <span class="sd">    """</span>
     <span class="n">imports</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"all"</span>
     <span class="n">deny_imports</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="n">import_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
     <span class="n">include_private</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">respect_all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">include_docstrings</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
@@ -485,6 +491,7 @@
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"docstrings"</span><span class="p">,</span> <span class="n">DocstringTargets</span><span class="o">.</span><span class="n">coerce</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">docstrings</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"imports"</span><span class="p">,</span> <span class="n">coerce_imports</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">imports</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"deny_imports"</span><span class="p">,</span> <span class="n">coerce_patterns</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">deny_imports</span><span class="p">,</span> <span class="s2">"deny_imports"</span><span class="p">))</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"import_timeout"</span><span class="p">,</span> <span class="n">_timeout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">import_timeout</span><span class="p">))</span>
 
 <div class="viewcode-block" id="Config.from_dict">
 <a class="viewcode-back" href="../../../reference/api/config.html#stubpy.Config.from_dict">[docs]</a>
@@ -585,6 +592,15 @@
         <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">changes</span><span class="p">)</span></div>
 </div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_timeout</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""*value* as a float number of seconds, checked to be ``&gt;= 0``."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"import_timeout must be a number of seconds, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"import_timeout must be &gt;= 0 (0 disables it), not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_version_text</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>

@@ -37,7 +37,7 @@ Keys are the field names of :class:`~stubpy.Config`; dashes are accepted
 
 Relative ``targets`` and ``output_dir`` resolve against the folder that holds the file, not
 the working directory. On Python 3.10 without ``tomli`` a small built-in parser reads the
-subset stubpy needs (sections, strings, booleans, string arrays, comments).
+subset stubpy needs (sections, strings, booleans, numbers, string arrays, comments).
 
 Keys
 ----
@@ -61,6 +61,11 @@ Keys
      - ``[]``
      - Module names that are never imported; wins over ``imports``.
      - ``--deny-import`` (repeatable)
+   * - ``import_timeout``
+     - number
+     - ``300``
+     - Seconds one module may take to import; a longer import stops the run with exit code 2 and the stack of every thread. ``0`` disables the limit. See :doc:`modes`.
+     - ``--import-timeout``
    * - ``include_private``
      - ``bool``
      - ``false``

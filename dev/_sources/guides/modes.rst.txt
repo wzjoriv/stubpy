@@ -198,6 +198,25 @@ is the same as ``--imports none``. From Python:
 
    stubpy.render("mod.py", config=stubpy.Config(imports="none"))
 
+Modules that block at import
+----------------------------
+
+A module that blocks while it is imported would stop the run. Two guards cover every import:
+
+* ``sys.stdin`` is empty while a target module runs, so ``input()`` or ``sys.stdin.read()``
+  at import time gets end-of-file (``EOFError`` for ``input()``) instead of waiting.
+* ``import_timeout`` (default 300 seconds, ``--import-timeout SECONDS``) limits how long one
+  module may take. A stuck import cannot be interrupted safely, so when the limit passes
+  stubpy prints which file it was importing, the likely causes (waiting for input, the
+  network or a lock, an endless loop) and the stack of every thread, then exits with code 2.
+  Stubs already written stay on disk. Raise the limit for slow imports, set it to ``0`` to
+  disable it, or use ``--no-import`` to stub the module from its source.
+
+.. code-block:: toml
+
+   [tool.stubpy]
+   import_timeout = 300
+
 :attr:`Config.may_import <stubpy.Config.may_import>` is ``False`` only for ``"none"``. The
 policy is :class:`stubpy.config.ImportPolicy`.
 
