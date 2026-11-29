@@ -52,9 +52,16 @@ def _strip_qualifiers(hint: Any) -> Any:
 
 
 def _qualified(text: str, qualifiers: list[str]) -> str:
+    """*text* wrapped in each of *qualifiers*, skipping one it already carries (``NotRequired[str]`` read back
+    as a string when the qualifier is imported only for type checkers)."""
+    present = set(re.findall(r"(?:^|\[)(?:typing(?:_extensions)?\.)?(Required|NotRequired|ReadOnly)\[", text))
     for name in reversed(qualifiers):
-        text = f"{name}[{text}]"
+        if name not in present:
+            text = f"{name}[{text}]"
     return text
+
+
+_QUALIFIED = re.compile(r"(?:typing(?:_extensions)?\.)?(?:Required|NotRequired|ReadOnly)\[")
 
 
 def _written(cls: type, name: str, info: Any, ctx: StubContext) -> str | None:
@@ -133,7 +140,7 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
         if "ReadOnly" in explicit or field_name in readonly:
             qualifiers.append("ReadOnly")
         written = _written(cls, field_name, info, ctx)
-        if written is not None and (explicit or not qualifiers):
+        if written is not None and (explicit or not qualifiers or _QUALIFIED.match(written)):
             text = written
         else:
             text = _qualified(written or annotation_to_str(_strip_qualifiers(field_type), ctx), qualifiers)

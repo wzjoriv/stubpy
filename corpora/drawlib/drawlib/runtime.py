@@ -18,7 +18,7 @@ codec = importlib.import_module("json")
 if TYPE_CHECKING:
     from typing import TypeAlias
 
-    from typing_extensions import Buffer, Unpack
+    from typing_extensions import Buffer, NotRequired, Unpack
 
     class ExportOptions(TypedDict, total=False):
         """Options only type checkers see; nothing defines them at runtime."""
@@ -439,3 +439,17 @@ class ShapeSpec(TypedDict):
 
     shape: ShapeLike
     rows: RowArgument[int]
+
+
+class ExportSettings(TypedDict, total=True):
+    """A TypedDict field written NotRequired[...] under postponed annotations (bokeh's DocJson)."""
+
+    dpi: int
+    background: NotRequired[str]
+
+
+_registry: dict[str, object] = {}
+
+
+def register(name: str, add=_registry.__setitem__) -> None:
+    """A default that is a C method-wrapper (celery's ``requests.__setitem__``)."""
