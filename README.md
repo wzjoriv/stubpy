@@ -122,18 +122,18 @@ repos:
 
 ## Documentation
 
-- [Quickstart](https://wzjoriv.github.io/stubpy/start/quickstart.html)
-- [Examples](https://wzjoriv.github.io/stubpy/start/examples.html): a numbered learning path of scripts and notebooks in [`examples/`](examples/)
-- [Command line](https://wzjoriv.github.io/stubpy/guides/cli.html) and [configuration](https://wzjoriv.github.io/stubpy/guides/configuration.html)
-- [`*args` / `**kwargs` back-tracing](https://wzjoriv.github.io/stubpy/guides/forwarding.html)
-- [CI and pre-commit](https://wzjoriv.github.io/stubpy/guides/ci.html)
-- [API reference](https://wzjoriv.github.io/stubpy/reference/api/index.html)
-- [Comparison with other tools](https://wzjoriv.github.io/stubpy/explanation/comparison.html)
+- [Quickstart](https://wzjoriv.github.io/stubpy/stable/start/quickstart.html)
+- [Examples](https://wzjoriv.github.io/stubpy/stable/start/examples.html): a numbered learning path of scripts and notebooks in [`examples/`](examples/)
+- [Command line](https://wzjoriv.github.io/stubpy/stable/guides/cli.html) and [configuration](https://wzjoriv.github.io/stubpy/stable/guides/configuration.html)
+- [`*args` / `**kwargs` back-tracing](https://wzjoriv.github.io/stubpy/stable/guides/forwarding.html)
+- [CI and pre-commit](https://wzjoriv.github.io/stubpy/stable/guides/ci.html)
+- [API reference](https://wzjoriv.github.io/stubpy/stable/reference/api/index.html)
+- [Comparison with other tools](https://wzjoriv.github.io/stubpy/stable/explanation/comparison.html)
 
 ## Contributing
 
 Setup, the `scripts/dev.py` commands and the project's conventions are in the
-[contributing guide](https://wzjoriv.github.io/stubpy/contributing.html).
+[contributing guide](https://wzjoriv.github.io/stubpy/stable/contributing.html).
 
 ## License
 
