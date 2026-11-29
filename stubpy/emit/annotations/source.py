@@ -16,6 +16,7 @@ from stubpy.analysis.origins import is_named_type, origin_of, relative_module
 from stubpy.resolve import function_info_of, get_hints_for_method
 from stubpy.state.context import StubContext
 
+from ..typetext import TypeText, accept, bind_written_in, staged
 from .defaults import name_in_scope
 from .private_aliases import inline_private_aliases, is_hidden_alias
 from .registry import annotation_to_str
@@ -146,30 +147,33 @@ def source_annotation(owner: Any, key: str, ctx: StubContext) -> str | None:
 
 def aliased_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) -> str | None:
     """Return the annotation *text*, written in *namespace*, when it names an alias that the stub can bind."""
+    return accept(aliased_type_text(text, namespace, ctx), ctx)
+
+
+def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) -> TypeText | None:
+    """:func:`aliased_text` as a :class:`TypeText`: *ctx* is left untouched."""
     if not text:
         return None
-    text = inline_private_aliases(text, namespace, ctx)
-    try:
-        tree = ast.parse(text, mode="eval").body
-    except SyntaxError:
-        return None
-    roots = _roots(tree)
-    if not roots:
-        return None
-    objects = {name: _lookup(name, namespace) for name, _ in roots}
-    if any(obj is _MISSING for obj in objects.values()):
-        return None
-    candidates = list(objects.items()) + _chain_objects(tree, namespace)
-    if not any((is_named_type(obj) and not _is_typing_form(name, obj)) or _aliases_typing_form(name, obj)
-               or _renamed_typevar(name, obj) or _declared_alias(name, ctx) or _parameterized(name, obj, namespace)
-               for name, obj in candidates):
-        return None
-    snapshot = dict(ctx.extra_imports)
-    if not all(_bind(name, obj, namespace, ctx) for name, obj in objects.items()):
-        ctx.extra_imports.clear()
-        ctx.extra_imports.update(snapshot)
-        return None
-    return restyle(text, getattr(ctx.config, "union_style", "modern") == "modern")
+    with staged(ctx) as stage:
+        text = inline_private_aliases(text, namespace, ctx)
+        try:
+            tree = ast.parse(text, mode="eval").body
+        except SyntaxError:
+            return None
+        roots = _roots(tree)
+        if not roots:
+            return None
+        objects = {name: _lookup(name, namespace) for name, _ in roots}
+        if any(obj is _MISSING for obj in objects.values()):
+            return None
+        candidates = list(objects.items()) + _chain_objects(tree, namespace)
+        if not any((is_named_type(obj) and not _is_typing_form(name, obj)) or _aliases_typing_form(name, obj)
+                   or _renamed_typevar(name, obj) or _declared_alias(name, ctx) or _parameterized(name, obj, namespace)
+                   for name, obj in candidates):
+            return None
+        if not all(_bind(name, obj, namespace, ctx) for name, obj in objects.items()):
+            return None
+    return TypeText(restyle(text, getattr(ctx.config, "union_style", "modern") == "modern"), stage.imports)
 
 
 def _parameterized(name: str, obj: Any, namespace: dict[str, Any]) -> bool:
@@ -220,4 +224,7 @@ def hint_text(fn: Any, key: str, ctx: StubContext) -> str:
     text = source_annotation(owner, key, ctx) if owner is not None else None
     if text is not None:
         return text
-    return annotation_to_str(hints.get(key.lstrip("*"), inspect.Parameter.empty), ctx)
+    text = annotation_to_str(hints.get(key.lstrip("*"), inspect.Parameter.empty), ctx)
+    if text and owner is not None:
+        bind_written_in(text, owner, ctx)
+    return text

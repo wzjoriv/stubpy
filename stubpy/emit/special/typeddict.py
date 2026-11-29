@@ -13,7 +13,8 @@ from stubpy.emit.annotations.source import aliased_text
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
-from .._names import declarable
+from .._members.names import declarable
+from ..typetext import bind_written_in
 
 _QUALIFIERS = ("Required", "NotRequired", "ReadOnly")
 _TEXT_RE = re.compile(r"^\s*(?:typing(?:_extensions)?\.)?(Required|NotRequired|ReadOnly)\s*\[(.*)\]\s*$", re.S)
@@ -100,6 +101,22 @@ def _generic_base(cls: type, ctx: StubContext) -> str:
     return f", Generic[{params}]"
 
 
+def _declaring(cls: type, name: str, info: Any = None) -> type:
+    """The TypedDict in *cls*'s bases that declares field *name* (TypedDict bases are not in the MRO).
+
+    Bases come from ``__orig_bases__`` (Python 3.12+), else from the bases the source writes (*info*).
+    """
+    bases = list(getattr(cls, "__orig_bases__", ()))
+    if not bases and info is not None:
+        namespace = vars(sys.modules[cls.__module__]) if cls.__module__ in sys.modules else {}
+        bases = [namespace.get(b.split("[")[0].strip()) for b in info.bases]
+    for base in bases:
+        base = getattr(base, "__origin__", base)
+        if isinstance(base, type) and base is not cls and name in (getattr(base, "__annotations__", None) or {}):
+            return _declaring(base, name)
+    return cls
+
+
 def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
     """Return ``class Name(TypedDict[, total=False]):`` with one line per field.
 
@@ -144,6 +161,9 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
             text = written
         else:
             text = _qualified(written or annotation_to_str(_strip_qualifiers(field_type), ctx), qualifiers)
+        declaring = _declaring(cls, field_name, info)
+        if text and declaring is not cls:  # an inherited field: its names were written in the base's module
+            bind_written_in(text, declaring, ctx)
         fields.append((field_name, text or "Any"))
 
     if all(declarable(name) for name, _ in fields):

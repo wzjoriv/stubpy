@@ -16,8 +16,8 @@ from stubpy.analysis.imports import (
 )
 from stubpy.state.context import StubContext
 
-from ._import_origin import through_reexports
-from ._imports import ImportSet, parse_entries
+from ._stubtext.import_origin import through_reexports
+from ._stubtext.imports import ImportSet, parse_entries
 
 _WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 

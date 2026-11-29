@@ -57,3 +57,14 @@ class TestFormatParam:
         p = inspect.Parameter("x", inspect.Parameter.POSITIONAL_OR_KEYWORD,
                                annotation=str)
         assert format_param(p, {"x": int}, ctx) == "x: int"
+
+
+def test_quoted_value_in_a_docstring_type_becomes_a_literal():
+    import inspect
+
+    from stubpy.emit.annotations import format_param
+    from stubpy.state.context import StubContext
+
+    p = inspect.Parameter("fit", inspect.Parameter.KEYWORD_ONLY, default="auto")
+    text = format_param(p, {}, StubContext(), docstring_type='bool | "auto"')
+    assert text.startswith("fit: bool | Literal['auto']")

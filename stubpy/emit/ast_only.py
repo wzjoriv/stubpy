@@ -7,24 +7,25 @@ import ast
 import dataclasses
 
 from stubpy._constants import PUBLIC_DUNDERS
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
 from stubpy.state.context import StubContext
 
-from ._ast_attributes import attribute_lines
-from ._ast_branches import branch_groups, branch_lines, unbranched
-from ._ast_params import params_from_raw
-from ._attrs import attrs_field_lines, attrs_init_lines
-from ._branch_overloads import branch_overloads
-from ._def_layout import format_def, hinted_def
-from ._dunders import dunder_param_types, dunder_return
-from ._inferred import documented_types, inferred_return_text
-from ._inherited_property import inherited_accessor
-from ._instance_attrs import declared_names, source_attribute_lines
-from ._overload_forward import forwarded_python_overloads, under_each_overload
-from ._reads import with_reads
-from ._static import static_params
-from ._variadic_notes import warn_dynamic_kwargs
+from ._defs.ast_params import params_from_raw
+from ._defs.branch_overloads import branch_overloads
+from ._defs.inferred import documented_types, inferred_return_text
+from ._defs.layout import format_def, hinted_def
+from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
+from ._defs.reads import with_reads
+from ._defs.variadic_notes import warn_dynamic_kwargs
+from ._members.ast_attributes import attribute_lines
+from ._members.attrs import attrs_field_lines, attrs_init_lines
+from ._members.dunders import dunder_param_types, dunder_return
+from ._members.inherited_property import inherited_accessor
+from ._members.instance_attrs import declared_names, source_attribute_lines
+from ._source.ast_branches import branch_groups, branch_lines, unbranched
+from ._source.static import static_params
 from .annotations import format_param
 from .annotations.params import raw_key
 from .annotations.style import style_text
@@ -159,7 +160,7 @@ def keeps_method(name: str, ctx: StubContext) -> bool:
     """
     if name.startswith("__") and name.endswith("__"):
         return name in PUBLIC_DUNDERS
-    return not name.startswith("_") or ctx.config.include_private
+    return not hidden(name, ctx.config)
 
 
 def method_lines(ci: ClassInfo, ctx: StubContext, indent: str, owner: ClassInfo | None = None) -> list[str]:
@@ -219,7 +220,7 @@ def method_lines(ci: ClassInfo, ctx: StubContext, indent: str, owner: ClassInfo 
 def _nested_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     return [
         emit_class_from_ast(nested, ctx, indent) for nested in ci.classes
-        if not nested.hint_ignore and (ctx.config.include_private or not nested.name.startswith("_"))
+        if not nested.hint_ignore and not hidden(nested.name, ctx.config)
     ]
 
 
@@ -332,7 +333,7 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
 
     body = attribute_lines(ci, ctx, inner)
     body += attrs_field_lines(ci, ctx, inner, declared_names(body, ci))
-    from ._preset_assignments import preset_assignment_lines
+    from ._presets.assignments import preset_assignment_lines
     presets = preset_assignment_lines(ci, declared_names(body, ci), ctx, inner)
     body += source_attribute_lines(ci, declared_names(body, ci) | set(presets), ctx, inner)
     body += [line for lines in presets.values() for line in lines]

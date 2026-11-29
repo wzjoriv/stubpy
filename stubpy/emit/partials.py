@@ -17,8 +17,8 @@ from stubpy.resolve import (
 )
 from stubpy.state.context import StubContext
 
-from ._def_layout import format_def
-from ._static import static_partial
+from ._defs.layout import format_def
+from ._source.static import static_partial
 from .annotations import format_param
 from .annotations.defaults import name_in_scope
 from .annotations.source import hint_text

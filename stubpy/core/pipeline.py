@@ -33,11 +33,12 @@ from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._body import emit_body
 from ._compiled import render_compiled, render_cython_source
-from ._layout import all_block, stub_text
-from ._lazy import lazy_reexports
 from ._parsed import ParsedFile, parsed_facts, source_digest
+from ._stubtext.body import emit_body
+from ._stubtext.layout import all_block, stub_text
+from ._stubtext.lazy import lazy_reexports
+from ._stubtext.unbound import bound_stub
 from .header import build_header
 
 
@@ -185,7 +186,10 @@ def _render(path: Path, ctx: StubContext) -> str:
     exports = reexport_lines(ast_symbols, ctx, is_package=path.name == "__init__.py") if ast_symbols else []
     exports += [line for line in lazy if line not in exports]
     branch_bound &= _branch_imported(body)
-    header = "\n".join(build_header(body, ctx, module, module_name, import_map, exports, branch_bound))
+    def header_for(text: str) -> str:
+        return "\n".join(build_header(text, ctx, module, module_name, import_map, exports, branch_bound))
+
+    header, body = bound_stub(body, header_for, ctx, path.name)
     return stub_text(header, all_block(ctx.all_order, header, body), body)
 
 

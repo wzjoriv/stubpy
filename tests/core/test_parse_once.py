@@ -4,7 +4,7 @@ from __future__ import annotations
 from stubpy import generate
 from stubpy.config import Config
 from stubpy.core import pipeline
-from stubpy.core._requested import requested_names
+from stubpy.core._stubtext.requested import requested_names
 from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
 

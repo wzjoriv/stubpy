@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from stubpy import Config, Level, generate
-from stubpy.core import _typecheck
+from stubpy.core._writing import typecheck as _typecheck
 
 
 def _package(root: Path) -> Path:

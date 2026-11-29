@@ -1,8 +1,8 @@
 """
 Stub text emission for classes, methods, functions, variables, aliases and overloads.
 """
-from ._method_lookup import methods_defined_on
-from ._shadowed_builtins import qualify_shadowed_builtins
+from ._members.method_lookup import methods_defined_on
+from ._source.shadowed_builtins import qualify_shadowed_builtins
 from .aliases import generate_alias_stub
 from .ast_only import emit_class_from_ast, emit_method_from_ast
 from .classes import generate_class_stub

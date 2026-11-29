@@ -33,18 +33,18 @@ from stubpy.resolve import (
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._ast_params import build_ast_only_params
-from ._branch_overloads import branch_overloads
-from ._def_layout import format_def, hinted_def
-from ._descriptors import find_property_mro, is_abstract_method, is_async_callable, is_async_generator
-from ._dunders import dunder_param_types, dunder_return, protocol_params
-from ._forwarded import forwarded_overloads
-from ._inferred import documented_types, inferred_return_text, with_callee_types
-from ._method_lookup import _class_info, _method_ast_info, descriptor_function, function_ast_infos
-from ._overload_forward import forwarded_python_overloads, under_each_overload
-from ._reads import with_reads
-from ._static import refine_live
-from ._variadic_notes import forwarding_callees, note_compiled_overloads, warn_dynamic_kwargs
+from ._defs.ast_params import build_ast_only_params
+from ._defs.branch_overloads import branch_overloads
+from ._defs.forwarded import forwarded_overloads
+from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
+from ._defs.layout import format_def, hinted_def
+from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
+from ._defs.reads import with_reads
+from ._defs.variadic_notes import forwarding_callees, note_compiled_overloads, warn_dynamic_kwargs
+from ._members.descriptors import find_property_mro, is_abstract_method, is_async_callable, is_async_generator
+from ._members.dunders import dunder_param_types, dunder_return, protocol_params
+from ._members.method_lookup import class_info_of, descriptor_function, function_ast_infos, method_ast_info
+from ._source.static import refine_live
 from .annotations import annotation_to_str, format_param
 from .annotations.params import raw_key
 from .annotations.source import hint_text
@@ -127,7 +127,7 @@ def _method_params(cls: type, method_name: str, ctx: StubContext,
             namespace=ctx.module_namespace,
             ast_info_by_name=function_ast_infos(ctx),
         )
-        owner = _class_info(cls, ctx)
+        owner = class_info_of(cls, ctx)
         return refine_live(params, method_info, ctx, owner) if owner is not None else params
     own_raw, own_hints = get_raw_params(cls, method_name)
     if own_raw is None:
@@ -229,7 +229,7 @@ def generate_method_stub(
     built = descriptor_function(cls, method_name)
     if built is not None:
         return _built_method_stub(method_name, built, ctx, indent)
-    method_info = _method_ast_info(cls, method_name, ctx, class_info)
+    method_info = method_ast_info(cls, method_name, ctx, class_info)
     if is_ignored(raw, method_info):
         return ""
 
@@ -344,7 +344,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     forwarded = forwarded_overloads(cls, method_name, method_info, ctx, indent)
     if forwarded is not None:
         return "\n".join(lines + forwarded)
-    owner_info = class_info if class_info is not None else _class_info(cls, ctx)
+    owner_info = class_info if class_info is not None else class_info_of(cls, ctx)
     if not is_sta and owner_info is not None:
         receiver = "cls" if is_cls else "self"
         py_overloads = forwarded_python_overloads(method_info, ctx, indent, owner_info, receiver, keyword)

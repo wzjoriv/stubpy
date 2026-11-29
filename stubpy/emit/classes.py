@@ -11,20 +11,21 @@ import types as _builtin_types
 import typing
 from typing import Any
 
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
-from ._attrs import attrs_field_lines as static_attrs_fields
-from ._attrs import attrs_init_lines as static_attrs_init
-from ._class_branches import branched_names, live_branch_lines
-from ._instance_attrs import declared_names, source_attribute_lines
-from ._members import public_nested, stub_method_names
-from ._names import bare_final_default, declarable
-from ._preset_assignments import preset_assignment_lines
-from ._preset_methods import preset_method_lines
+from ._members.attrs import attrs_field_lines as static_attrs_fields
+from ._members.attrs import attrs_init_lines as static_attrs_init
+from ._members.class_branches import branched_names, live_branch_lines
+from ._members.instance_attrs import declared_names, source_attribute_lines
+from ._members.member_names import public_nested, stub_method_names
+from ._members.names import bare_final_default, declarable
+from ._presets.assignments import preset_assignment_lines
+from ._presets.methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
 from .annotations.source import aliased_text
 from .annotations.style import style_text
@@ -111,6 +112,28 @@ def _is_class_keyword(base: str) -> bool:
     return head.isidentifier() and head != "metaclass" and "=" in base
 
 
+def _unnameable_base(base: type, cls: type, ctx: StubContext) -> bool:
+    """True when no stub can name *base*: built inside another function (tornado's ``abstract_base_test``), or
+    built at run time under a name its module does not bind (Django's ``BaseManager.from_queryset``).
+
+    A base built in the same function as *cls*, or bound to some name in the module being stubbed, is nameable.
+    """
+    qualname = getattr(base, "__qualname__", "")
+    if not isinstance(qualname, str):
+        return False
+    if "<locals>" in qualname:
+        return qualname.rpartition("<locals>")[0] != str(getattr(cls, "__qualname__", "")).rpartition("<locals>")[0]
+    if any(v is base for v in list(ctx.module_namespace.values())):
+        return False
+    module = sys.modules.get(getattr(base, "__module__", None) or "")
+    if module is None:
+        return False
+    found: Any = module
+    for part in qualname.split("."):
+        found = getattr(found, part, None)
+    return found is None  # bound to something else (a decorator's replacement): the stub still defines the name
+
+
 def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
     """Return the base-class strings, preferring the class's own ``__orig_bases__`` to keep subscripts."""
     orig_bases = cls.__dict__.get("__orig_bases__")
@@ -134,7 +157,9 @@ def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
             bases.append("NamedTuple")
             continue
         text = annotation_to_str(b, ctx)
-        if text == cls.__name__ and b is not cls:
+        if _unnameable_base(b, cls, ctx):
+            bases.extend(n for n in _plain_base_names(b, ctx) if n not in bases)
+        elif text == cls.__name__ and b is not cls:
             bases.extend(_plain_base_names(b, ctx))
         else:
             bases.append(text)
@@ -239,7 +264,7 @@ def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: C
             continue
         if name in own_annotations or name in skip or name.startswith("__"):
             continue
-        if name.startswith("_") and not ctx.config.include_private:
+        if hidden(name, ctx.config):
             continue
         if _annotated_in_bases(cls, name) or not declarable(name):
             continue

@@ -9,8 +9,8 @@ from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup
 from stubpy.resolve import get_hints_for_method, signature_of
 from stubpy.state.context import StubContext
 
-from ._ast_params import build_ast_only_params
-from ._def_layout import format_def
+from ._defs.ast_params import build_ast_only_params
+from ._defs.layout import format_def
 from .annotations import annotation_to_str, format_param
 from .annotations.params import raw_key
 from .annotations.style import style_text

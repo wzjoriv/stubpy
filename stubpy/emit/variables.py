@@ -4,6 +4,7 @@ Module-level variable stubs.
 from __future__ import annotations
 
 import functools
+import inspect
 import types as _builtin_types
 
 from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup, VariableSymbol
@@ -11,8 +12,11 @@ from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
 from .annotations.private_aliases import inline_private_aliases
+from .annotations.registry import annotation_to_str
+from .annotations.source import aliased_text
 from .annotations.style import style_text
 from .partials import generate_partial_stub, generate_static_partial_stub, partial_annotation
+from .typetext import staged
 
 
 def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
@@ -60,6 +64,9 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
             if stub is not None:
                 return stub
 
+    if type_str is None and (alias := _implicit_alias(sym, ctx)) is not None:
+        ctx.extra_imports.setdefault("TypeAlias", "from typing import TypeAlias")
+        return f"{sym.name}: TypeAlias = {alias}"
     if type_str is None:
         if sym.inferred_type_str:
             type_str = sym.inferred_type_str
@@ -86,6 +93,28 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
             return ""
 
     return f"{sym.name}: {type_str}"
+
+
+def _implicit_alias(sym: VariableSymbol, ctx: StubContext) -> str | None:
+    """The value of an untyped ``Name = A | B`` / ``Name = list[A]`` alias, or ``None``.
+
+    The source text is kept when every name in it binds in the stub; otherwise the runtime value is rendered.
+    """
+    value = sym.live_value
+    parameterized = isinstance(value, (_builtin_types.GenericAlias, _builtin_types.UnionType)) or (
+        type(value).__module__ in ("typing", "typing_extensions")
+        and all(inspect.getattr_static(value, a, None) is not None for a in ("__origin__", "__args__")))
+    if not parameterized:
+        return None
+    source = sym.ast_info.value_repr if sym.ast_info is not None else None
+    with staged(ctx) as stage:
+        text = aliased_text(source, ctx.module_namespace, ctx) if source else None
+        if text is None:
+            text = annotation_to_str(value, ctx)
+    if not text or "<" in text:
+        return None
+    ctx.extra_imports.update(stage.imports)
+    return text
 
 
 def _rebound_function(sym: VariableSymbol, ctx: StubContext) -> str | None:

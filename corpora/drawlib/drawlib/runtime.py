@@ -16,6 +16,7 @@ from .compat import MutableMapping
 codec = importlib.import_module("json")
 
 if TYPE_CHECKING:
+    from datetime import tzinfo  # used only by a property return below
     from typing import TypeAlias
 
     from typing_extensions import Buffer, NotRequired, Unpack
@@ -453,3 +454,105 @@ _registry: dict[str, object] = {}
 
 def register(name: str, add=_registry.__setitem__) -> None:
     """A default that is a C method-wrapper (celery's ``requests.__setitem__``)."""
+
+
+def _skip_when_abstract(cls):
+    """Return a subclass built inside this function (tornado's ``abstract_base_test``): no stub can name it."""
+    class Wrapper(cls):
+        pass
+    return Wrapper
+
+
+@_skip_when_abstract
+class RenderChecks:
+    def check(self) -> bool:
+        return True
+
+
+class SvgChecks(RenderChecks):
+    """Its runtime base is ``_skip_when_abstract.<locals>.Wrapper``; the stub names ``RenderChecks``."""
+
+
+import datetime as _dt
+
+Moment = _dt.datetime | _dt.date  # an untyped alias: the stub defines it before using it
+
+
+def at(when: Moment) -> None:
+    pass
+
+
+class Clock:
+    @property
+    def zone(self) -> tzinfo:
+        """The only use of ``tzinfo``, imported under ``TYPE_CHECKING``: the stub imports it."""
+        raise NotImplementedError
+
+
+def _with_helpers(base):
+    """Build a class at run time under a name the module never binds (Django's ``from_queryset``)."""
+    return type(f"{base.__name__}WithHelpers", (base,), {"helper": lambda self: 1})
+
+
+class TimedExport(_with_helpers(Clock)):
+    """Its runtime base is ``ClockWithHelpers``, which no module binds; the stub names ``Clock``."""
+
+
+from .sinks import Sink
+
+
+class BufferedSink(Sink):
+    """Forwards to ``Sink.__init__``, whose ``Optional["TextSink"]`` was written in sinks.py: imported from there."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+
+
+class _DottedNames(type):
+    """Rewrites ``__qualname__`` to ``module.Name`` (celery's ``StepType``): the stub still writes ``Name``."""
+
+    def __new__(mcs, name, bases, attrs):
+        attrs["__qualname__"] = f"{attrs.get('__module__')}.{name}"
+        return super().__new__(mcs, name, bases, attrs)
+
+
+class Stage(metaclass=_DottedNames):
+    pass
+
+
+class FinalStage(Stage):
+    pass
+
+
+class Visitor:
+    """Methods added from a set after the class is built (pandas' expr visitor): the stub order must not vary."""
+
+    def visit(self, node: object) -> None:
+        pass
+
+
+for _name in {"visit_Add", "visit_Sub", "visit_Mult", "visit_Div", "visit_Mod", "visit_Pow", "visit_BitAnd"}:
+    setattr(Visitor, _name, lambda self, *args, **kwargs: None)
+
+
+from .sinks import _SinkOptions
+
+
+class BufferedOptions(_SinkOptions, total=False):
+    """Inherits ``target`` from a private TypedDict in sinks.py: the stub imports ``TextSink`` from where it is."""
+
+    size: int
+
+
+class _compat:
+    """A library's own deprecation helper (matplotlib's ``_api.deprecated``), not PEP 702's ``deprecated``."""
+
+    @staticmethod
+    def deprecated(since, alternative=None):
+        return lambda fn: fn
+
+
+@_compat.deprecated("3.8", alternative="render")
+def draw_legacy(scene: str) -> None:
+    pass
+

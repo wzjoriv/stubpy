@@ -38,3 +38,25 @@ def test_foreign_type_alias_becomes_an_import():
     assert _foreign_type_alias("Grid", alias, "pkg._ext") == f"from {alias_home} import Grid"
     assert _foreign_type_alias("Other", alias, "pkg._ext") is None
     assert _foreign_type_alias("Grid", alias, alias_home) is None
+
+
+def test_quoted_annotation_is_unwrapped_and_its_name_imported_from_the_sibling_stub():
+    mapper = TypeMapper("pkg._libs.lib", set(), {"ArrayLike": "from pandas._typing import ArrayLike"})
+    assert mapper("'ArrayLike'") == "ArrayLike" and mapper("list['ArrayLike']") == "list[ArrayLike]"
+    assert mapper.imports["ArrayLike"] == "from pandas._typing import ArrayLike"
+
+
+def test_literal_values_stay_strings():
+    mapper = TypeMapper("pkg.mod")
+    assert mapper("Literal['a', 'b']") == "Literal['a', 'b']"
+    assert mapper("typing.Literal['x'] | None") == "Literal['x'] | None"
+
+
+def test_unknown_bare_name_still_becomes_any():
+    assert TypeMapper("pkg.mod")("'Missing'") == "Any"
+
+
+def test_annotated_metadata_and_call_arguments_keep_their_strings():
+    mapper = TypeMapper("pkg.mod", set(), {"ArrayLike": "from x import ArrayLike"})
+    assert mapper("Annotated[list[float], 'FixedSize(3)']") == "Annotated[list[float], 'FixedSize(3)']"
+    assert mapper("Annotated['ArrayLike', dict(order='C')]") == "Annotated[ArrayLike, dict(order='C')]"

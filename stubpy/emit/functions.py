@@ -19,14 +19,14 @@ from stubpy.resolve import (
 )
 from stubpy.state.context import StubContext
 
-from ._ast_params import build_ast_only_params
-from ._branch_overloads import branch_overloads
-from ._def_layout import format_def, hinted_def
-from ._inferred import documented_types, inferred_return_text, with_callee_types
-from ._overload_forward import forwarded_python_overloads, under_each_overload
-from ._reads import with_reads
-from ._static import refine_live, static_params
-from ._variadic_notes import forwarding_callees, note_compiled_overloads, warn_dynamic_kwargs
+from ._defs.ast_params import build_ast_only_params
+from ._defs.branch_overloads import branch_overloads
+from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
+from ._defs.layout import format_def, hinted_def
+from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
+from ._defs.reads import with_reads
+from ._defs.variadic_notes import forwarding_callees, note_compiled_overloads, warn_dynamic_kwargs
+from ._source.static import refine_live, static_params
 from .annotations import format_param
 from .annotations.params import raw_key
 from .annotations.source import hint_text

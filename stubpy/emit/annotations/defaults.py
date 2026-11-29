@@ -13,6 +13,7 @@ import types
 from typing import Any
 
 from stubpy._constants import ENUM_BASE_NAMES, TARGET_MODULE_PREFIX
+from stubpy._names import is_private_name
 from stubpy.analysis.harvest.models import NonLiteralDefault
 from stubpy.analysis.origins import relative_module
 from stubpy.emit._constants import MAX_DEFAULT_CONTAINER_ITEMS, MAX_DEFAULT_INT_BITS, MAX_DEFAULT_LITERAL_LEN
@@ -78,7 +79,7 @@ def name_in_scope(obj: Any, ctx: StubContext | None) -> str | None:
     source's own import is reused, or an absolute import is added when the
     defining module is importable.
     """
-    qualname = getattr(obj, "__qualname__", None)
+    qualname = _true_qualname(obj)
     module = _public_home(getattr(obj, "__module__", None), qualname, obj)
     if ctx is None:
         return qualname if isinstance(qualname, str) and "<" not in qualname else getattr(obj, "__name__", None)
@@ -105,6 +106,20 @@ def name_in_scope(obj: Any, ctx: StubContext | None) -> str | None:
     source = relative_module(module, ctx.module_name, "__path__" in ctx.module_namespace)
     ctx.extra_imports[head] = f"from {source} import {head}"
     return qualname
+
+
+def _true_qualname(obj: Any) -> Any:
+    """``__qualname__``, or ``__name__`` when a metaclass rewrote the former to something its module does not
+    resolve (celery's ``StepType`` sets it to ``"celery.bootsteps.Step"``)."""
+    qualname = getattr(obj, "__qualname__", None)
+    name = getattr(obj, "__name__", None)
+    module = sys.modules.get(getattr(obj, "__module__", None) or "")
+    if not isinstance(qualname, str) or not isinstance(name, str) or module is None or "<" in qualname:
+        return qualname
+    found: Any = module
+    for part in qualname.split("."):
+        found = getattr(found, part, None)
+    return name if found is not obj and getattr(module, name, None) is obj else qualname
 
 
 def _public_home(module: Any, qualname: Any, obj: Any) -> Any:
@@ -211,11 +226,6 @@ def _local_member(owner: str, name: str, ctx: StubContext | None) -> bool:
     return info is not None and any(a.name == name and a.annotation_str in own_type for a in info.attributes)
 
 
-def _is_private(name: str) -> bool:
-    """True for a ``_name`` that is not a dunder: a private sentinel never belongs in a public stub."""
-    return name.startswith("_") and not (name.startswith("__") and name.endswith("__"))
-
-
 def _source_default(text: str, ctx: StubContext | None) -> str | None:
     """Keep an AST-only default that names something in scope: ``LocalEnum.MEMBER`` or an imported name.
 
@@ -234,7 +244,7 @@ def _source_default(text: str, ctx: StubContext | None) -> str | None:
         root = root.value
     if isinstance(root, ast.Name):
         parts.append(root.id)
-    if any(_is_private(part) for part in parts):
+    if any(is_private_name(part) for part in parts):
         return None
     if not isinstance(root, ast.Name) or (root is node and ctx is None):
         return None

@@ -8,23 +8,13 @@ import sys
 import types
 from typing import Any
 
+from stubpy._names import is_private_module
 from stubpy.analysis.origins import is_named_type, origin_of
 from stubpy.state.context import StubContext
 
 from .registry import annotation_to_str
 
 _MISSING = object()
-
-
-def is_private_module(name: str) -> bool:
-    """Return ``True`` when a part of the dotted module *name* starts with a single ``_``.
-
-    Examples
-    --------
-    >>> is_private_module("pkg._types"), is_private_module("pkg.types"), is_private_module("__main__")
-    (True, False, False)
-    """
-    return any(part.startswith("_") and not part.startswith("__") for part in name.split("."))
 
 
 def _plain_alias(obj: Any) -> bool:
