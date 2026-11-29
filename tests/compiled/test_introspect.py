@@ -261,3 +261,22 @@ def test_classes_a_module_only_imported_are_imported_from_their_public_home():
 def test_module_metadata_dunders_of_a_compiled_module_are_declared():
     text, _ = _render(fake_module(__version__="2.1.0", __doc_extra__="x"))
     assert "__version__: str" in text and "__doc_extra__" not in text
+
+
+def test_names_a_python_home_imports_back_are_defined_in_the_extension(tmp_path, monkeypatch):
+    import sys
+
+    home_file = tmp_path / "errs.py"
+    home_file.write_text("from collections._fake import OrderedDict\n")
+    home = types.ModuleType("errs")
+    home.__file__ = str(home_file)
+    monkeypatch.setitem(sys.modules, "errs", home)
+
+    class Claimed:
+        """A compiled class claiming the Python module that only imports it back."""
+
+    Claimed.__module__ = "errs"
+    Claimed.__name__ = Claimed.__qualname__ = "OrderedDict"
+    ext = types.ModuleType("collections._fake")
+    ext.OrderedDict = Claimed
+    assert isinstance(build_compiled_table(ext).table.get("OrderedDict"), ClassSymbol)
