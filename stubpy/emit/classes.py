@@ -23,6 +23,7 @@ from ._class_branches import branched_names, live_branch_lines
 from ._instance_attrs import declared_names, source_attribute_lines
 from ._members import public_nested, stub_method_names
 from ._names import bare_final_default, declarable
+from ._preset_assignments import preset_assignment_lines
 from ._preset_methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
 from .annotations.source import aliased_text
@@ -424,7 +425,10 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
         field_lines.extend(_typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx), info, ctx))
     if not is_enum(cls):
         field_lines.extend(_attribute_lines(cls, own_annotations, ctx, info, skip))
-        field_lines.extend(source_attribute_lines(info, declared_names(field_lines, info) | set(own_annotations), ctx))
+        declared = declared_names(field_lines, info) | set(own_annotations)
+        presets = preset_assignment_lines(info, declared, ctx)
+        field_lines.extend(source_attribute_lines(info, declared | set(presets), ctx))
+        field_lines.extend(line for lines in presets.values() for line in lines)
 
     if include_docs:
         cls_doc_body = make_docstring_body(cls, "    ")

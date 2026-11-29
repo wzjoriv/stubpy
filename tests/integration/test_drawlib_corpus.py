@@ -652,3 +652,10 @@ def test_paramspec_preset_methods_keep_the_source_signature(corpus):
     darken = " ".join(_section(stub, "class _ShadeNames").split())
     assert "def darken( self, amount: float = 0.1, *, keep_alpha: bool = True, ) -> _A_co: ..." in darken
     assert "class ToneShades(_ShadeNames[Gradient]):" in stub
+
+
+def test_type_checking_preset_assignments_become_methods(corpus, source_only):
+    for _, root in (corpus, source_only):
+        names = " ".join(_section(_stub(root, "palette/blend.pyi"), "class _ShadeNames").split())
+        assert "def lighten( self, amount: float = 0.1, *, clamp: bool = True, ) -> _A_co: ..." in names
+        assert "def pulse(self, depth: float = 0.5) -> _A_co: ..." in names
