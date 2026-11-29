@@ -9,10 +9,10 @@ from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
 from stubpy.resolve.static import literal_default
 from stubpy.state.context import StubContext
 
-from ._names import bare_final_default
-from .annotations.defaults import ELLIPSIS, render_default
-from .annotations.style import style_text
-from .decorators import decorator_base_name
+from ..annotations.defaults import ELLIPSIS, render_default
+from ..annotations.style import style_text
+from ..decorators import decorator_base_name
+from .names import bare_final_default
 
 _FIELD_DEFAULT_BASES: frozenset[str] = frozenset({"NamedTuple"})
 

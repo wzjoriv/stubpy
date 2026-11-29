@@ -14,7 +14,7 @@ from stubpy.resolve import ParamWithHints, unwrap_callable
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from .annotations.params import is_plain_annotation
+from ..annotations.params import is_plain_annotation
 
 _SELF_SINCE = (3, 11)
 

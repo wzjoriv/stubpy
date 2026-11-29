@@ -12,8 +12,8 @@ from typing import Any
 from stubpy.analysis.harvest.models import FunctionInfo, RawParam
 from stubpy.state.context import StubContext
 
-from .annotations import annotation_to_str
-from .ast_only import emit_method_from_ast
+from ..annotations import annotation_to_str
+from ..ast_only import emit_method_from_ast
 
 _POSITIONAL = ("POSITIONAL_ONLY", "POSITIONAL_OR_KEYWORD")
 

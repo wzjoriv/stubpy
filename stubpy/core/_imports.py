@@ -105,8 +105,8 @@ def _module_key(module: str) -> tuple[int, str]:
     return (0 if module.split(".")[0] in sys.stdlib_module_names else 1), module
 
 
-def _plain_key(line: str) -> tuple[int, str]:
-    return _module_key(line.split()[1])
+def _plain_key(line: str) -> tuple[int, str, str]:
+    return (*_module_key(line.split()[1]), line)  # the line breaks ties: "import numpy" before "import numpy as np"
 
 
 def _plain(e: ImportEntry) -> str:

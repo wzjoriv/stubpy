@@ -99,7 +99,7 @@ def _source_default_text(param: inspect.Parameter, owner: Any, ctx: StubContext)
 
 def _bound_from_source(text: str, owner: Any, ctx: StubContext) -> bool:
     """Bind the names of an unevaluated annotation written in another module (a ``TYPE_CHECKING`` import)."""
-    from stubpy.emit._static import names_in
+    from .._source.static import names_in
 
     there = written_in(owner, ctx)
     names = names_in(text)

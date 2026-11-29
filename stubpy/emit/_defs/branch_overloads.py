@@ -13,7 +13,7 @@ from stubpy.resolve.static import ClassRef, FuncRef
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._static import resolver_of
+from .._source.static import resolver_of
 
 _Cases = tuple[tuple[tuple[str, ...], tuple[str, ...], bool], ...]
 

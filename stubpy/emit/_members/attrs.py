@@ -8,10 +8,10 @@ from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.resolve.static import ClassRef, attrs_fields, kind_of
 from stubpy.state.context import StubContext
 
-from ._def_layout import format_def
-from ._static import bind_foreign, resolver_of
-from .annotations import format_param
-from .signature import render_params, with_separators
+from .._defs.layout import format_def
+from .._source.static import bind_foreign, resolver_of
+from ..annotations import format_param
+from ..signature import render_params, with_separators
 
 
 def _ref(ci: ClassInfo, ctx: StubContext) -> ClassRef | None:

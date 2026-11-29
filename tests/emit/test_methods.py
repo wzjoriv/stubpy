@@ -6,7 +6,7 @@ from stubpy.emit import (
     generate_method_stub,
     methods_defined_on,
 )
-from stubpy.emit._descriptors import find_property_mro
+from stubpy.emit._members.descriptors import find_property_mro
 from stubpy.state.context import StubContext
 
 

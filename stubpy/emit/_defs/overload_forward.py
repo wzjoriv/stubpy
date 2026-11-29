@@ -8,11 +8,11 @@ from stubpy.resolve.static import ClassRef, FuncRef, SourceHints, own_params, st
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._def_layout import format_def
-from ._static import bind_foreign, bind_names, names_in, resolver_of
-from .annotations import format_param
-from .annotations.style import style_text
-from .signature import receiver_text, render_params, with_separators
+from .._source.static import bind_foreign, bind_names, names_in, resolver_of
+from ..annotations import format_param
+from ..annotations.style import style_text
+from ..signature import receiver_text, render_params, with_separators
+from .layout import format_def
 
 
 def _only_forwards(info: FunctionInfo, method: bool) -> tuple[str, bool] | None:

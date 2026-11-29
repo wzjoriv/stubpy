@@ -18,14 +18,14 @@ from stubpy.analysis.replaced import replaced_by_instance
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
-from ._attrs import attrs_field_lines as static_attrs_fields
-from ._attrs import attrs_init_lines as static_attrs_init
-from ._class_branches import branched_names, live_branch_lines
-from ._instance_attrs import declared_names, source_attribute_lines
-from ._members import public_nested, stub_method_names
-from ._names import bare_final_default, declarable
-from ._preset_assignments import preset_assignment_lines
-from ._preset_methods import preset_method_lines
+from ._members.attrs import attrs_field_lines as static_attrs_fields
+from ._members.attrs import attrs_init_lines as static_attrs_init
+from ._members.class_branches import branched_names, live_branch_lines
+from ._members.instance_attrs import declared_names, source_attribute_lines
+from ._members.member_names import public_nested, stub_method_names
+from ._members.names import bare_final_default, declarable
+from ._presets.assignments import preset_assignment_lines
+from ._presets.methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
 from .annotations.source import aliased_text
 from .annotations.style import style_text

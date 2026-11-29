@@ -7,10 +7,10 @@ from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, on_taken_path
 from stubpy.state.context import StubContext
 
-from ._ast_branches import branch_groups, branch_lines
-from .ast_only import attribute_lines, emit_class_from_ast, emit_method_from_ast, keeps_method, member_text
-from .branches import Unit
-from .methods import generate_method_stub
+from .._source.ast_branches import branch_groups, branch_lines
+from ..ast_only import attribute_lines, emit_class_from_ast, emit_method_from_ast, keeps_method, member_text
+from ..branches import Unit
+from ..methods import generate_method_stub
 
 
 def branched_names(info: ClassInfo | None) -> set[str]:

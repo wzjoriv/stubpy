@@ -10,8 +10,8 @@ from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.resolve.static import FuncRef
 from stubpy.state.context import StubContext
 
-from ._static import bind_names, names_in, resolver_of
-from .annotations.style import style_text
+from .._source.static import bind_names, names_in, resolver_of
+from ..annotations.style import style_text
 
 _ACCESSOR_RE = re.compile(r"^([\w.]+)\.(\w+)\.(setter|deleter)$")
 

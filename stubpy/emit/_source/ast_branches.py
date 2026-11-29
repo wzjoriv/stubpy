@@ -8,7 +8,7 @@ import textwrap
 
 from stubpy.analysis.harvest.models import ClassInfo
 
-from .branches import Unit, join_sections, weave
+from ..branches import Unit, join_sections, weave
 
 
 def branch_groups(ci: ClassInfo) -> list[tuple[tuple, ClassInfo]]:

@@ -13,7 +13,7 @@ from stubpy.emit.annotations.source import aliased_text
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
-from .._names import declarable
+from .._members.names import declarable
 
 _QUALIFIERS = ("Required", "NotRequired", "ReadOnly")
 _TEXT_RE = re.compile(r"^\s*(?:typing(?:_extensions)?\.)?(Required|NotRequired|ReadOnly)\s*\[(.*)\]\s*$", re.S)

@@ -134,7 +134,7 @@ def test_qualified_annotations_are_recognised_as_aliases():
 
 
 def test_names_inside_quoted_annotations_are_bound_but_not_literal_strings():
-    from stubpy.emit._static import names_in
+    from stubpy.emit._source.static import names_in
     assert names_in("Optional['Handler']") == ["Optional", "Handler"]
     assert names_in("Literal['sys', 'fd']") == ["Literal"]
 

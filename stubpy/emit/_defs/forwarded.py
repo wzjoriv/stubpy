@@ -14,7 +14,7 @@ from stubpy.compiled.typemap import caller_annotation
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._def_layout import format_def
+from .layout import format_def
 
 _VARIADICS = ["VAR_POSITIONAL", "VAR_KEYWORD"]
 

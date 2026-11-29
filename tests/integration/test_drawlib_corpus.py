@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import ast
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -714,3 +716,19 @@ def test_forward_reference_from_another_module_binds_through_that_module(corpus)
 def test_metaclass_rewritten_qualname_still_gives_the_plain_name(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     assert "class FinalStage(Stage):" in stub and "drawlib.runtime.Stage" not in stub
+
+
+def test_stub_text_does_not_depend_on_hash_randomization(tmp_path):
+    code = ("import sys, stubpy; sys.path.insert(0, sys.argv[1]); "
+            "sys.stdout.write(stubpy.render(sys.argv[2]).text)")
+    root = Path(__file__).resolve().parents[2] / "corpora" / "drawlib"
+    texts = []
+    for seed in ("1", "2", "3"):
+        env = dict(os.environ, PYTHONHASHSEED=seed, PYTHONDONTWRITEBYTECODE="1")
+        done = subprocess.run([sys.executable, "-c", code, str(root), str(root / "drawlib" / "runtime.py")],
+                              env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+        assert done.returncode == 0, done.stderr
+        texts.append(done.stdout)
+    assert texts[0] == texts[1] == texts[2]
+    section = _section(texts[0], "class Visitor")
+    assert section.index("visit_Add") < section.index("visit_BitAnd") < section.index("visit_Div")

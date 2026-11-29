@@ -522,3 +522,14 @@ class Stage(metaclass=_DottedNames):
 
 class FinalStage(Stage):
     pass
+
+
+class Visitor:
+    """Methods added from a set after the class is built (pandas' expr visitor): the stub order must not vary."""
+
+    def visit(self, node: object) -> None:
+        pass
+
+
+for _name in {"visit_Add", "visit_Sub", "visit_Mult", "visit_Div", "visit_Mod", "visit_Pow", "visit_BitAnd"}:
+    setattr(Visitor, _name, lambda self, *args, **kwargs: None)

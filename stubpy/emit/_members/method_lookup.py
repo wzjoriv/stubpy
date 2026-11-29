@@ -98,7 +98,7 @@ def function_ast_infos(ctx: StubContext) -> dict[str, FunctionInfo]:
     return ctx.symbol_table.function_infos()
 
 
-def _method_ast_info(
+def method_ast_info(
     cls: type, method_name: str, ctx: StubContext, class_info: ClassInfo | None = None,
 ) -> FunctionInfo | None:
     """Return the AST info of *method_name* on *cls*, from *class_info* or the symbol table."""
@@ -111,7 +111,7 @@ def _method_ast_info(
     return found[-1] if found else None
 
 
-def _class_info(cls: type, ctx: StubContext) -> ClassInfo | None:
+def class_info_of(cls: type, ctx: StubContext) -> ClassInfo | None:
     """Return the AST info of *cls* from the symbol table."""
     sym = ctx.symbol_table.get_class(cls.__name__) if ctx.symbol_table is not None else None
     return sym.ast_info if sym is not None else None

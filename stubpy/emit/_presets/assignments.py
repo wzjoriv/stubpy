@@ -11,9 +11,9 @@ from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, RawParam
 from stubpy.resolve.static import ClassRef, FuncRef, SourceModule
 from stubpy.state.context import StubContext
 
-from ._instance_attrs import _get_type, _type_params
-from ._static import bind_names, names_in, resolver_of
-from .ast_only import emit_method_from_ast
+from .._members.instance_attrs import get_type, type_params
+from .._source.static import bind_names, names_in, resolver_of
+from ..ast_only import emit_method_from_ast
 
 _POSITIONAL = ("POSITIONAL_ONLY", "POSITIONAL_OR_KEYWORD")
 
@@ -66,7 +66,7 @@ def _descriptor(module: SourceModule, func: str, ctx: StubContext) -> tuple[Clas
     if isinstance(ref, ClassRef):
         init = next((m for m in ref.info.methods if m.name == "__init__" and not m.is_overload), None)
         split = _spec_split(init.raw_params[1].annotation_str) if init and len(init.raw_params) > 1 else None
-        params = _type_params(ref)
+        params = type_params(ref)
         return (ref, split[1]) if split and split[0] in params and len(params) == 1 else None
     if not isinstance(ref, FuncRef) or ref.owner is not None or not ref.info.raw_params:
         return None
@@ -75,11 +75,11 @@ def _descriptor(module: SourceModule, func: str, ctx: StubContext) -> tuple[Clas
     if split is None or not isinstance(ret, ast.Subscript) or [ast.unparse(a) for a in _args(ret)] != [split[0]]:
         return None
     desc = names.dotted(ref.module, ast.unparse(ret.value))
-    return (desc, split[1]) if isinstance(desc, ClassRef) and len(_type_params(desc)) == 1 else None
+    return (desc, split[1]) if isinstance(desc, ClassRef) and len(type_params(desc)) == 1 else None
 
 
 def _instance_get(desc: ClassRef) -> FunctionInfo | None:
-    found = _get_type(desc.info)
+    found = get_type(desc.info)
     gets = [m for m in desc.info.methods if m.name == "__get__"]
     return next((m for m in gets if m.raw_return_annotation == found and len(m.raw_params) > 1), None)
 
@@ -98,7 +98,7 @@ def _bound(cref: ClassRef, target: ClassRef, index: int, ctx: StubContext, depth
         if base.key == target.key:
             return args[index] if index < len(args) else None
         found = _bound(base, target, index, ctx, depth + 1)
-        params = _type_params(base)
+        params = type_params(base)
         if found is not None and found in params:
             found = args[params.index(found)] if len(params) == len(args) else None
         if found is not None:
@@ -111,7 +111,7 @@ def _return_text(desc: ClassRef, get: FunctionInfo, owner: ClassRef, ctx: StubCo
     if not isinstance(node, ast.Subscript) or _head(node) != "Callable" or len(_args(node)) != 2:
         return None
     spec, result = (ast.unparse(a) for a in _args(node))
-    if [spec] != _type_params(desc) or _kind(desc.module, spec, ctx) != "ParamSpec":
+    if [spec] != type_params(desc) or _kind(desc.module, spec, ctx) != "ParamSpec":
         return None
     if _kind(desc.module, result, ctx) != "TypeVar":
         names = names_in(result)
