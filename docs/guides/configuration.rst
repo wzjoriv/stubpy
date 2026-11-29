@@ -65,7 +65,12 @@ Keys
      - number
      - ``300``
      - Seconds one module may take to import; a longer import stops the run with exit code 2 and the stack of every thread. ``0`` disables the limit. See :doc:`modes`.
-     - ``--import-timeout``
+     - ``--import-timeout SECONDS``
+   * - ``isolate``
+     - bool
+     - ``false``
+     - Import each module in a child process first; a module that does not finish within ``import_timeout`` is stubbed from its source with a WARNING and the run goes on. Slower: every module is imported twice. See :doc:`modes`.
+     - ``--isolate``
    * - ``include_private``
      - ``bool``
      - ``false``

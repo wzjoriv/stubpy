@@ -22,6 +22,7 @@ from ._extension import extension_alone
 from ._guard import ImportBlockedError, import_guard
 from ._hang_guard import hang_guard
 from ._importing import ImportState, ImportTarget, find_import_target, same_file
+from ._isolation import import_finishes
 from ._load_errors import ModuleLoadError, ModuleReplacedError, _load_error
 
 
@@ -73,6 +74,11 @@ class ModuleLoader:
         Seconds one import may take before the process exits with code 2 and
         the stack of every thread; ``0`` disables the limit.  ``sys.stdin`` is
         empty during every import.  Defaults to 300.
+    isolate : bool, optional
+        Before each in-process import, import the module in a child process
+        first; a module whose child does not finish within *import_timeout*
+        raises :exc:`ModuleLoadError` instead of ending the process.
+        Defaults to False.
 
     Examples
     --------
@@ -85,10 +91,12 @@ class ModuleLoader:
     """
 
     def __init__(self, root: str | Path | None = None, policy: Any = None,
-                 import_timeout: float = DEFAULT_IMPORT_TIMEOUT) -> None:
+                 import_timeout: float = DEFAULT_IMPORT_TIMEOUT, isolate: bool = False) -> None:
         self.root = Path(root).resolve() if root is not None else None
         self.policy = policy
         self.import_timeout = import_timeout
+        self.isolate = isolate
+        self._probed: dict[Path, bool] = {}
         self._loaded: dict[Path, LoadedModule] = {}
         self._failed: dict[str, BaseException] = {}
         self._modules_before: set[str] | None = None
@@ -161,6 +169,14 @@ class ModuleLoader:
         name = target.name if target is not None else module_stem(path)
         if self.policy is not None and not self.policy.allows(name):
             raise ImportBlockedError(name)
+        if self.isolate:
+            finished = self._probed.get(path)
+            if finished is None:
+                finished = self._probed[path] = import_finishes(path, self.root, self.policy, self.import_timeout)
+            if not finished:
+                raise ModuleLoadError(
+                    f"{name} skipped: its import did not finish within {self.import_timeout:g} s in an isolated probe",
+                )
         with hang_guard(path, self.import_timeout), import_guard(self.policy) as guard:
             try:
                 loaded = self._load(path, target, extension, diagnostics)

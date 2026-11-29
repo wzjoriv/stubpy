@@ -153,6 +153,9 @@ def _shared_options() -> argparse.ArgumentParser:
     g.add_argument("--import-timeout", dest="import_timeout", metavar="SECONDS", type=float,
                    help="stop with exit code 2 when one module takes longer than SECONDS to import "
                         "(default: 300; 0 disables)")
+    _flag(g, "--isolate", "isolate", True,
+          "import each module in a child process first; one that exceeds --import-timeout is "
+          "stubbed from source instead of stopping the run")
     _flag(g, "--include-private", "include_private", True, "stub names starting with '_'")
     _flag(g, "--include-docstrings", "include_docstrings", True, "use docstrings as stub bodies")
     _flag(g, "--infer-types", "infer_types", True, "fill missing types from NumPy / Google / Sphinx docstrings")

@@ -93,3 +93,44 @@ class TestImportTimeoutOption:
 
         ns = build_parser().parse_args(["generate", "--no-config", "--import-timeout", "0"])
         assert config_from_args(ns).import_timeout == 0.0
+
+
+@no_subprocess
+def test_isolate_skips_stuck_module_and_goes_on(tmp_path):
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "sleepy.py").write_text("import time\ntime.sleep(60)\n\ndef nap(n: int) -> None: ...\n")
+    (pkg / "fine.py").write_text("def ok() -> int:\n    return 1\n")
+    out = tmp_path / "out"
+    proc = _stubpy("generate", str(pkg), "-o", str(out), "--no-config", "--isolate", "--import-timeout", "2",
+                   timeout=60)
+    assert proc.returncode == 0, proc.stderr
+    stubs = {p.name: p.read_text(encoding="utf-8") for p in out.rglob("*.pyi")}
+    assert "def nap(n: int) -> None: ..." in stubs["sleepy.pyi"]
+    assert "def ok() -> int: ..." in stubs["fine.pyi"]
+    assert "isolated probe" in proc.stdout + proc.stderr
+
+
+class TestIsolateOption:
+    def test_default(self):
+        assert Config().isolate is False
+
+    @pytest.mark.parametrize("value", [1, "yes", None])
+    def test_non_bool_rejected(self, value):
+        with pytest.raises(TypeError, match="isolate"):
+            Config(isolate=value)
+
+    def test_from_toml(self, tmp_path):
+        from stubpy import load_config
+
+        (tmp_path / "pyproject.toml").write_text("[tool.stubpy]\nisolate = true\n")
+        assert load_config(tmp_path / "pyproject.toml").isolate is True
+
+    def test_cli_flag(self):
+        from stubpy.cli.commands import config_from_args
+        from stubpy.cli.parser import build_parser
+
+        parser = build_parser()
+        assert config_from_args(parser.parse_args(["generate", "--no-config", "--isolate"])).isolate is True
+        assert config_from_args(parser.parse_args(["generate", "--no-config"])).isolate is False
