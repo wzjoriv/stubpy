@@ -3,6 +3,11 @@ from __future__ import annotations
 
 import importlib
 
+try:
+    from ._geometry import Shape, unit_square
+except ImportError:
+    pass
+
 __version__ = "0.3.0"
 
 NATIVE_MODULES = {

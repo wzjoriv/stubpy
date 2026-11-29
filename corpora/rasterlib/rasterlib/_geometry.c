@@ -102,6 +102,53 @@ static PyTypeObject PointType = {
     .tp_new = PyType_GenericNew,
 };
 
+/* Named after the pure-Python parent package, which imports it back. */
+typedef struct {
+    PyObject_HEAD
+    int sides;
+} ShapeObject;
+
+static PyObject *Shape_get_sides(ShapeObject *self, void *closure) {
+    return PyLong_FromLong(self->sides);
+}
+
+static PyGetSetDef Shape_getset[] = {
+    {"sides", (getter)Shape_get_sides, NULL, NULL, NULL},
+    {NULL},
+};
+
+static PyTypeObject ShapeType = {
+    PyVarObject_HEAD_INIT(NULL, 0)
+    .tp_name = "rasterlib.Shape",
+    .tp_basicsize = sizeof(ShapeObject),
+    .tp_flags = Py_TPFLAGS_DEFAULT,
+    .tp_getset = Shape_getset,
+    .tp_new = PyType_GenericNew,
+};
+
+/* Subscriptable at runtime through its own __class_getitem__. */
+static PyMethodDef Polyline_methods[] = {
+    {"__class_getitem__", Py_GenericAlias, METH_O | METH_CLASS, NULL},
+    {NULL, NULL, 0, NULL},
+};
+
+static PyTypeObject PolylineType = {
+    PyVarObject_HEAD_INIT(NULL, 0)
+    .tp_name = "rasterlib._geometry.Polyline",
+    .tp_basicsize = sizeof(PyObject),
+    .tp_flags = Py_TPFLAGS_DEFAULT,
+    .tp_methods = Polyline_methods,
+    .tp_new = PyType_GenericNew,
+};
+
+static PyObject *unit_square(PyObject *self, PyObject *Py_UNUSED(ignored)) {
+    ShapeObject *s = PyObject_New(ShapeObject, &ShapeType);
+    if (s) s->sides = 4;
+    return (PyObject *)s;
+}
+
+static PyMethodDef unit_square_def = {"unit_square", (PyCFunction)unit_square, METH_NOARGS, NULL};
+
 static PyObject *distance(PyObject *self, PyObject *args) {
     PointObject *a, *b;
     if (!PyArg_ParseTuple(args, "O!O!:distance", &PointType, &a, &PointType, &b)) return NULL;
@@ -161,12 +208,20 @@ static struct PyModuleDef geometry_module = {
 };
 
 PyMODINIT_FUNC PyInit__geometry(void) {
-    if (PyType_Ready(&PointType) < 0) return NULL;
+    if (PyType_Ready(&PointType) < 0 || PyType_Ready(&ShapeType) < 0 || PyType_Ready(&PolylineType) < 0) return NULL;
     PyObject *m = PyModule_Create(&geometry_module);
     if (!m) return NULL;
-    if (PyModule_AddObjectRef(m, "Point", (PyObject *)&PointType) < 0) {
+    PyObject *parent = PyUnicode_FromString("rasterlib");
+    PyObject *func = parent ? PyCFunction_NewEx(&unit_square_def, NULL, parent) : NULL;
+    Py_XDECREF(parent);
+    if (!func || PyModule_AddObjectRef(m, "Point", (PyObject *)&PointType) < 0
+        || PyModule_AddObjectRef(m, "Shape", (PyObject *)&ShapeType) < 0
+        || PyModule_AddObjectRef(m, "Polyline", (PyObject *)&PolylineType) < 0
+        || PyModule_AddObjectRef(m, "unit_square", func) < 0) {
+        Py_XDECREF(func);
         Py_DECREF(m);
         return NULL;
     }
+    Py_DECREF(func);
     return m;
 }

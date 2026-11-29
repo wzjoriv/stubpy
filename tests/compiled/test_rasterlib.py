@@ -99,8 +99,12 @@ def test_constructor_overloads(stubs):
 
 
 def test_no_extension_falls_back_to_generic_arguments(stubs):
-    for name in ("_scanline", "_pattern", "_filters", "_composite", "_codec", "_geometry"):
+    for name in ("_scanline", "_pattern", "_filters", "_composite", "_codec"):
         assert "*args: Any" not in _read(stubs, f"{name}.pyi"), name
+    text = _read(stubs, "_geometry.pyi")
+    for header in ("class Shape:", "class Polyline(", "def unit_square("):
+        text = text.replace(_block(text, header), "")
+    assert "*args: Any" not in text
 
 
 def test_text_signatures_keep_positional_only(stubs):
@@ -287,4 +291,29 @@ def test_c_api_signatures_from_the_c_source(stubs):
     assert "def x(self, value: float) -> None: ..." in point
     assert "def id(self) -> int: ..." in point and "@id.setter" not in point
     assert "def norm(self) -> float: ..." in point and "def label(self, value: str) -> None: ..." in point
-    assert "*args" not in text
+    assert "*args" not in point and "*args" not in _block(text, "def distance(")
+
+
+def test_pybind11_dtype_overloads_merge(stubs):
+    text = _read(stubs, "_filters.pyi")
+    assert text.count("def mean(") == 1
+    assert "\ndef mean(a: numpy.typing.ArrayLike) -> float | int: ..." in text
+
+
+def test_c_names_claimed_by_the_parent_package(stubs):
+    if not (stubs / "_geometry.pyi").is_file():
+        pytest.skip("rasterlib._geometry is not built for this interpreter")
+    text = _read(stubs, "_geometry.pyi")
+    assert "def sides(self) -> int: ..." in _block(text, "class Shape:")
+    assert "\ndef unit_square(" in text
+    init = _read(stubs, "__init__.pyi")
+    assert "from ._geometry import Shape as Shape, unit_square as unit_square" in init
+    assert "class Shape" not in init and "def unit_square" not in init
+
+
+def test_c_type_with_class_getitem_is_generic(stubs):
+    if not (stubs / "_geometry.pyi").is_file():
+        pytest.skip("rasterlib._geometry is not built for this interpreter")
+    text = _read(stubs, "_geometry.pyi")
+    assert "_Ts = TypeVarTuple('_Ts')" in text
+    assert "class Polyline(Generic[Unpack[_Ts]]):" in text
