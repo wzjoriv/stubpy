@@ -1,6 +1,7 @@
 """Colour blending."""
 from __future__ import annotations
 
+import dataclasses
 import enum
 import typing
 from collections import namedtuple
@@ -9,7 +10,7 @@ from .._internal import _typing as _t  # noqa: F401  (the module, as a namespace
 from .._internal._typing import Number
 from .._internal._typing import Points as _Points
 
-__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "BoldMask", "Blender", "HashedMask", "Sample", "Swatch", "Tone", "TintedMask", "mix", "opacity"]
+__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "BoldMask", "Blender", "HashedMask", "Effect", "Effects", "Gradient", "LinearGradient", "Sample", "Swatch", "Tone", "TintedMask", "mix", "opacity"]
 
 
 class Mode(enum.Enum):
@@ -122,3 +123,38 @@ class Sample:
 
 _SwatchBase = namedtuple("_SwatchBase", ["name", "hex"])
 Swatch = namedtuple("Swatch", [*_SwatchBase._fields, "alpha"])  # fields computed at runtime (django)
+
+
+_P = typing.ParamSpec("_P")
+_R = typing.TypeVar("_R")
+
+
+class Effect(typing.Generic[_P, _R]):
+    """A descriptor generic over a ParamSpec (svgwriter's accessors)."""
+
+    def __init__(self, fn: typing.Callable[typing.Concatenate[typing.Any, _P], _R]) -> None:
+        self.fn = fn
+
+    def __get__(self, obj: object, owner: type | None = None) -> typing.Callable[_P, _R]:
+        return self.fn  # type: ignore[return-value]
+
+
+def _glow(self, radius: float = 2.0) -> str:
+    return ""
+
+
+class Effects:
+    glow = Effect(_glow)
+
+
+@dataclasses.dataclass(frozen=True)
+class Gradient:
+    """A frozen dataclass base."""
+
+    name: str
+    stops: int = 2
+    cache: list[str] = dataclasses.field(init=False)
+
+
+class LinearGradient(Gradient):
+    """A plain subclass: not a dataclass of its own."""

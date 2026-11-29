@@ -11,8 +11,12 @@ from stubpy.state.context import StubContext
 
 
 def is_dataclass(cls: type) -> bool:
-    """Return ``True`` when *cls* was decorated with ``@dataclass``."""
-    return hasattr(cls, "__dataclass_fields__")
+    """Return ``True`` when *cls* itself was decorated with ``@dataclass``.
+
+    A plain subclass of a dataclass inherits ``__dataclass_fields__`` but is not one; decorating it in the stub
+    would make it a new (non-frozen) dataclass.
+    """
+    return "__dataclass_fields__" in getattr(cls, "__dict__", {})
 
 
 def is_attrs(cls: type) -> bool:
