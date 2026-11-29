@@ -84,9 +84,20 @@ def _systemd_scope_works() -> bool:
     return probe.returncode == 0
 
 
+def _interpreter(arg: str) -> str:
+    """``{python}`` is this interpreter; ``{venv:NAME}`` is the Python of the venv at ``NAME`` under the project
+    root (``Scripts/python.exe`` on Windows, ``bin/python`` elsewhere), so one tier runs on every OS."""
+    if arg == "{python}":
+        return sys.executable
+    if arg.startswith("{venv:") and arg.endswith("}"):
+        venv = ROOT / arg[len("{venv:"):-1]
+        return str(venv / "Scripts" / "python.exe" if os.name == "nt" else venv / "bin" / "python")
+    return arg
+
+
 def command(tier: Tier, extra: list[str], cap: bool = True) -> list[str]:
     """The argv of one run of ``tier`` (a tier with ``args``) with ``extra`` pytest arguments appended."""
-    argv = [sys.executable if a == "{python}" else a for a in tier.runner] + tier.args + extra
+    argv = [_interpreter(a) for a in tier.runner] + tier.args + extra
     if tier.nice and shutil.which("nice"):
         argv = ["nice", "-n", str(tier.nice), *argv]
     if cap and tier.memory_max and _systemd_scope_works():

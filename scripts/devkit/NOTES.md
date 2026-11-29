@@ -109,7 +109,8 @@ log_dir = "build/test-logs"                  # one log file per run
 memory_max = "8G"                            # systemd MemoryMax for every tier ("" or absent: no cap)
 nice = 10                                    # nice -n (0: none)
 omp_threads = 4                              # OMP_NUM_THREADS (0: leave unset)
-runner = ["{python}", "-m", "pytest"]        # command before the args; {python} is this interpreter
+runner = ["{python}", "-m", "pytest"]        # command before the args; {python} is this interpreter,
+                                             # {venv:.venvs/py3.10} that venv's Python (Scripts/ or bin/)
 
 [tool.devkit.tiers.quick]                    # a tier: pytest args, or parts
 help = "Every fast test."                    # shown in `dev.py test --help`
@@ -120,6 +121,22 @@ env = {MY_FLAG = "1"}                        # added to the environment
 [tool.devkit.tiers.full]
 help = "Everything, in two runs."
 parts = ["quick", "slow"]                    # other tiers (with args) run one after another
+```
+
+Every interpreter (the suite on each local venv, one tier per venv and a tier running them all):
+
+```toml
+[tool.devkit.tiers.py310]
+args = ["tests", "-q", "-p", "no:cacheprovider"]
+runner = ["{venv:.venvs/py3.10}", "-m", "pytest"]
+
+[tool.devkit.tiers.pypy]
+args = ["tests", "-q", "-p", "no:cacheprovider"]
+runner = ["{venv:.venvs/pypy3.11}", "-m", "pytest"]
+
+[tool.devkit.tiers.interpreters]
+help = "The suite on every local interpreter."
+parts = ["quick", "py310", "pypy"]
 ```
 
 # Bench
