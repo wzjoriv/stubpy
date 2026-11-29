@@ -173,6 +173,18 @@ def class_ast_info(cls: type, ctx: StubContext) -> ClassInfo | None:
     return info
 
 
+_DATACLASS_DEFAULTS = {"init": True, "repr": True, "eq": True, "order": False, "unsafe_hash": False,
+                       "frozen": False, "match_args": True, "kw_only": False, "slots": False}
+
+
+def _dataclass_call(cls: type) -> str:
+    """``dataclass`` or ``dataclass(frozen=True, ...)`` from the class's own parameters (no source decorator)."""
+    params = getattr(cls, "__dataclass_params__", None)
+    items = [f"{name}={getattr(params, name)!r}" for name, default in _DATACLASS_DEFAULTS.items()
+             if hasattr(params, name) and getattr(params, name) != default]
+    return f"dataclass({', '.join(items)})" if items else "dataclass"
+
+
 def _class_decorators(cls: type, info: ClassInfo | None, ctx: StubContext) -> list[str]:
     """Return the decorator lines of a live class: runtime-detected ones plus allowed source ones."""
     source = stub_decorators(info.decorators) if info is not None else []
@@ -183,7 +195,7 @@ def _class_decorators(cls: type, info: ClassInfo | None, ctx: StubContext) -> li
     if dct_dec:
         lines.append(dct_dec)
     if is_dataclass(cls):
-        lines.append("@" + next((d for d in source if decorator_base_name(d) == "dataclass"), "dataclass"))
+        lines.append("@" + next((d for d in source if decorator_base_name(d) == "dataclass"), _dataclass_call(cls)))
     for dec in source:
         if decorator_base_name(dec) in _AST_ONLY_CLASS_DECORATORS and f"@{dec}" not in lines:
             lines.append(f"@{dec}")

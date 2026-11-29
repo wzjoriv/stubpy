@@ -37,6 +37,15 @@ def _type_params(ref: ClassRef) -> list[str]:
     return [p.split(":")[0].split("=")[0].strip().lstrip("*") for p in ref.info.type_params]
 
 
+_TYPE_VAR_KINDS = frozenset({"TypeVar", "ParamSpec", "TypeVarTuple"})
+
+
+def _unbound(name: str, kinds: dict[str, str], info: ClassInfo) -> str:
+    """What an unresolved type parameter becomes: ``...`` for a ParamSpec (``Callable[..., R]``), else ``Any``."""
+    spec = kinds.get(name) == "ParamSpec" or any(p.startswith(f"**{name}") for p in info.type_params)
+    return "..." if spec else "Any"
+
+
 def _substitute(text: str, mapping: dict[str, str]) -> str | None:
     """Replace the names in *mapping* inside the type expression *text*."""
     try:
@@ -70,7 +79,10 @@ def _descriptor_type(module: SourceModule, value: str, ctx: StubContext) -> str 
     if found is None:
         return None
     params = _type_params(ref)
-    mapping = {p: (args[i] if i < len(args) else "Any") for i, p in enumerate(params)}
+    kinds = {t.name: t.kind for t in ref.module.symbols.typevar_decls}
+    mapping = {p: (args[i] if i < len(args) else _unbound(p, kinds, ref.info)) for i, p in enumerate(params)}
+    mapping.update({name: _unbound(name, kinds, ref.info) for name in names_in(found) or []
+                    if name not in mapping and kinds.get(name) in _TYPE_VAR_KINDS})  # __get__'s own TypeVars
     found = _substitute(found, mapping) if mapping else found
     if found is None or ref.module is module:
         return found

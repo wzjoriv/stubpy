@@ -74,7 +74,11 @@ def synthesize_dataclass_init(cls: type, ctx: StubContext, indent: str = "    ")
 
 
 def _field_default(cls: type | None, name: str, ctx: StubContext) -> str:
-    """Return ``" = value"`` for a dataclass field with a default (``...`` unless a plain literal), else ``""``."""
+    """Return ``" = value"`` for a dataclass field with a default (``...`` unless a plain literal), else ``""``.
+
+    A field with no default that ``__init__`` does not take is written ``= field(init=False)``: a bare annotation
+    there would read as a required field after defaulted ones.
+    """
     fields = getattr(cls, "__dataclass_fields__", None) if cls is not None else None
     f = fields.get(name) if isinstance(fields, dict) else None
     if f is None:
@@ -83,6 +87,9 @@ def _field_default(cls: type | None, name: str, ctx: StubContext) -> str:
         return f" = {render_default(f.default, ctx)}"
     if f.default_factory is not _dc.MISSING:  # type: ignore[misc]
         return " = ..."
+    if not f.init:  # no default and not an __init__ parameter: field(init=False) keeps it out of the field order
+        ctx.extra_imports.setdefault("field", "from dataclasses import field")
+        return " = field(init=False)"
     return ""
 
 

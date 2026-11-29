@@ -637,3 +637,11 @@ def test_final_attributes_enum_finals_and_computed_namedtuples(corpus, source_on
         assert re.search(r"    value: (typing\.)?Final = \.\.\.", _section(text, "class Sample"))
         assert "[*_SwatchBase._fields" not in text
 
+
+def test_paramspec_descriptors_dataclass_subclasses_and_init_false_fields(corpus):
+    stub = _stub(corpus[1], "palette/blend.pyi")
+    assert "    glow: Callable[..., Any]" in _section(stub, "class Effects")
+    assert "@dataclass(frozen=True)\nclass Gradient:" in stub
+    assert "    cache: list[str] = field(init=False)" in _section(stub, "class Gradient")
+    assert "@dataclass\nclass LinearGradient" not in stub and "class LinearGradient(Gradient):" in stub
+
