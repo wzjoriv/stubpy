@@ -20,7 +20,7 @@ __all__ = ["render", "register"]
 WHERE = "tool.devkit.logo"
 REQUIRES: tuple[str, ...] = ("svgwriter",)
 EXTERNAL: tuple[str, ...] = ()
-MISSING = "pip install svgwriter (add it to your dev extra)"
+MISSING = "pip install pysvgwriter (imported as svgwriter; add it to your dev extra)"
 
 DEFAULT_VARIANT = "default"
 DEFAULT_OUTPUT = "docs/_static/logo"
