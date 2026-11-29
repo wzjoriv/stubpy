@@ -397,8 +397,9 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
     if is_dc:
         emit_dataclass_annotations(own_annotations, ctx, field_lines, cls=cls)
     else:
+        members = set(getattr(cls, "__members__", {})) if is_enum(cls) else set()  # already written as NAME = value
         for attr_name, ann in own_annotations.items():
-            if attr_name in skip or (
+            if attr_name in skip or attr_name in members or (
                 attr_name.startswith("_") and not attr_name.startswith("__") and not ctx.config.include_private
             ):
                 continue

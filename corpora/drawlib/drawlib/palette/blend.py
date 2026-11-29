@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import enum
 import typing
+from collections import namedtuple
 
 from .._internal import _typing as _t  # noqa: F401  (the module, as a namespace)
 from .._internal._typing import Number
 from .._internal._typing import Points as _Points
 
-__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "BoldMask", "Blender", "HashedMask", "TintedMask", "mix", "opacity"]
+__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "BoldMask", "Blender", "HashedMask", "Sample", "Swatch", "Tone", "TintedMask", "mix", "opacity"]
 
 
 class Mode(enum.Enum):
@@ -104,3 +105,20 @@ class Blender:
 
 def _fail(message: str):
     raise ValueError(message)
+
+
+class Tone(enum.Enum):
+    """An enum member annotated ``Final`` (xarray's sentinel)."""
+
+    token: typing.Final = 0
+
+
+class Sample:
+    """An instance attribute declared ``Final`` without a type."""
+
+    def __init__(self, value: str) -> None:
+        self.value: typing.Final = value
+
+
+_SwatchBase = namedtuple("_SwatchBase", ["name", "hex"])
+Swatch = namedtuple("Swatch", [*_SwatchBase._fields, "alpha"])  # fields computed at runtime (django)

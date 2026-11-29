@@ -90,9 +90,39 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
             return f"{sym.name}: TypeAlias = {rhs}"
         return f"{sym.name}: TypeAlias"
 
+    if ai.kind == "namedtuple" and isinstance(sym.live_obj, type) and not _literal_call(ai.source_str):
+        from .special.namedtuple import generate_namedtuple_stub
+
+        return generate_namedtuple_stub(sym.live_obj, ctx)  # fields built at runtime ([*Base._fields, "pk"])
+    if ai.kind == "namedtuple" and not _literal_call(ai.source_str):
+        ctx.extra_imports.setdefault("Any", "from typing import Any")
+        return (f"class {sym.name}(tuple[Any, ...]):  # fields computed at runtime\n"
+                "    def __getattr__(self, name: str) -> Any: ...")
     if ai.source_str:
         return f"{sym.name} = {_unquoted_type_args(ai.source_str)}"
     return ""
+
+
+def _literal_call(call: str | None) -> bool:
+    """True when every argument of *call* is a literal a type checker can read (no ``*`` splices or names).
+
+    Examples
+    --------
+    >>> _literal_call("namedtuple('P', ['x', 'y'])"), _literal_call("namedtuple('P', [*Base._fields, 'pk'])")
+    (True, False)
+    """
+    try:
+        node = ast.parse(call or "", mode="eval").body
+    except SyntaxError:
+        return False
+    if not isinstance(node, ast.Call):
+        return False
+    try:
+        for arg in [*node.args, *(k.value for k in node.keywords)]:
+            ast.literal_eval(arg)
+    except ValueError:
+        return False
+    return True
 
 
 def _unquoted_type_args(call: str) -> str:
