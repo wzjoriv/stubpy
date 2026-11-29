@@ -4,6 +4,7 @@ TypeVar, TypeAlias, NewType, ParamSpec and TypeVarTuple declaration stubs.
 from __future__ import annotations
 
 import ast
+import builtins
 import sys
 
 from stubpy.analysis.symbols.models import AliasSymbol
@@ -82,6 +83,9 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
 
     if ai.kind == "TypeAlias":
         rhs = style_text(ai.source_str, ctx)
+        if rhs and rhs.strip() == sym.name and isinstance(getattr(builtins, sym.name, None), type):
+            ctx.extra_imports.setdefault("builtins", "import builtins")
+            rhs = f"builtins.{sym.name}"  # str = str (a compat module) would otherwise alias itself
         if ai.type_params:
             return f"type {sym.name}[{', '.join(ai.type_params)}] = {rhs}"
         if resolve_alias_style(ctx) == "pep695" and not sym.branch:

@@ -665,3 +665,10 @@ def test_a_shipped_sibling_stub_wins_over_the_shim(corpus):
     shipped = (CORPUS / "palette" / "_backend.pyi").read_text(encoding="utf-8")
     assert _stub(corpus[1], "palette/_backend.pyi") == shipped
 
+
+def test_compat_alias_of_a_builtin_does_not_alias_itself(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "compat.pyi")
+        assert "str: TypeAlias = builtins.str" in stub and "import builtins" in stub
+        assert "str: TypeAlias = str\n" not in stub
+
