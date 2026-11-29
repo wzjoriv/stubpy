@@ -176,9 +176,11 @@ def build_compiled_table(
                     if obj in local_classes:
                         _add(table, ClassSymbol(key, lineno, ast_info=class_info(obj, scope, lineno)), visible)
                 elif is_compiled_callable(obj) or callable(obj) and _defined_here(obj, name) or _bound_here(obj, name):
-                    if _defined_here(obj, name) or _bound_here(obj, name) or _named_after_parent(obj, name):
+                    if _defined_here(obj, name) or _bound_here(obj, name):
                         _add(table, _function_symbol(key, obj, scope, lineno), visible)
-                    elif not isinstance(obj, _FUNCTION_TYPES):  # numpy's ufuncs: callable objects, so values
+                    elif _named_after_parent(obj, name) and isinstance(obj, _FUNCTION_TYPES):
+                        _add(table, _function_symbol(key, obj, scope, lineno), visible)
+                    elif _named_after_parent(obj, name):  # numpy's ufuncs: callable objects, so values
                         ann = value_type(obj, mapper, local_classes)
                         _add(table, VariableSymbol(key, lineno, annotation_str=ann), visible)
                 elif (stmt := _foreign_type_alias(key, obj, name)) is not None:
