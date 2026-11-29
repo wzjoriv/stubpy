@@ -1,5 +1,5 @@
 repos:
   - repo: https://github.com/wzjoriv/stubpy
-    rev: 1.5.2
+    rev: 1.6.0
     hooks:
       - id: stubpy-check
