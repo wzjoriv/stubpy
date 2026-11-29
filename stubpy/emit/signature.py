@@ -3,6 +3,7 @@ Signature assembly: ``/`` and ``*`` separators, parameter strings and ``def`` la
 """
 from __future__ import annotations
 
+import builtins
 import inspect
 from collections.abc import Callable
 from typing import Any
@@ -255,6 +256,8 @@ def infer_default_type(p: inspect.Parameter, covered: dict[str, str]) -> str | N
     if isinstance(d, type) or type(d).__module__ != "builtins":
         return None
     t = type(d).__name__
+    if getattr(builtins, t, None) is not type(d):  # method-wrapper, builtin_function_or_method: not names
+        return None
     return t if t not in UNINFORMATIVE_DEFAULT_TYPES and not t.startswith("_") else None
 
 

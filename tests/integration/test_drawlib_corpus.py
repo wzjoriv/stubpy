@@ -668,3 +668,10 @@ def test_compat_alias_of_a_builtin_does_not_alias_itself(corpus, source_only):
         assert "str: TypeAlias = builtins.str" in stub and "import builtins" in stub
         assert "str: TypeAlias = str\n" not in stub
 
+
+def test_typeddict_qualifiers_once_and_no_runtime_type_names_from_defaults(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "    background: NotRequired[str]" in _section(stub, "class ExportSettings")
+    assert "NotRequired[NotRequired" not in stub and "method-wrapper" not in stub
+    assert "def register(name: str, add=...) -> None" in stub
+
