@@ -48,6 +48,15 @@ struct LightSource {
     std::array<double, 3> position{0.0, 0.0, 0.0};
 };
 
+template <typename T>
+double mean_of(const py::array_t<T>& a) {
+    auto c = py::array_t<T, py::array::c_style | py::array::forcecast>::ensure(a);
+    const T* data = c.data();
+    double sum = 0.0;
+    for (py::ssize_t i = 0; i < c.size(); ++i) sum += data[i];
+    return c.size() ? sum / c.size() : 0.0;
+}
+
 void require_rgba(const ImageArray& img) {
     if (img.ndim() != 3 || img.shape(2) != 4) throw py::value_error("img must be an (H, W, 4) array");
 }
@@ -253,5 +262,9 @@ PYBIND11_MODULE(_filters, m) {
     m.def("flood", &flood_size, "height"_a, "width"_a, "color"_a, "feFlood with a premultiplied RGBA color.");
     m.def("flood", &flood_like, "like"_a, "color"_a, "feFlood sized like another image.");
     m.def("blend", &blend, "src"_a, "backdrop"_a, "mode"_a = BlendMode::Normal, "feBlend of in over in2.");
+    m.def("mean", [](py::array_t<float> a) { return mean_of(a); }, "a"_a, "Mean of every value.");
+    m.def("mean", [](py::array_t<double> a) { return mean_of(a); }, "a"_a, "Mean of every value.");
+    m.def("mean", [](py::array_t<int32_t> a) { return static_cast<int>(mean_of(a)); }, "a"_a,
+          "Mean of every value, truncated.");
     m.def("gaussian_kernel", &gaussian_kernel, "sigma"_a, "Normalized 1-D Gaussian weights.");
 }

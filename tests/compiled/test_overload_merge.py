@@ -15,11 +15,10 @@ DOC = (
 )
 
 
-def test_dtype_overloads_with_one_return_type_merge_and_others_stay():
+def test_dtype_overloads_a_checker_cannot_tell_apart_become_one_signature():
     text = render_live_module(fake_module(read=FakeBuiltin("read", DOC)), StubContext(config=Config()))
-    assert text.count("@overload\ndef read(") == 2
-    assert "def read(cursor: int, out: numpy.typing.ArrayLike) -> None" in text
-    assert "out: Annotated[numpy.typing.ArrayLike, numpy.int8]) -> int" in text
+    assert text.count("def read(") == 1 and "@overload\ndef read(" not in text
+    assert "def read(cursor: int, out: numpy.typing.ArrayLike) -> None | int" in text
 
 
 def test_overloads_that_collapse_to_one_lose_the_overload_decorator():
