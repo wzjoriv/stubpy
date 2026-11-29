@@ -675,3 +675,9 @@ def test_typeddict_qualifiers_once_and_no_runtime_type_names_from_defaults(corpu
     assert "NotRequired[NotRequired" not in stub and "method-wrapper" not in stub
     assert "def register(name: str, add=...) -> None" in stub
 
+
+
+def test_runtime_typevar_from_another_module_is_imported(corpus):
+    stub = _stub(corpus[1], "palette/ramps.pyi")
+    assert "def remap(fn: Callable[[T], float], value: T) -> float: ..." in stub
+    assert "from .._internal._typing import T" in stub

@@ -6,12 +6,14 @@ from __future__ import annotations
 import collections.abc
 import dataclasses
 import re
+import sys
 import types as _builtin_types
 import typing
 from typing import Any
 
-from stubpy._constants import TYPING_CANDIDATES
+from stubpy._constants import TARGET_MODULE_PREFIX, TYPING_CANDIDATES
 from stubpy.analysis.exports import public_module
+from stubpy.analysis.origins import relative_module
 from stubpy.emit._constants import TYPING_RENAMES
 from stubpy.state.context import StubContext
 
@@ -123,8 +125,21 @@ def _handle_initvar(annotation: Any, ctx: StubContext) -> str:
 
 @builtin_handler(lambda a: isinstance(a, _TYPEVAR_LIKE_TYPES) and getattr(a, "__origin__", None) is None)
 def _handle_typevar(annotation: Any, ctx: StubContext) -> str:
-    """``TypeVar`` / ``ParamSpec`` / ``TypeVarTuple`` render as their bare name."""
-    return annotation.__name__
+    """``TypeVar`` / ``ParamSpec`` / ``TypeVarTuple`` render as their bare name, imported from where they are declared."""
+    name = annotation.__name__
+    if ctx is None or not ctx.module_name or ctx.module_namespace.get(name) is annotation and name not in ctx.import_map:
+        return name
+    stmt = ctx.import_map.get(name)
+    if stmt is not None and not stmt.endswith("*"):
+        ctx.extra_imports[name] = stmt
+        return name
+    module = getattr(annotation, "__module__", None)
+    home = sys.modules.get(module) if isinstance(module, str) else None
+    if (home is not None and module != ctx.module_name and getattr(home, name, None) is annotation
+            and not module.startswith(TARGET_MODULE_PREFIX) and all(p.isidentifier() for p in module.split("."))):
+        source = relative_module(module, ctx.module_name, "__path__" in ctx.module_namespace)
+        ctx.extra_imports[name] = f"from {source} import {name}"
+    return name
 
 
 def _render_union(annotation: Any, ctx: StubContext) -> str:
