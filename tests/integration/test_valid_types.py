@@ -189,3 +189,14 @@ def test_long_arithmetic_chains_are_inferred_in_linear_time():
     start = time.perf_counter()
     assert infer_type_from_literal(chain, {"x": "int"}) == "int"
     assert time.perf_counter() - start < 1
+
+
+def test_subscripted_builtin_types_without_a_builtins_name_use_their_types_name():
+    import types
+
+    from stubpy.emit.annotations import annotation_to_str
+    from stubpy.state.context import StubContext
+
+    ctx = StubContext()
+    assert annotation_to_str(types.MappingProxyType[str, int], ctx) == "types.MappingProxyType[str, int]"
+    assert ctx.extra_imports["types"] == "import types"

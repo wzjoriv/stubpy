@@ -209,6 +209,7 @@ def _handle_generic(annotation: Any, ctx: StubContext) -> str:
     origin_name: str = (
         (TYPING_RENAMES.get(typing_name, typing_name) if getattr(annotation, "__args__", None) else typing_name)
         or _class_reference(origin, ctx)
+        or (builtin_type_name(origin, ctx) if getattr(origin, "__module__", None) == "builtins" else None)
         or getattr(origin, "__name__", None)
         or str(origin).replace("typing.", "")
     )
