@@ -703,3 +703,9 @@ def test_type_checking_import_used_only_by_a_property_is_imported(corpus, source
 def test_base_built_at_run_time_under_an_unbound_name_is_replaced_by_its_ancestors(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     assert "class TimedExport(Clock):" in stub and "WithHelpers" not in stub
+
+
+def test_forward_reference_from_another_module_binds_through_that_module(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    section = " ".join(_section(stub, "class BufferedSink").split())
+    assert "target: TextSink | None = None" in section and "from .attributes.protocols import TextSink" in stub

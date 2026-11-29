@@ -4,13 +4,9 @@ Source back-tracing: resolve variadics from source and import the names foreign 
 from __future__ import annotations
 
 import ast
-import builtins
 import inspect
 
-from stubpy._constants import TYPING_BACKPORTS, TYPING_CANDIDATES
-from stubpy.analysis.exports import static_all
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, NonLiteralDefault
-from stubpy.analysis.origins import relative_module
 from stubpy.resolve import ParamWithHints
 from stubpy.resolve.static import (
     ClassRef,
@@ -22,6 +18,8 @@ from stubpy.resolve.static import (
     StaticResolver,
 )
 from stubpy.state.context import StubContext
+
+from .typetext import name_imports
 
 _ELLIPSIS = NonLiteralDefault("...")
 
@@ -135,42 +133,6 @@ def names_in(text: str) -> list[str] | None:
     return names
 
 
-def _local_names(module: SourceModule) -> set[str]:
-    sym = module.symbols
-    return (
-        {c.name for c in sym.classes} | {f.name for f in sym.functions} | {v.name for v in sym.variables}
-        | {t.name for t in sym.typevar_decls} | {i.local for i in sym.imports}
-    )
-
-
-def _listed(name: str, module: SourceModule) -> bool:
-    """True when *module* has no ``__all__`` or lists *name* in it."""
-    names = static_all(module.path, module.symbols)
-    return names is None or name in names
-
-
-def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool = False) -> str | None:
-    """Return an import statement binding *name* as the module *there* binds it; *listed* limits its own names to ``__all__``."""
-    here = ctx.source_module
-    sym = there.symbols
-    imp = next((i for i in reversed(sym.imports) if i.local == name and i.name != "*"), None)
-    if imp is not None:
-        if imp.module is None:
-            return f"import {imp.name}" + (f" as {imp.asname}" if imp.asname else "")
-        source = imp.module
-        if source.startswith("."):
-            dots = len(source) - len(source.lstrip("."))
-            base = there.package.split(".")
-            base = base[: len(base) - (dots - 1)] if dots > 1 else base
-            source = ".".join(base + [source.lstrip(".")] if source.lstrip(".") else base)
-            source = relative_module(source, here.name, here.is_package)
-        alias = f" as {name}" if imp.name != name else ""
-        return f"from {source} import {imp.name}{alias}"
-    if name in _local_names(there) and not name.startswith("_") and (not listed or _listed(name, there)):
-        return f"from {relative_module(there.name, here.name, here.is_package)} import {name}"
-    return None
-
-
 def bind_names(names: list[str], there: SourceModule, ctx: StubContext, *, listed: bool = False) -> bool:
     """Record the imports *names* need in the caller's stub; ``False`` (and nothing recorded) when one cannot be bound.
 
@@ -181,26 +143,6 @@ def bind_names(names: list[str], there: SourceModule, ctx: StubContext, *, liste
         return False
     ctx.extra_imports.update(needed)
     return True
-
-
-def name_imports(names: list[str], there: SourceModule, ctx: StubContext, *,
-                 listed: bool = False) -> dict[str, str] | None:
-    """The imports (``{name: statement}``) binding *names*, written in *there*, in the caller's stub, or ``None``."""
-    local = _local_names(ctx.source_module)
-    needed: dict[str, str] = {}
-    for name in names:
-        if hasattr(builtins, name) or name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
-            continue
-        if name in local:
-            stmt = ctx.import_map.get(name)
-            if stmt is not None:
-                needed[name] = stmt
-            continue
-        stmt = _statement(name, there, ctx, listed=listed)
-        if stmt is None:
-            return None
-        needed[name] = stmt
-    return needed
 
 
 def bind_foreign(p: inspect.Parameter, h: dict, ctx: StubContext) -> ParamWithHints:

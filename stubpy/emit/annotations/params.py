@@ -8,14 +8,13 @@ import builtins
 import dataclasses
 import inspect
 import re
-from pathlib import Path
 from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
-from stubpy.analysis import vfs
 from stubpy.resolve import function_info_of
 from stubpy.state.context import StubContext
 
+from ..typetext import bind_written_in, name_imports, written_in
 from .defaults import NonLiteralDefault, default_to_str, module_attribute_default
 from .registry import annotation_to_str
 from .source import source_annotation
@@ -100,19 +99,16 @@ def _source_default_text(param: inspect.Parameter, owner: Any, ctx: StubContext)
 
 def _bound_from_source(text: str, owner: Any, ctx: StubContext) -> bool:
     """Bind the names of an unevaluated annotation written in another module (a ``TYPE_CHECKING`` import)."""
-    namespace = getattr(owner, "__globals__", None)
-    if not isinstance(namespace, dict) or namespace is ctx.module_namespace:
-        return True
-    if ctx.source_index is None or ctx.source_module is None:
-        return True
-    from stubpy.emit._static import bind_names, names_in
+    from stubpy.emit._static import names_in
 
-    file = getattr(getattr(owner, "__code__", None), "co_filename", None)
-    there = ctx.source_index.module_at(file) if file and vfs.is_file(Path(file)) else None
+    there = written_in(owner, ctx)
     names = names_in(text)
     if there is None or names is None:
         return True
-    return bind_names(names, there, ctx)
+    found = name_imports(names, there, ctx)
+    if found is not None:
+        ctx.extra_imports.update(found)
+    return found is not None
 
 
 def format_param(
@@ -159,6 +155,8 @@ def format_param(
         ann_str = annotation_to_str(value, ctx)
         if isinstance(value, str) and ann_str and not _bound_from_source(ann_str, owner, ctx):
             ann_str = ""
+        elif ann_str:
+            bind_written_in(ann_str, owner, ctx)
 
     doc_comment = ""
     if not ann_str:

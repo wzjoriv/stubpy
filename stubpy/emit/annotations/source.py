@@ -16,7 +16,7 @@ from stubpy.analysis.origins import is_named_type, origin_of, relative_module
 from stubpy.resolve import function_info_of, get_hints_for_method
 from stubpy.state.context import StubContext
 
-from ..typetext import TypeText, accept, staged
+from ..typetext import TypeText, accept, bind_written_in, staged
 from .defaults import name_in_scope
 from .private_aliases import inline_private_aliases, is_hidden_alias
 from .registry import annotation_to_str
@@ -224,4 +224,7 @@ def hint_text(fn: Any, key: str, ctx: StubContext) -> str:
     text = source_annotation(owner, key, ctx) if owner is not None else None
     if text is not None:
         return text
-    return annotation_to_str(hints.get(key.lstrip("*"), inspect.Parameter.empty), ctx)
+    text = annotation_to_str(hints.get(key.lstrip("*"), inspect.Parameter.empty), ctx)
+    if text and owner is not None:
+        bind_written_in(text, owner, ctx)
+    return text

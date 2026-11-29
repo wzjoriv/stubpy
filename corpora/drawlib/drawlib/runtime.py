@@ -496,3 +496,13 @@ def _with_helpers(base):
 
 class TimedExport(_with_helpers(Clock)):
     """Its runtime base is ``ClockWithHelpers``, which no module binds; the stub names ``Clock``."""
+
+
+from .sinks import Sink
+
+
+class BufferedSink(Sink):
+    """Forwards to ``Sink.__init__``, whose ``Optional["TextSink"]`` was written in sinks.py: imported from there."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
