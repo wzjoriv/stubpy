@@ -709,3 +709,8 @@ def test_forward_reference_from_another_module_binds_through_that_module(corpus)
     stub = _stub(corpus[1], "runtime.pyi")
     section = " ".join(_section(stub, "class BufferedSink").split())
     assert "target: TextSink | None = None" in section and "from .attributes.protocols import TextSink" in stub
+
+
+def test_metaclass_rewritten_qualname_still_gives_the_plain_name(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "class FinalStage(Stage):" in stub and "drawlib.runtime.Stage" not in stub

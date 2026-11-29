@@ -79,7 +79,7 @@ def name_in_scope(obj: Any, ctx: StubContext | None) -> str | None:
     source's own import is reused, or an absolute import is added when the
     defining module is importable.
     """
-    qualname = getattr(obj, "__qualname__", None)
+    qualname = _true_qualname(obj)
     module = _public_home(getattr(obj, "__module__", None), qualname, obj)
     if ctx is None:
         return qualname if isinstance(qualname, str) and "<" not in qualname else getattr(obj, "__name__", None)
@@ -106,6 +106,20 @@ def name_in_scope(obj: Any, ctx: StubContext | None) -> str | None:
     source = relative_module(module, ctx.module_name, "__path__" in ctx.module_namespace)
     ctx.extra_imports[head] = f"from {source} import {head}"
     return qualname
+
+
+def _true_qualname(obj: Any) -> Any:
+    """``__qualname__``, or ``__name__`` when a metaclass rewrote the former to something its module does not
+    resolve (celery's ``StepType`` sets it to ``"celery.bootsteps.Step"``)."""
+    qualname = getattr(obj, "__qualname__", None)
+    name = getattr(obj, "__name__", None)
+    module = sys.modules.get(getattr(obj, "__module__", None) or "")
+    if not isinstance(qualname, str) or not isinstance(name, str) or module is None or "<" in qualname:
+        return qualname
+    found: Any = module
+    for part in qualname.split("."):
+        found = getattr(found, part, None)
+    return name if found is not obj and getattr(module, name, None) is obj else qualname
 
 
 def _public_home(module: Any, qualname: Any, obj: Any) -> Any:

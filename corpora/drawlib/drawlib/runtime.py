@@ -506,3 +506,19 @@ class BufferedSink(Sink):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+
+
+class _DottedNames(type):
+    """Rewrites ``__qualname__`` to ``module.Name`` (celery's ``StepType``): the stub still writes ``Name``."""
+
+    def __new__(mcs, name, bases, attrs):
+        attrs["__qualname__"] = f"{attrs.get('__module__')}.{name}"
+        return super().__new__(mcs, name, bases, attrs)
+
+
+class Stage(metaclass=_DottedNames):
+    pass
+
+
+class FinalStage(Stage):
+    pass
