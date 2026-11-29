@@ -592,3 +592,18 @@ def test_typeddict_fields_keep_the_alias_names_the_source_wrote(corpus):
     spec = _section(_stub(corpus[1], "runtime.pyi"), "class ShapeSpec")
     assert "    shape: ShapeLike\n" in spec and "    rows: RowArgument[int]\n" in spec
 
+
+def test_names_from_the_packages_private_modules_and_local_lookalikes(corpus):
+    stub = _stub(corpus[1], "palette/blend.pyi")
+    assert "def opacity(level: Number) -> Number" in stub and "from .._internal._typing import Number" in stub
+    assert "_t.Number" not in stub
+    enum_line = next(line for line in stub.splitlines() if line.startswith("from enum import"))
+    assert "Flag" not in [name.strip() for name in enum_line.split(" import ")[1].split(",")]
+    assert "-> Mask: ...  # type: ignore[override]" in stub and "import override" not in stub
+
+
+def test_builtin_mixin_enum_declares_the_enum_new(corpus):
+    channel = _section(_stub(corpus[1], "palette/blend.pyi"), "class Channel")
+    assert "def __new__(cls, value: str) -> Self: ..." in channel
+    assert "def __new__" not in _section(_stub(corpus[1], "palette/blend.pyi"), "class Mode")
+

@@ -79,6 +79,9 @@ def join_params_multiline(param_strs: list[str], inner: str) -> str:
     return (f"\n{inner}").join(parts)
 
 
+_COMPARISONS = frozenset({"__eq__", "__ne__"})
+
+
 def format_def(
     indent: str,
     keyword: str,
@@ -90,7 +93,9 @@ def format_def(
 ) -> list[str]:
     """Lay out a ``def``: inline for up to two parameters, otherwise one per line.
 
-    A parameter with a trailing comment also forces the multi-line layout.
+    A parameter with a trailing comment also forces the multi-line layout. ``__eq__`` / ``__ne__`` returning
+    something other than ``bool`` (numpy-style element-wise comparison) get ``# type: ignore[override]``, as in
+    typeshed.
 
     Parameters
     ----------
@@ -122,20 +127,22 @@ def format_def(
     --------
     >>> format_def("", "def", "f", ["a: int", "b: int"], " -> int", 2)
     ['def f(a: int, b: int) -> int: ...']
+    >>> format_def("    ", "def", "__eq__", ["self", "other: object"], " -> Mask", 1)
+    ['    def __eq__(self, other: object) -> Mask: ...  # type: ignore[override]']
     """
     if n_params <= 2 and not any(comment_start(s) is not None for s in param_strs):
         sig = f"{indent}{keyword} {name}({', '.join(param_strs)}){ret_part}"
-        if body == "...":
-            return [f"{sig}: ..."]
-        return [f"{sig}:", f"{indent}    {body}"]
-
-    inner = indent + "    "
-    lines = [f"{indent}{keyword} {name}(", f"{inner}{join_params_multiline(param_strs, inner)}"]
-    if body == "...":
-        lines.append(f"{indent}){ret_part}: ...")
+        lines = [f"{sig}: ..."] if body == "..." else [f"{sig}:", f"{indent}    {body}"]
     else:
-        lines.append(f"{indent}){ret_part}:")
-        lines.append(f"{indent}    {body}")
+        inner = indent + "    "
+        lines = [f"{indent}{keyword} {name}(", f"{inner}{join_params_multiline(param_strs, inner)}"]
+        if body == "...":
+            lines.append(f"{indent}){ret_part}: ...")
+        else:
+            lines.append(f"{indent}){ret_part}:")
+            lines.append(f"{indent}    {body}")
+    if name in _COMPARISONS and ret_part and ret_part.strip() not in ("-> bool", "-> builtins.bool"):
+        lines[0] += "  # type: ignore[override]"  # ndarray-style: object's comparison returns bool
     return lines
 
 

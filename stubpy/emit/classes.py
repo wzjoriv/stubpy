@@ -3,6 +3,7 @@ Class stubs.
 """
 from __future__ import annotations
 
+import enum
 import functools
 import sys
 import textwrap
@@ -272,6 +273,26 @@ def _is_instance_value(value: object) -> bool:
         functools.partial))
 
 
+_TYPED_ENUM_BASES = frozenset({"IntEnum", "StrEnum", "IntFlag", "ReprEnum"})
+
+
+def _mixin_enum_new(cls: type, ctx: StubContext) -> list[str]:
+    """``def __new__(cls, value: str) -> Self`` for an enum mixing in a builtin type (``class Kind(str, Enum)``).
+
+    Without it the stub's ``__new__`` is the mixin's (``str(object=...)``), which disagrees with the enum's
+    ``__new__(cls, value)``; typeshed declares the same for ``StrEnum`` / ``IntEnum``, so those are skipped.
+    """
+    own_new = cls.__dict__.get("__new__")
+    defined = own_new is not None and own_new is not getattr(enum.Enum, "__new__", None)  # enum sets Enum.__new__
+    if defined or any(b.__name__ in _TYPED_ENUM_BASES for b in cls.__mro__[1:]):
+        return []
+    mixin = next((b for b in cls.__mro__[1:] if b.__module__ == "builtins" and b is not object), None)
+    if mixin is None:
+        return []
+    ctx.extra_imports.setdefault("Self", "from typing_extensions import Self")
+    return [f"    def __new__(cls, value: {mixin.__name__}) -> Self: ..."]
+
+
 def _enum_member_lines(cls: type, ctx: StubContext) -> list[str]:
     """Return ``NAME = value`` per enum member and ``ALIAS = NAME`` per alias."""
     lines: list[str] = []
@@ -372,6 +393,7 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
     field_lines: list[str] = []
     if is_enum(cls):
         field_lines.extend(_enum_member_lines(cls, ctx))
+        field_lines.extend(_mixin_enum_new(cls, ctx))
     if is_dc:
         emit_dataclass_annotations(own_annotations, ctx, field_lines, cls=cls)
     else:

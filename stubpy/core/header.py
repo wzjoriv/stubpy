@@ -7,6 +7,7 @@ import re
 import types
 
 from stubpy.analysis.imports import (
+    code_only,
     collect_cross_imports,
     collect_decorator_imports,
     collect_modern_imports,
@@ -68,6 +69,7 @@ def build_header(
     >>> build_header("x: Optional[int]\\n", StubContext(), None, "m", {})
     ['from typing import Optional']
     """
+    body = code_only(body)
     imports = ImportSet()
     for stmt in reexports or []:
         imports.add(stmt)

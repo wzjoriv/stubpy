@@ -4,7 +4,9 @@ Import analysis: scan source imports and collect the imports a stub body needs.
 from __future__ import annotations
 
 import ast
+import io
 import re
+import tokenize
 import types
 
 from stubpy._constants import MODERN_HOMES, STUB_DECORATORS, TYPING_BACKPORTS, TYPING_CANDIDATES
@@ -116,6 +118,30 @@ def _imported_by_call(value: ast.expr) -> str | None:
         return None
     module = first.value
     return module if module and not module.startswith(".") and all(p.isidentifier() for p in module.split("."))         else None
+
+
+def code_only(body: str) -> str:
+    """*body* without its comments, so a word in one (``# type: ignore[override]``) never pulls in an import.
+
+    Strings are left whole (``Literal['#fff']``); text that does not tokenize is returned unchanged.
+
+    Examples
+    --------
+    >>> code_only("x: int  # type: ignore[override]\\ny: Literal['#a']\\n")
+    "x: int\\ny: Literal['#a']\\n"
+    """
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(body).readline))
+    except (tokenize.TokenError, SyntaxError, IndentationError):
+        return body
+    lines = body.splitlines(keepends=True)
+    for tok in reversed(tokens):
+        if tok.type == tokenize.COMMENT:
+            row, col = tok.start
+            line = lines[row - 1]
+            ending = line[len(line.rstrip("\r\n")):]
+            lines[row - 1] = line[:col].rstrip() + ending
+    return "".join(lines)
 
 
 def defined_names(content: str) -> set[str]:
@@ -289,7 +315,8 @@ def collect_cross_imports(
 def collect_special_imports(body: str) -> dict[str, list[str]]:
     """Return the ``abc`` / ``dataclasses`` / ``enum`` names a stub body needs.
 
-    Also covers ``functools.partial`` and the :mod:`typing_extensions` backports.
+    Also covers ``functools.partial`` and the :mod:`typing_extensions` backports. A name the body defines
+    itself (``class Flag(IntFlag)``) is never imported.
 
     Parameters
     ----------
@@ -335,11 +362,12 @@ def collect_special_imports(body: str) -> dict[str, list[str]]:
     if enum_names:
         result["enum"] = sorted(enum_names)
 
-    backports = sorted((TYPING_BACKPORTS & set(_WORD_RE.findall(body))) - defined_names(body))
+    defined = defined_names(body)
+    backports = sorted((TYPING_BACKPORTS & set(_WORD_RE.findall(body))) - defined)
     if backports:
         result["typing_extensions"] = backports
 
-    return result
+    return {module: kept for module, names in result.items() if (kept := [n for n in names if n not in defined])}
 
 
 def collect_modern_imports(body: str) -> dict[str, list[str]]:
