@@ -256,3 +256,8 @@ def test_classes_a_module_only_imported_are_imported_from_their_public_home():
     sizes = FakeBuiltin("sizes", "sizes(counts: Counter) -> int\n")
     text, _ = _render(fake_module(sizes=sizes, Counter=collections.Counter))
     assert "def sizes(counts: Counter) -> int" in text and "from collections import Counter" in text
+
+
+def test_module_metadata_dunders_of_a_compiled_module_are_declared():
+    text, _ = _render(fake_module(__version__="2.1.0", __doc_extra__="x"))
+    assert "__version__: str" in text and "__doc_extra__" not in text

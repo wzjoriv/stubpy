@@ -21,7 +21,7 @@ from ._dunders import dunder_param_types, dunder_return
 from ._inferred import documented_types, inferred_return_text
 from ._inherited_property import inherited_accessor
 from ._instance_attrs import declared_names, source_attribute_lines
-from ._overload_forward import forwarded_python_overloads
+from ._overload_forward import forwarded_python_overloads, under_each_overload
 from ._reads import with_reads
 from ._static import static_params
 from ._variadic_notes import warn_dynamic_kwargs
@@ -90,7 +90,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     if owner is not None and not is_sta:
         py_overloads = forwarded_python_overloads(minfo, ctx, indent, owner, "cls" if is_cls else "self", keyword)
         if py_overloads is not None:
-            return lines + py_overloads
+            return under_each_overload(lines, py_overloads)
     branched = branch_overloads(minfo, ctx, lambda info: emit_method_from_ast(
         info, ctx, indent, _swapped(owner, minfo, info)))
     if branched is not None:

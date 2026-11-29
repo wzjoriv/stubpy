@@ -429,3 +429,13 @@ def _abc_meta() -> type:
 
 class ABCShape(metaclass=_abc_meta()):
     """A class whose metaclass a stub cannot name."""
+
+
+ShapeLike: TypeAlias = "Circle | Shape"  # a quoted alias: its runtime value is only a string (pydantic-core)
+
+
+class ShapeSpec(TypedDict):
+    """Fields that name aliases keep the names instead of the expanded unions."""
+
+    shape: ShapeLike
+    rows: RowArgument[int]

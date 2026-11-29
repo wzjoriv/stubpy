@@ -586,3 +586,9 @@ def test_metaclass_built_in_a_function_is_left_out(corpus):
 def test_module_reading_stdin_is_stubbed(corpus):
     text = _stub(corpus[1], "_interactive.pyi")
     assert "ANSWER: str" in text and "def answer() -> str: ..." in text
+
+
+def test_typeddict_fields_keep_the_alias_names_the_source_wrote(corpus):
+    spec = _section(_stub(corpus[1], "runtime.pyi"), "class ShapeSpec")
+    assert "    shape: ShapeLike\n" in spec and "    rows: RowArgument[int]\n" in spec
+

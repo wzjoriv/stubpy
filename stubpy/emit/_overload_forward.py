@@ -93,6 +93,21 @@ def forwarded_python_overloads(info: FunctionInfo | None, ctx: StubContext, inde
     return lines
 
 
+def under_each_overload(decorators: list[str], variants: list[str]) -> list[str]:
+    """*variants* with the definition's own *decorators* repeated under every ``@overload`` line.
+
+    ``@overload`` stays outermost, as type checkers require (``@overload`` then ``@deprecated(...)`` or
+    ``@classmethod``), and each variant keeps them, not only the first.
+    """
+    out: list[str] = []
+    for line in variants:
+        out.append(line)
+        if line.strip() == "@overload":
+            indent = line[: len(line) - len(line.lstrip())]
+            out += [f"{indent}{d.strip()}" for d in decorators]
+    return out
+
+
 def _positional(params: list) -> list | None:
     """The variant as ``*args`` alone can call it: positional-only, keywords dropped; ``None`` if one is required."""
     out = []
