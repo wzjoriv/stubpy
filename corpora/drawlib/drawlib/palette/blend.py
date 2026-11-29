@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import enum
+import typing
 
 from .._internal import _typing as _t  # noqa: F401  (the module, as a namespace)
 from .._internal._typing import Number
+from .._internal._typing import Points as _Points
 
-__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "mix", "opacity"]
+__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "mix", "opacity"]
 
 
 class Mode(enum.Enum):
@@ -51,3 +53,22 @@ class Channel(str, enum.Enum):
 
     RED = "r"
     GREEN = "g"
+
+
+Path = _Points  # an alias imported under a private name and re-bound (aiohttp's Query = _Query)
+
+_S = typing.TypeVar("_S")
+
+if typing.TYPE_CHECKING:
+
+    class Stop(typing.TypedDict, typing.Generic[_S]):
+        """Generic only for type checkers (click's ChoiceInfoDict)."""
+
+        offset: float
+        value: _S
+
+else:
+
+    class Stop(typing.TypedDict):
+        offset: float
+        value: typing.Any

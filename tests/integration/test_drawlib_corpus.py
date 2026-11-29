@@ -607,3 +607,9 @@ def test_builtin_mixin_enum_declares_the_enum_new(corpus):
     assert "def __new__(cls, value: str) -> Self: ..." in channel
     assert "def __new__" not in _section(_stub(corpus[1], "palette/blend.pyi"), "class Mode")
 
+
+def test_rebound_private_alias_and_type_checking_generic_typeddict(corpus):
+    stub = _stub(corpus[1], "palette/blend.pyi")
+    assert "Path: TypeAlias = _Points" in stub
+    assert "class Stop(TypedDict, Generic[_S]):" in stub and "    value: _S" in stub
+
