@@ -8,8 +8,10 @@ import builtins
 import importlib.util
 import sys
 import types
+from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
+from stubpy.analysis.exports import public_module
 
 __all__ = ["TypeMapper", "caller_annotation", "portable_annotation"]
 
@@ -116,9 +118,10 @@ class TypeMapper(ast.NodeTransformer):
     """
 
     def __init__(self, module_name: str, local_names: set[str] | frozenset[str] = frozenset(),
-                 known_imports: dict[str, str] | None = None) -> None:
+                 known_imports: dict[str, str] | None = None, namespace: dict[str, Any] | None = None) -> None:
         self.module_name = module_name
         self.local_names = set(local_names)
+        self.namespace = namespace or {}
         self.known_imports = dict(known_imports or {})
         self.imports: dict[str, str] = {}
 
@@ -153,11 +156,24 @@ class TypeMapper(ast.NodeTransformer):
         return node
 
     def visit_Name(self, node: ast.Name) -> ast.expr:
-        """Keep a known bare name; replace an unknown one with ``Any``."""
+        """Keep a known bare name (importing it when the module only imported it); replace an unknown one with
+        ``Any``."""
         name = node.id
-        if name in self.local_names or hasattr(builtins, name) or name in TYPING_CANDIDATES:
+        if name in self.local_names:
+            self._import_foreign(name)
+            return node
+        if hasattr(builtins, name) or name in TYPING_CANDIDATES:
             return node
         return ast.Name(id="Any", ctx=ast.Load())
+
+    def _import_foreign(self, name: str) -> None:
+        """Import a class the module only imported (scipy's ``LinearOperator`` in a ``.pyx``), from its public home."""
+        obj = self.namespace.get(name)
+        home = getattr(obj, "__module__", None)
+        if not isinstance(obj, type) or not isinstance(home, str) or home in (self.module_name, "builtins"):
+            return
+        module = public_module(home, name, obj) or home
+        self.imports.setdefault(name, f"from {module} import {name}")
 
 
 def portable_annotation(text: str | None) -> str | None:

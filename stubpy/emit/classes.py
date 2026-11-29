@@ -54,9 +54,18 @@ def _metaclass_keyword(cls: type, ctx: StubContext) -> list[str]:
     meta = type(cls)
     if meta is type or any(isinstance(b, meta) for b in cls.__bases__ if b is not object):
         return []
-    if is_enum(cls) or is_typeddict(cls) or is_namedtuple(cls):
+    if is_enum(cls) or is_typeddict(cls) or is_namedtuple(cls) or not _reachable(meta):
         return []
     return [f"metaclass={annotation_to_str(meta, ctx)}"]
+
+
+def _reachable(cls: type) -> bool:
+    """True when *cls* is found at ``module.qualname``; a class built inside a function (pandas' ``ABCBase``
+    metaclass, made by ``type(...)`` in a factory) has no name a stub can use."""
+    obj: object = sys.modules.get(cls.__module__)
+    for part in cls.__qualname__.split("."):
+        obj = getattr(obj, part, None)
+    return obj is cls
 
 
 def _base_names(cls: type, ctx: StubContext, info: ClassInfo | None = None) -> list[str]:

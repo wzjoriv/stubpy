@@ -200,3 +200,30 @@ def test_subscripted_builtin_types_without_a_builtins_name_use_their_types_name(
     ctx = StubContext()
     assert annotation_to_str(types.MappingProxyType[str, int], ctx) == "types.MappingProxyType[str, int]"
     assert ctx.extra_imports["types"] == "import types"
+
+
+@pytest.mark.skipif(__import__("sys").version_info < (3, 12), reason="TypeAliasType needs Python 3.12")
+def test_subscripted_type_alias_object_is_imported_from_its_public_module(monkeypatch):
+    import sys
+    import types
+
+    from stubpy.emit.annotations import annotation_to_str
+    from stubpy.state.context import StubContext
+
+    private, public = types.ModuleType("vecs._typing._impl"), types.ModuleType("vecs.typing")
+    exec("type Vec[T] = list[T]", private.__dict__)  # the alias records the private module as its home
+    vec = private.Vec
+    private.Vec = public.Vec = vec
+    monkeypatch.setitem(sys.modules, private.__name__, private)
+    monkeypatch.setitem(sys.modules, public.__name__, public)
+    ctx = StubContext()
+    assert annotation_to_str(vec[int], ctx) == "Vec[int]"
+    assert ctx.extra_imports["Vec"] == "from vecs.typing import Vec"
+
+
+def test_unreachable_metaclass_is_left_out(tmp_path):
+    src = tmp_path / "abcs.py"
+    src.write_text("def _make():\n    return type('Meta', (type,), {})\n\n\nclass Base(metaclass=_make()):\n    pass\n")
+    generate(src, tmp_path / "out")
+    stub = (tmp_path / "out" / "abcs.pyi").read_text()
+    assert "class Base:" in stub and "Meta" not in stub

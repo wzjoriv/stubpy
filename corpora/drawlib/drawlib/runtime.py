@@ -4,6 +4,7 @@ from __future__ import annotations
 import decimal
 import importlib
 import inspect
+import types
 
 from collections import namedtuple
 from typing import TYPE_CHECKING, Any, Final, Generic, NamedTuple, Type, TypedDict, TypeVar, Union
@@ -414,3 +415,17 @@ class Stats:
     @_native(min)
     def smallest(values: list[float], default: float | None = None) -> float:
         return 0.0
+
+
+def frozen_settings() -> types.MappingProxyType[str, int]:
+    """A subscripted C type whose runtime name (``mappingproxy``) is not a builtin (aiohttp's cookies)."""
+    return types.MappingProxyType({})
+
+
+def _abc_meta() -> type:
+    """A metaclass built inside a function, so no module name reaches it (pandas' ``ABCBase``)."""
+    return type("ABCMeta_", (type,), {})
+
+
+class ABCShape(metaclass=_abc_meta()):
+    """A class whose metaclass a stub cannot name."""

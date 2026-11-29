@@ -572,3 +572,12 @@ def test_an_alias_of_an_alias_stays_an_alias(corpus, source_only):
         stub = _stub(root, "_internal/_typing.pyi")
         assert "CapStyle: TypeAlias = _CapLike" in stub and "CapStyles: TypeAlias = " in stub
 
+
+def test_subscripted_c_types_are_named_where_they_are_importable(corpus):
+    assert "def frozen_settings() -> types.MappingProxyType[str, int]" in _stub(corpus[1], "runtime.pyi")
+
+
+def test_metaclass_built_in_a_function_is_left_out(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "class ABCShape:" in stub and "ABCMeta_" not in stub
+

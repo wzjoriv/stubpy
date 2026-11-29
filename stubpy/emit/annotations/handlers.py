@@ -11,6 +11,7 @@ import typing
 from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
+from stubpy.analysis.exports import public_module
 from stubpy.emit._constants import TYPING_RENAMES
 from stubpy.state.context import StubContext
 
@@ -205,7 +206,8 @@ def _handle_generic(annotation: Any, ctx: StubContext) -> str:
             return "Any"
         return f"Literal[{', '.join(parts)}]"  # type: ignore[arg-type]
 
-    typing_name = getattr(annotation, "_name", None)
+    alias = _alias_reference(origin, ctx)
+    typing_name = alias or getattr(annotation, "_name", None)
     origin_name: str = (
         (TYPING_RENAMES.get(typing_name, typing_name) if getattr(annotation, "__args__", None) else typing_name)
         or _class_reference(origin, ctx)
@@ -223,6 +225,21 @@ def _handle_generic(annotation: Any, ctx: StubContext) -> str:
                 parts.append(str(arg).replace("typing.", ""))
         return f"{origin_name}[{', '.join(parts)}]"
     return origin_name
+
+
+def _alias_reference(origin: Any, ctx: StubContext) -> str | None:
+    """The name of a ``type X = ...`` alias used subscripted (numpy's ``NDArray[...]``), importing it from its
+    public module; ``None`` for anything else or when no public module exposes it."""
+    if type(origin).__name__ != "TypeAliasType" or not isinstance(getattr(origin, "__name__", None), str):
+        return None
+    name, home = origin.__name__, getattr(origin, "__module__", "")
+    if home == ctx.module_name:
+        return name
+    module = public_module(home, name, origin) if isinstance(home, str) else None
+    if module is None:
+        return None
+    ctx.extra_imports.setdefault(name, f"from {module} import {name}")
+    return name
 
 
 def _class_reference(cls: Any, ctx: StubContext) -> str | None:
