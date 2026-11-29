@@ -453,3 +453,20 @@ _registry: dict[str, object] = {}
 
 def register(name: str, add=_registry.__setitem__) -> None:
     """A default that is a C method-wrapper (celery's ``requests.__setitem__``)."""
+
+
+def _skip_when_abstract(cls):
+    """Return a subclass built inside this function (tornado's ``abstract_base_test``): no stub can name it."""
+    class Wrapper(cls):
+        pass
+    return Wrapper
+
+
+@_skip_when_abstract
+class RenderChecks:
+    def check(self) -> bool:
+        return True
+
+
+class SvgChecks(RenderChecks):
+    """Its runtime base is ``_skip_when_abstract.<locals>.Wrapper``; the stub names ``RenderChecks``."""

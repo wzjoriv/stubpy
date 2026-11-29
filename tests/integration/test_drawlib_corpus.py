@@ -681,3 +681,8 @@ def test_runtime_typevar_from_another_module_is_imported(corpus):
     stub = _stub(corpus[1], "palette/ramps.pyi")
     assert "def remap(fn: Callable[[T], float], value: T) -> float: ..." in stub
     assert "from .._internal._typing import T" in stub
+
+
+def test_base_built_inside_a_function_is_replaced_by_its_named_ancestor(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "class SvgChecks(RenderChecks):" in stub and "Wrapper" not in stub

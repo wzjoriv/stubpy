@@ -112,6 +112,14 @@ def _is_class_keyword(base: str) -> bool:
     return head.isidentifier() and head != "metaclass" and "=" in base
 
 
+def _foreign_local(base: type, cls: type) -> bool:
+    """True when *base* was built inside a function other than the one (if any) that built *cls*."""
+    qualname = getattr(base, "__qualname__", "")
+    if not isinstance(qualname, str) or "<locals>" not in qualname:
+        return False
+    return qualname.rpartition("<locals>")[0] != str(getattr(cls, "__qualname__", "")).rpartition("<locals>")[0]
+
+
 def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
     """Return the base-class strings, preferring the class's own ``__orig_bases__`` to keep subscripts."""
     orig_bases = cls.__dict__.get("__orig_bases__")
@@ -135,7 +143,9 @@ def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
             bases.append("NamedTuple")
             continue
         text = annotation_to_str(b, ctx)
-        if text == cls.__name__ and b is not cls:
+        if _foreign_local(b, cls):  # a class built inside another function: no stub can name it
+            bases.extend(n for n in _plain_base_names(b, ctx) if n not in bases)
+        elif text == cls.__name__ and b is not cls:
             bases.extend(_plain_base_names(b, ctx))
         else:
             bases.append(text)
