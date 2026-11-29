@@ -20,6 +20,7 @@ from ._imports import ImportPolicy, coerce_imports, coerce_patterns
 _BOOL_FIELDS = (
     "include_private", "respect_all", "include_docstrings", "infer_types", "incremental",
     "resolve_kwargs", "resolve_args", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
+    "isolate",
 )
 _LIST_FIELDS = ("exclude", "extend_exclude", "targets", "modules")
 _CHOICE_FIELDS: dict[str, type[_Choice]] = {
@@ -57,6 +58,11 @@ class Config:
         waiting for input, the network or a lock, or looping forever) stops
         the run with exit code 2 and the stack of every thread.  ``0``
         disables the limit.  Defaults to ``300.0``.
+    isolate : bool
+        Import each module in a child process first; a module whose child
+        does not finish within *import_timeout* is stubbed from its source
+        with a WARNING and the run goes on.  Each module is imported twice,
+        so runs are slower.  No effect on Pyodide.  Defaults to ``False``.
     include_private : bool
         Stub names that start with ``_``.  Defaults to ``False``.
     respect_all : bool
@@ -168,6 +174,7 @@ class Config:
     imports: str | tuple[str, ...] = "all"
     deny_imports: tuple[str, ...] = ()
     import_timeout: float = DEFAULT_IMPORT_TIMEOUT
+    isolate: bool = False
     include_private: bool = False
     respect_all: bool = True
     include_docstrings: bool = False

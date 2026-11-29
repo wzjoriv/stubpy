@@ -215,7 +215,8 @@ def _run(
         index = SourceIndex()
         requested = requested_names((job.source for job in jobs), index)
         modules = {_dotted_name(job.source): job.source for job in jobs if job.source.suffix == ".py"}
-        with ModuleLoader(root, policy=cfg.import_policy, import_timeout=cfg.import_timeout) as loader, introspection_cache():
+        with ModuleLoader(root, policy=cfg.import_policy, import_timeout=cfg.import_timeout,
+                          isolate=cfg.isolate) as loader, introspection_cache():
             queue = list(jobs)
             while queue:
                 job = queue.pop(0)
