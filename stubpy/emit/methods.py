@@ -100,6 +100,16 @@ def _cached_property_stub(method_name: str, raw: functools.cached_property, ctx:
     return f"{indent}@cached_property\n{indent}def {method_name}(self){ret_part}: ..."
 
 
+def _type_ignore(cls: type, method_name: str, method_info: FunctionInfo | None) -> str | None:
+    """The source's ``# type: ignore[...]`` for the method, or ``# type: ignore[override]`` for a ``__hash__`` that
+    restores hashing a base disabled (a base defining ``__eq__`` gets ``__hash__ = None``; the stub says so)."""
+    written = method_info.type_ignore if method_info is not None else None
+    if written is None and method_name == "__hash__" and any(
+            "__hash__" in vars(base) and vars(base)["__hash__"] is None for base in cls.__mro__[1:]):
+        return "# type: ignore[override]"
+    return written
+
+
 def _method_params(cls: type, method_name: str, ctx: StubContext,
                    method_info: FunctionInfo | None) -> list[tuple[inspect.Parameter, dict[str, Any]]]:
     """Return the method's params, resolving variadics unless the config disables it.
@@ -381,5 +391,5 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     ret_part = f" -> {ret_str}" if ret_str else ""
     n_params = len(param_strs) - len(self_prefix)
     lines.extend(format_def(indent, keyword, generic_name(method_name, method_info), param_strs, ret_part, n_params, body,
-                            type_ignore=method_info.type_ignore if method_info is not None else None))
+                            type_ignore=_type_ignore(cls, method_name, method_info)))
     return "\n".join(lines)

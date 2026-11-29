@@ -8,7 +8,7 @@ from .._internal import _typing as _t  # noqa: F401  (the module, as a namespace
 from .._internal._typing import Number
 from .._internal._typing import Points as _Points
 
-__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "BoldMask", "TintedMask", "mix", "opacity"]
+__all__ = ["DARK", "LIGHT", "MULTIPLY", "Channel", "Flag", "Mask", "Mode", "NORMAL", "Path", "Stop", "BoldMask", "Blender", "HashedMask", "TintedMask", "mix", "opacity"]
 
 
 class Mode(enum.Enum):
@@ -86,3 +86,21 @@ class BoldMask(TintedMask):
         self, factor: float, *, axis: int
     ) -> BoldMask:
         return self
+
+
+class HashedMask(Mask):
+    """Restores hashing that the base's ``__eq__`` turned off."""
+
+    def __hash__(self) -> int:
+        return 0
+
+
+class Blender:
+    """A base whose method is a placeholder: it raises until a subclass overrides it."""
+
+    def blend(self, a, b):
+        raise NotImplementedError
+
+
+def _fail(message: str):
+    raise ValueError(message)

@@ -92,7 +92,7 @@ def _harvest_body(body: list[ast.stmt], info: ClassInfo, hint_names: HintNames, 
     """Add the definitions in a class *body* to *info*, following statically known ``if`` branches."""
     for child in body:
         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            info.methods.append(harvest_function_node(child, hint_names))
+            info.methods.append(harvest_function_node(child, hint_names, method=True))
         elif isinstance(child, ast.ClassDef):
             info.classes.append(harvest_class(child, hint_names, branches))
         elif isinstance(child, ast.If) and branches and is_version_test(child.test):
