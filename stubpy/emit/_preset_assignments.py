@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import dataclasses
 
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, RawParam
 from stubpy.resolve.static import ClassRef, FuncRef, SourceModule
 from stubpy.state.context import StubContext
@@ -182,7 +183,7 @@ def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: Stu
     for attr in info.attributes:
         if attr.annotation_str is not None or attr.name in declared or not (attr.value_repr or "").endswith(")"):
             continue
-        if attr.name.startswith("_") and not ctx.config.include_private:
+        if hidden(attr.name, ctx.config):
             continue
         try:
             lines = _method(attr.name, attr.value_repr, ClassRef(module, info), ctx, indent)

@@ -7,6 +7,7 @@ import ast
 import dataclasses
 
 from stubpy._constants import PUBLIC_DUNDERS
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
 from stubpy.state.context import StubContext
@@ -159,7 +160,7 @@ def keeps_method(name: str, ctx: StubContext) -> bool:
     """
     if name.startswith("__") and name.endswith("__"):
         return name in PUBLIC_DUNDERS
-    return not name.startswith("_") or ctx.config.include_private
+    return not hidden(name, ctx.config)
 
 
 def method_lines(ci: ClassInfo, ctx: StubContext, indent: str, owner: ClassInfo | None = None) -> list[str]:
@@ -219,7 +220,7 @@ def method_lines(ci: ClassInfo, ctx: StubContext, indent: str, owner: ClassInfo 
 def _nested_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     return [
         emit_class_from_ast(nested, ctx, indent) for nested in ci.classes
-        if not nested.hint_ignore and (ctx.config.include_private or not nested.name.startswith("_"))
+        if not nested.hint_ignore and not hidden(nested.name, ctx.config)
     ]
 
 

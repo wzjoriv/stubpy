@@ -3,6 +3,7 @@ Version blocks in the body of a live class: the taken branch from the live class
 """
 from __future__ import annotations
 
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, on_taken_path
 from stubpy.state.context import StubContext
 
@@ -23,7 +24,7 @@ def _live_text(cls: type, group: ClassInfo, info: ClassInfo, ctx: StubContext) -
     """Return the stubs of the taken branch's members, methods introspected on *cls*."""
     lines = attribute_lines(group, ctx, "")
     lines += [emit_class_from_ast(c, ctx, "") for c in group.classes
-              if not c.hint_ignore and (ctx.config.include_private or not c.name.startswith("_"))]
+              if not c.hint_ignore and not hidden(c.name, ctx.config)]
     methods: list[str] = []
     for name in dict.fromkeys(m.name for m in group.methods if not m.hint_ignore and keeps_method(m.name, ctx)):
         variants = [m for m in group.methods if m.name == name and m.is_overload]

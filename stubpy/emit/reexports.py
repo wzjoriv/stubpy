@@ -3,6 +3,7 @@ Re-exported imports: the ``from .x import Name as Name`` lines of a module's pub
 """
 from __future__ import annotations
 
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ASTSymbols, ImportInfo
 from stubpy.state.context import StubContext
 
@@ -24,11 +25,11 @@ def _is_exported(imp: ImportInfo, ctx: StubContext, is_package: bool) -> bool:
     local = imp.local
     if local in ctx.requested_names:
         return True
-    if imp.asname == imp.name and not (local.startswith("_") and not ctx.config.include_private):
+    if imp.asname == imp.name and not hidden(local, ctx.config):
         return True
     if ctx.all_exports is not None and ctx.config.respect_all:
         return local in ctx.all_exports
-    if local.startswith("_") and not ctx.config.include_private:
+    if hidden(local, ctx.config):
         return False
     return is_package and imp.module is not None and imp.module.startswith(".")
 

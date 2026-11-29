@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import inspect
 
+from stubpy._names import is_private_name
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
 from stubpy.emit._constants import DATACLASS_GENERATED_METHODS
@@ -22,15 +23,11 @@ def _is_synthesized(cls: type, name: str) -> bool:
     return code is None or code.co_filename.startswith("<")
 
 
-def _is_private(name: str) -> bool:
-    return name.startswith("_") and not (name.startswith("__") and name.endswith("__"))
-
-
 def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubContext) -> list[str]:
     """Return the methods to stub, dropping private ones, generated dataclass methods and enum internals."""
     names = [
         n for n in methods_defined_on(cls)
-        if (ctx.config.include_private or not _is_private(n)) and not _typing_synthesized(cls, n)
+        if (ctx.config.include_private or not is_private_name(n)) and not _typing_synthesized(cls, n)
     ]
     source_names = {m.name for m in info.methods} if info is not None else None
     if info is not None:
@@ -83,6 +80,6 @@ def public_nested(cls: type, info: ClassInfo | None, ctx: StubContext) -> list[t
     ignored = {c.name for c in info.classes if c.hint_ignore} if info is not None else set()
     return [
         c for c in _nested_classes(cls)
-        if (ctx.config.include_private or not _is_private(c.__name__))
+        if (ctx.config.include_private or not is_private_name(c.__name__))
         and c.__name__ not in ignored and not is_ignored(c)
     ]

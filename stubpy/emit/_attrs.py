@@ -3,6 +3,7 @@ AST-only ``attrs`` classes: typed field lines and the synthesised ``__init__``.
 """
 from __future__ import annotations
 
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.resolve.static import ClassRef, attrs_fields, kind_of
 from stubpy.state.context import StubContext
@@ -27,7 +28,7 @@ def attrs_field_lines(ci: ClassInfo, ctx: StubContext, indent: str, declared: se
         return []
     lines = []
     for f in attrs_fields(cref):
-        if f.name in declared or (f.name.startswith("_") and not ctx.config.include_private):
+        if f.name in declared or hidden(f.name, ctx.config):
             continue
         lines.append(f"{indent}{f.name}: {f.type or 'Any'}")
     return lines

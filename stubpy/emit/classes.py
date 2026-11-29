@@ -11,6 +11,7 @@ import types as _builtin_types
 import typing
 from typing import Any
 
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
@@ -239,7 +240,7 @@ def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: C
             continue
         if name in own_annotations or name in skip or name.startswith("__"):
             continue
-        if name.startswith("_") and not ctx.config.include_private:
+        if hidden(name, ctx.config):
             continue
         if _annotated_in_bases(cls, name) or not declarable(name):
             continue

@@ -9,6 +9,7 @@ import warnings
 from typing import Any
 
 from stubpy._constants import UNINFORMATIVE_VALUE_TYPES
+from stubpy._names import hidden
 from stubpy.analysis.harvest import ASTSymbols, ImportInfo
 from stubpy.analysis.lazy import LazyExports, module_import
 from stubpy.analysis.symbols import VariableSymbol
@@ -78,7 +79,7 @@ def lazy_reexports(lazy: LazyExports | None, module: types.ModuleType | None, as
     bound = static | {n for names in ctx.star_exports.values() for n in names} | set(ctx.module_namespace)
     lazy_names = {
         n for n in set(lazy.names) | ((ctx.all_exports or set()) - bound)
-        if not n.startswith("_") or ctx.config.include_private
+        if not hidden(n, ctx.config)
     }
     candidates = lazy_names - static
     resolved: dict[str, ImportInfo | None] = dict(lazy.imports)

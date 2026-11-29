@@ -4,6 +4,7 @@ AST-only class-body attribute lines: enum members, annotated fields and typed li
 from __future__ import annotations
 
 from stubpy._constants import ENUM_BASE_NAMES
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
 from stubpy.resolve.static import literal_default
 from stubpy.state.context import StubContext
@@ -51,7 +52,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
             continue
         if name.startswith("__") or (is_enum and name.startswith("_") and name.endswith("_")):
             continue
-        if name.startswith("_") and not ctx.config.include_private and not is_enum:
+        if hidden(name, ctx.config) and not is_enum:
             continue
         if is_enum and attr.annotation_str is None:
             lines.append(_enum_member_line(attr, members, indent))

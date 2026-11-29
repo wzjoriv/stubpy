@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 
+from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.resolve.static import ClassRef, SourceModule, static_mro
 from stubpy.state.context import StubContext
@@ -139,7 +140,7 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
     seen = set(declared)
 
     def add(name: str, text: str) -> None:
-        if name in seen or not declarable(name) or (name.startswith("_") and not ctx.config.include_private):
+        if name in seen or not declarable(name) or hidden(name, ctx.config):
             return
         seen.add(name)
         text = style_text(inline_private_aliases(text, ctx.module_namespace, ctx), ctx) or text
