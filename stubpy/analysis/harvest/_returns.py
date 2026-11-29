@@ -51,7 +51,7 @@ def _always_raises(node: FunctionNode, nodes: list[ast.AST]) -> bool:
                    for sub in nodes)
 
 
-def structural_return(node: FunctionNode, nodes: list[ast.AST] | None = None) -> str | None:
+def structural_return(node: FunctionNode, nodes: list[ast.AST] | None = None, allow_no_return: bool = True) -> str | None:
     """Return ``Iterator[T]`` / ``Generator[T, S, R]`` / ``AsyncIterator[T]`` for literal generators, ``NoReturn``
     for functions that always raise, else ``None``; *nodes* is :func:`own_nodes` of *node* when already known.
     """
@@ -70,7 +70,7 @@ def structural_return(node: FunctionNode, nodes: list[ast.AST] | None = None) ->
         if None in returned:
             return None
         return f"Generator[{yielded}, {'Any' if sent else 'None'}, {_union(returned)}]"
-    return "NoReturn" if _always_raises(node, nodes) else None
+    return "NoReturn" if allow_no_return and _always_raises(node, nodes) else None
 
 
 def _is_value(yield_node: ast.Yield, nodes: list[ast.AST]) -> bool:

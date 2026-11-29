@@ -23,8 +23,13 @@ def harvest_function_node(
     node: ast.FunctionDef | ast.AsyncFunctionDef,
     hint_names: HintNames | None = None,
     is_async: bool | None = None,
+    method: bool = False,
 ) -> FunctionInfo:
-    """Build a :class:`FunctionInfo`, including its variadic forwarding targets."""
+    """Build a :class:`FunctionInfo`, including its variadic forwarding targets.
+
+    A *method* whose body always raises is a placeholder subclasses override (``raise NotImplementedError``),
+    so it gets no inferred ``NoReturn``; a function that always raises does.
+    """
     is_async_generator = isinstance(node, ast.AsyncFunctionDef) and _yields(node)
     if is_async is None:
         is_async = isinstance(node, ast.AsyncFunctionDef)
@@ -68,7 +73,7 @@ def harvest_function_node(
         raw_arg_inferred_types=inferred,
         raw_inferred_return=returned,
         inferred_return_class=returned_class,
-        structural_return=structural_return(node, nodes),
+        structural_return=structural_return(node, nodes, allow_no_return=not method),
         raw_params=build_raw_params(node, annotations, inferred),
         hint_signature=hints.signature,
         hint_returns=hints.returns,

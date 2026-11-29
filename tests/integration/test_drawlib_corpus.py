@@ -619,3 +619,11 @@ def test_source_type_ignores_stay_on_the_def_line(corpus, source_only):
         bold = _section(_stub(root, "palette/blend.pyi"), "class BoldMask")
         assert "def scaled(  # type: ignore[override]" in bold
 
+
+def test_placeholder_methods_and_restored_hash(corpus, source_only):
+    stub = _stub(corpus[1], "palette/blend.pyi")
+    assert "def __hash__(self) -> int: ...  # type: ignore[override]" in _section(stub, "class HashedMask")
+    for _, root in (corpus, source_only):
+        blender = _section(_stub(root, "palette/blend.pyi"), "class Blender")
+        assert "def blend(self, a, b): ..." in blender and "NoReturn" not in blender
+
