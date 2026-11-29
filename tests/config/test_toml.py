@@ -35,8 +35,11 @@ class TestMinimalTomlParse:
         assert "comment" not in r
 
     def test_ignores_unknown_value_types(self):
-        r = minimal_toml_parse("port = 8080\n")
-        assert "port" not in r
+        r = minimal_toml_parse("when = 1979-05-27\n")
+        assert "when" not in r
+
+    def test_reads_numbers(self):
+        assert minimal_toml_parse("port = 8080\nratio = 0.5\n") == {"port": 8080, "ratio": 0.5}
 
     def test_empty_input(self):
         assert minimal_toml_parse("") == {}

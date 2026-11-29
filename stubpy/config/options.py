@@ -10,7 +10,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from stubpy._constants import DEFAULT_EXCLUDE
+from stubpy._constants import DEFAULT_EXCLUDE, DEFAULT_IMPORT_TIMEOUT
 from stubpy.config._constants import DEFAULT_TARGET_PYTHON
 
 from ._choices import AliasStyle, UnionStyle, VersionBranches, _Choice
@@ -52,6 +52,11 @@ class Config:
     deny_imports : sequence of str
         Dotted names (``pkg`` or ``pkg.*``) never imported, whatever
         *imports* allows.  Defaults to none.
+    import_timeout : float
+        Seconds one module may take to import.  A longer import (a module
+        waiting for input, the network or a lock, or looping forever) stops
+        the run with exit code 2 and the stack of every thread.  ``0``
+        disables the limit.  Defaults to ``300.0``.
     include_private : bool
         Stub names that start with ``_``.  Defaults to ``False``.
     respect_all : bool
@@ -162,6 +167,7 @@ class Config:
     """
     imports: str | tuple[str, ...] = "all"
     deny_imports: tuple[str, ...] = ()
+    import_timeout: float = DEFAULT_IMPORT_TIMEOUT
     include_private: bool = False
     respect_all: bool = True
     include_docstrings: bool = False
@@ -202,6 +208,7 @@ class Config:
         object.__setattr__(self, "docstrings", DocstringTargets.coerce(self.docstrings))
         object.__setattr__(self, "imports", coerce_imports(self.imports))
         object.__setattr__(self, "deny_imports", coerce_patterns(self.deny_imports, "deny_imports"))
+        object.__setattr__(self, "import_timeout", _timeout(self.import_timeout))
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Config:
@@ -295,6 +302,15 @@ class Config:
         True
         """
         return dataclasses.replace(self, **changes)
+
+
+def _timeout(value: Any) -> float:
+    """*value* as a float number of seconds, checked to be ``>= 0``."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"import_timeout must be a number of seconds, not {type(value).__name__}")
+    if not value >= 0:
+        raise ValueError(f"import_timeout must be >= 0 (0 disables it), not {value!r}")
+    return float(value)
 
 
 def _version_text(value: Any) -> str:

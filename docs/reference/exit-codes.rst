@@ -23,7 +23,7 @@ Exit codes
    * - ``2``
      - Usage error
      - A target that does not exist or is not Python, a module name that cannot be imported
-       when resolving a target, an invalid or unknown key in the config file, ``-o x.pyi``
+       when resolving a target, an import that runs past ``import_timeout``, an invalid or unknown key in the config file, ``-o x.pyi``
        with several targets, or no target given or configured. ``docstrings`` also exits 2
        when a module behind a stub cannot be imported or parsed (every failure is reported).
 

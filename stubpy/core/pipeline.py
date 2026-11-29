@@ -87,7 +87,9 @@ def render_module(path: str | Path, ctx: StubContext) -> str:
         raise FileNotFoundError(f"No such file: {path}")
     owns_loader = ctx.module_loader is None
     if owns_loader:
-        ctx.module_loader = ModuleLoader(policy=ctx.config.import_policy)
+        ctx.module_loader = ModuleLoader(
+            policy=ctx.config.import_policy, import_timeout=ctx.config.import_timeout,
+        )
     try:
         with introspection_cache():
             if is_extension_file(path):

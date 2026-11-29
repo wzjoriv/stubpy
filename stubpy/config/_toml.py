@@ -27,7 +27,7 @@ def parse_toml(path: Path) -> dict[str, Any]:
 
 
 def minimal_toml_parse(text: str) -> dict[str, Any]:
-    """Parse the TOML subset stubpy needs: sections, strings, booleans and string arrays."""
+    """Parse the TOML subset stubpy needs: sections, strings, booleans, numbers and string arrays."""
     result: dict[str, Any] = {}
     current_path: list[str] = []
 
@@ -66,6 +66,10 @@ def minimal_toml_parse(text: str) -> dict[str, Any]:
             value = raw_val[1:-1]
         elif raw_val.startswith("[") and raw_val.endswith("]"):
             value = re.findall(r'["\']([^"\']*)["\']', raw_val[1:-1])
+        elif re.fullmatch(r"[+-]?\d+", raw_val):
+            value = int(raw_val)
+        elif re.fullmatch(r"[+-]?(\d+\.\d*|\.\d+)([eE][+-]?\d+)?", raw_val):
+            value = float(raw_val)
         else:
             continue
 
