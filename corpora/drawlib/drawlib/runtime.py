@@ -16,6 +16,7 @@ from .compat import MutableMapping
 codec = importlib.import_module("json")
 
 if TYPE_CHECKING:
+    from datetime import tzinfo  # used only by a property return below
     from typing import TypeAlias
 
     from typing_extensions import Buffer, NotRequired, Unpack
@@ -479,3 +480,10 @@ Moment = _dt.datetime | _dt.date  # an untyped alias: the stub defines it before
 
 def at(when: Moment) -> None:
     pass
+
+
+class Clock:
+    @property
+    def zone(self) -> tzinfo:
+        """The only use of ``tzinfo``, imported under ``TYPE_CHECKING``: the stub imports it."""
+        raise NotImplementedError

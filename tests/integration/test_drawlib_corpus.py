@@ -692,3 +692,8 @@ def test_untyped_union_alias_is_defined(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     assert "Moment: TypeAlias = datetime | date" in stub and "def at(when: Moment) -> None: ..." in stub
     assert "from datetime import date, datetime" in stub
+
+
+def test_type_checking_import_used_only_by_a_property_is_imported(corpus):
+    stub = _stub(corpus[1], "runtime.pyi")
+    assert "def zone(self) -> tzinfo: ..." in stub and re.search(r"from datetime import .*tzinfo", stub)

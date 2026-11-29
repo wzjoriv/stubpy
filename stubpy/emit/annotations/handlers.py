@@ -17,6 +17,7 @@ from stubpy.analysis.origins import relative_module
 from stubpy.emit._constants import TYPING_RENAMES
 from stubpy.state.context import StubContext
 
+from ..typetext import bind_own_imports
 from .defaults import builtin_type_name, literal_arg, name_in_scope
 from .registry import annotation_to_str, builtin_handler
 from .style import style_text
@@ -58,15 +59,15 @@ def _handle_str_forward_ref(annotation: Any, ctx: StubContext) -> str:
     """
     whole = _QUOTED.fullmatch(annotation)
     if whole:
-        return style_text(whole.group(2), ctx)
+        return bind_own_imports(style_text(whole.group(2), ctx), ctx)
     holds_values = "Literal" in annotation or "(" in annotation  # Literal['a'], Annotated[..., dict(order='C')]
-    return style_text(annotation if holds_values else _QUOTED.sub(r"\2", annotation), ctx)
+    return bind_own_imports(style_text(annotation if holds_values else _QUOTED.sub(r"\2", annotation), ctx), ctx)
 
 
 @builtin_handler(lambda a: isinstance(a, typing.ForwardRef))
 def _handle_forward_ref(annotation: Any, ctx: StubContext) -> str:
     """:class:`typing.ForwardRef` objects."""
-    return annotation.__forward_arg__
+    return bind_own_imports(annotation.__forward_arg__, ctx)
 
 
 @builtin_handler(lambda a: a is type(None))
