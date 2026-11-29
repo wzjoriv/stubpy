@@ -718,6 +718,7 @@ def test_metaclass_rewritten_qualname_still_gives_the_plain_name(corpus):
     assert "class FinalStage(Stage):" in stub and "drawlib.runtime.Stage" not in stub
 
 
+@pytest.mark.skipif(sys.platform == "emscripten", reason="no subprocess on Emscripten")
 def test_stub_text_does_not_depend_on_hash_randomization(tmp_path):
     code = ("import sys, stubpy; sys.path.insert(0, sys.argv[1]); "
             "sys.stdout.write(stubpy.render(sys.argv[2]).text)")
