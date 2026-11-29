@@ -124,6 +124,7 @@ class TypeMapper(ast.NodeTransformer):
         self.namespace = namespace or {}
         self.known_imports = dict(known_imports or {})
         self.imports: dict[str, str] = {}
+        self._in_value = 0
 
     def __call__(self, text: str | None) -> str | None:
         if not text:
@@ -155,6 +156,46 @@ class TypeMapper(ast.NodeTransformer):
         self.imports.setdefault(module, f"import {module}")
         return node
 
+    def visit_Subscript(self, node: ast.Subscript) -> ast.expr:
+        """``Literal[...]`` values and ``Annotated[T, ...]`` metadata keep their strings; types are mapped."""
+        head = node.value
+        name = head.attr if isinstance(head, ast.Attribute) else head.id if isinstance(head, ast.Name) else ""
+        node.value = self.visit(head)
+        if name == "Literal":
+            return node
+        if name == "Annotated" and isinstance(node.slice, ast.Tuple) and node.slice.elts:
+            first, *metadata = node.slice.elts
+            node.slice.elts = [self.visit(first), *(self._values(m) for m in metadata)]
+            return node
+        node.slice = self.visit(node.slice)
+        return node
+
+    def visit_Call(self, node: ast.Call) -> ast.expr:
+        """A call (``dict(order='C')`` in ``Annotated`` metadata) is a value: its strings stay strings."""
+        self._in_value += 1
+        try:
+            return self.generic_visit(node)
+        finally:
+            self._in_value -= 1
+
+    def _values(self, node: ast.expr) -> ast.expr:
+        """Map the names in a value expression, leaving its string constants alone."""
+        self._in_value += 1
+        try:
+            return self.visit(node)
+        finally:
+            self._in_value -= 1
+
+    def visit_Constant(self, node: ast.Constant) -> ast.expr:
+        """A quoted annotation (Cython keeps ``'ArrayLike'`` as text): map what it names, without the quotes."""
+        if not isinstance(node.value, str) or self._in_value:
+            return node
+        try:
+            inner = ast.parse(node.value, mode="eval").body
+        except SyntaxError:
+            return node
+        return self.visit(inner)
+
     def visit_Name(self, node: ast.Name) -> ast.expr:
         """Keep a known bare name (importing it when the module only imported it); replace an unknown one with
         ``Any``."""
@@ -163,6 +204,10 @@ class TypeMapper(ast.NodeTransformer):
             self._import_foreign(name)
             return node
         if hasattr(builtins, name) or name in TYPING_CANDIDATES:
+            return node
+        known = self.known_imports.get(name)
+        if known is not None and not known.endswith("*"):  # the hand-written stub beside the module imports it
+            self.imports.setdefault(name, known)
             return node
         return ast.Name(id="Any", ctx=ast.Load())
 
