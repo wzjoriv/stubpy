@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import os
 
-from stubpy.core._output import write_atomic
+from stubpy.core._writing.output import write_atomic
 
 
 def test_new_file_is_written_with_lf(tmp_path):

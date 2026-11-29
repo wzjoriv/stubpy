@@ -16,25 +16,25 @@ from stubpy.core._constants import INIT_PYI_PLACEHOLDER, STUB_EOL_PROBE
 from stubpy.merge import read_and_merge
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
-from .results import Report, StubResult
-from .targets import Job
+from ..results import Report, StubResult
+from ..targets import Job
 
 
-def _keeps_handwritten(job: Job, output: str | os.PathLike[str] | None, cfg: Config) -> bool:
+def keeps_handwritten(job: Job, output: str | os.PathLike[str] | None, cfg: Config) -> bool:
     """True for an extension module whose stub already sits next to it and nothing asked to replace it."""
     return output is None and not cfg.incremental and (is_extension_file(job.source) or job.source.suffix == ".pyx") \
         and job.output.is_file()
 
 
-def _kept(job: Job) -> StubResult:
+def kept_result(job: Job) -> StubResult:
     """The result for an existing stub left untouched: no output, so it is neither written nor compared."""
     note = Diagnostic(Level.INFO, Stage.GENERATOR, job.source.name,
                       f"Kept the existing {job.output.name}; use an output folder or --incremental to regenerate it, "
                       "or 'stubpy docstrings sync' to refresh its docstrings")
-    return StubResult("", (note,), job.source, _dotted_name(job.source), None)
+    return StubResult("", (note,), job.source, module_name_of(job.source), None)
 
 
-def _merged(result: StubResult, cfg: Config) -> StubResult:
+def merged_result(result: StubResult, cfg: Config) -> StubResult:
     """Return *result* with its text merged into the existing stub when ``incremental`` is on.
 
     A stub that cannot be merged safely gets an ERROR and is not written; one
@@ -52,12 +52,12 @@ def _merged(result: StubResult, cfg: Config) -> StubResult:
     return replace(result, text=merged.text, diagnostics=(*result.diagnostics, *notes))
 
 
-def _placeholder(job: Job) -> StubResult:
+def placeholder_result(job: Job) -> StubResult:
     """Return the result for a package folder's placeholder ``__init__.pyi``."""
-    return StubResult(INIT_PYI_PLACEHOLDER, (), job.source, _dotted_name(job.source / "__init__.py"), job.output)
+    return StubResult(INIT_PYI_PLACEHOLDER, (), job.source, module_name_of(job.source / "__init__.py"), job.output)
 
 
-def _finish(result: StubResult, report: Report, raw: bool = False) -> None:
+def finish_result(result: StubResult, report: Report, raw: bool = False) -> None:
     """Record *result* and write its stub (``generate``) or compare it with the file on disk (``check``).
 
     *raw* text (an incremental merge) keeps its own line endings; other text
@@ -132,6 +132,6 @@ def _existing(path: Path) -> bytes | None:
         return None
 
 
-def _dotted_name(path: Path) -> str:
+def module_name_of(path: Path) -> str:
     target = find_import_target(path)
     return target.name if target is not None else path.stem

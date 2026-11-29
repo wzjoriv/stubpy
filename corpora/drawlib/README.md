@@ -1,7 +1,7 @@
 # drawlib (stubpy corpus)
 
 A deliberately small slice of an SVG writer, kept only as real-world input for
-stubpy's tests (`tests/integration/test_drawlib_corpus.py`) and
+stubpy's tests (`tests/integration/corpora/test_drawlib_corpus.py`) and
 `python scripts/dev.py stubpy corpus`. The real library is the separate
 `drawlib` project; this copy is not meant to be installed or used.
 

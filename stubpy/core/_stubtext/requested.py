@@ -8,7 +8,7 @@ from pathlib import Path
 
 from stubpy.resolve.static import SourceIndex
 
-from ._parsed import parse_file
+from .._parsed import parse_file
 
 
 def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, set[str]]:

@@ -33,12 +33,12 @@ from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._body import emit_body
 from ._compiled import render_compiled, render_cython_source
-from ._layout import all_block, stub_text
-from ._lazy import lazy_reexports
 from ._parsed import ParsedFile, parsed_facts, source_digest
-from ._unbound import bound_stub
+from ._stubtext.body import emit_body
+from ._stubtext.layout import all_block, stub_text
+from ._stubtext.lazy import lazy_reexports
+from ._stubtext.unbound import bound_stub
 from .header import build_header
 
 

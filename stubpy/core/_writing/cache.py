@@ -15,7 +15,7 @@ from pathlib import Path
 from stubpy.config.options import Config
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
-from .results import StubResult
+from ..results import StubResult
 
 CACHE_FILE = "stubs.json"
 

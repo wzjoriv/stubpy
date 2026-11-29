@@ -13,7 +13,7 @@ import pytest
 import stubpy
 from stubpy import Config, Level
 
-CORPUS = Path(__file__).resolve().parents[2] / "corpora" / "drawlib" / "drawlib"
+CORPUS = Path(__file__).resolve().parents[3] / "corpora" / "drawlib" / "drawlib"
 PEP695_MODULE = "_aliases312"
 
 pytestmark = pytest.mark.skipif(not CORPUS.is_dir(), reason="drawlib corpus not present")
@@ -721,7 +721,7 @@ def test_metaclass_rewritten_qualname_still_gives_the_plain_name(corpus):
 def test_stub_text_does_not_depend_on_hash_randomization(tmp_path):
     code = ("import sys, stubpy; sys.path.insert(0, sys.argv[1]); "
             "sys.stdout.write(stubpy.render(sys.argv[2]).text)")
-    root = Path(__file__).resolve().parents[2] / "corpora" / "drawlib"
+    root = Path(__file__).resolve().parents[3] / "corpora" / "drawlib"
     texts = []
     for seed in ("1", "2", "3"):
         env = dict(os.environ, PYTHONHASHSEED=seed, PYTHONDONTWRITEBYTECODE="1")

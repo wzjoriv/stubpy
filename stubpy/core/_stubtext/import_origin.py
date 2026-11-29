@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from stubpy.state.context import StubContext
 
-from ._imports import parse_entries
+from .imports import parse_entries
 
 _MAX_HOPS = 8
 

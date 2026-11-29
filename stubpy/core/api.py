@@ -17,14 +17,21 @@ from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 from stubpy.state.hooks import run_stub_hooks
 
-from ._cache import RunCache
 from ._compiled import ExtensionImportError
-from ._output import _dotted_name, _finish, _keeps_handwritten, _kept, _merged, _placeholder
-from ._prune import orphan_stubs
-from ._requested import requested_names
-from ._stub_package import finish_distributions
-from ._submodules import package_layout
-from ._typecheck import typecheck
+from ._stubtext.requested import requested_names
+from ._stubtext.submodules import package_layout
+from ._writing.cache import RunCache
+from ._writing.output import (
+    finish_result,
+    keeps_handwritten,
+    kept_result,
+    merged_result,
+    module_name_of,
+    placeholder_result,
+)
+from ._writing.prune import orphan_stubs
+from ._writing.stub_package import finish_distributions
+from ._writing.typecheck import typecheck
 from .pipeline import render_module
 from .results import Report, StubResult
 from .targets import Job, TargetSpec, module_file_and_member, plan_jobs, resolve_targets
@@ -214,14 +221,14 @@ def _run(
     for root, jobs in plan.groups:
         index = SourceIndex()
         requested = requested_names((job.source for job in jobs), index)
-        modules = {_dotted_name(job.source): job.source for job in jobs if job.source.suffix == ".py"}
+        modules = {module_name_of(job.source): job.source for job in jobs if job.source.suffix == ".py"}
         with ModuleLoader(root, policy=cfg.import_policy, import_timeout=cfg.import_timeout,
                           isolate=cfg.isolate) as loader, introspection_cache():
             queue = list(jobs)
             while queue:
                 job = queue.pop(0)
-                if _keeps_handwritten(job, out, cfg):
-                    _finish(_kept(job), report)
+                if keeps_handwritten(job, out, cfg):
+                    finish_result(kept_result(job), report)
                     continue
                 ctx = StubContext(config=cfg, module_loader=loader, source_index=index, submodule=job.member)
                 ctx.requested_names = requested.get(job.source.resolve(), set())
@@ -230,7 +237,7 @@ def _run(
                     key = cache.key(job.source, modules) + "|" + ",".join(sorted(ctx.requested_names))
                     cached = cache.get(job.source, key, job.output)
                     if cached is not None:
-                        _finish(_merged(cached, cfg), report, raw=cfg.incremental)
+                        finish_result(merged_result(cached, cfg), report, raw=cfg.incremental)
                         continue
                 result = _render(job.source, ctx, job.output, explicit=job.explicit)
                 if key is not None and not ctx.submodules:
@@ -238,10 +245,10 @@ def _run(
                 if ctx.submodules and result.ok and result.output is not None and not single:
                     result, children = package_layout(result, job.member, ctx.submodules)
                     queue[:0] = [Job(job.source, stub, job.explicit, member) for member, stub in children]
-                _finish(_merged(result, cfg), report, raw=cfg.incremental)
+                finish_result(merged_result(result, cfg), report, raw=cfg.incremental)
     for job in plan.placeholders:
         if not job.output.exists():
-            _finish(_placeholder(job), report)
+            finish_result(placeholder_result(job), report)
     if cache is not None:
         cache.save()
     if cfg.stub_package and out is not None:
@@ -286,6 +293,6 @@ def _render(path: Path, ctx: StubContext, output: Path | None, explicit: bool = 
         text=text,
         diagnostics=tuple(ctx.diagnostics),
         source=path,
-        module_name=ctx.module_name or _dotted_name(path),
+        module_name=ctx.module_name or module_name_of(path),
         output=output,
     )

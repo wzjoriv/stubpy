@@ -8,7 +8,7 @@ from pathlib import Path, PurePath
 
 from stubpy.config.options import Config
 
-from .results import Report
+from ..results import Report
 
 STUBS_SUFFIX = "-stubs"
 PY_TYPED = "partial\n"
@@ -38,7 +38,7 @@ def finish_distributions(report: Report, out: Path, config: Config) -> None:
 
     They are not counted as stubs; a missing or different one is stale under ``check``.
     """
-    from ._output import write_atomic
+    from .output import write_atomic
 
     packages: dict[Path, set[str]] = {}
     for result in report.results:

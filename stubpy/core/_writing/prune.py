@@ -7,8 +7,8 @@ import os
 import subprocess
 from pathlib import Path
 
-from .results import Report
-from .targets import Plan
+from ..results import Report
+from ..targets import Plan
 
 _SKIPPED_DIRS = ("__pycache__", "build", "dist", "node_modules")
 

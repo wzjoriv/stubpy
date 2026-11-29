@@ -16,7 +16,7 @@ from pathlib import Path
 from stubpy.config.options import Config
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
-from .results import Report
+from ..results import Report
 
 _MYPY_LINE = re.compile(r"^(?P<path>.+?\.pyi):(?P<line>\d+): error: (?P<message>.*?)(?:\s+\[(?P<code>[\w-]+)\])?$")
 _PYRIGHT_LINE = re.compile(r"^\s*(?P<path>.+?\.pyi):(?P<line>\d+):\d+ - error: (?P<message>.*?)(?: \((?P<code>\w+)\))?$")

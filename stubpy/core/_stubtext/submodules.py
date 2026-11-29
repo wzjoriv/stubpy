@@ -11,7 +11,7 @@ from pathlib import Path
 from stubpy._constants import STUB_SUFFIX
 from stubpy.compiled.detect import is_extension_file
 
-from .results import StubResult
+from ..results import StubResult
 
 _INIT = f"__init__{STUB_SUFFIX}"
 

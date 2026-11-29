@@ -10,7 +10,7 @@ import pytest
 
 import stubpy
 
-MYPY = Path(__file__).resolve().parents[2] / ".venvs" / "compare" / "Scripts" / "mypy.exe"
+MYPY = Path(__file__).resolve().parents[3] / ".venvs" / "compare" / "Scripts" / "mypy.exe"
 
 SOURCE = '''
 from __future__ import annotations

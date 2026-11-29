@@ -7,7 +7,7 @@ import stubpy
 from stubpy import Config
 from stubpy._constants import DEFAULT_EXCLUDE
 from stubpy.cli import main
-from stubpy.core._exclude import excluded_by
+from stubpy.core._writing.exclude import excluded_by
 from tests.conftest import write_tree
 
 ODD = {

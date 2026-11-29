@@ -1,7 +1,7 @@
 """The last gate: a finished stub never names something it does not bind."""
 from __future__ import annotations
 
-from stubpy.core._unbound import bind_or_replace
+from stubpy.core._stubtext.unbound import bind_or_replace
 
 
 def test_type_positions_become_incomplete_and_defaults_ellipsis():

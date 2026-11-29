@@ -70,9 +70,9 @@ def test_git_unrunnable_outside_repository_still_prunes(tmp_path, monkeypatch):
     def no_processes(*args, **kwargs):
         raise OSError(138, "processes unsupported")
 
-    monkeypatch.setattr("stubpy.core._prune.subprocess.run", no_processes)
-    monkeypatch.setattr("stubpy.core._prune._inside_repository", lambda folder: False)
+    monkeypatch.setattr("stubpy.core._writing.prune.subprocess.run", no_processes)
+    monkeypatch.setattr("stubpy.core._writing.prune._inside_repository", lambda folder: False)
     assert generate(pkg, config=CFG).pruned == [orphan.resolve()]
-    monkeypatch.setattr("stubpy.core._prune._inside_repository", lambda folder: True)
+    monkeypatch.setattr("stubpy.core._writing.prune._inside_repository", lambda folder: True)
     orphan.write_text("x: int\n")
     assert generate(pkg, config=CFG).pruned == [] and orphan.exists()

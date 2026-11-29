@@ -15,10 +15,10 @@ from stubpy.compiled.pyx import synthetic_module
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._body import emit_body
-from ._layout import all_block, stub_text
-from ._submodules import attribute_submodules
-from ._unbound import bound_stub
+from ._stubtext.body import emit_body
+from ._stubtext.layout import all_block, stub_text
+from ._stubtext.submodules import attribute_submodules
+from ._stubtext.unbound import bound_stub
 from .header import build_header
 
 

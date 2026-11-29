@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from stubpy import Config, generate
-from stubpy.core import _cache
+from stubpy.core._writing import cache as _cache
 
 
 def _package(root: Path) -> Path:

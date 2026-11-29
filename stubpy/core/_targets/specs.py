@@ -16,9 +16,9 @@ from stubpy.analysis import vfs
 from stubpy.compiled.detect import is_compiled_module, is_current_abi, is_extension_file, module_stem
 from stubpy.core._constants import GLOB_CHARS
 
-from ._exclude import excluded_by
-from ._submodules import extension_member
-from ._target_models import Target, TargetSpec
+from .._stubtext.submodules import extension_member
+from .._writing.exclude import excluded_by
+from .models import Target, TargetSpec
 
 
 def is_module_file(path: Path) -> bool:
@@ -43,14 +43,14 @@ def is_module_file(path: Path) -> bool:
     return path.suffix in (SOURCE_SUFFIX, ".pyx") or is_extension_file(path)
 
 
-def _resolve(spec: TargetSpec, as_module: bool | None = None) -> list[Target]:
+def resolve_spec(spec: TargetSpec, as_module: bool | None = None) -> list[Target]:
     """Resolve one target spec; ``as_module=None`` auto-detects paths, globs and dotted names."""
     if isinstance(spec, os.PathLike):
         return [_path_target(Path(spec))]
     if not isinstance(spec, str):
         raise TypeError(f"A target must be a str or os.PathLike, not {type(spec).__name__}")
     if as_module:
-        return [_module_target(spec)]
+        return [module_target(spec)]
     if any(c in spec for c in GLOB_CHARS):
         matches = sorted(glob.glob(spec, recursive=True))
         sources = [Path(m) for m in matches if Path(m).is_dir() or is_module_file(Path(m))]
@@ -61,7 +61,7 @@ def _resolve(spec: TargetSpec, as_module: bool | None = None) -> list[Target]:
     if path.exists():
         return [_path_target(path)]
     if as_module is None and _looks_like_module(spec):
-        return [_module_target(spec)]
+        return [module_target(spec)]
     raise FileNotFoundError(f"No such file, folder or module: {spec!r}")
 
 
@@ -82,7 +82,7 @@ def _path_target(path: Path) -> Target:
     return Target(path, False, _import_root(path.parent))
 
 
-def _module_target(name: str) -> Target:
+def module_target(name: str) -> Target:
     """Return the :class:`Target` of a module or package named *name*, importable from ``sys.path`` or the working folder."""
     before = set(sys.modules)
     saved_path = list(sys.path)
@@ -140,7 +140,7 @@ def _import_root(folder: Path) -> Path:
     return folder
 
 
-def _folder_files(folder: Path, exclude: tuple[str, ...], skipped: list[tuple[Path, str]]) -> list[Path]:
+def folder_files(folder: Path, exclude: tuple[str, ...], skipped: list[tuple[Path, str]]) -> list[Path]:
     """Return the module files under *folder*, sorted, minus those an *exclude* pattern matches (added to *skipped*).
 
     One file per module: a ``.py`` source wins over an extension of the same

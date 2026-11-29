@@ -13,10 +13,10 @@ from stubpy.analysis import vfs
 from stubpy.compiled.detect import module_stem
 from stubpy.config.options import Config
 
-from ._stub_package import distribution_path
-from ._submodules import member_stub
-from ._target_models import Job, Plan, Target, TargetSpec
-from ._target_specs import _folder_files, _module_target, _resolve
+from ._stubtext.submodules import member_stub
+from ._targets.models import Job, Plan, Target, TargetSpec
+from ._targets.specs import folder_files, module_target, resolve_spec
+from ._writing.stub_package import distribution_path
 
 
 def resolve_targets(target: TargetSpec | Iterable[TargetSpec] | None, config: Config) -> list[Target]:
@@ -54,13 +54,13 @@ def resolve_targets(target: TargetSpec | Iterable[TargetSpec] | None, config: Co
     if target is None:
         if not config.targets and not config.modules:
             raise ValueError("No target given and no 'targets' or 'modules' configured")
-        resolved = [t for spec in config.targets for t in _resolve(spec, as_module=False)]
-        resolved += [_module_target(name) for name in config.modules]
+        resolved = [t for spec in config.targets for t in resolve_spec(spec, as_module=False)]
+        resolved += [module_target(name) for name in config.modules]
     else:
         specs = [target] if isinstance(target, (str, os.PathLike)) else list(target)
         if not specs:
             raise ValueError("No target given")
-        resolved = [t for spec in specs for t in _resolve(spec)]
+        resolved = [t for spec in specs for t in resolve_spec(spec)]
     unique: dict[tuple[Path, str], Target] = {}
     for t in resolved:
         unique.setdefault((t.path, t.member), t)
@@ -105,7 +105,7 @@ def module_file_and_member(target: TargetSpec) -> tuple[Path, str]:
     """Return :func:`resolve_module_file` of *target* and the extension attribute submodule it names, or ``""``."""
     if not isinstance(target, (str, os.PathLike)):
         raise TypeError(f"render() takes one target, not {type(target).__name__}")
-    found = _resolve(target)
+    found = resolve_spec(target)
     if len(found) != 1:
         raise ValueError(f"{os.fspath(target)!r} matches {len(found)} paths; render() takes exactly one module")
     t = found[0]
@@ -168,7 +168,7 @@ def plan_jobs(targets: list[Target], output: str | os.PathLike[str] | None, conf
     for t in targets:
         if out is None and not t.path.exists():
             raise ValueError(f"{t.path} is inside an archive; give an output folder for its stubs")
-        files = _folder_files(t.path, config.exclude_patterns, plan.excluded) if t.is_dir else [t.path]
+        files = folder_files(t.path, config.exclude_patterns, plan.excluded) if t.is_dir else [t.path]
         jobs = []
         for f in files:
             if (f, t.member) in seen:
