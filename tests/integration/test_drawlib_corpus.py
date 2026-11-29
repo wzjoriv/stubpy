@@ -694,6 +694,7 @@ def test_untyped_union_alias_is_defined(corpus):
     assert "from datetime import date, datetime" in stub
 
 
-def test_type_checking_import_used_only_by_a_property_is_imported(corpus):
-    stub = _stub(corpus[1], "runtime.pyi")
-    assert "def zone(self) -> tzinfo: ..." in stub and re.search(r"from datetime import .*tzinfo", stub)
+def test_type_checking_import_used_only_by_a_property_is_imported(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "runtime.pyi")
+        assert "def zone(self) -> tzinfo: ..." in stub and re.search(r"from datetime import .*tzinfo", stub)

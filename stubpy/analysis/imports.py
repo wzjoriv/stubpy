@@ -228,6 +228,21 @@ def collect_decorator_imports(body: str) -> dict[str, list[str]]:
     return {m: sorted(names) for m, names in sorted(result.items())}
 
 
+def loaded_names(body: str) -> set[str] | None:
+    """Every name stub *body* reads (annotations, bases, defaults, decorators, values); ``None`` if it does not parse.
+
+    Examples
+    --------
+    >>> sorted(loaded_names("class A(Base):\\n    def tz(self, x: int = DEFAULT) -> tzinfo: ..."))
+    ['Base', 'DEFAULT', 'int', 'tzinfo']
+    """
+    try:
+        tree = ast.parse(body)
+    except SyntaxError:
+        return None
+    return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+
+
 def collect_cross_imports(
     module: types.ModuleType,
     module_name: str,
@@ -281,9 +296,11 @@ def collect_cross_imports(
         for name in group.split(","):
             used_bases.add(name.strip())
 
-    unquoted = _STRING_RE.sub("", body)
-    ann_names: set[str] = set(_CAPITALISED_RE.findall(body)) | set(_REFERENCE_RE.findall(unquoted))
-    ann_names |= set(_DEFAULTED_RE.findall(unquoted))
+    ann_names = loaded_names(body)
+    if ann_names is None:  # not parseable as a whole (a fragment): fall back to scanning the text
+        unquoted = _STRING_RE.sub("", body)
+        ann_names = set(_CAPITALISED_RE.findall(body)) | set(_REFERENCE_RE.findall(unquoted))
+        ann_names |= set(_DEFAULTED_RE.findall(unquoted))
 
     defined_here = defined_names(body)
     for name in used_bases | ann_names:
