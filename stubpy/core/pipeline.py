@@ -307,6 +307,9 @@ def _record_all(
         names = list(ast_symbols.all_exports)
     if names is None:
         names = runtime_all(module)
+        if names is not None:  # names the source writes keep their order; the ones added at run time follow,
+            written = list(ast_symbols.all_exports or ()) if literal and ast_symbols is not None else []
+            names = [n for n in written if n in names] + sorted(set(names) - set(written))  # sorted (numpy: sets)
     if names is None and ast_symbols is not None and ast_symbols.all_exports is not None:
         names = static_all(path, ast_symbols)
     if names is not None:

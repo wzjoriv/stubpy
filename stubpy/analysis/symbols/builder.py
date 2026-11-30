@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import ast
 import builtins
+import importlib.util
 import inspect
+import sys
 import types as _builtin_types
 from typing import Any
 
@@ -166,17 +168,43 @@ def build_symbol_table(
         defined.add((name, branch))
         _place(sym, branch)
 
-    if module is not None and all_exports:  # names __all__ lists that exist only at run time (globals().update)
-        for name in sorted(all_exports - {n for n, _ in defined} - imported):
+    live_all = getattr(module, "__all__", None) if module is not None else None
+    listed = set(all_exports or ()) | ({n for n in live_all if isinstance(n, str)}
+                                       if isinstance(live_all, (list, tuple)) else set())
+    if module is not None and listed:  # names __all__ lists that exist only at run time (globals().update, C code)
+        for name in sorted(listed - {n for n, _ in defined} - imported - _star_bound(module, ast_symbols)):
             if table.get(name, hidden=True) is not None:
                 continue
             value = _live(module, name)
-            if value is None or isinstance(value, type) or callable(value) or name.startswith("__"):
+            if isinstance(value, type) and value.__module__ == module_name and value.__name__ == name:
+                table.add(ClassSymbol(name=name, lineno=10**9, live_type=value, ast_info=None))  # numpy.dtypes (C)
+                continue
+            skipped = (type, _builtin_types.ModuleType)  # classes, functions: re-exported; modules: submodules
+            if value is None or isinstance(value, skipped) or callable(value) or name.startswith("__"):
                 continue  # classes and functions are re-exported from their home module (see emit.reexports)
             vi = VariableInfo(name=name, lineno=10**9)
-            _place(_variable_symbol(module, vi, diagnostics, module_name, imported, class_names, enum_names))
+            table.add(_variable_symbol(module, vi, diagnostics, module_name, imported, class_names, enum_names))
 
     return table
+
+
+def _star_bound(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols) -> set[str]:
+    """The names the module's ``from m import *`` statements bind (``m``'s ``__all__``, else its public names)."""
+    found: set[str] = set()
+    for imp in ast_symbols.imports:
+        if imp.name != "*" or not imp.module:
+            continue
+        try:
+            name = importlib.util.resolve_name(imp.module, module.__package__ or "") if imp.module.startswith(".")                 else imp.module
+        except (ImportError, ValueError):
+            continue
+        target = sys.modules.get(name)
+        names = getattr(target, "__all__", None) if target is not None else None
+        if isinstance(names, (list, tuple)):
+            found.update(n for n in names if isinstance(n, str))
+        elif target is not None:
+            found.update(n for n in list(vars(target)) if isinstance(n, str) and not n.startswith("_"))
+    return found
 
 
 def _made_function(module: _builtin_types.ModuleType | None, name: str, module_name: str,

@@ -768,3 +768,13 @@ def test_bound_methods_of_a_module_instance_become_functions(corpus):
     stub = _stub(corpus[1], "formats.pyi")
     assert "def get(name: str) -> Format: ..." in stub
     assert "def list(kind: str | None = None) -> builtins.list[str]: ..." in stub and "import builtins" in stub
+
+
+def test_classes_registered_into_all_at_run_time_are_stubbed(corpus):
+    stub = _stub(corpus[1], "channels.pyi")
+    assert "class RedChannel" in stub and "class BlueChannel" in stub and "def make_channel(" in stub
+
+
+def test_star_imported_names_listed_in_all_are_not_redefined(corpus):
+    stub = _stub(corpus[1], "kernels.pyi")
+    assert "class " not in stub and "scale: " not in stub
