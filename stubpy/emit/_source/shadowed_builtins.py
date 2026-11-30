@@ -49,7 +49,7 @@ def qualify_shadowed_builtins(text: str, imported: dict[str, tuple[str, str]] | 
     for start, end, shadowed in scopes:
         for i in range(start, end):
             tok = tokens[i]
-            if tok.type != tokenize.NAME or tok.string not in shadowed or not _is_reference(tokens, i):
+            if tok.type != tokenize.NAME or tok.string not in shadowed or not is_type_reference(tokens, i):
                 continue
             if tok.string in imported:
                 module, name = imported[tok.string]
@@ -105,7 +105,7 @@ def _members(tokens: list[tokenize.TokenInfo], start: int, end: int) -> set[str]
     return names
 
 
-def _is_reference(tokens: list[tokenize.TokenInfo], i: int) -> bool:
+def is_type_reference(tokens: list[tokenize.TokenInfo], i: int) -> bool:
     """True when the NAME at *i* is read as a type: not a definition, parameter name, attribute or member."""
     before = next((tokens[j] for j in range(i - 1, -1, -1) if tokens[j].type not in _SKIPPED), None)
     after = next((tokens[j] for j in range(i + 1, len(tokens)) if tokens[j].type not in _SKIPPED), None)
