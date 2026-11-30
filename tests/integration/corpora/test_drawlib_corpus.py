@@ -762,3 +762,9 @@ def test_names_all_lists_that_exist_only_at_run_time(corpus):
     assert "from ._internal._kernels import blend as blend, scale as scale" in stub or (
         "blend as blend" in stub and "scale as scale" in stub)
     assert "LIMIT: int" in stub
+
+
+def test_bound_methods_of_a_module_instance_become_functions(corpus):
+    stub = _stub(corpus[1], "formats.pyi")
+    assert "def get(name: str) -> Format: ..." in stub
+    assert "def list(kind: str | None = None) -> builtins.list[str]: ..." in stub and "import builtins" in stub
