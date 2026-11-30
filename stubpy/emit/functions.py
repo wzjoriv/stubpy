@@ -20,6 +20,7 @@ from stubpy.resolve import (
 from stubpy.state.context import StubContext
 
 from ._defs.ast_params import build_ast_only_params
+from ._defs.bound_typevars import substitute_bound_typevars
 from ._defs.branch_overloads import branch_overloads
 from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
 from ._defs.layout import format_def, hinted_def
@@ -105,6 +106,11 @@ def generate_function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
     >>> generate_function_stub(FunctionSymbol("greet", 1, ast_info=info), StubContext())
     'def greet(name: str) -> str: ...'
     """
+    return substitute_bound_typevars(_function_stub(sym, ctx), sym.live_func, ctx)
+
+
+def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
+    """The stub of *sym* before bound type variables are substituted (see :func:`generate_function_stub`)."""
     live_fn = sym.live_func
     is_async = sym.is_async
     is_agen = sym.ast_info is not None and sym.ast_info.is_async_generator

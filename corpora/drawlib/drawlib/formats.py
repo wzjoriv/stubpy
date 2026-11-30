@@ -1,18 +1,15 @@
 """A registry instance whose bound methods the module re-exports as functions (svgwriter's formats)."""
+from ._internal._registry import Registry
 
 
 class Format:
     pass
 
 
-class _Registry:
-    def get(self, name: str) -> Format:
-        return Format()
-
-    def list(self, kind: str | None = None) -> list[str]:
-        return []
+class _FormatRegistry(Registry[Format]):
+    """Binds the registry's ``T`` to ``Format``: the re-exported ``get`` returns ``Format``."""
 
 
-_FORMATS = _Registry()
+_FORMATS = _FormatRegistry()
 list = _FORMATS.list  # noqa: A001
 get = _FORMATS.get
