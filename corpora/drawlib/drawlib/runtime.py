@@ -556,3 +556,4 @@ class _compat:
 def draw_legacy(scene: str) -> None:
     pass
 
+

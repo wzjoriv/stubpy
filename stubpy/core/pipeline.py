@@ -12,7 +12,13 @@ from pathlib import Path
 from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy.analysis import vfs
 from stubpy.analysis.aliases import build_alias_registry
-from stubpy.analysis.exports import runtime_all, star_names, static_all
+from stubpy.analysis.exports import (
+    runtime_all,
+    star_names,
+    star_public_names,
+    static_all,
+    static_public_names,
+)
 from stubpy.analysis.harvest import ASTSymbols, ast_harvest
 from stubpy.analysis.loader import ImportBlockedError, ModuleLoader, ModuleReplacedError, describe_load_error
 from stubpy.analysis.symbols import (
@@ -33,7 +39,7 @@ from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._compiled import render_compiled, render_cython_source
+from ._compiled import render_compiled, render_cython_source, render_live_module
 from ._parsed import ParsedFile, parsed_facts, source_digest
 from ._stubtext.body import emit_body
 from ._stubtext.layout import all_block, stub_text
@@ -155,6 +161,10 @@ def _render(path: Path, ctx: StubContext) -> str:
         return ""
 
     module, module_name = _load(path, ctx) if parsed is not None else (None, f"{TARGET_MODULE_PREFIX}{_safe(path.stem)}")
+    replacement = ctx.module_loader.replacement(path) if module is not None else None
+    if replacement is not None:  # the source swaps in a compiled module on import: stub what importers get
+        ctx.diagnostics.info(Stage.LOAD, path.name, f"stubbed as {replacement.__name__}, which it installs in sys.modules")
+        return render_live_module(replacement, ctx, every_public=True)
     if module is not None:
         ctx.module_namespace = vars(module)
     if ast_symbols is not None:
@@ -297,6 +307,9 @@ def _record_all(
         names = list(ast_symbols.all_exports)
     if names is None:
         names = runtime_all(module)
+        if names is not None:  # names the source writes keep their order; the ones added at run time follow,
+            written = list(ast_symbols.all_exports or ()) if literal and ast_symbols is not None else []
+            names = [n for n in written if n in names] + sorted(set(names) - set(written))  # sorted (numpy: sets)
     if names is None and ast_symbols is not None and ast_symbols.all_exports is not None:
         names = static_all(path, ast_symbols)
     if names is not None:
@@ -316,6 +329,11 @@ def _record_stars(
             names = star_names(imp.module, path, package, live=module is not None)
             if names is not None:
                 ctx.star_exports[imp.module] = names
+            else:
+                public = star_public_names(imp.module, package) if module is not None else static_public_names(
+                    path, imp.module)
+                if public is not None:
+                    ctx.star_public[imp.module] = public
 
 
 def _harvest(

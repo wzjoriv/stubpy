@@ -3,8 +3,13 @@ Re-exported imports: the ``from .x import Name as Name`` lines of a module's pub
 """
 from __future__ import annotations
 
+import sys
+
+from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy._names import hidden
+from stubpy.analysis.exports import star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ImportInfo
+from stubpy.analysis.origins import relative_module
 from stubpy.state.context import StubContext
 
 
@@ -84,6 +89,9 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
             continue
         if imp.name == "*":
             names = ctx.star_exports.get(imp.module or "")
+            public = ctx.star_public.get(imp.module or "")
+            if names is None and public is not None and defined.intersection(public):
+                names = public  # the stub redefines some of them: name the rest instead of a star
             if names is None:
                 line = f"from {imp.module} import *"
             else:
@@ -101,4 +109,28 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
             seen.add(imp.local)
         if line not in lines:
             lines.append(line)
+    imported = {imp.local for imp in ast_symbols.imports}
+    module = sys.modules.get(ctx.module_name) if ctx.module_namespace else None
+    starred = star_bound_names(module, ast_symbols) if module is not None else set()
+    for name in ctx.all_order:
+        if name in defined or name in seen or name in imported or name in starred:
+            continue
+        line = _runtime_reexport(name, ctx, is_package)
+        if line is not None and line not in lines:
+            lines.append(line)
     return lines
+
+
+def _runtime_reexport(name: str, ctx: StubContext, is_package: bool) -> str | None:
+    """``from home import name as name`` for a class or function ``__all__`` lists that the module only receives at
+    run time (zmq.backend fills ``globals()`` from the selected backend); ``None`` when it has no importable home."""
+    obj = ctx.module_namespace.get(name) if ctx.module_namespace else None
+    if obj is None or not (isinstance(obj, type) or callable(obj)):
+        return None
+    home = getattr(obj, "__module__", None)
+    module = sys.modules.get(home) if isinstance(home, str) else None
+    if module is None or home == ctx.module_name or getattr(module, name, None) is not obj:
+        return None
+    if home.startswith(TARGET_MODULE_PREFIX) or not all(p.isidentifier() for p in home.split(".")):
+        return None
+    return f"from {relative_module(home, ctx.module_name, is_package)} import {name} as {name}"

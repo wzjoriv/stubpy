@@ -748,3 +748,39 @@ def test_library_deprecation_helper_is_not_pep702_deprecated(corpus):
     assert "def draw_legacy(scene: str) -> None: ..." in stub
     assert "@deprecated('3.8'" not in stub and "alternative=" not in stub
 
+
+
+def test_star_import_whose_names_the_module_redefines_is_expanded(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "kernels.pyi")
+        assert "import *" not in stub and "from ._internal._kernels import scale as scale" in stub
+        assert stub.count("def blend(") == 1 and "blend as blend" not in stub
+
+
+def test_names_all_lists_that_exist_only_at_run_time(corpus):
+    stub = _stub(corpus[1], "backend.pyi")
+    assert "from ._internal._kernels import blend as blend, scale as scale" in stub or (
+        "blend as blend" in stub and "scale as scale" in stub)
+    assert "LIMIT: int" in stub
+
+
+def test_bound_methods_of_a_module_instance_become_functions(corpus):
+    stub = _stub(corpus[1], "formats.pyi")
+    assert "def get(name: str) -> Format: ..." in stub
+    assert "def list(kind: str | None = None) -> builtins.list[str]: ..." in stub and "import builtins" in stub
+
+
+def test_classes_registered_into_all_at_run_time_are_stubbed(corpus):
+    stub = _stub(corpus[1], "channels.pyi")
+    assert "class RedChannel" in stub and "class BlueChannel" in stub and "def make_channel(" in stub
+
+
+def test_star_imported_names_listed_in_all_are_not_redefined(corpus):
+    stub = _stub(corpus[1], "kernels.pyi")
+    assert "class " not in stub and "scale: " not in stub
+
+
+def test_star_imported_name_is_not_re_exported_from_the_module_it_claims(corpus):
+    stub = _stub(corpus[1], "ufuncs.pyi")
+    assert "from .. import" not in stub and "from . import hypot" not in stub
+    assert "_internal._ufuncs import" in stub

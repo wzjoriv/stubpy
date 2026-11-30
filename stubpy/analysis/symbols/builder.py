@@ -11,6 +11,7 @@ from typing import Any
 
 from stubpy._constants import ENUM_BASE_NAMES, MODULE_DUNDER_TYPES, UNINFORMATIVE_VALUE_TYPES
 from stubpy.analysis._constants import HIDDEN_MODULE_DUNDERS
+from stubpy.analysis.exports import star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ClassInfo, FunctionInfo, VariableInfo, on_taken_path
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
@@ -166,6 +167,23 @@ def build_symbol_table(
         defined.add((name, branch))
         _place(sym, branch)
 
+    live_all = getattr(module, "__all__", None) if module is not None else None
+    listed = set(all_exports or ()) | ({n for n in live_all if isinstance(n, str)}
+                                       if isinstance(live_all, (list, tuple)) else set())
+    if module is not None and listed:  # names __all__ lists that exist only at run time (globals().update, C code)
+        for name in sorted(listed - {n for n, _ in defined} - imported - star_bound_names(module, ast_symbols)):
+            if table.get(name, hidden=True) is not None:
+                continue
+            value = _live(module, name)
+            if isinstance(value, type) and value.__module__ == module_name and value.__name__ == name:
+                table.add(ClassSymbol(name=name, lineno=10**9, live_type=value, ast_info=None))  # numpy.dtypes (C)
+                continue
+            skipped = (type, _builtin_types.ModuleType)  # classes, functions: re-exported; modules: submodules
+            if value is None or isinstance(value, skipped) or callable(value) or name.startswith("__"):
+                continue  # classes and functions are re-exported from their home module (see emit.reexports)
+            vi = VariableInfo(name=name, lineno=10**9)
+            table.add(_variable_symbol(module, vi, diagnostics, module_name, imported, class_names, enum_names))
+
     return table
 
 
@@ -177,7 +195,12 @@ def _made_function(module: _builtin_types.ModuleType | None, name: str, module_n
     with ``exec``; the stub needs a ``def`` for it, not a variable it cannot type.
     """
     value = _live(module, name)
-    if not isinstance(value, _builtin_types.FunctionType) or any(i.annotation_str for i in infos):
+    if any(i.annotation_str for i in infos):
+        return None
+    if isinstance(value, _builtin_types.MethodType) and isinstance(value.__func__, _builtin_types.FunctionType) \
+            and not isinstance(value.__self__, (type, _builtin_types.ModuleType)):
+        return value  # ``get = _REGISTRY.get``: a bound method of a module-level instance is a function here
+    if not isinstance(value, _builtin_types.FunctionType):
         return None
     if value.__module__ != module_name or value.__name__ != name:
         return None

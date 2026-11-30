@@ -60,6 +60,9 @@ class StubContext:
     star_exports : dict
         For each ``from m import *`` of the module, the names it binds when
         ``m`` declares ``__all__``; the stub re-exports them one by one.
+    star_public : dict
+        ``{module: public names}`` of imported star targets without ``__all__``; a stub expands such a star only
+        when it redefines one of them (a star then a redefinition is an error for type checkers).
     module_namespace : dict
         ``__dict__`` of the loaded module, used to look up forwarding
         targets.  Empty when the module was not imported.
@@ -108,6 +111,7 @@ class StubContext:
     all_exports: set[str] | None = field(default=None)
     all_order: list[str] = field(default_factory=list)
     star_exports: dict[str, list[str]] = field(default_factory=dict)
+    star_public: dict[str, list[str]] = field(default_factory=dict)
     module_namespace: dict[str, Any] = field(default_factory=dict)
     module_name: str = ""
     import_map: dict[str, str] = field(default_factory=dict)

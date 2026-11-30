@@ -67,15 +67,19 @@ def _from_c(path: Path, ctx: StubContext, why: str) -> str | None:
     return render_live_module(module, ctx)
 
 
-def render_live_module(module: types.ModuleType, ctx: StubContext) -> str:
-    """Return the stub text of an imported compiled *module*, introspected through its symbol table."""
+def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_public: bool = False) -> str:
+    """Return the stub text of an imported compiled *module*, introspected through its symbol table.
+
+    With *every_public*, ``__all__`` does not limit the names (a module standing in for another, whose importers
+    reach past its ``__all__``).
+    """
     name = module.__name__
     ctx.module_name = name
     ctx.module_namespace = vars(module)
     cfg = ctx.config
     built = build_compiled_table(
         module, diagnostics=ctx.diagnostics, include_private=cfg.include_private,
-        include_docstrings=cfg.include_docstrings, respect_all=cfg.respect_all,
+        include_docstrings=cfg.include_docstrings, respect_all=cfg.respect_all and not every_public,
         array_metadata=cfg.array_metadata,
     )
     ctx.symbol_table = built.table

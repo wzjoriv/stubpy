@@ -1,6 +1,6 @@
 """
-Builtin types a class shadows with a member of the same name (``def dict(self)``, ``str: Any``): inside that class,
-annotations meaning the builtin are written ``builtins.X``.
+Builtin types a class or the module shadows with a name of its own (``def dict(self)``, ``list = _REG.list``):
+annotations meaning the builtin are written ``builtins.X`` there (the whole stub, for a module-level name).
 """
 from __future__ import annotations
 
@@ -31,8 +31,8 @@ def qualify_shadowed_builtins(text: str, imported: dict[str, tuple[str, str]] | 
     {'import builtins'}
     >>> qualify_shadowed_builtins("class A:\\n    def date(self) -> date: ...\\n", {"date": ("datetime", "date")})
     ('class A:\\n    def date(self) -> _datetime.date: ...\\n', {'import datetime as _datetime'})
-    >>> qualify_shadowed_builtins("def dict() -> dict: ...\\n")[1]
-    set()
+    >>> qualify_shadowed_builtins("def list() -> list[str]: ...\\n")[0]
+    'def list() -> builtins.list[str]: ...\\n'
     """
     imported = imported or {}
     try:
@@ -41,8 +41,12 @@ def qualify_shadowed_builtins(text: str, imported: dict[str, tuple[str, str]] | 
         return text, set()
     edits: dict[tuple[int, int], tuple[int, str]] = {}
     needed: set[str] = set()
-    for start, end in _class_bodies(tokens):
-        shadowed = _members(tokens, start, end) & (_BUILTIN_TYPES | imported.keys())
+    scopes = [(start, end, _members(tokens, start, end) & (_BUILTIN_TYPES | imported.keys()))
+              for start, end in _class_bodies(tokens)]
+    module_level = _members(tokens, 0, len(tokens)) & _BUILTIN_TYPES  # a module-level ``def list`` shadows
+    if module_level:                                                   # ``list`` in every annotation
+        scopes.insert(0, (0, len(tokens), module_level))
+    for start, end, shadowed in scopes:
         for i in range(start, end):
             tok = tokens[i]
             if tok.type != tokenize.NAME or tok.string not in shadowed or not _is_reference(tokens, i):
@@ -87,7 +91,7 @@ def _class_bodies(tokens: list[tokenize.TokenInfo]) -> list[tuple[int, int]]:
 
 def _members(tokens: list[tokenize.TokenInfo], start: int, end: int) -> set[str]:
     """Names the class body at *start* binds directly: its methods, nested classes and attributes."""
-    column = tokens[start].end[1]
+    column = tokens[start].end[1] if start > 0 else 0
     names = set()
     for i in range(start, end):
         tok = tokens[i]

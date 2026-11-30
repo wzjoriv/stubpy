@@ -4,6 +4,7 @@ Build the :class:`~stubpy.extend.SymbolTable` of a live compiled module.
 from __future__ import annotations
 
 import ast
+import builtins
 import functools
 import inspect
 import sys
@@ -126,6 +127,12 @@ def _function_symbol(name: str, obj: Any, scope: Scope, lineno: int) -> Any:
     return OverloadGroup(name, lineno, variants=variants)
 
 
+def _unhomed(cls: type) -> bool:
+    """True for a compiled class claiming ``builtins`` that is no builtin (PyO3 classes without a ``module=``):
+    it can only belong to the module that holds it."""
+    return cls.__module__ == "builtins" and getattr(builtins, cls.__name__, None) is not cls
+
+
 def build_compiled_table(
     module: types.ModuleType,
     *,
@@ -174,7 +181,8 @@ def build_compiled_table(
     namespace = vars(module)
     local_classes = {
         obj: key for key, obj in namespace.items()
-        if isinstance(obj, type) and (_defined_here(obj, name) or _named_after_parent(obj, name)) and obj.__name__ == key
+        if isinstance(obj, type) and obj.__name__ == key
+        and (_defined_here(obj, name) or _named_after_parent(obj, name) or _unhomed(obj))
     }
     mapper = TypeMapper(name, set(namespace), sibling_imports(module), namespace)
     scope = Scope(name, mapper, diagnostics if diagnostics is not None else DiagnosticCollector(),

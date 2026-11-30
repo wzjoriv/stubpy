@@ -37,6 +37,9 @@ class LoadedModule(NamedTuple):
         Resolved path of its source file.
     name : str
         The name it is registered under in ``sys.modules``.
+    replaced_by : types.ModuleType or None
+        The compiled module the source put in its own ``sys.modules`` entry on import
+        (``sys.modules[__name__] = plr`` in polars' ``_plr``): what importers actually get.
 
     Examples
     --------
@@ -48,6 +51,7 @@ class LoadedModule(NamedTuple):
     module: types.ModuleType
     path: Path
     name: str
+    replaced_by: types.ModuleType | None = None
 
 
 def _extension_or_builtin(module: Any) -> bool:
@@ -189,6 +193,11 @@ class ModuleLoader:
         self._loaded[path] = loaded
         return loaded
 
+    def replacement(self, path: Path) -> types.ModuleType | None:
+        """The compiled module loading *path* installed in its own ``sys.modules`` entry, if any."""
+        loaded = self._loaded.get(path)
+        return loaded.replaced_by if loaded is not None else None
+
     def _load(self, path: Path, target: ImportTarget | None, extension: bool,
               diagnostics: DiagnosticCollector | None) -> LoadedModule:
         loaded: LoadedModule | None = None
@@ -209,6 +218,8 @@ class ModuleLoader:
                 raise ModuleLoadError(
                     f"Importing {target.name!r} gives {module_file or 'a module without a file'}, not {path}",
                 )
+            elif isinstance(module, types.ModuleType) and module_file and is_extension_file(Path(module_file)):
+                loaded = LoadedModule(module, path, target.name, replaced_by=module)  # sys.modules[__name__] = ext
             elif not isinstance(module, types.ModuleType):
                 raise ModuleReplacedError(
                     f"{target.name} replaces itself in sys.modules with a "
