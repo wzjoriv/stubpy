@@ -39,7 +39,7 @@ from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ._compiled import render_compiled, render_cython_source
+from ._compiled import render_compiled, render_cython_source, render_live_module
 from ._parsed import ParsedFile, parsed_facts, source_digest
 from ._stubtext.body import emit_body
 from ._stubtext.layout import all_block, stub_text
@@ -161,6 +161,10 @@ def _render(path: Path, ctx: StubContext) -> str:
         return ""
 
     module, module_name = _load(path, ctx) if parsed is not None else (None, f"{TARGET_MODULE_PREFIX}{_safe(path.stem)}")
+    replacement = ctx.module_loader.replacement(path) if module is not None else None
+    if replacement is not None:  # the source swaps in a compiled module on import: stub what importers get
+        ctx.diagnostics.info(Stage.LOAD, path.name, f"stubbed as {replacement.__name__}, which it installs in sys.modules")
+        return render_live_module(replacement, ctx, every_public=True)
     if module is not None:
         ctx.module_namespace = vars(module)
     if ast_symbols is not None:

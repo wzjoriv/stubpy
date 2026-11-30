@@ -755,3 +755,10 @@ def test_star_import_whose_names_the_module_redefines_is_expanded(corpus, source
         stub = _stub(root, "kernels.pyi")
         assert "import *" not in stub and "from ._internal._kernels import scale as scale" in stub
         assert stub.count("def blend(") == 1 and "blend as blend" not in stub
+
+
+def test_names_all_lists_that_exist_only_at_run_time(corpus):
+    stub = _stub(corpus[1], "backend.pyi")
+    assert "from ._internal._kernels import blend as blend, scale as scale" in stub or (
+        "blend as blend" in stub and "scale as scale" in stub)
+    assert "LIMIT: int" in stub

@@ -166,6 +166,16 @@ def build_symbol_table(
         defined.add((name, branch))
         _place(sym, branch)
 
+    if module is not None and all_exports:  # names __all__ lists that exist only at run time (globals().update)
+        for name in sorted(all_exports - {n for n, _ in defined} - imported):
+            if table.get(name, hidden=True) is not None:
+                continue
+            value = _live(module, name)
+            if value is None or isinstance(value, type) or callable(value) or name.startswith("__"):
+                continue  # classes and functions are re-exported from their home module (see emit.reexports)
+            vi = VariableInfo(name=name, lineno=10**9)
+            _place(_variable_symbol(module, vi, diagnostics, module_name, imported, class_names, enum_names))
+
     return table
 
 
