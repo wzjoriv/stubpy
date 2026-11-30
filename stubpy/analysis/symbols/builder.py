@@ -5,14 +5,13 @@ from __future__ import annotations
 
 import ast
 import builtins
-import importlib.util
 import inspect
-import sys
 import types as _builtin_types
 from typing import Any
 
 from stubpy._constants import ENUM_BASE_NAMES, MODULE_DUNDER_TYPES, UNINFORMATIVE_VALUE_TYPES
 from stubpy.analysis._constants import HIDDEN_MODULE_DUNDERS
+from stubpy.analysis.exports import star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ClassInfo, FunctionInfo, VariableInfo, on_taken_path
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
@@ -172,7 +171,7 @@ def build_symbol_table(
     listed = set(all_exports or ()) | ({n for n in live_all if isinstance(n, str)}
                                        if isinstance(live_all, (list, tuple)) else set())
     if module is not None and listed:  # names __all__ lists that exist only at run time (globals().update, C code)
-        for name in sorted(listed - {n for n, _ in defined} - imported - _star_bound(module, ast_symbols)):
+        for name in sorted(listed - {n for n, _ in defined} - imported - star_bound_names(module, ast_symbols)):
             if table.get(name, hidden=True) is not None:
                 continue
             value = _live(module, name)
@@ -186,25 +185,6 @@ def build_symbol_table(
             table.add(_variable_symbol(module, vi, diagnostics, module_name, imported, class_names, enum_names))
 
     return table
-
-
-def _star_bound(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols) -> set[str]:
-    """The names the module's ``from m import *`` statements bind (``m``'s ``__all__``, else its public names)."""
-    found: set[str] = set()
-    for imp in ast_symbols.imports:
-        if imp.name != "*" or not imp.module:
-            continue
-        try:
-            name = importlib.util.resolve_name(imp.module, module.__package__ or "") if imp.module.startswith(".")                 else imp.module
-        except (ImportError, ValueError):
-            continue
-        target = sys.modules.get(name)
-        names = getattr(target, "__all__", None) if target is not None else None
-        if isinstance(names, (list, tuple)):
-            found.update(n for n in names if isinstance(n, str))
-        elif target is not None:
-            found.update(n for n in list(vars(target)) if isinstance(n, str) and not n.startswith("_"))
-    return found
 
 
 def _made_function(module: _builtin_types.ModuleType | None, name: str, module_name: str,

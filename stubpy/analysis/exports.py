@@ -276,6 +276,25 @@ def static_public_names(current: Path, module_ref: str) -> list[str] | None:
     return sorted(n for n in names if not n.startswith("_"))
 
 
+def star_bound_names(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols) -> set[str]:
+    """The names the module's ``from m import *`` statements bind (``m``'s ``__all__``, else its public names)."""
+    found: set[str] = set()
+    for imp in ast_symbols.imports:
+        if imp.name != "*" or not imp.module:
+            continue
+        try:
+            name = importlib.util.resolve_name(imp.module, module.__package__ or "") if imp.module.startswith(".")                 else imp.module
+        except (ImportError, ValueError):
+            continue
+        target = sys.modules.get(name)
+        names = getattr(target, "__all__", None) if target is not None else None
+        if isinstance(names, (list, tuple)):
+            found.update(n for n in names if isinstance(n, str))
+        elif target is not None:
+            found.update(n for n in list(vars(target)) if isinstance(n, str) and not n.startswith("_"))
+    return found
+
+
 def public_module(module: str, name: str, obj: Any) -> str | None:
     """The importable module without private parts that exposes *obj* as *name*, or ``None``.
 

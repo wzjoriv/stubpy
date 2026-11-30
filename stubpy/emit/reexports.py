@@ -7,6 +7,7 @@ import sys
 
 from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy._names import hidden
+from stubpy.analysis.exports import star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ImportInfo
 from stubpy.analysis.origins import relative_module
 from stubpy.state.context import StubContext
@@ -109,8 +110,10 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
         if line not in lines:
             lines.append(line)
     imported = {imp.local for imp in ast_symbols.imports}
+    module = sys.modules.get(ctx.module_name) if ctx.module_namespace else None
+    starred = star_bound_names(module, ast_symbols) if module is not None else set()
     for name in ctx.all_order:
-        if name in defined or name in seen or name in imported:
+        if name in defined or name in seen or name in imported or name in starred:
             continue
         line = _runtime_reexport(name, ctx, is_package)
         if line is not None and line not in lines:
