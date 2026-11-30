@@ -778,3 +778,9 @@ def test_classes_registered_into_all_at_run_time_are_stubbed(corpus):
 def test_star_imported_names_listed_in_all_are_not_redefined(corpus):
     stub = _stub(corpus[1], "kernels.pyi")
     assert "class " not in stub and "scale: " not in stub
+
+
+def test_star_imported_name_is_not_re_exported_from_the_module_it_claims(corpus):
+    stub = _stub(corpus[1], "ufuncs.pyi")
+    assert "from .. import" not in stub and "from . import hypot" not in stub
+    assert "_internal._ufuncs import" in stub
