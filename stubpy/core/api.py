@@ -32,7 +32,7 @@ from ._writing.output import (
 from ._writing.prune import orphan_stubs
 from ._writing.stub_package import finish_distributions
 from ._writing.typecheck import typecheck
-from .pipeline import render_module
+from .pipeline import IgnoredModule, render_module
 from .results import Report, StubResult
 from .targets import Job, TargetSpec, module_file_and_member, plan_jobs, resolve_targets
 
@@ -274,6 +274,8 @@ def _render(path: Path, ctx: StubContext, output: Path | None, explicit: bool = 
     text = ""
     try:
         text = run_stub_hooks(render_module(path, ctx), ctx)
+    except IgnoredModule:
+        output = None  # '# stubpy: ignore': no stub, so type checkers keep reading the source
     except NewerSyntaxError as exc:
         running = ".".join(map(str, sys.version_info[:2]))
         ctx.diagnostics.warning(Stage.AST_PASS, path.name, f"Skipped: the source {exc}; this is Python {running}. "

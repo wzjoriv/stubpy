@@ -349,3 +349,12 @@ class TestReportAndResult:
         result = StubResult("", (warn, err))
         assert not result.ok and result.errors == [err]
         assert Report(results=[StubResult("x", (warn,))], strict=True).failed
+
+
+def test_module_with_ignore_directive_gets_no_stub_file(tmp_path):
+    import stubpy
+
+    src = tmp_path / "m.py"
+    src.write_text("# stubpy: ignore\ndef f(x: int) -> int:\n    return x\n", encoding="utf-8")
+    report = stubpy.generate(src, tmp_path / "out")
+    assert report.ok and not (tmp_path / "out" / "m.pyi").exists()

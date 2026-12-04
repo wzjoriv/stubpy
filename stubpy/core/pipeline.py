@@ -48,6 +48,13 @@ from ._stubtext.unbound import bound_stub
 from .header import build_header
 
 
+class IgnoredModule(Exception):
+    """Raised for a module whose source opens with ``# stubpy: ignore``: it gets no stub file at all.
+
+    An empty stub would tell type checkers the module defines nothing; without one they read the source.
+    """
+
+
 def render_module(path: str | Path, ctx: StubContext) -> str:
     """Return the stub text for the ``.py`` / ``.pyx`` file or extension module at *path*; nothing is written.
 
@@ -158,7 +165,7 @@ def _render(path: Path, ctx: StubContext) -> str:
 
     ast_symbols = _harvest(source, tree, parsed, path, ctx)
     if ast_symbols is not None and ast_symbols.skip_file:
-        return ""
+        raise IgnoredModule(path.name)
 
     module, module_name = _load(path, ctx) if parsed is not None else (None, f"{TARGET_MODULE_PREFIX}{_safe(path.stem)}")
     replacement = ctx.module_loader.replacement(path) if module is not None else None
