@@ -1,24 +1,28 @@
 """
 Run lint, tests, the docs build and the project's own checks one after another; non-zero when one fails.
+The steps run in the environment of ``dev.py test`` (``devkit.tiers.environment``).
 """
 
 from __future__ import annotations
 
 import subprocess
 import sys
-from typing import Any
+from typing import Annotated, Any
 
 import typer
 
 from .config import root_path, typed
 from .hooks import hooks
 from .paths import ROOT
+from .tiers import Tier, environment
 
 __all__ = ["register"]
 
 WHERE = "tool.devkit.check"
 REQUIRES: tuple[str, ...] = ("ruff>=0.6", "pytest>=7.0")
 EXTERNAL: tuple[str, ...] = ()
+Docs = Annotated[bool, typer.Option("--docs/--no-docs", help="Also build the docs (warnings fail).")]
+KeepPath = Annotated[bool, typer.Option("--keep-pythonpath", help="Keep PYTHONPATH (test against another checkout).")]
 
 
 def requires(cfg: dict[str, Any]) -> tuple[str, ...]:
@@ -33,9 +37,11 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     docs = typed(cfg, "docs", str, "", WHERE)
     docs_out = typed(cfg, "docs_out", str, "docs/_build/html", WHERE)
     extra = typed(cfg, "hooks", list, [], WHERE)
+    omp = typed(cfg, "omp_threads", int, 0, WHERE)  # 0: as it is
 
-    def check(docs_too: bool = typer.Option(True, "--docs/--no-docs", help="Also build the docs (warnings fail).")) -> None:
+    def check(docs_too: Docs = True, keep_pythonpath: KeepPath = False) -> None:
         """Lint, tests, docs without warnings and the project's own checks; non-zero when one fails."""
+        env = environment(Tier("check", omp_threads=omp), keep_pythonpath)
         steps = []
         if lint:
             steps.append(("ruff", [sys.executable, "-m", "ruff", "check", *lint]))
@@ -47,7 +53,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         failed = []
         for name, cmd in steps:
             typer.echo(f"── {name}")
-            if subprocess.call(cmd, cwd=ROOT) != 0:
+            if subprocess.call(cmd, cwd=ROOT, env=env) != 0:
                 failed.append(name)
         for name, fn in hooks(extra, WHERE):
             typer.echo(f"── {name}")

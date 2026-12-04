@@ -5,10 +5,14 @@ Notebooks tool: build Jupyter notebooks (with outputs) from plain .py examples s
 from __future__ import annotations
 
 import ast
+import importlib
 import json
+import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
+from collections.abc import Callable
 from typing import Annotated, Any
 
 import typer
@@ -16,7 +20,9 @@ import typer
 from .config import ConfigError, root_path, typed
 from .paths import shown
 
-__all__ = ["cells_of", "notebook_of", "register"]
+__all__ = ["cells_of", "notebook_of", "output_hook", "register"]
+
+OutputHook = Callable[[dict[str, Any]], dict[str, Any]]
 
 WHERE = "tool.devkit.notebooks"
 REQUIRES: tuple[str, ...] = ("nbformat", "nbclient", "ipykernel")
@@ -90,10 +96,35 @@ def cells_of(text: str) -> list[tuple[str, str]]:
     return cells
 
 
-def notebook_of(text: str, kernel: str = DEFAULT_KERNEL) -> dict[str, Any]:
-    """An nbformat 4 notebook (as a dict, no outputs) for a script, with stable cell ids."""
+_LINK = re.compile(r"(\]\()([^)\s#]+)((?:#[^)\s]*)?(?:\s+\"[^\"]*\")?\))")
+
+
+def relinked(source: str, resolve: Callable[[str], str | None]) -> str:
+    """Rewrite the target of each Markdown link ``[text](target)`` in *source* with ``resolve(target)``.
+
+    *resolve* returns the new target, or None to leave the link alone. A ``#fragment`` and a link title
+    after the target are kept. Absolute URLs (anything with a scheme) are never passed to *resolve*.
+    """
+    def swap(match: re.Match[str]) -> str:
+        target = match.group(2)
+        if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith(("/", "#")):
+            return match.group(0)
+        new = resolve(target)
+        return match.group(0) if new is None else f"{match.group(1)}{new}{match.group(3)}"
+
+    return _LINK.sub(swap, source)
+
+
+def notebook_of(text: str, kernel: str = DEFAULT_KERNEL,
+                resolve: Callable[[str], str | None] | None = None) -> dict[str, Any]:
+    """An nbformat 4 notebook (as a dict, no outputs) for a script, with stable cell ids.
+
+    *resolve*, when given, rewrites the relative links of markdown cells (see :func:`relinked`).
+    """
     cells = []
     for index, (kind, source) in enumerate(cells_of(text)):
+        if kind == "markdown" and resolve is not None:
+            source = relinked(source, resolve)
         cell: dict[str, Any] = {"cell_type": kind, "id": f"cell-{index}", "metadata": {}, "source": source}
         if kind == "code":
             cell.update(execution_count=None, outputs=[])
@@ -116,6 +147,22 @@ def _sources(notebook: dict[str, Any]) -> list[tuple[str, str]]:
     return out
 
 
+def output_hook(spec: str | None) -> OutputHook | None:
+    """The ``outputs`` hook named by *spec* (``"module:function"``, importable from scripts/), or None."""
+    if not spec:
+        return None
+    module_name, sep, attr = spec.partition(":")
+    if not sep or not module_name or not attr:
+        raise ConfigError(f"[{WHERE}] outputs: {spec!r} is not 'module:function'")
+    try:
+        hook = getattr(importlib.import_module(module_name), attr)
+    except (ImportError, AttributeError) as exc:
+        raise ConfigError(f"[{WHERE}] outputs: cannot load {spec!r}: {exc}") from exc
+    if not callable(hook):
+        raise ConfigError(f"[{WHERE}] outputs: {spec!r} is not a function")
+    return hook  # type: ignore[no-any-return]
+
+
 def _drop(outputs: list[dict[str, Any]], drop: list[str]) -> None:
     """Remove the *drop* mimetypes from rich outputs that would still show something else."""
     for output in outputs:
@@ -128,8 +175,11 @@ def _drop(outputs: list[dict[str, Any]], drop: list[str]) -> None:
 
 
 def _execute(notebook: dict[str, Any], workdir: Path, timeout: int, kernel: str,
-             drop: list[str]) -> dict[str, Any]:
-    """Run *notebook* in *workdir* and return it with outputs, stripped of run-specific metadata."""
+             drop: list[str], hook: OutputHook | None = None) -> dict[str, Any]:
+    """Run *notebook* in *workdir* and return it with outputs, stripped of run-specific metadata.
+
+    *hook*, when given, rewrites each rich output's mimetype bundle before *drop* applies.
+    """
     try:
         import nbformat
         from nbclient import NotebookClient
@@ -141,6 +191,10 @@ def _execute(notebook: dict[str, Any], workdir: Path, timeout: int, kernel: str,
     result = json.loads(nbformat.writes(node))
     for cell in result["cells"]:
         cell.get("metadata", {}).pop("execution", None)
+        if hook is not None:
+            for output in cell.get("outputs", []):
+                if output.get("data"):
+                    output["data"] = hook(output["data"])
         _drop(cell.get("outputs", []), drop)
     result["metadata"] = notebook["metadata"]
     return result
@@ -160,6 +214,8 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     kernel = typed(cfg, "kernel", str, DEFAULT_KERNEL, WHERE)
     execute = typed(cfg, "execute", bool, True, WHERE)
     drop = typed(cfg, "drop", list, [], WHERE)
+    hook_spec = typed(cfg, "outputs", str, "", WHERE)
+    link_notebooks = typed(cfg, "link_notebooks", bool, True, WHERE)
     if not all(isinstance(name, str) for name in exclude):
         raise ConfigError(f"[{WHERE}] exclude must be a list of file names")
     if not all(isinstance(kind, str) for kind in drop):
@@ -177,6 +233,19 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         """Beside the script when notebooks go to the source folder (one folder per example), else in *out*."""
         return script.with_suffix(".ipynb") if out == source else out / f"{script.stem}.ipynb"
 
+    def notebook(script: Path) -> dict[str, Any]:
+        """The cells of *script*; with ``link_notebooks``, links to sibling scripts point at their notebooks."""
+        known = {p.resolve() for p in scripts(None)}
+
+        def resolve(link: str) -> str | None:
+            linked = (script.parent / link).resolve()
+            if linked not in known:
+                return None
+            here = target(script).parent
+            return Path(os.path.relpath(target(linked), here)).as_posix()
+
+        return notebook_of(script.read_text(encoding="utf-8"), kernel, resolve if link_notebooks else None)
+
     def workspace(script: Path, work: Path) -> Path:
         """Where the notebook runs: a copy of the script's own folder when it has one, so it can read its files."""
         if script.parent != source:
@@ -193,12 +262,13 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         chosen = scripts(names)
         out.mkdir(parents=True, exist_ok=True)
         for script in chosen:
-            notebook = notebook_of(script.read_text(encoding="utf-8"), kernel)
+            built = notebook(script)
             if execute and not no_run:
                 with tempfile.TemporaryDirectory(prefix="devkit-nb-") as work:
-                    notebook = _execute(notebook, workspace(script, Path(work)), timeout, kernel, drop)
+                    built = _execute(built, workspace(script, Path(work)), timeout, kernel, drop,
+                                        output_hook(hook_spec))
             written = target(script)
-            written.write_text(_dump(notebook), encoding="utf-8", newline="\n")
+            written.write_text(_dump(built), encoding="utf-8", newline="\n")
             typer.echo(f"wrote {shown(written)}")
         typer.echo(f"{len(chosen)} notebook(s) built")
 
@@ -207,12 +277,12 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         """Exit 1 when a notebook is missing or its cells differ from its script (outputs are not compared)."""
         stale = []
         for script in scripts(None):
-            notebook = target(script)
-            want = _sources(notebook_of(script.read_text(encoding="utf-8"), kernel))
-            have = _sources(json.loads(notebook.read_text(encoding="utf-8"))) if notebook.is_file() else None
+            written = target(script)
+            want = _sources(notebook(script))
+            have = _sources(json.loads(written.read_text(encoding="utf-8"))) if written.is_file() else None
             if have != want:
-                stale.append(notebook)
-                typer.echo(f"stale: {shown(notebook)}", err=True)
+                stale.append(written)
+                typer.echo(f"stale: {shown(written)}", err=True)
         if stale:
             typer.echo(f"{len(stale)} notebook(s) out of date: run `notebooks build`", err=True)
             raise typer.Exit(1)

@@ -1,0 +1,10 @@
+.docs-i18n-menu {
+  font: inherit;
+  font-size: 0.85em;
+  margin-inline: 0.5em;
+  padding: 0.15em 0.4em;
+  border: 1px solid var(--pst-color-border, #ccc);
+  border-radius: 4px;
+  background: var(--pst-color-background, transparent);
+  color: inherit;
+}

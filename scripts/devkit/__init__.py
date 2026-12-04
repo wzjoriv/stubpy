@@ -21,6 +21,7 @@ __all__ = ["GENERAL", "make_app"]
 GENERAL: dict[str, str] = {
     "check": "check",
     "docs": "docs",
+    "docs_i18n": "docs_i18n",
     "build": "build",
     "licenses": "licenses",
     "diagrams": "diagrams",
@@ -59,6 +60,19 @@ def _never_fail_on_encoding() -> None:
             reconfigure(errors="replace")
 
 
+def _missing_package(app: typer.Typer, key: str, exc: ImportError) -> None:
+    """Stand in for a tool whose packages are not installed, so the other tools and ``deps`` keep working."""
+
+    def unavailable() -> None:
+        typer.echo(f"devkit: [tool.devkit.{key}] needs {exc.name or exc}: python scripts/dev.py deps --install",
+                   err=True)
+        raise typer.Exit(2)
+
+    unavailable.__doc__ = f"Unavailable: {exc.name or exc} is not installed (dev.py deps --install)."
+    app.command(key.replace("_", "-"), context_settings={"ignore_unknown_options": True,
+                                                         "allow_extra_args": True})(unavailable)
+
+
 class _App(typer.Typer):
     """A typer app that reports a bad ``[tool.devkit]`` setting or hook as a message (exit 2), not a traceback."""
 
@@ -80,8 +94,14 @@ def _populate(app: _App) -> None:
     deps.register(app)
     for key, module in GENERAL.items():
         cfg = section(key)
-        if cfg is not None:
-            importlib.import_module(f"{__name__}.{module}").register(app, cfg)
+        if cfg is None:
+            continue
+        try:
+            tool = importlib.import_module(f"{__name__}.{module}")
+        except ImportError as exc:
+            _missing_package(app, key, exc)
+            continue
+        tool.register(app, cfg)
     for spec in typed(settings(), "tools", list, [], "tool.devkit"):
         _project_tool(app, spec)
 

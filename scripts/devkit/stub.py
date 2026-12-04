@@ -1,5 +1,6 @@
 """
-Stub tools: write and check .pyi stubs and sync compiled-module docstrings into them, all through stubpy.
+Stub tools: write and check .pyi stubs, and keep hand-written stubs of compiled modules in step with them, all
+through stubpy.
 """
 
 from __future__ import annotations
@@ -17,10 +18,13 @@ from .paths import ROOT
 __all__ = ["register"]
 
 WHERE = "tool.devkit.stub"
-REQUIRES: tuple[str, ...] = ("stubpy",)
+#: 1.7 brings ``docstrings list`` and ``docstrings verify``
+REQUIRES: tuple[str, ...] = ("stubpy>=1.7",)
 EXTERNAL: tuple[str, ...] = ()
-MISSING = "pip install stubpy (add it to your dev extra)"
+MISSING = "pip install 'stubpy>=1.7' (add it to your dev extra)"
 _HELP = {"help_option_names": ["-h", "--help"]}
+_PASS_THROUGH = {**_HELP, "ignore_unknown_options": True}
+Extra = Annotated[list[str] | None, typer.Argument(help="stubpy arguments instead of the configured ones.")]
 
 
 def _stubpy(argv: list[str]) -> int:
@@ -29,13 +33,6 @@ def _stubpy(argv: list[str]) -> int:
         typer.echo(MISSING, err=True)
         raise typer.Exit(2)
     return subprocess.call([sys.executable, "-m", "stubpy", *argv], cwd=ROOT)
-
-
-def _has_list_command() -> bool:
-    """Whether this stubpy's ``docstrings`` command offers ``list``."""
-    out = subprocess.run([sys.executable, "-m", "stubpy", "docstrings", "--help"], cwd=ROOT,
-                         capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return "list" in out.stdout.split("positional arguments:")[-1].split("options:")[0]
 
 
 def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
@@ -48,31 +45,29 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
 
     group = typer.Typer(help="Write, check and docstring-sync .pyi stubs (stubpy).", no_args_is_help=True,
                         add_completion=False, context_settings=_HELP)
-    docstrings = typer.Typer(help="Copy compiled modules' docstrings into hand-written stubs.",
+    docstrings = typer.Typer(help="Hand-written stubs of compiled modules: docstrings, names and parameters.",
                              no_args_is_help=True, add_completion=False, context_settings=_HELP)
 
-    @group.command("generate")
-    def generate() -> None:
-        """Write the stubs of the configured targets (stubpy generate)."""
-        raise typer.Exit(_stubpy(["generate", *targets, *base]))
+    @group.command("generate", context_settings=_PASS_THROUGH)
+    def generate(extra: Extra = None) -> None:
+        """Write the stubs of the configured targets (stubpy generate); ``-m pkg._native`` starts a compiled one."""
+        raise typer.Exit(_stubpy(["generate", *(extra or targets), *base]))
 
-    @group.command("check")
-    def check() -> None:
+    @group.command("check", context_settings=_PASS_THROUGH)
+    def check(extra: Extra = None) -> None:
         """Exit 1 when the stubs on disk are stale, showing the diff (stubpy check --diff)."""
-        raise typer.Exit(_stubpy(["check", "--diff", *targets, *base]))
+        raise typer.Exit(_stubpy(["check", "--diff", *(extra or targets), *base]))
 
     def docstring_command(action: str, summary: str) -> None:
-        def command(extra: Annotated[list[str] | None, typer.Argument(help="Stub files or folders.")] = None) -> None:
-            verb = action
-            if action == "list" and not _has_list_command():
-                verb = "check"
-            raise typer.Exit(_stubpy(["docstrings", verb, *(extra or doc_args)]))
+        def command(extra: Extra = None) -> None:
+            raise typer.Exit(_stubpy(["docstrings", action, *(extra or doc_args)]))
 
         command.__doc__ = summary
-        docstrings.command(action, context_settings={**_HELP, "ignore_unknown_options": True})(command)
+        docstrings.command(action, context_settings=_PASS_THROUGH)(command)
 
     docstring_command("sync", "Write the docstrings of the compiled modules into their stubs.")
     docstring_command("check", "Exit 1 when a stub's docstrings are out of date.")
-    docstring_command("list", "List the stubs and modules paired (older stubpy: same as check).")
+    docstring_command("verify", "Exit 1 when a stub's public names or parameters differ from its module's.")
+    docstring_command("list", "List the stubs and the modules they pair with.")
     group.add_typer(docstrings, name="docstrings")
     app.add_typer(group, name="stub")

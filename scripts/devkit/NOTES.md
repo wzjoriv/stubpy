@@ -2,7 +2,9 @@
 
 `python scripts/dev.py check` runs the steps of a project in order and exits 1 when any fails: `ruff check`,
 pytest, a Sphinx build with warnings as errors, then the project's own check functions. Every step runs even
-when an earlier one failed; the summary names the failures. `--no-docs` skips the docs build.
+when an earlier one failed; the summary names the failures. `--no-docs` skips the docs build. The steps run in
+the environment of `dev.py test`: `PYTHONPATH` unset (a stray one loads foreign pytest plugins) unless
+`--keep-pythonpath`, and `OMP_NUM_THREADS` from `omp_threads`.
 
 ```toml
 [tool.devkit.check]
@@ -11,6 +13,7 @@ tests = ["-q"]                         # pytest arguments (absent: no test step;
 docs = "docs"                          # Sphinx source folder, built with -W (absent: no docs step)
 docs_out = "docs/_build/html"          # where the docs check builds
 hooks = ["mypkg_tools.i18n:check"]     # own checks: "module:function" returning a list of problems ([] = fine)
+omp_threads = 4                        # OMP_NUM_THREADS of the steps (0 or absent: as it is)
 ```
 
 # Docs
@@ -26,9 +29,46 @@ out = "docs/_build/html"                     # HTML output
 before = ["mypkg_tools.tables:refresh"]      # "module:function" run first, in order
 ```
 
+# Docs translations
+
+`python scripts/dev.py docs-i18n ...` translates Sphinx docs with gettext: one `.po` per page and language,
+a JSON exchange for translators, reST markup checks, and one HTML tree per language with a language menu.
+Needs `sphinx`, `babel` and `docutils`.
+
+- `update [--no-extract]`: run Sphinx's gettext builder, then bring every language's `.po` files in step
+  (new texts added, changed ones fuzzy, gone ones dropped; texts the `reuse` hook knows are filled in).
+- `status`: translated / fuzzy / total per language.
+- `export LANG FILE [--limit N] [--pages GLOB]`: the untranslated and fuzzy texts as JSON for a translator,
+  with the glossary and `about`.
+- `fill FILE [--replace]`: put `{language: {text: translation}}` back; a translation whose markup differs from
+  its text is refused.
+- `check [--clear] [--terms] [--pages GLOB]`: every translation keeps its text's reST markup and a usual
+  length; `--clear` empties the broken ones so the next export hands them out again; `--terms` also lists the
+  project's own texts quoted in other words. Exit 1 when one is broken and not cleared.
+- `build [LANG ...] [--clean]`: `<out>/<lang>/` per language and `<out>/index.html`, which opens the language
+  chosen before, else the closest to the browser's, else the source language.
+
+The language menu is a Sphinx extension: add `"devkit.docs_i18n.switcher"` to `extensions` in `conf.py`
+(`scripts` on `sys.path`). A plain build shows no menu; right-to-left languages get right-to-left pages.
+`devkit.docs_i18n:problems` is a ready-made `[tool.devkit.check] hooks` entry.
+
+```toml
+[tool.devkit.docs_i18n]
+languages = ["de", "ja"]                     # or {de = "Deutsch", ...}, or "module:function" giving either (required)
+source = "docs"                              # Sphinx source folder
+locales = "docs/locales"                     # <lang>/LC_MESSAGES/<page>.po (Sphinx's locale_dirs)
+templates = "docs/_build/gettext"            # Sphinx's gettext output (.pot per page)
+out = "docs/_build/i18n"                     # one HTML tree per language
+source_language = "en"
+skip = ["api/*"]                             # pages (globs) left in the source language
+glossary = "terms.json"                      # {lang: {term: translation}}: reviewed wording for translators
+reuse = "mypkg_tools.i18n:known"             # "module:function" giving {lang: {text: translation}} known elsewhere
+about = "What the project is, for translators."
+```
+
 # Build and release
 
-`python scripts/dev.py build` runs PyInstaller on the spec; the user files listed in `keep` that sit next to
+`python scripts/dev.py build` runs PyInstaller on the spec; the data files listed in `keep` that sit next to
 an earlier build are moved aside and put back afterwards (also when the build fails). `release` zips the
 build without those files. Needs `pyinstaller` in the environment.
 
@@ -36,7 +76,7 @@ build without those files. Needs `pyinstaller` in the environment.
 [tool.devkit.build]
 spec = "packaging/mypkg.spec"                # PyInstaller spec (required)
 dist = "dist/mypkg"                          # folder the spec builds (required)
-keep = ["mypkg.toml", "cache"]               # user files next to the executables: kept through builds, left out of the zip
+keep = ["mypkg.toml", "cache"]               # data files next to the executables: kept through builds, left out of the zip
 zip = "mypkg-{version}-{os}.zip"             # zip name; {version}, {os} (windows / macos / linux)
 version = "mypkg:__version__"                # "module:attribute" for {version} when [project] has no static version
 before = ["mypkg_tools.i18n:compile_all"]    # run before PyInstaller (--no-steps skips them)
@@ -70,19 +110,20 @@ images = "docs/_static/images"               # folder of the .tex files, SVGs wr
 
 # Stub
 
-Stubs come from [stubpy](https://pypi.org/project/stubpy/) (`pip install stubpy`, in the dev extra); devkit
-runs `python -m stubpy ...` from the repository root. stubpy reads its own `[tool.stubpy]` table, including
-`[tool.stubpy.docstrings]` (`packages`, `import_root`, `overrides`); no mode flag is passed. Without stubpy
-installed the commands print "pip install stubpy (add it to your dev extra)" and exit 2.
+Stubs come from [stubpy](https://pypi.org/project/stubpy/) 1.7 or later (`pip install stubpy`, in the dev
+extra); devkit runs `python -m stubpy ...` from the repository root. stubpy reads its own `[tool.stubpy]`
+table, including `[tool.stubpy.docstrings]` (`packages`, `import_root`, `overrides`) for hand-written stubs of
+compiled modules. Without stubpy installed the commands print how to install it and exit 2.
 
-Commands:
+Commands (arguments given after a command replace the configured ones and go to stubpy as they are):
 
-- `stub generate`: `stubpy generate <targets> [-o output] <args>`.
+- `stub generate`: `stubpy generate <targets> [-o output] <args>`. `stub generate -m mypkg._native
+  --include-docstrings` writes a first stub of a compiled module, to type by hand.
 - `stub check`: `stubpy check --diff ...`; exit 1 when a stub is stale.
-- `stub docstrings sync|check|list`: copy docstrings of compiled modules (Cython etc.) into hand-written
-  stubs; `check` exits 1 when one is out of date. Extra arguments (stub files, folders, `-m module`) go to
-  stubpy; with none, `docstring_args` and then stubpy's own configuration apply. `list` needs a stubpy that
-  has it; older ones run `check`.
+- `stub docstrings sync|check|verify|list`: for hand-written stubs of compiled modules (Cython etc.). `sync`
+  copies the module's docstrings into its stub (only docstrings change), `check` exits 1 when one is out of
+  date, `verify` exits 1 when the stub's public names or parameter lists differ from the module's, `list`
+  prints each module and its stub. With no arguments, `docstring_args`, then stubpy's own configuration.
 
 ```toml
 [tool.devkit.stub]
@@ -90,6 +131,11 @@ targets = ["mypkg"]                          # TARGET arguments of generate / ch
 output = ""                                  # -o: stub root folder ("" : stubpy's output_dir, else next to the sources)
 args = []                                    # extra stubpy CLI flags for generate / check, e.g. ["--exclude", "tests/*"]
 docstring_args = []                          # default arguments of `stub docstrings ...`, e.g. ["mypkg/_native.pyi"]
+
+[tool.stubpy.docstrings]                     # stubpy's own table: which compiled modules have hand-written stubs
+packages = ["mypkg"]                         # folders searched for *.pyx / extensions with a same-stem .pyi
+import_root = "."                            # module names are relative to it ("src" for a src layout)
+overrides = {"mypkg.core" = "stubs/core.pyi", "mypkg._old" = ""}   # module -> stub; "" drops a module
 ```
 
 # Tiers
@@ -206,7 +252,14 @@ execute = true             # run notebooks on build (false: cells only)
 timeout = 600              # seconds per cell
 kernel = "python3"         # Jupyter kernel name
 drop = ["image/png"]       # output mimetypes to leave out when another picture type remains (smaller files)
+outputs = "tools:outputs"  # optional "module:function" in scripts/ that rewrites each output's mimetypes first
+link_notebooks = true      # markdown links to a sibling .py that has a notebook point at the .ipynb (default true)
 ```
+
+With `link_notebooks`, a relative Markdown link in a markdown cell (or the docstring) that points at another
+built script, such as `[Widgets](../23_widgets/widgets.py)`, becomes a link to that script's notebook
+(`../23_widgets/widgets.ipynb`) in the notebook only; the `.py` stays unchanged. Links to other files,
+absolute URLs, `#anchors` and scripts that are excluded or not matched by `pattern` are left alone.
 
 With one folder per example (`pattern = "*/*.py"` and `out` left as the source folder), each notebook is
 written beside its script and runs in a copy of that folder, so the example can read the files next to it.
@@ -249,33 +302,37 @@ scalable SVG. Platform presets use the default variant.
 dev extra (deduplicated, sorted, always with `typer` and the `tomli` marker). `--install` runs
 `python -m pip install ...` with the current interpreter. `--check` exits 1 and lists the requirements whose
 package is not installed (`importlib.metadata`; a `python_version` marker that does not apply is skipped).
-External programs missing from `PATH` are reported on stderr.
+External programs missing from `PATH` are reported on stderr. An enabled tool whose packages are missing is
+reported instead of listed; its command says what to install and exits 2, and the other tools keep working.
 
 | Tool | Requirements | External |
 | --- | --- | --- |
 | core | `typer>=0.12`, `tomli` (Python 3.10) | |
 | `check` | `ruff>=0.6`, `pytest>=7.0`, `sphinx` when `docs` is set | |
 | `docs` | `sphinx` | |
+| `docs_i18n` | `sphinx`, `babel`, `docutils` | |
 | `build` | `pyinstaller` | |
 | `licenses` | | |
 | `diagrams` | | `latex`, `dvisvgm` |
-| `stub` | `stubpy` | |
+| `stub` | `stubpy>=1.7` | |
 | `tiers` | `pytest>=7.0` | |
 | `bench` | | `git` |
 | `version` | | |
 | `logo` | `svgwriter` | |
+| `notebooks` | `nbformat`, `nbclient`, `ipykernel` | |
 
 Each tool module declares `REQUIRES` and `EXTERNAL` (tuples of strings); `check` also has `requires(cfg)` for
 the ones that depend on its table. Docs extras and `pytest-xdist` are the project's to add.
 
 ```toml
-dev = ["pyinstaller", "pytest>=7.0", "ruff>=0.6", "sphinx", "stubpy", "tomli; python_version < '3.11'", "typer>=0.12"]
+dev = ["pyinstaller", "pytest>=7.0", "ruff>=0.6", "sphinx", "stubpy>=1.7", "tomli; python_version < '3.11'", "typer>=0.12"]
 ```
 
 # Internals
 
-- `paths.py`: the repository root is the nearest folder above `scripts/devkit` holding a `pyproject.toml`
-  (found from the file's location, not the working directory); `SCRIPTS` is the folder of `dev.py`.
+- `paths.py`: a copy in `scripts/devkit` works in the nearest project above it (found from the file's
+  location, not the working directory). An installed devkit, or one on `PYTHONPATH`, works in the project of
+  the running script (`scripts/dev.py`), else that of the working directory. `SCRIPTS` is the folder of `dev.py`.
 - `config.py`: reads `pyproject.toml` (`tomli` on Python 3.10); `[tool.devkit]` holds one table per tool, and
   a tool is offered only when its table exists. A wrong value raises `ConfigError`, shown as
   `devkit: <message>` with exit 2.

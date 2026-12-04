@@ -1,51 +1,73 @@
 # devkit
 
-Project-agnostic developer tools (lint, test, docs, build, licences, diagrams, stubs, test tiers, benchmarks,
-versioning, logo assets, requirements) behind one typer app, configured from the `[tool.devkit.*]` tables of a project's `pyproject.toml`.
-A tool is offered only when its table exists.
+Project-agnostic developer tools (lint, test, docs, docs translations, build, licences, diagrams, stubs, test
+tiers, benchmarks, versioning, logo assets, notebooks, requirements) behind one typer app, configured from the
+`[tool.devkit.*]` tables of a project's `pyproject.toml`. A tool is offered only when its table exists, so a
+project with no tables gets `deps` alone.
 
-The canonical copy lives in `E:\Engineering\Libraries\Python\devkit`; projects copy it verbatim into
-`scripts/devkit` and never edit the copy; changes go to the canonical copy first.
+## Adopt it in a project
 
-`scripts/dev.py` is only:
+1. Get the package, in either of two ways:
+   - **Copy** this folder verbatim to `scripts/devkit` (leave out `.git`). Never edit the copy; changes go
+     to this repository first and are copied again.
+   - **Install** it into the project's environment: `pip install /path/to/devkit` (or a git URL). The
+     project then keeps no copy.
+2. Write `scripts/dev.py`:
 
-```python
-from devkit import make_app
+   ```python
+   from devkit import make_app
 
-app = make_app()
+   app = make_app()
 
-if __name__ == "__main__":
-    app()
-```
+   if __name__ == "__main__":
+       app()
+   ```
 
-Run `python scripts/dev.py --help`.
+3. Add a `[tool.devkit.<tool>]` table for each tool you want (keys below; every key has a default unless
+   marked required).
+4. Run `python scripts/dev.py deps` for the dev extra those tools need (`--install` installs it), then
+   `python scripts/dev.py --help`.
 
-## Dev extra
-
-```toml
-dev = ["typer>=0.12", "tomli; python_version < '3.11'", "ruff>=0.6", "pytest>=7.0", "stubpy"]
-```
-
-plus per-tool extras: `sphinx` for docs, `pyinstaller` for build, `pytest-xdist` for tiers using `-n`.
-Run `python scripts/dev.py deps` to get the list for the tools a project enables.
+The project root is the nearest folder holding a `pyproject.toml`: above the copy in `scripts/devkit`, else
+above the running `dev.py`, else above the working directory. The project's own tools and hooks are imported
+from the folder of `dev.py`.
 
 ## Tools
 
-Each tool's commands and a full `pyproject.toml` snippet are in [NOTES.md](NOTES.md).
+The full description and a commented snippet of each table are in [NOTES.md](NOTES.md).
 
-| Table | Commands | Does |
-| --- | --- | --- |
-| `check` | `check` | lint, tests, docs build and own checks |
-| `docs` | `docs` | build the Sphinx docs |
-| `build` | `build`, `release` | PyInstaller build and a zip of it |
-| `licenses` | `licenses` | download licence texts |
-| `diagrams` | `diagrams` | TikZ to SVG |
-| `stub` | `stub generate`, `stub check`, `stub docstrings sync\|check\|list` | stubpy: write, check and docstring-sync stubs |
-| `tiers` | `test` | named, memory-capped, logged test runs |
-| `bench` | `bench` | interleaved A/B benchmarks |
-| `version` | `version show`, `version bump`, `version set` | `__version__` and the files that repeat it |
-| `logo` | `logo build [--preset web\|ios\|android\|desktop] [--check]` | Logo assets from one svgwriter function: web (SVG, PNG, ICO, ICNS, favicon, manifest) plus iOS, Android and desktop icon sets |
-| (always) | `deps` | requirements of the enabled tools: dev extra, `--install`, `--check` |
+| Table | Commands | Keys | Does |
+| --- | --- | --- | --- |
+| `check` | `check [--no-docs] [--keep-pythonpath]` | `lint`, `tests`, `docs`, `docs_out`, `hooks`, `omp_threads` | lint, tests, docs build with warnings as errors, own checks |
+| `docs` | `docs [--clean] [--open] [--no-steps]` | `source`, `out`, `before` | build the Sphinx docs after the project's steps |
+| `docs_i18n` | `docs-i18n update\|status\|export\|fill\|check\|build` | `languages` (required), `source`, `locales`, `templates`, `out`, `source_language`, `skip`, `glossary`, `reuse`, `about` | translate Sphinx docs: gettext catalogues, JSON for translators, markup checks, a language menu |
+| `build` | `build [--no-steps]`, `release` | `spec`, `dist` (required), `keep`, `zip`, `version`, `before` | PyInstaller build keeping the data files beside it, and a zip without them |
+| `licenses` | `licenses [--all]` | `catalogue`, `out` (required), `user_agent` | download licence texts |
+| `diagrams` | `diagrams` | `images` | TikZ to SVG |
+| `stub` | `stub generate\|check`, `stub docstrings sync\|check\|verify\|list` | `targets`, `output`, `args`, `docstring_args` | stubpy: write and check stubs; docstrings, names and parameters of hand-written stubs of compiled modules |
+| `tiers` | `test [tier] [-- args]` | `default`, `log_dir`, `memory_max`, `nice`, `omp_threads`, `runner`; per tier `help`, `args` or `parts`, `env` and any default | named, memory-capped, logged test runs |
+| `bench` | `bench A B [-- command]` | `rounds`, `build`, `keep_pythonpath`, `omp_threads`, `pattern` | interleaved A/B benchmarks |
+| `version` | `version show\|bump\|set` | `file` (required), `tag`, `also` | `__version__` and the files that repeat it |
+| `logo` | `logo build [--preset ...] [--check]` | `source` (required), `variants`, `output`, `png_sizes`, `formats`, `presets` | logo assets from one svgwriter function: web, iOS, Android, desktop |
+| `notebooks` | `notebooks build\|check` | `source`, `out`, `pattern`, `exclude`, `execute`, `timeout`, `kernel`, `drop`, `outputs` | example scripts as executed Jupyter notebooks |
+| (always) | `deps [--install] [--check]` | | requirements of the enabled tools as a dev extra |
+
+The project's own commands: `[tool.devkit] tools = ["module:attribute", ...]`, importable from `scripts/`
+(a `typer.Typer` becomes a command group, a function a command). Steps run by a tool (`before`, `hooks`) are
+`"module:function"` strings in its table. See Extensions in [NOTES.md](NOTES.md).
+
+## Changes for projects coming from an older copy
+
+- `[tool.devkit.pyi]` is now `[tool.devkit.stub]` and runs stubpy (1.7 or later). Move `packages`,
+  `import_root` and `overrides` to `[tool.stubpy.docstrings]`; `pyi sync` / `check` / `list` become
+  `stub docstrings sync` / `check` / `list`, and `stub docstrings verify` compares names and parameters
+  (run it after `sync`). The old table name is reported as an error.
+- `[tool.devkit.check] omp_threads` defaults to 0 (leave `OMP_NUM_THREADS` as it is); set it to keep a value.
+- A build's data files are set aside in `build/kept-data-files` while PyInstaller runs.
+
+## Development
+
+Lint with `ruff check .` (settings in `pyproject.toml`: line length 130; rules F, E, W, B, PIE, C4).
 
 ## Principles
 
