@@ -87,7 +87,10 @@ overrides the config file.
    * - ``--array-metadata``
      - Keep nanobind array shape, order and device as ``Annotated[NDArray[...], dict(...)]``. See :doc:`compiled`.
    * - ``--incremental``
-     - Merge into existing stubs, keeping edits outside the markers. See :doc:`incremental`.
+     - Always merge into existing stubs, keeping manual blocks and edits outside generated
+       regions (by default only stubs with markers are merged into). See :doc:`incremental`.
+   * - ``--no-incremental``
+     - Overwrite existing stubs even when they have markers.
    * - ``--prune``
      - After a folder run, remove (``generate``) or report as stale (``check``) the ``.pyi`` files
        no module produced, such as stubs left by a moved module. Stubs tracked by git are kept.

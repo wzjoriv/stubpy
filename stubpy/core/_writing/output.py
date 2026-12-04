@@ -13,7 +13,7 @@ from stubpy.analysis.loader import find_import_target
 from stubpy.compiled.detect import is_extension_file
 from stubpy.config.options import Config
 from stubpy.core._constants import INIT_PYI_PLACEHOLDER, STUB_EOL_PROBE
-from stubpy.merge import read_and_merge
+from stubpy.merge import has_markers, read_and_merge
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
 from ..results import Report, StubResult
@@ -22,8 +22,18 @@ from ..targets import Job
 
 def keeps_handwritten(job: Job, output: str | os.PathLike[str] | None, cfg: Config) -> bool:
     """True for an extension module whose stub already sits next to it and nothing asked to replace it."""
-    return output is None and not cfg.incremental and (is_extension_file(job.source) or job.source.suffix == ".pyx") \
-        and job.output.is_file()
+    return output is None and (is_extension_file(job.source) or job.source.suffix == ".pyx") \
+        and job.output.is_file() and not merges_into(job.output, cfg)
+
+
+def merges_into(path: Path, cfg: Config) -> bool:
+    """Whether the stub at *path* is merged into: ``incremental`` is on, or ``"auto"`` and the stub has markers."""
+    if cfg.incremental != "auto":
+        return cfg.incremental
+    try:
+        return has_markers(path.read_bytes().decode("utf-8", "replace"))
+    except OSError:
+        return False
 
 
 def kept_result(job: Job) -> StubResult:
@@ -34,22 +44,23 @@ def kept_result(job: Job) -> StubResult:
     return StubResult("", (note,), job.source, module_name_of(job.source), None)
 
 
-def merged_result(result: StubResult, cfg: Config) -> StubResult:
-    """Return *result* with its text merged into the existing stub when ``incremental`` is on.
+def merged_result(result: StubResult, cfg: Config) -> tuple[StubResult, bool]:
+    """Return *result* with its text merged into the existing stub, and whether it was merged.
 
-    A stub that cannot be merged safely gets an ERROR and is not written; one
-    without markers is left alone (no output) with a WARNING.
+    A merge happens when :func:`merges_into` says so.  A stub that cannot be
+    merged safely gets an ERROR and is not written; one without markers is
+    left alone (no output) with a WARNING.
     """
-    if not cfg.incremental or not result.ok or result.output is None:
-        return result
+    if not result.ok or result.output is None or not merges_into(result.output, cfg):
+        return result, False
     merged = read_and_merge(result.output, result.text)
     name = result.source.name if result.source else ""
     levels = {"info": Level.INFO, "warning": Level.WARNING, "error": Level.ERROR}
     notes = tuple(Diagnostic(levels[n.level], Stage.GENERATOR, name, n.message) for n in merged.notes)
     if merged.text is None:
         return replace(result, text="", output=result.output if not merged.ok else None,
-                       diagnostics=(*result.diagnostics, *notes))
-    return replace(result, text=merged.text, diagnostics=(*result.diagnostics, *notes))
+                       diagnostics=(*result.diagnostics, *notes)), True
+    return replace(result, text=merged.text, diagnostics=(*result.diagnostics, *notes)), True
 
 
 def placeholder_result(job: Job) -> StubResult:

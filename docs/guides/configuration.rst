@@ -99,10 +99,10 @@ Keys
        instead of a plain ``NDArray``; see :doc:`compiled`.
      - ``--array-metadata``
    * - ``incremental``
-     - ``bool``
-     - ``false``
-     - Wrap the stub in ``# stubpy: auto-generated`` markers and merge it into an existing ``.pyi``, keeping edits outside the markers.
-     - ``--incremental``
+     - ``bool`` or ``"auto"``
+     - ``"auto"``
+     - Merge into an existing ``.pyi``, keeping manual blocks and edits outside generated regions. ``"auto"`` merges only into stubs with ``# stubpy:`` markers; ``true`` always merges; ``false`` never does. See :doc:`incremental`.
+     - ``--incremental``, ``--no-incremental``
    * - ``prune``
      - ``bool``
      - ``false``
@@ -190,6 +190,13 @@ Keys
      - ``false``
      - Count WARNING diagnostics as failures (exit code 1).
      - ``--strict``
+   * - ``line_length``
+     - ``int``
+     - ``88``
+     - Columns a ``def`` may use on one line; a longer signature gets one parameter per line.
+       Without a stubpy setting, ``line-length`` from ``[tool.ruff]`` (or ``ruff.toml``) is used.
+       ``0`` splits every signature with more than two parameters. See :doc:`output`.
+     - ``--line-length``
    * - ``target_python``
      - ``str``
      - ``"3.10"``

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 import stubpy
+from tests.conftest import one_line
 
 MYPY = Path(__file__).resolve().parents[3] / ".venvs" / "compare" / "Scripts" / "mypy.exe"
 
@@ -94,8 +95,8 @@ def stub(tmp_path):
 
 def test_preset_methods_keep_the_source_signature(stub):
     text = stub.read_text(encoding="utf-8")
-    flat = " ".join(text.split())
-    assert "def glow( self, radius: float = 2.0, *, color: str = 'white', ) -> R_co: ..." in flat
+    flat = one_line(text)
+    assert "def glow(self, radius: float = 2.0, *, color: str = 'white') -> R_co: ..." in flat
     assert "def count(self, n: int, /) -> int: ..." in flat
     assert "blur: _Opaque" in flat
     assert "class TextEffects(_EffectNames[Text]):" in text
@@ -191,8 +192,8 @@ def assigned(tmp_path, request):
 
 
 def test_preset_assignments_take_the_target_signature(assigned):
-    flat = " ".join(assigned.read_text(encoding="utf-8").split())
-    assert "def fire( self, intensity: float = 1.0, *, color: str = 'orange', ) -> R_co: ..." in flat
+    flat = one_line(assigned.read_text(encoding="utf-8"))
+    assert "def fire(self, intensity: float = 1.0, *, color: str = 'orange') -> R_co: ..." in flat
     assert "def bob(self, height: float = 4.0) -> R_co: ..." in flat
 
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import re
 import sys
 import tempfile
 import textwrap
@@ -70,6 +71,13 @@ def flatten(content: str) -> str:
             out.append(line)
     out.extend(buf)
     return "\n".join(out)
+
+
+def one_line(content: str) -> str:
+    """Collapse all whitespace, so wrapped and unwrapped signatures compare equal."""
+    text = " ".join(content.split())
+    text = text.replace("( ", "(").replace("[ ", "[")
+    return re.sub(r",? ([)\]])", r"\1", text)
 
 
 def assert_valid_syntax(content: str) -> None:

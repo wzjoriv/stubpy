@@ -8,7 +8,7 @@ import difflib
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from stubpy._constants import DEFAULT_EXCLUDE, DEFAULT_IMPORT_TIMEOUT
 from stubpy.config._constants import DEFAULT_TARGET_PYTHON
@@ -18,7 +18,7 @@ from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy, coerce_imports, coerce_patterns
 
 _BOOL_FIELDS = (
-    "include_private", "respect_all", "include_docstrings", "infer_types", "incremental",
+    "include_private", "respect_all", "include_docstrings", "infer_types",
     "resolve_kwargs", "resolve_args", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
     "isolate",
 )
@@ -75,10 +75,14 @@ class Config:
         Fill in missing parameter and return types from NumPy, Google or
         Sphinx docstrings.  Defaults to ``False``.  Safe return types and the
         docstring types of forwarded keywords are inferred either way.
-    incremental : bool
-        Wrap the generated stub in ``# stubpy: auto-generated begin/end``
-        markers and merge it into an existing ``.pyi``, keeping manual
-        edits outside the markers.  Defaults to ``False``.
+    incremental : bool or "auto"
+        Merge the generated stub into an existing ``.pyi``, keeping what
+        the user wrote: edits outside ``# stubpy: generated begin/end``
+        regions and ``# stubpy: manual begin/end`` blocks.  ``"auto"``
+        merges only into a stub that has such markers and otherwise
+        overwrites as usual; ``True`` always merges (a new stub is wrapped
+        in generated markers, one without markers is left alone);
+        ``False`` never merges.  Defaults to ``"auto"``.
     resolve_kwargs : bool
         Expand ``**kwargs`` into the parameters it is forwarded to.
         Defaults to ``True``.
@@ -146,6 +150,10 @@ class Config:
         ``Annotated[NDArray[float32], dict(shape=(None, 3), order='C')]``, as
         nanobind's own stub generator writes it.  Defaults to ``False``
         (a plain ``NDArray``).
+    line_length : int
+        Columns a ``def`` may use on one line; a longer signature gets one parameter per line. ``0`` keeps
+        that layout for every signature with more than two parameters. Without a stubpy setting,
+        ``[tool.ruff] line-length`` from the same ``pyproject.toml`` is used. Defaults to 88.
     target_python : str
         Oldest Python (``"3.10"``) the stubs must import on: ``typing`` names
         added later (``Self``, ``override``, ``TypeIs``, ``deprecated``, ...)
@@ -179,7 +187,7 @@ class Config:
     respect_all: bool = True
     include_docstrings: bool = False
     infer_types: bool = False
-    incremental: bool = False
+    incremental: bool | Literal["auto"] = "auto"
     resolve_kwargs: bool = True
     resolve_args: bool = True
     union_style: UnionStyle = UnionStyle.MODERN
@@ -199,12 +207,14 @@ class Config:
     strict: bool = False
     array_metadata: bool = False
     target_python: str = DEFAULT_TARGET_PYTHON
+    line_length: int = 88
     docstrings: DocstringTargets = DocstringTargets()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "target_python", _version_text(self.target_python))
         for name, enum in _CHOICE_FIELDS.items():
             object.__setattr__(self, name, enum.coerce(getattr(self, name), name))
+        object.__setattr__(self, "incremental", _incremental(self.incremental))
         for name in _BOOL_FIELDS:
             if not isinstance(getattr(self, name), bool):
                 raise TypeError(f"{name} must be a bool, not {type(getattr(self, name)).__name__}")
@@ -216,6 +226,7 @@ class Config:
         object.__setattr__(self, "imports", coerce_imports(self.imports))
         object.__setattr__(self, "deny_imports", coerce_patterns(self.deny_imports, "deny_imports"))
         object.__setattr__(self, "import_timeout", _timeout(self.import_timeout))
+        object.__setattr__(self, "line_length", _line_length(self.line_length))
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Config:
@@ -339,3 +350,20 @@ def _string_tuple(value: Any, name: str) -> tuple[str, ...]:
         if not isinstance(item, (str, bytes)) and not hasattr(item, "__fspath__"):
             raise TypeError(f"{name} must contain strings, not {type(item).__name__}")
     return tuple(str(item) for item in items)
+
+
+def _line_length(value: object) -> int:
+    """*value* as a column count (``0`` turns width-based layout off)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"line_length must be an integer, not {type(value).__name__}")
+    if value < 0:
+        raise ValueError(f"line_length must be >= 0 (0 turns it off), not {value!r}")
+    return value
+
+
+def _incremental(value: Any) -> bool | Literal["auto"]:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.strip().lower() == "auto":
+        return "auto"
+    raise TypeError(f'incremental must be a bool or "auto", not {value!r}')

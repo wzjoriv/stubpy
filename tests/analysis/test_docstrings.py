@@ -9,6 +9,7 @@ from stubpy.analysis.docstrings._google import parse_google
 from stubpy.analysis.docstrings._numpy import parse_numpy
 from stubpy.analysis.docstrings._sphinx import parse_sphinx
 from stubpy.core.pipeline import render_module
+from tests.conftest import one_line
 
 
 class TestCleanType:
@@ -315,9 +316,7 @@ def compute(x, y, z=None):
         from stubpy.state.context import StubContext
         ctx = StubContext(config=Config(infer_types=True))
         stub = render_module(str(src), ctx)
-        assert "x: int," in stub and "y: float," in stub
-        assert "z: str | None = None," in stub
-        assert ") -> bool: ..." in stub
+        assert "def compute(x: int, y: float, z: str | None = None) -> bool: ..." in one_line(stub)
 
     def test_annotated_params_not_overridden(self, tmp_path):
         src = tmp_path / "mod.py"

@@ -6,6 +6,7 @@ import pytest
 from stubpy import Config, render
 from stubpy.extend import register_forward_resolver, register_stub_hook
 from stubpy.state import hooks
+from tests.conftest import one_line
 
 SOURCE = '''\
 def _draw(x: int, color: str = "red") -> None: ...
@@ -31,7 +32,7 @@ def test_forward_resolver(tmp_path):
     def backend(name, namespace):
         return namespace["_draw"] if name == "backend_draw" else None
 
-    assert "    x: int,\n    color: str = 'red',\n" in render(src).text
+    assert "def plot(*, x: int, color: str = 'red')" in one_line(render(src).text)
 
 
 def test_stub_hook(tmp_path):

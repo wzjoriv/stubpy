@@ -214,8 +214,11 @@ class TestIgnoreDirective:
         with tempfile.NamedTemporaryFile(suffix=".py", mode="w", delete=False, encoding="utf-8") as f:
             f.write(src)
             tmp = f.name
+        from stubpy.core.pipeline import IgnoredModule
+
         ctx = StubContext()
-        render_module(tmp, ctx)
+        with pytest.raises(IgnoredModule):
+            render_module(tmp, ctx)
         assert any("ignore" in d.message.lower() for d in ctx.diagnostics.infos)
 
     def test_no_ignore_still_generates(self):

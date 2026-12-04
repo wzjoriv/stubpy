@@ -89,5 +89,13 @@ stubpy finds the decorators by their ``hint.`` prefix in the source, so keep the
 Leaving out a whole file
 ------------------------
 
-A ``# stubpy: ignore`` comment at the top of a source file leaves its contents out of the
-stub.
+A ``# stubpy: ignore`` comment in the header of a source file gives that module no stub at all, even
+when you name the file directly. The header is everything before the first statement: the leading
+comments, the module docstring and the comments right after it.
+
+.. code-block:: python
+
+   """Helpers for the test suite."""
+   # stubpy: ignore
+
+Without a stub, type checkers read the source itself. A directive below the first statement has no effect.

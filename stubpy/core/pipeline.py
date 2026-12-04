@@ -45,7 +45,15 @@ from ._stubtext.body import emit_body
 from ._stubtext.layout import all_block, stub_text
 from ._stubtext.lazy import lazy_reexports
 from ._stubtext.unbound import bound_stub
+from ._stubtext.wrap import fit_signatures
 from .header import build_header
+
+
+class IgnoredModule(Exception):
+    """Raised for a module whose source opens with ``# stubpy: ignore``: it gets no stub file at all.
+
+    An empty stub would tell type checkers the module defines nothing; without one they read the source.
+    """
 
 
 def render_module(path: str | Path, ctx: StubContext) -> str:
@@ -158,7 +166,7 @@ def _render(path: Path, ctx: StubContext) -> str:
 
     ast_symbols = _harvest(source, tree, parsed, path, ctx)
     if ast_symbols is not None and ast_symbols.skip_file:
-        return ""
+        raise IgnoredModule(path.name)
 
     module, module_name = _load(path, ctx) if parsed is not None else (None, f"{TARGET_MODULE_PREFIX}{_safe(path.stem)}")
     replacement = ctx.module_loader.replacement(path) if module is not None else None
@@ -200,6 +208,7 @@ def _render(path: Path, ctx: StubContext) -> str:
         return "\n".join(build_header(text, ctx, module, module_name, import_map, exports, branch_bound))
 
     header, body = bound_stub(body, header_for, ctx, path.name)
+    body = fit_signatures(body, ctx.config.line_length)
     return stub_text(header, all_block(ctx.all_order, header, body), body)
 
 

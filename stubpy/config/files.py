@@ -103,13 +103,37 @@ def load_config(start: str | os.PathLike[str] = ".") -> Config:
     'none'
     """
     path = find_config_file(start)
+    ruff = _ruff_line_length(path.parent if path is not None else Path(start))
     if path is None:
-        return Config()
+        return Config(line_length=ruff) if ruff is not None else Config()
     try:
         raw = _read_table(path)
+        if ruff is not None and "line_length" not in raw and "line-length" not in raw:
+            raw = {**raw, "line_length": ruff}
         return Config.from_dict(_resolve_paths(raw, path.parent))
     except (ValueError, TypeError) as exc:
         raise ValueError(f"{path}: {exc}") from exc
+
+
+def _ruff_line_length(start: Path) -> int | None:
+    """``line-length`` from the nearest ``ruff.toml`` / ``.ruff.toml`` / ``pyproject.toml [tool.ruff]`` at or above
+    *start*, or ``None``."""
+    folder = start.resolve()
+    if folder.is_file():
+        folder = folder.parent
+    for here in (folder, *folder.parents):
+        for name in ("ruff.toml", ".ruff.toml", "pyproject.toml"):
+            candidate = here / name
+            if not candidate.is_file():
+                continue
+            try:
+                data = parse_toml(candidate)
+            except Exception:
+                continue
+            table = data if name != "pyproject.toml" else data.get("tool", {}).get("ruff")
+            if isinstance(table, dict) and isinstance(table.get("line-length"), int):
+                return int(table["line-length"])
+    return None
 
 
 def _resolve_paths(raw: dict[str, Any], base: Path) -> dict[str, Any]:

@@ -6,7 +6,7 @@ import tempfile
 import textwrap
 
 import stubpy
-from tests.conftest import assert_valid_syntax, flatten, make_stub
+from tests.conftest import assert_valid_syntax, flatten, make_stub, make_stub_ctx
 
 
 class TestPlain:
@@ -303,10 +303,10 @@ class TestTypeAliasPreservation:
 
 class TestFormatting:
     def test_many_params_multiline(self):
-        c = make_stub("""
+        c, _ = make_stub_ctx("""
             class A:
                 def __init__(self, x: int, y: int, z: int) -> None: pass
-        """)
+        """, line_length=40)
         def_lines = [l for l in c.splitlines() if "def __init__" in l]
         assert def_lines
         assert def_lines[0].rstrip().endswith("("), \
@@ -322,10 +322,10 @@ class TestFormatting:
         assert "x: int" in move_lines[0], "Expected inline formatting"
 
     def test_multiline_is_valid_python(self):
-        c = make_stub("""
+        c, _ = make_stub_ctx("""
             class A:
                 def __init__(self, a: int, b: str, c: float, d: bool = True) -> None: pass
-        """)
+        """, line_length=40)
         assert_valid_syntax(c)
 
     def test_trailing_comma_on_param_lines(self):

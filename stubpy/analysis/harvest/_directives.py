@@ -10,18 +10,25 @@ _IGNORE_RE = re.compile(r"#\s*stubpy\s*:\s*ignore\b", re.IGNORECASE)
 
 
 def has_ignore_directive(source: str) -> bool:
-    """Return ``True`` if a ``# stubpy: ignore`` comment precedes the first code line.
+    """Return ``True`` if a ``# stubpy: ignore`` comment is in the module header.
+
+    The header is the leading comments and blank lines, the module docstring, and the comments right after it:
+    everything before the first statement. A directive further down does not count.
 
     Examples
     --------
     >>> has_ignore_directive("# STUBPY: IGNORE\\nclass Foo: pass\\n")
     True
+    >>> has_ignore_directive("'Doc.'\\n# stubpy: ignore\\nclass Foo: pass\\n")
+    True
     >>> has_ignore_directive("class Foo: pass\\n# stubpy: ignore")
     False
     """
-    for line in source.splitlines():
+    lines = source.splitlines()
+    docstring_end = _docstring_end(source)
+    for number, line in enumerate(lines, start=1):
         stripped = line.strip()
-        if not stripped:
+        if not stripped or number <= docstring_end:
             continue
         if stripped.startswith("#"):
             if _IGNORE_RE.search(stripped):
@@ -29,6 +36,18 @@ def has_ignore_directive(source: str) -> bool:
             continue
         break
     return False
+
+
+def _docstring_end(source: str) -> int:
+    """The last line of the module docstring, or 0 without one (or when the source does not parse)."""
+    try:
+        body = ast.parse(source).body
+    except (SyntaxError, ValueError):
+        return 0
+    first = body[0] if body else None
+    if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+        return first.end_lineno or first.lineno
+    return 0
 
 
 def _all_items(node: ast.expr) -> tuple[list[str], list[str]] | None:

@@ -150,6 +150,9 @@ def _shared_options() -> argparse.ArgumentParser:
                    help="also allow importing NAME (pkg or pkg.*) on top of the stdlib; repeatable")
     g.add_argument("--deny-import", dest="deny_imports", metavar="NAME", action="append", default=[],
                    help="never import NAME (pkg or pkg.*); repeatable")
+    g.add_argument("--line-length", dest="line_length", metavar="N", type=int,
+                   help="columns a def may use on one line before its parameters wrap (default: 88, or ruff's "
+                        "line-length; 0 wraps every signature with more than two parameters)")
     g.add_argument("--import-timeout", dest="import_timeout", metavar="SECONDS", type=float,
                    help="stop with exit code 2 when one module takes longer than SECONDS to import "
                         "(default: 300; 0 disables)")
@@ -162,7 +165,9 @@ def _shared_options() -> argparse.ArgumentParser:
     _flag(g, "--array-metadata", "array_metadata", True,
           "keep nanobind ndarray shape / order / device as Annotated[NDArray[...], dict(...)]")
     _flag(g, "--incremental", "incremental", True,
-          "merge into existing stubs, keeping edits outside '# stubpy: auto-generated' markers")
+          "always merge into existing stubs, keeping manual blocks and edits outside generated regions "
+          "(default: merge only into stubs with '# stubpy:' markers)")
+    _flag(g, "--no-incremental", "incremental", False, "overwrite existing stubs even when they have markers")
     _flag(g, "--prune", "prune", True,
           "remove (generate) or report (check) stubs no module produced; git-tracked stubs are kept")
     _flag(g, "--typecheck", "typecheck", True,

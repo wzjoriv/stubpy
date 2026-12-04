@@ -52,5 +52,4 @@ class TestGenerateStubPipeline:
         src.write_text("# stubpy: ignore\nx: int = 1\n")
         out = tmp_path / "mod.pyi"
         stubpy.generate(str(src))
-        content = out.read_text()
-        assert "x:" not in content
+        assert not out.exists()  # no stub: an empty one would hide the module from type checkers

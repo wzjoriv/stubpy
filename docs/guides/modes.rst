@@ -326,7 +326,8 @@ These apply with or without the import:
 * A module that defines ``__all__`` is stubbed with only the names it lists
   (``respect_all``, on by default).
 * Names that start with ``_`` are left out unless ``include_private`` is on.
-* A ``# stubpy: ignore`` comment at the top of a file leaves its contents out of the stub.
+* A ``# stubpy: ignore`` comment in a file's header (before the first statement, docstring included) gives
+  it no stub at all; see :doc:`hints`.
 * ``@hint.ignore`` leaves one function or class out; see :doc:`hints`.
 
 .. code-block:: python

@@ -12,6 +12,7 @@ import pytest
 
 import stubpy
 from stubpy import Config, Level
+from tests.conftest import one_line
 
 CORPUS = Path(__file__).resolve().parents[3] / "corpora" / "drawlib" / "drawlib"
 PEP695_MODULE = "_aliases312"
@@ -183,7 +184,7 @@ def test_type_checking_branch_wins(corpus):
 def test_partial_module_attributes(corpus):
     _, root = corpus
     length = _stub(root, "attributes/length.pyi")
-    assert "def px(\n    value: float,\n    *,\n    unit: Unit = Unit.PX,\n) -> Length: ..." in length
+    assert "def px(value: float, *, unit: Unit = Unit.PX) -> Length: ..." in one_line(length)
 
 
 def test_dataclass_initvar_and_protocol(corpus):
@@ -373,7 +374,7 @@ def test_dataclass_replace_expands_into_fields(corpus):
 def test_template_variadics_take_the_signature_of_the_method_they_forward_to(corpus):
     _, root = corpus
     render = _method(_stub(root, "theme.pyi"), "render")
-    assert "name: str," in render and "scale: float = 1.0," in render
+    assert "def render(self, name: str, *, scale: float = 1.0) -> str: ..." in one_line(render)
     assert "*args" not in render and "**kwargs" not in render
 
 
@@ -410,9 +411,9 @@ def test_runtime_state_that_raises_when_inspected(corpus, source_only):
         stub = _stub(root, "runtime.pyi")
         ast.parse(stub)
         assert "settings: _LazySettings" in stub
-        assert "def from_tuple(cls: type[NamedTuple], values: tuple[float, ...]) -> type[NamedTuple]: ..." in stub
+        assert "def from_tuple(cls: type[NamedTuple], values: tuple[float, ...]) -> type[NamedTuple]: ..." in one_line(stub)
         assert "    value: str" in stub and "return:" not in stub
-        assert "    id: Any," in stub and "class:" not in stub
+        assert "id: Any," in one_line(stub) and "class:" not in stub
         assert "SHORT_VERSION: TypeAlias" not in stub
     assert "SHORT_VERSION: str" in _stub(corpus[1], "runtime.pyi")
 
@@ -491,7 +492,7 @@ def test_forwarded_self_and_type_named_parameters(corpus, source_only):
         stub = _stub(root, "runtime.pyi")
         model = _section(stub, "class Model")
         assert model.count("self") == 1 and "scale: float = 1.0" in model
-        assert "    Type=None,\n    type=None," in stub
+        assert "Type=None, type=None" in one_line(stub)
 
 
 def test_module_that_opens_a_missing_file_at_import():
@@ -652,15 +653,15 @@ def test_paramspec_descriptors_dataclass_subclasses_and_init_false_fields(corpus
 def test_paramspec_preset_methods_keep_the_source_signature(corpus):
     stub = _stub(corpus[1], "palette/blend.pyi")
     darken = " ".join(_section(stub, "class _ShadeNames").split())
-    assert "def darken( self, amount: float = 0.1, *, keep_alpha: bool = True, ) -> _A_co: ..." in darken
+    assert "def darken(self, amount: float = 0.1, *, keep_alpha: bool = True) -> _A_co: ..." in one_line(darken)
     assert "class ToneShades(_ShadeNames[Gradient]):" in stub
 
 
 def test_type_checking_preset_assignments_become_methods(corpus, source_only):
     for _, root in (corpus, source_only):
         names = " ".join(_section(_stub(root, "palette/blend.pyi"), "class _ShadeNames").split())
-        assert "def lighten( self, amount: float = 0.1, *, clamp: bool = True, ) -> _A_co: ..." in names
-        assert "def pulse(self, depth: float = 0.5) -> _A_co: ..." in names
+        assert "def lighten(self, amount: float = 0.1, *, clamp: bool = True) -> _A_co: ..." in one_line(names)
+        assert "def pulse(self, depth: float = 0.5) -> _A_co: ..." in one_line(names)
 
 
 
@@ -784,3 +785,11 @@ def test_star_imported_name_is_not_re_exported_from_the_module_it_claims(corpus)
     stub = _stub(corpus[1], "ufuncs.pyi")
     assert "from .. import" not in stub and "from . import hypot" not in stub
     assert "_internal._ufuncs import" in stub
+
+
+def test_property_calls_in_a_class_body_become_properties(corpus, source_only):
+    for _, root in (corpus, source_only):
+        section = _section(_stub(root, "handles.pyi"), "class Handle")
+        assert "@property\n    def center(self) -> Point: ..." in section
+        assert "@center.setter" in section and "Point) -> None: ..." in section
+        assert "def span(self) -> float: ..." in section and "def tag(self)" in section

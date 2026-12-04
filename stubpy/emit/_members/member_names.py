@@ -3,6 +3,7 @@ Which members of a live class a stub lists: methods, nested classes, minus synth
 """
 from __future__ import annotations
 
+import functools
 import inspect
 
 from stubpy._names import is_private_name
@@ -34,7 +35,8 @@ def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubC
         names = [n for n in names if n in source_names] + sorted(n for n in names if n not in source_names)
     if info is not None:
         assigned = {a.name for a in info.attributes} - source_names
-        names = [n for n in names if n not in assigned or descriptor_function(cls, n) is not None]
+        names = [n for n in names if n not in assigned or descriptor_function(cls, n) is not None
+                 or isinstance(cls.__dict__.get(n), (property, functools.cached_property))]  # center = property(...)
     if is_dc:
         names = [
             n for n in names

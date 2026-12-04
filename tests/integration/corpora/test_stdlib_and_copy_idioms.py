@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from tests.conftest import make_stub_ctx
+from tests.conftest import make_stub_ctx, one_line
 
 BOTH = pytest.mark.parametrize("imports", ["all", "none"])
 
@@ -103,23 +103,22 @@ COPY_SOURCE = """
         return pair._replace(**changes)
 """
 
-FIELDS = "    *,\n    x: int = ...,\n    y: int = ...,\n)"
-
 
 @BOTH
 def test_dataclass_replace(imports):
     stub, _ = make_stub_ctx(COPY_SOURCE, imports=imports)
-    assert "def with_(\n        self,\n        *,\n        x: int = ...,\n        y: int = ...,\n    ) -> Point" in stub
+    assert "def with_(self, *, x: int = ..., y: int = ...) -> Point" in one_line(stub)
     assert "tag" not in stub.split("def with_(")[1].split(")")[0]
     assert "def but_x(self, *, y: int = ...) -> Point" in stub
-    assert f"def move(\n    p: Point,\n{FIELDS} -> Point" in stub
+    assert "def move(p: Point, *, x: int = ..., y: int = ...) -> Point" in one_line(stub)
 
 
 @BOTH
 def test_namedtuple_replace(imports):
     stub, _ = make_stub_ctx(COPY_SOURCE, imports=imports)
-    assert "def but(\n        self,\n        *,\n        a: int = ...,\n        b: str = ...,\n    ) -> Pair" in stub
-    assert "def swap(\n    pair: Pair,\n    *,\n    a: int = ...,\n    b: str = ...,\n) -> Pair" in stub
+    flat = one_line(stub)
+    assert "def but(self, *, a: int = ..., b: str = ...) -> Pair" in flat
+    assert "def swap(pair: Pair, *, a: int = ..., b: str = ...) -> Pair" in flat
 
 
 @pytest.mark.skipif(sys.version_info < (3, 13), reason="copy.replace needs Python 3.13")
@@ -137,7 +136,8 @@ def test_copy_replace(imports):
             def resized(self, **changes) -> "Size":
                 return copy.replace(self, **changes)
     """, imports=imports)
-    assert "w: float = ...," in stub.split("def resized(")[1] and "h: float = ...," in stub.split("def resized(")[1]
+    resized = one_line(stub.split("def resized(")[1])
+    assert "w: float = ..." in resized and "h: float = ..." in resized
 
 
 @BOTH
