@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Docs</title>
+<script>
+// The language to open: the one chosen in the menu before, else the closest to the browser's, else the source's.
+(function () {
+  var built = __BUILT__, source = "__SOURCE__";
+  function closest(tag) {
+    var parts = tag.replace("_", "-").split("-"), base = parts[0].toLowerCase();
+    var region = (parts[parts.length - 1] || "").toUpperCase();
+    var exact = built.filter(function (c) { return c.toLowerCase() === tag.replace("-", "_").toLowerCase(); })[0];
+    if (exact) return exact;
+    if (base === "zh") {                  // Traditional for Hong Kong, Taiwan, Macau and the Hant script
+      var hant = /^(HK|TW|MO|HANT)$/.test(region) || /hant/i.test(tag);
+      var zh = built.filter(function (c) { return c.indexOf("zh") === 0; });
+      return zh.filter(function (c) { return hant ? /_(HK|TW|MO)/.test(c) : /_CN/.test(c); })[0] || zh[0];
+    }
+    return built.filter(function (c) { return c.split("_")[0].toLowerCase() === base; })[0];
+  }
+  var pick = null;
+  try { pick = localStorage.getItem("docs-i18n-lang"); } catch (e) {}
+  if (built.indexOf(pick) < 0) pick = null;
+  var wanted = navigator.languages || [navigator.language || ""];
+  for (var i = 0; !pick && i < wanted.length; i++) pick = closest(wanted[i] || "");
+  location.replace((pick || source) + "/index.html");
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=__SOURCE__/index.html"></noscript>
+<a href="__SOURCE__/index.html">__SOURCE__</a>

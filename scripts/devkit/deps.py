@@ -4,6 +4,7 @@ List what the enabled tools need, print the dev extra, install it or check that 
 
 from __future__ import annotations
 
+import functools
 import importlib
 import importlib.metadata
 import re
@@ -46,6 +47,7 @@ def _applies(requirement: str) -> bool:
     return _COMPARE[match.group(1)](sys.version_info[: len(wanted)], wanted)
 
 
+@functools.cache
 def _modules() -> dict[str, Any]:
     """The enabled tools: table name -> imported module."""
     from . import GENERAL
@@ -53,7 +55,10 @@ def _modules() -> dict[str, Any]:
     found = {}
     for key, module in GENERAL.items():
         if key in settings():
-            found[key] = importlib.import_module(f"{__package__}.{module}")
+            try:
+                found[key] = importlib.import_module(f"{__package__}.{module}")
+            except ImportError as exc:
+                typer.echo(f"{key}: cannot list its requirements until {exc.name or exc} is installed", err=True)
     return found
 
 

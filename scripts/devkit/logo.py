@@ -198,7 +198,8 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         check: Annotated[bool, typer.Option(
             "--check", help="Write nothing; exit 1 when a file on disk differs from the generated one.")] = False,
         preset: Annotated[list[str] | None, typer.Option(
-            "--preset", help=f"Asset set to build, repeatable: {', '.join(PRESETS)}. Defaults to [tool.devkit.logo] presets.")] = None,
+            "--preset",
+            help=f"Asset set to build, repeatable: {', '.join(PRESETS)}. Defaults to [tool.devkit.logo] presets.")] = None,
     ) -> None:
         """Write the logo assets: web (SVG, PNG, ICO, ICNS, favicon, manifest) and any platform presets."""
         chosen = preset or presets

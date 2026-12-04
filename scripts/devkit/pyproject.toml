@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "devkit"
+version = "0.1.0"
+description = "Project-agnostic developer tools behind one typer app, configured by [tool.devkit] in pyproject.toml."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["typer>=0.12", "tomli; python_version < '3.11'"]
+
+# The repository root is the package itself, so a copy into a project's scripts/devkit stays verbatim.
+[tool.setuptools]
+package-dir = {"devkit" = "."}
+packages = ["devkit", "devkit.docs_i18n", "devkit.docs_i18n.static"]
+
+[tool.setuptools.package-data]
+"devkit.docs_i18n.static" = ["*.css", "*.js", "*.html"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "B", "PIE", "C4"]

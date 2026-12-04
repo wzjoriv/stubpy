@@ -1,5 +1,5 @@
 """
-Build executables with PyInstaller (user data kept) and zip them for sharing.
+Build executables with PyInstaller (the data files next to it kept) and zip them for sharing.
 """
 
 from __future__ import annotations
@@ -47,10 +47,10 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     zip_name = typed(cfg, "zip", str, f"{dist.name}-{{version}}-{{os}}.zip", WHERE)
     version = typed(cfg, "version", str, "", WHERE)
     before = typed(cfg, "before", list, [], WHERE)
-    aside = dist.parent.parent / "build" / "kept-user-data"
+    aside = dist.parent.parent / "build" / "kept-data-files"
 
     def build(steps: bool = typer.Option(True, "--steps/--no-steps", help="Run the project's steps first.")) -> None:
-        """Build the executables (the user data next to an earlier build is kept)."""
+        """Build the executables (the data files next to an earlier build are kept)."""
         for _name, fn in hooks(before, WHERE) if steps else []:
             fn()
         if aside.exists():
@@ -71,7 +71,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         raise typer.Exit(code)
 
     def release() -> None:
-        """Zip the built executables for sharing, without the user files (`keep`)."""
+        """Zip the built executables for sharing, without the data files (`keep`)."""
         if not dist.is_dir():
             typer.echo(f"no {shown(dist)}: run python scripts/dev.py build first", err=True)
             raise typer.Exit(1)
