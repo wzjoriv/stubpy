@@ -386,14 +386,38 @@
 <span class="sd">    'none'</span>
 <span class="sd">    """</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">find_config_file</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+    <span class="n">ruff</span> <span class="o">=</span> <span class="n">_ruff_line_length</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">parent</span> <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">start</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">Config</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">Config</span><span class="p">(</span><span class="n">line_length</span><span class="o">=</span><span class="n">ruff</span><span class="p">)</span> <span class="k">if</span> <span class="n">ruff</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Config</span><span class="p">()</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="n">_read_table</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ruff</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"line_length"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">raw</span> <span class="ow">and</span> <span class="s2">"line-length"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">raw</span><span class="p">:</span>
+            <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">raw</span><span class="p">,</span> <span class="s2">"line_length"</span><span class="p">:</span> <span class="n">ruff</span><span class="p">}</span>
         <span class="k">return</span> <span class="n">Config</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">_resolve_paths</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="p">))</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_ruff_line_length</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``line-length`` from the nearest ``ruff.toml`` / ``.ruff.toml`` / ``pyproject.toml [tool.ruff]`` at or above</span>
+<span class="sd">    *start*, or ``None``."""</span>
+    <span class="n">folder</span> <span class="o">=</span> <span class="n">start</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">folder</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+        <span class="n">folder</span> <span class="o">=</span> <span class="n">folder</span><span class="o">.</span><span class="n">parent</span>
+    <span class="k">for</span> <span class="n">here</span> <span class="ow">in</span> <span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="o">*</span><span class="n">folder</span><span class="o">.</span><span class="n">parents</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"ruff.toml"</span><span class="p">,</span> <span class="s2">".ruff.toml"</span><span class="p">,</span> <span class="s2">"pyproject.toml"</span><span class="p">):</span>
+            <span class="n">candidate</span> <span class="o">=</span> <span class="n">here</span> <span class="o">/</span> <span class="n">name</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">candidate</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+                <span class="k">continue</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="n">parse_toml</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">table</span> <span class="o">=</span> <span class="n">data</span> <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"pyproject.toml"</span> <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ruff"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"line-length"</span><span class="p">),</span> <span class="nb">int</span><span class="p">):</span>
+                <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"line-length"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="kc">None</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_paths</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">base</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>

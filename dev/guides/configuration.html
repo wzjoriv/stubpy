@@ -399,10 +399,10 @@ instead of a plain <code class="docutils literal notranslate"><span class="pre">
 <td><p><code class="docutils literal notranslate"><span class="pre">--array-metadata</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">incremental</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
-<td><p>Wrap the stub in <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">auto-generated</span></code> markers and merge it into an existing <code class="docutils literal notranslate"><span class="pre">.pyi</span></code>, keeping edits outside the markers.</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--incremental</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
+<td><p>Merge into an existing <code class="docutils literal notranslate"><span class="pre">.pyi</span></code>, keeping manual blocks and edits outside generated regions. <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> merges only into stubs with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers; <code class="docutils literal notranslate"><span class="pre">true</span></code> always merges; <code class="docutils literal notranslate"><span class="pre">false</span></code> never does. See <a class="reference internal" href="incremental.html"><span class="doc">Incremental updates</span></a>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--incremental</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-incremental</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prune</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
@@ -508,7 +508,15 @@ clear the cache folder after upgrading a dependency the stubs import.</p></td>
 <td><p>Count WARNING diagnostics as failures (exit code 1).</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--strict</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">target_python</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">line_length</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">88</span></code></p></td>
+<td><p>Columns a <code class="docutils literal notranslate"><span class="pre">def</span></code> may use on one line; a longer signature gets one parameter per line.
+Without a stubpy setting, <code class="docutils literal notranslate"><span class="pre">line-length</span></code> from <code class="docutils literal notranslate"><span class="pre">[tool.ruff]</span></code> (or <code class="docutils literal notranslate"><span class="pre">ruff.toml</span></code>) is used.
+<code class="docutils literal notranslate"><span class="pre">0</span></code> splits every signature with more than two parameters. See <a class="reference internal" href="output.html"><span class="doc">Output style</span></a>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--line-length</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">target_python</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;3.10&quot;</span></code></p></td>
 <td><p>Oldest Python the stubs must import on. <code class="docutils literal notranslate"><span class="pre">typing</span></code> names added later (<code class="docutils literal notranslate"><span class="pre">Self</span></code>,

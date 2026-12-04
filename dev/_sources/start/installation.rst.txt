@@ -8,12 +8,26 @@ CPython 3.10 to 3.15 and PyPy, and it runs in Pyodide (WebAssembly).
 
    $ pip install stubpy
 
-or, with uv:
+or, with uv, as a dev dependency of a project:
 
 .. code-block:: console
 
-   $ uv add --dev stubpy          # in a project
-   $ uvx stubpy render mod.py     # one-off
+   $ uv add --dev stubpy
+
+As a standalone tool
+--------------------
+
+stubpy can stub any project without being added to it. Install it once as a tool, or run it on demand:
+
+.. code-block:: console
+
+   $ pipx install stubpy              # or: uv tool install stubpy
+   $ uvx stubpy src/mypkg -o stubs    # one-off run, nothing installed
+
+stubpy imports the modules it stubs (see :doc:`../guides/modes`). A tool install has its own environment, so
+either run stubpy from the environment
+that has the package's dependencies, add them to the tool's environment (``pipx inject stubpy mypkg``,
+``uvx --with mypkg stubpy ...``), or stub from the source alone with ``--no-import``.
 
 Check the install:
 

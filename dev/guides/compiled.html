@@ -311,7 +311,7 @@ from its C sources (both in <a class="reference internal" href="compiled-sources
 directly without either, it is an ERROR.</p></li>
 <li><p>When a <code class="docutils literal notranslate"><span class="pre">.py</span></code> and an extension share a name, the <code class="docutils literal notranslate"><span class="pre">.py</span></code> wins.</p></li>
 <li><p>A hand-written <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> next to an extension is kept when generating in place (INFO
-note). Writing to an output folder, or <code class="docutils literal notranslate"><span class="pre">--incremental</span></code>, replaces or merges it.</p></li>
+note). Writing to an output folder replaces it; <code class="docutils literal notranslate"><span class="pre">--incremental</span></code>, or markers in the stub, merge into it.</p></li>
 </ul>
 <section id="submodules-inside-one-extension">
 <h3>Submodules inside one extension<a class="headerlink" href="#submodules-inside-one-extension" title="Link to this heading">¶</a></h3>

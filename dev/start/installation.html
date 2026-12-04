@@ -296,17 +296,28 @@ CPython 3.10 to 3.15 and PyPy, and it runs in Pyodide (WebAssembly).</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>pip<span class="w"> </span>install<span class="w"> </span>stubpy
 </pre></div>
 </div>
-<p>or, with uv:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>uv<span class="w"> </span>add<span class="w"> </span>--dev<span class="w"> </span>stubpy<span class="w">          </span><span class="c1"># in a project</span>
-<span class="gp">$ </span>uvx<span class="w"> </span>stubpy<span class="w"> </span>render<span class="w"> </span>mod.py<span class="w">     </span><span class="c1"># one-off</span>
+<p>or, with uv, as a dev dependency of a project:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>uv<span class="w"> </span>add<span class="w"> </span>--dev<span class="w"> </span>stubpy
 </pre></div>
 </div>
+<section id="as-a-standalone-tool">
+<h2>As a standalone tool<a class="headerlink" href="#as-a-standalone-tool" title="Link to this heading">¶</a></h2>
+<p>stubpy can stub any project without being added to it. Install it once as a tool, or run it on demand:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>pipx<span class="w"> </span>install<span class="w"> </span>stubpy<span class="w">              </span><span class="c1"># or: uv tool install stubpy</span>
+<span class="gp">$ </span>uvx<span class="w"> </span>stubpy<span class="w"> </span>src/mypkg<span class="w"> </span>-o<span class="w"> </span>stubs<span class="w">    </span><span class="c1"># one-off run, nothing installed</span>
+</pre></div>
+</div>
+<p>stubpy imports the modules it stubs (see <a class="reference internal" href="../guides/modes.html"><span class="doc">Source and runtime</span></a>). A tool install has its own environment, so
+either run stubpy from the environment
+that has the package’s dependencies, add them to the tool’s environment (<code class="docutils literal notranslate"><span class="pre">pipx</span> <span class="pre">inject</span> <span class="pre">stubpy</span> <span class="pre">mypkg</span></code>,
+<code class="docutils literal notranslate"><span class="pre">uvx</span> <span class="pre">--with</span> <span class="pre">mypkg</span> <span class="pre">stubpy</span> <span class="pre">...</span></code>), or stub from the source alone with <code class="docutils literal notranslate"><span class="pre">--no-import</span></code>.</p>
 <p>Check the install:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>--version
 <span class="go">stubpy 0.7.1</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">stubpy</span></code> runs the same command.</p>
+</section>
 <section id="supported-runtimes">
 <h2>Supported runtimes<a class="headerlink" href="#supported-runtimes" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
@@ -441,6 +452,7 @@ limits import-time side effects; it is not a security sandbox. See <a class="ref
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Installation</a><ul>
+<li><a class="reference internal" href="#as-a-standalone-tool">As a standalone tool</a></li>
 <li><a class="reference internal" href="#supported-runtimes">Supported runtimes</a></li>
 <li><a class="reference internal" href="#extras">Extras</a></li>
 <li><a class="reference internal" href="#from-source">From source</a></li>

@@ -379,8 +379,14 @@ pattern and leaves the fallback <code class="docutils literal notranslate"><span
 </section>
 <section id="leaving-out-a-whole-file">
 <h2>Leaving out a whole file<a class="headerlink" href="#leaving-out-a-whole-file" title="Link to this heading">¶</a></h2>
-<p>A <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">ignore</span></code> comment at the top of a source file leaves its contents out of the
-stub.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">ignore</span></code> comment in the header of a source file gives that module no stub at all, even
+when you name the file directly. The header is everything before the first statement: the leading
+comments, the module docstring and the comments right after it.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Helpers for the test suite."""</span>
+<span class="c1"># stubpy: ignore</span>
+</pre></div>
+</div>
+<p>Without a stub, type checkers read the source itself. A directive below the first statement has no effect.</p>
 </section>
 </section>
 

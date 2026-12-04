@@ -358,8 +358,8 @@ dataclasses, enums, <code class="docutils literal notranslate"><span class="pre"
 overloads.</p></li>
 <li><p><strong>Header.</strong> The <code class="docutils literal notranslate"><span class="pre">typing</span></code> and cross-module imports the text needs are added at the top.</p></li>
 <li><p><strong>Result.</strong> Text and diagnostics are returned as a <a class="reference internal" href="../reference/api/results.html#stubpy.StubResult" title="stubpy.StubResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">StubResult</span></code></a>.</p></li>
-<li><p><strong>Write, merge or compare.</strong> <code class="docutils literal notranslate"><span class="pre">generate</span></code> writes the file. With <code class="docutils literal notranslate"><span class="pre">incremental</span></code> the text
-is first merged into the existing stub. <code class="docutils literal notranslate"><span class="pre">check</span></code> compares it with the file on disk.</p></li>
+<li><p><strong>Write, merge or compare.</strong> <code class="docutils literal notranslate"><span class="pre">generate</span></code> writes the file. When the existing stub has markers
+(or <code class="docutils literal notranslate"><span class="pre">incremental</span></code> is on) the text is first merged into it. <code class="docutils literal notranslate"><span class="pre">check</span></code> compares it with the file on disk.</p></li>
 </ol>
 </section>
 <section id="sub-package-map">

@@ -358,10 +358,11 @@ its import path beneath it (<code class="docutils literal notranslate"><span cla
 <code class="docutils literal notranslate"><span class="pre">&lt;output&gt;/mypkg/core.pyi</span></code>) and every package gets an
 <code class="docutils literal notranslate"><span class="pre">__init__.pyi</span></code>.  Defaults to <code class="docutils literal notranslate"><span class="pre">config.output_dir</span></code>, and without
 that each stub goes next to its source; there, an existing stub of
-an extension module is kept (it is often hand-written) unless
-<code class="docutils literal notranslate"><span class="pre">incremental</span></code> is on.</p></li>
-<li><p><strong>config</strong> (<a class="reference internal" href="config.html#stubpy.Config" title="stubpy.Config"><em>Config</em></a><em>, </em><em>optional</em>) – Run options; defaults to <code class="docutils literal notranslate"><span class="pre">Config()</span></code>.  With <code class="docutils literal notranslate"><span class="pre">incremental=True</span></code>
-the stub is merged into the existing file.</p></li>
+an extension module is kept (it is often hand-written) unless it is
+merged into.</p></li>
+<li><p><strong>config</strong> (<a class="reference internal" href="config.html#stubpy.Config" title="stubpy.Config"><em>Config</em></a><em>, </em><em>optional</em>) – Run options; defaults to <code class="docutils literal notranslate"><span class="pre">Config()</span></code>.  An existing stub with
+<code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers is merged into (<code class="docutils literal notranslate"><span class="pre">incremental=&quot;auto&quot;</span></code>);
+<code class="docutils literal notranslate"><span class="pre">incremental=True</span></code> merges into every stub.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

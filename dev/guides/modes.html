@@ -622,7 +622,8 @@ than the running Python: that file is skipped with a WARNING (see <a class="refe
 <li><p>A module that defines <code class="docutils literal notranslate"><span class="pre">__all__</span></code> is stubbed with only the names it lists
 (<code class="docutils literal notranslate"><span class="pre">respect_all</span></code>, on by default).</p></li>
 <li><p>Names that start with <code class="docutils literal notranslate"><span class="pre">_</span></code> are left out unless <code class="docutils literal notranslate"><span class="pre">include_private</span></code> is on.</p></li>
-<li><p>A <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">ignore</span></code> comment at the top of a file leaves its contents out of the stub.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">ignore</span></code> comment in a file’s header (before the first statement, docstring included) gives
+it no stub at all; see <a class="reference internal" href="hints.html"><span class="doc">Hints</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&#64;hint.ignore</span></code> leaves one function or class out; see <a class="reference internal" href="hints.html"><span class="doc">Hints</span></a>.</p></li>
 </ul>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># priv.py</span>
