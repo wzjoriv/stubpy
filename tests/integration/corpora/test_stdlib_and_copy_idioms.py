@@ -136,7 +136,8 @@ def test_copy_replace(imports):
             def resized(self, **changes) -> "Size":
                 return copy.replace(self, **changes)
     """, imports=imports)
-    assert "w: float = ...," in stub.split("def resized(")[1] and "h: float = ...," in stub.split("def resized(")[1]
+    resized = one_line(stub.split("def resized(")[1])
+    assert "w: float = ..." in resized and "h: float = ..." in resized
 
 
 @BOTH

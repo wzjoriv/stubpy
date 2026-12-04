@@ -88,7 +88,7 @@ def _property_lines(attr: VariableInfo, ci: ClassInfo, ctx: StubContext, indent:
     keywords = {k.arg: k.value for k in node.keywords if k.arg}
     fget = node.args[0] if node.args else keywords.get("fget") or keywords.get("func")
     fset = node.args[1] if len(node.args) > 1 else keywords.get("fset")
-    returns = _getter_type(fget, ci, ctx)
+    returns = getter_type(fget, ci, ctx)
     ret = f" -> {returns}" if returns else ""
     lines = [f"{indent}@{decorator}", f"{indent}def {attr.name}(self){ret}: ..."]
     if fset is not None and decorator == "property":
@@ -97,7 +97,7 @@ def _property_lines(attr: VariableInfo, ci: ClassInfo, ctx: StubContext, indent:
     return lines
 
 
-def _getter_type(fget: ast.expr | None, ci: ClassInfo, ctx: StubContext) -> str:
+def getter_type(fget: ast.expr | None, ci: ClassInfo, ctx: StubContext) -> str:
     """The return type of the method *fget* names, or that a lambda *fget* calls as ``self.method(...)``."""
     if isinstance(fget, ast.Lambda) and isinstance(fget.body, ast.Call) and isinstance(fget.body.func, ast.Attribute):
         target = fget.body.func.attr

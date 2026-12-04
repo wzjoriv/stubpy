@@ -3,6 +3,7 @@ Method stubs: regular, class, static, abstract, async, property and cached-prope
 """
 from __future__ import annotations
 
+import ast
 import builtins
 import functools
 import inspect
@@ -41,6 +42,7 @@ from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
 from ._defs.reads import with_reads
 from ._defs.variadic_notes import forwarding_callees, note_compiled_overloads, warn_dynamic_kwargs
+from ._members.ast_attributes import getter_type
 from ._members.descriptors import find_property_mro, is_abstract_method, is_async_callable, is_async_generator
 from ._members.dunders import dunder_param_types, dunder_return, protocol_params
 from ._members.method_lookup import class_info_of, descriptor_function, function_ast_infos, method_ast_info
@@ -71,17 +73,27 @@ def _setter_signature(fset: Any, ctx: StubContext, getter_type: str = "") -> str
     return f"{val_name}: {val_ann_str}" if val_ann_str else val_name
 
 
-def _lambda_getter_type(cls: type, fget: Any, ctx: StubContext) -> str:
+def _lambda_getter_type(cls: type, name: str, fget: Any, ctx: StubContext) -> str:
     """The return type of the one method a lambda getter calls (``property(lambda self: self._point("c"))``), or ``""``.
 
-    The lambda's code reads a single attribute name; when that is an annotated method of *cls*, its return type is
-    the property's.
+    The lambda's code names the method it reads; when the interpreter does not record that (GraalPy), the class
+    source's ``name = property(...)`` is read instead.
     """
-    code = getattr(fget, "__code__", None)
-    if getattr(fget, "__name__", None) != "<lambda>" or code is None or len(code.co_names) != 1:
+    if getattr(fget, "__name__", None) != "<lambda>":
         return ""
-    method = getattr(cls, code.co_names[0], None)
-    return hint_text(method, "return", ctx) if callable(method) else ""
+    names = getattr(getattr(fget, "__code__", None), "co_names", ())
+    if len(names) == 1:
+        method = getattr(cls, names[0], None)
+        return hint_text(method, "return", ctx) if callable(method) else ""
+    info = class_info_of(cls, ctx)
+    attr = next((a for a in info.attributes if a.name == name), None) if info is not None else None
+    try:
+        call = ast.parse(attr.value_repr or "", mode="eval").body if attr is not None else None
+    except SyntaxError:
+        return ""
+    if not isinstance(call, ast.Call) or not call.args or info is None:
+        return ""
+    return getter_type(call.args[0], info, ctx)
 
 
 def _property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
@@ -91,7 +103,7 @@ def _property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
 
     ret_str = hint_text(complete_prop.fget, "return", ctx) if complete_prop.fget is not None else ""
     if not ret_str:
-        ret_str = _lambda_getter_type(cls, complete_prop.fget, ctx)
+        ret_str = _lambda_getter_type(cls, method_name, complete_prop.fget, ctx)
     ret_part = f" -> {ret_str}" if ret_str else ""
 
     lines: list[str] = [f"{indent}@property"]
