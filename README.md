@@ -44,8 +44,19 @@ CPython 3.10 to 3.15 (free-threaded 3.14t included), PyPy, GraalPy and Pyodide. 
 ## Install
 
 ```bash
-pip install stubpy
+pip install stubpy             # into the current environment
+uv add --dev stubpy            # as a project dev dependency
 ```
+
+stubpy also works as a standalone tool for any project, without adding it to that project:
+
+```bash
+pipx install stubpy            # or: uv tool install stubpy
+uvx stubpy src/mypkg -o stubs  # one-off run, nothing installed
+```
+
+To import a package while stubbing it, run stubpy in that package's environment (or install it with
+`pipx inject stubpy mypkg`); stubpy can also stub from the source alone with `--no-import`.
 
 ## Use
 
