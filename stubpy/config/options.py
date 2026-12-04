@@ -146,6 +146,10 @@ class Config:
         ``Annotated[NDArray[float32], dict(shape=(None, 3), order='C')]``, as
         nanobind's own stub generator writes it.  Defaults to ``False``
         (a plain ``NDArray``).
+    line_length : int
+        Columns a ``def`` may use on one line; a longer signature gets one parameter per line. ``0`` keeps
+        that layout for every signature with more than two parameters. Without a stubpy setting,
+        ``[tool.ruff] line-length`` from the same ``pyproject.toml`` is used. Defaults to 88.
     target_python : str
         Oldest Python (``"3.10"``) the stubs must import on: ``typing`` names
         added later (``Self``, ``override``, ``TypeIs``, ``deprecated``, ...)
@@ -199,6 +203,7 @@ class Config:
     strict: bool = False
     array_metadata: bool = False
     target_python: str = DEFAULT_TARGET_PYTHON
+    line_length: int = 88
     docstrings: DocstringTargets = DocstringTargets()
 
     def __post_init__(self) -> None:
@@ -216,6 +221,7 @@ class Config:
         object.__setattr__(self, "imports", coerce_imports(self.imports))
         object.__setattr__(self, "deny_imports", coerce_patterns(self.deny_imports, "deny_imports"))
         object.__setattr__(self, "import_timeout", _timeout(self.import_timeout))
+        object.__setattr__(self, "line_length", _line_length(self.line_length))
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Config:
@@ -339,3 +345,12 @@ def _string_tuple(value: Any, name: str) -> tuple[str, ...]:
         if not isinstance(item, (str, bytes)) and not hasattr(item, "__fspath__"):
             raise TypeError(f"{name} must contain strings, not {type(item).__name__}")
     return tuple(str(item) for item in items)
+
+
+def _line_length(value: object) -> int:
+    """*value* as a column count (``0`` turns width-based layout off)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"line_length must be an integer, not {type(value).__name__}")
+    if value < 0:
+        raise ValueError(f"line_length must be >= 0 (0 turns it off), not {value!r}")
+    return value

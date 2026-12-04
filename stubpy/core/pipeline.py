@@ -45,6 +45,7 @@ from ._stubtext.body import emit_body
 from ._stubtext.layout import all_block, stub_text
 from ._stubtext.lazy import lazy_reexports
 from ._stubtext.unbound import bound_stub
+from ._stubtext.wrap import fit_signatures
 from .header import build_header
 
 
@@ -207,6 +208,7 @@ def _render(path: Path, ctx: StubContext) -> str:
         return "\n".join(build_header(text, ctx, module, module_name, import_map, exports, branch_bound))
 
     header, body = bound_stub(body, header_for, ctx, path.name)
+    body = fit_signatures(body, ctx.config.line_length)
     return stub_text(header, all_block(ctx.all_order, header, body), body)
 
 

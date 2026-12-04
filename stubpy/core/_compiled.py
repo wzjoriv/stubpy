@@ -19,6 +19,7 @@ from ._stubtext.body import emit_body
 from ._stubtext.layout import all_block, stub_text
 from ._stubtext.submodules import attribute_submodules
 from ._stubtext.unbound import bound_stub
+from ._stubtext.wrap import fit_signatures
 from .header import build_header
 
 
@@ -92,6 +93,7 @@ def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_publ
     reexports = [f"from . import {child} as {child}" for child in ctx.submodules]
     header, body = bound_stub(body, lambda text: "\n".join(build_header(text, ctx, None, name, {}, reexports)),
                               ctx, name)
+    body = fit_signatures(body, ctx.config.line_length)
     return stub_text(header, all_block(ctx.all_order, header, body), body)
 
 

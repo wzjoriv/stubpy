@@ -190,6 +190,13 @@ Keys
      - ``false``
      - Count WARNING diagnostics as failures (exit code 1).
      - ``--strict``
+   * - ``line_length``
+     - ``int``
+     - ``88``
+     - Columns a ``def`` may use on one line; a longer signature gets one parameter per line.
+       Without a stubpy setting, ``line-length`` from ``[tool.ruff]`` (or ``ruff.toml``) is used.
+       ``0`` splits every signature with more than two parameters. See :doc:`output`.
+     - ``--line-length``
    * - ``target_python``
      - ``str``
      - ``"3.10"``
