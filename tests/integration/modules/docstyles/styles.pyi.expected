@@ -13,12 +13,7 @@ def np_array(
     mode: Literal['fast', 'slow'] = 'fast',
 ): ...
 
-def g_basic(
-    path: str,
-    retries: int = 3,
-    *args,
-    **kwargs: Any,
-) -> bool: ...
+def g_basic(path: str, retries: int = 3, *args, **kwargs: Any) -> bool: ...
 
 def g_yield(n: int) -> Iterator[int]: ...
 

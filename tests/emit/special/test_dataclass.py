@@ -227,10 +227,5 @@ class TestDataclassFieldsAndInit:
             "    y: float = 0.0\n"
             "    tags: list[str] = ...\n"
             "\n"
-            "    def __init__(\n"
-            "        self,\n"
-            "        x: float,\n"
-            "        y: float = 0.0,\n"
-            "        tags: list[str] = ...,\n"
-            "    ) -> None: ...\n"
+            "    def __init__(self, x: float, y: float = 0.0, tags: list[str] = ...) -> None: ...\n"
         )

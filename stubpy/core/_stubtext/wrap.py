@@ -92,13 +92,14 @@ def _joined(header: list[str]) -> str | None:
         ast.parse(joined.strip())
     except SyntaxError:
         return None
-    return joined + (ending or "\n")
+    return joined + ending  # the last line of the text may have no newline: add none
 
 
 def _split(line: str, width: int) -> str | None:
     """A long one-line ``def`` split into one parameter per line, or ``None`` when it fits or has no parameters."""
     body = line.rstrip("\r\n")
-    ending = line[len(body):] or "\n"
+    ending = line[len(body):]
+    newline = ending or "\n"
     if len(body) <= width:
         return None
     open_at = body.find("(")
@@ -111,7 +112,7 @@ def _split(line: str, width: int) -> str | None:
         return None
     inner = indent + "    "
     out = [body[:open_at + 1]] + [f"{inner}{p.strip()}," for p in params] + [f"{indent}{body[close_at:]}"]
-    text = ending.join(out) + ending
+    text = newline.join(out) + ending
     return text if _parses(text) else None
 
 

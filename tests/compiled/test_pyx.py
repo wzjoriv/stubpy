@@ -10,6 +10,7 @@ import pytest
 import stubpy
 from stubpy.compiled.pyx import read_pyx
 from stubpy.compiled.pyx._cython import available, read_with_cython
+from tests.conftest import one_line
 
 SOURCE = textwrap.dedent('''\
     """Shapes, in Cython."""
@@ -106,8 +107,9 @@ def test_unbuilt_pyx_is_stubbed_from_source(tmp_path):
     assert result.ok, result.diagnostics
     text = result.text
     ast.parse(text)
-    assert "def area(\n    w: float,\n    h: float = 1.0,\n    *,\n    exact: bool = False,\n): ..." in text
-    assert "rule: Fill = Fill.NONZERO" in text and ") -> float: ..." in text
+    flat = one_line(text)
+    assert "def area(w: float, h: float = 1.0, *, exact: bool = False): ..." in flat
+    assert "rule: Fill = Fill.NONZERO) -> float: ..." in flat
     assert "class Fill(IntEnum):\n    NONZERO = 0\n    EVENODD = 1" in text
     assert "def width(self) -> float: ...\n    @width.setter" in text
     assert "def count(self) -> int: ...\n    @property" in text

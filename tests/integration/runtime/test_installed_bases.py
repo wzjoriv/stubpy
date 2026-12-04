@@ -4,7 +4,7 @@ from __future__ import annotations
 import stubpy
 from stubpy import Config
 from stubpy.analysis._installed import installed_file
-from tests.conftest import write_tree
+from tests.conftest import one_line, write_tree
 
 
 def _project(tmp_path, base_module: str) -> str:
@@ -32,7 +32,7 @@ def test_third_party_base_resolves_from_its_source_without_running_it(tmp_path, 
     })
     monkeypatch.syspath_prepend(str(site))
     text = stubpy.render(_project(tmp_path, "thirdpkg_src.base"), config=Config(imports="none")).text
-    assert "label: str," in text and "width: int = 1," in text and "visible: bool = True," in text
+    assert "def __init__(self, label: str, *, width: int = 1, visible: bool = True) -> None: ..." in one_line(text)
     assert "**kwargs" not in text
 
 
@@ -45,7 +45,7 @@ def test_bundled_stub_wins_over_the_source(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(site))
     assert installed_file(["thirdpkg_typed", "base"]) == site / "thirdpkg_typed" / "base.pyi"
     text = stubpy.render(_project(tmp_path, "thirdpkg_typed.base"), config=Config(imports="none")).text
-    assert "width: float = ...," in text
+    assert "def __init__(self, label: str, *, width: float = ...) -> None: ..." in one_line(text)
 
 
 def test_stubs_distribution_is_used(tmp_path, monkeypatch):

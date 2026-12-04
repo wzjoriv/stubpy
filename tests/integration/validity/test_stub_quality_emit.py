@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from stubpy.state.diagnostics import Stage
-from tests.conftest import make_stub_ctx
+from tests.conftest import make_stub_ctx, one_line
 
 
 def test_context_managers_and_singledispatch_keep_their_decorators():
@@ -64,7 +64,7 @@ def test_descriptor_protocol_init_subclass_and_receiver_annotations():
     """)
     for method in ("__set_name__", "__get__", "__set__"):
         assert f"def {method}(self" in stub
-    assert "    def __init_subclass__(\n        cls,\n        *,\n        tag: str = ''," in stub
+    assert "def __init_subclass__(cls, *, tag: str = '', **kwargs: Any) -> None: ..." in one_line(stub)
     assert "@classmethod\n    def __init_subclass__" not in stub
     assert "def copy(self: E) -> E: ..." in stub
     assert "def make(cls: type[E]) -> E: ..." in stub
@@ -79,8 +79,9 @@ def test_partial_attribute_becomes_a_def():
         px = partial(Length, unit="px")
         dashed = partial(line, 0.0, stroke="red")
     """)
-    assert "def px(\n    value: float,\n    *,\n    unit: str = 'px',\n) -> Length: ..." in stub
-    assert "def dashed(\n    y1: float,\n    *,\n    stroke: str = 'red',\n    width: float = 1.0,\n) -> Length: ..." in stub
+    flat = one_line(stub)
+    assert "def px(value: float, *, unit: str = 'px') -> Length: ..." in flat
+    assert "def dashed(y1: float, *, stroke: str = 'red', width: float = 1.0) -> Length: ..." in flat
     assert "partial" not in stub.split("\n\n", 1)[1]
 
 

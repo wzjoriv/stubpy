@@ -5,6 +5,7 @@ import pytest
 
 from stubpy import Config, generate
 from stubpy.analysis.harvest import ast_harvest
+from tests.conftest import one_line
 
 ALIASES = '''
 from typing import Iterable, Mapping, Union
@@ -156,7 +157,7 @@ def test_functions_a_factory_makes_are_stubbed_as_functions(tmp_path):
     src.write_text(FACTORY_FUNCTIONS)
     generate(src, tmp_path / "out")
     stub = (tmp_path / "out" / "solvers.pyi").read_text()
-    assert "def double(\n    x,\n    *,\n    factor: int = 2,\n    verbose: bool = False,\n)" in stub
+    assert "def double(x, *, factor: int = 2, verbose: bool = False)" in one_line(stub)
     assert "def triple(" in stub and "def alias" not in stub
 
 

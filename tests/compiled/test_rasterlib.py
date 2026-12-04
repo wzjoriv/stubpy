@@ -11,6 +11,7 @@ import pytest
 
 import stubpy
 from stubpy.cli import main
+from tests.conftest import one_line
 
 CORPUS = Path(__file__).resolve().parents[2] / "corpora" / "rasterlib"
 PACKAGE = CORPUS / "rasterlib"
@@ -110,7 +111,7 @@ def test_no_extension_falls_back_to_generic_arguments(stubs):
 def test_text_signatures_keep_positional_only(stubs):
     text = _read(stubs, "_scanline.pyi")
     assert "def polygon_area(points, /) -> float: ..." in text
-    assert "    /,\n)" in _block(text, "def fill_polygons(")
+    assert "samples: int = 4, /) -> None: ..." in one_line(_block(text, "def fill_polygons("))
 
 
 def test_cython_c_types(stubs):
@@ -278,8 +279,8 @@ def test_c_api_signatures_from_the_c_source(stubs):
     if not (stubs / "_geometry.pyi").is_file():
         pytest.skip("rasterlib._geometry is not built for this interpreter")
     text = _read(stubs, "_geometry.pyi")
-    assert "def distance(\n    a: Point,\n    b: Point,\n    /,\n) -> float: ..." in text
-    assert "    *,\n    strict: bool = ...,\n) -> float: ..." in _block(text, "def clamp(")
+    assert "def distance(a: Point, b: Point, /) -> float: ..." in one_line(text)
+    assert "*, strict: bool = ...) -> float: ..." in one_line(_block(text, "def clamp("))
     assert "def quadrant(point: Any, /) -> int: ..." in text
     assert "def greet(name: str | None, /) -> str | None: ..." in text
     assert "def origin_count() -> int: ..." in text
