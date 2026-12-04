@@ -72,8 +72,8 @@ How a stub is built
    overloads.
 #. **Header.** The ``typing`` and cross-module imports the text needs are added at the top.
 #. **Result.** Text and diagnostics are returned as a :class:`~stubpy.StubResult`.
-#. **Write, merge or compare.** ``generate`` writes the file. With ``incremental`` the text
-   is first merged into the existing stub. ``check`` compares it with the file on disk.
+#. **Write, merge or compare.** ``generate`` writes the file. When the existing stub has markers
+   (or ``incremental`` is on) the text is first merged into it. ``check`` compares it with the file on disk.
 
 Sub-package map
 ---------------

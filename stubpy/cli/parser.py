@@ -165,7 +165,9 @@ def _shared_options() -> argparse.ArgumentParser:
     _flag(g, "--array-metadata", "array_metadata", True,
           "keep nanobind ndarray shape / order / device as Annotated[NDArray[...], dict(...)]")
     _flag(g, "--incremental", "incremental", True,
-          "merge into existing stubs, keeping edits outside '# stubpy: auto-generated' markers")
+          "always merge into existing stubs, keeping manual blocks and edits outside generated regions "
+          "(default: merge only into stubs with '# stubpy:' markers)")
+    _flag(g, "--no-incremental", "incremental", False, "overwrite existing stubs even when they have markers")
     _flag(g, "--prune", "prune", True,
           "remove (generate) or report (check) stubs no module produced; git-tracked stubs are kept")
     _flag(g, "--typecheck", "typecheck", True,

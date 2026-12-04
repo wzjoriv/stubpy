@@ -43,9 +43,13 @@ class TestMarkers:
 
 class TestUnsafeInput:
     @pytest.mark.parametrize("existing, message", [
-        (f"{B}\n{B}\nx: int\n{E}\n{E}\n", "nested begin marker on line 2"),
+        (f"{B}\n{B}\nx: int\n{E}\n{E}\n", "end marker on line 5 has no begin"),
         (f"x: int\n{E}\n", "end marker on line 2 has no begin"),
-        (f"{B}\nx: int\n", "begin marker on line 1 has no end"),
+        ("# stubpy: end\n", "end marker on line 1 has no begin"),
+        ("# stubpy: begin\nx: int\n# stubpy: end\n", "line 1 .* '# stubpy: generated begin' or '# stubpy: manual"),
+        (f"{B}\nx: int\n# stubpy: manual end\n", "manual end marker on line 3 closes the generated block"),
+        ("# stubpy: manual begin\nx: int\n# stubpy: generated end\n", "generated end marker on line 3 closes the man"),
+        ("class C:\n    # stubpy: manual begin\n    x: int\ny: int\n", "line 4 is indented less than the manual"),
         (f"class C:\n    {B}\n    x: int\n{E}\n", "not indented like its begin"),
         (f"def broken(:\n{B}\n{E}\n", "does not parse outside"),
     ])
@@ -55,11 +59,11 @@ class TestUnsafeInput:
 
     def test_file_is_left_alone_with_an_error(self, tmp_path):
         path = tmp_path / "m.pyi"
-        raw = f"{B}\nx: int\n".encode()
+        raw = f"x: int\n{E}\n".encode()
         path.write_bytes(raw)
         result = read_and_merge(path, "y: int\n")
         assert result.text is None and not result.ok
-        assert "no end" in result.notes[0].message
+        assert "no begin" in result.notes[0].message
         assert path.read_bytes() == raw
 
     def test_unmarked_file_is_hand_written(self, tmp_path):
@@ -174,11 +178,11 @@ class TestIncrementalRuns:
         src = tmp_path / "m.py"
         src.write_text("x: int = 1\n")
         stub = tmp_path / "m.pyi"
-        stub.write_bytes(f"{B}\n{B}\n".encode())
+        stub.write_bytes(f"{E}\n{B}\n".encode())
         report = self._gen(src)
         assert not report.ok and report.written == []
-        assert "nested begin" in report.failed[0].errors[0].message
-        assert stub.read_bytes() == f"{B}\n{B}\n".encode()
+        assert "has no begin" in report.failed[0].errors[0].message
+        assert stub.read_bytes() == f"{E}\n{B}\n".encode()
 
     def test_no_temporary_files_are_left(self, tmp_path):
         src = tmp_path / "m.py"

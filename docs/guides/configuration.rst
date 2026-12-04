@@ -99,10 +99,10 @@ Keys
        instead of a plain ``NDArray``; see :doc:`compiled`.
      - ``--array-metadata``
    * - ``incremental``
-     - ``bool``
-     - ``false``
-     - Wrap the stub in ``# stubpy: auto-generated`` markers and merge it into an existing ``.pyi``, keeping edits outside the markers.
-     - ``--incremental``
+     - ``bool`` or ``"auto"``
+     - ``"auto"``
+     - Merge into an existing ``.pyi``, keeping manual blocks and edits outside generated regions. ``"auto"`` merges only into stubs with ``# stubpy:`` markers; ``true`` always merges; ``false`` never does. See :doc:`incremental`.
+     - ``--incremental``, ``--no-incremental``
    * - ``prune``
      - ``bool``
      - ``false``
