@@ -358,3 +358,21 @@ def test_module_with_ignore_directive_gets_no_stub_file(tmp_path):
     src.write_text("# stubpy: ignore\ndef f(x: int) -> int:\n    return x\n", encoding="utf-8")
     report = stubpy.generate(src, tmp_path / "out")
     assert report.ok and not (tmp_path / "out" / "m.pyi").exists()
+
+
+def test_ignore_directive_after_the_module_docstring_counts(tmp_path):
+    import stubpy
+
+    src = tmp_path / "m.py"
+    src.write_text('"""My module."""\n# stubpy: ignore\ndef f(x: int) -> int:\n    return x\n', encoding="utf-8")
+    stubpy.generate(src, tmp_path / "out")
+    assert not (tmp_path / "out" / "m.pyi").exists()
+
+
+def test_ignore_directive_below_the_first_statement_does_not_count(tmp_path):
+    import stubpy
+
+    src = tmp_path / "m.py"
+    src.write_text("def f(x: int) -> int:\n    return x\n# stubpy: ignore\n", encoding="utf-8")
+    stubpy.generate(src, tmp_path / "out")
+    assert "def f(x: int) -> int" in (tmp_path / "out" / "m.pyi").read_text(encoding="utf-8")
