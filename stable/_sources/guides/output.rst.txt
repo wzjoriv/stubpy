@@ -64,6 +64,38 @@ Deprecated ``typing`` aliases are always written in their modern form: ``List[in
 imported from ``collections.abc`` (``Pattern`` and ``Match`` from ``re``). Names a module
 defines itself or imports from another package are left alone.
 
+Line length
+-----------
+
+A signature stays on one line when it fits in ``line_length`` columns (default 88, or ruff's
+``line-length`` when stubpy has no setting of its own) and is split one parameter per line when it
+does not:
+
+.. code-block:: python
+
+   def area(width: float, height: float, scale: float = 1.0) -> float: ...
+
+   def render(
+       canvas: Canvas,
+       shapes: Sequence[Shape],
+       *,
+       background: Color | None = None,
+       antialias: bool = True,
+   ) -> Image: ...
+
+The width is a target, not a guarantee: a single parameter longer than the width stays whole, and
+a line is only rewritten when the result still parses. A signature with a comment on one of its
+parameters keeps its layout.
+
+stubpy keeps the source's order of definitions and writes imports sorted (standard library,
+third-party, then relative). For a house style beyond that, run ruff on the stubs; it formats and
+checks ``.pyi`` files, including its ``PYI`` stub rules:
+
+.. code-block:: console
+
+   $ stubpy src/mypkg -o stubs
+   $ ruff format stubs && ruff check --fix stubs
+
 Version and platform branches
 -----------------------------
 

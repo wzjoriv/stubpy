@@ -89,7 +89,7 @@ Both print the stub, with ``Rect.__init__`` expanded:
        see, or leave a symbol out.
      - ``@hint.returns("list[int]")``
    * - Incremental merge
-     - Replaces only the marked region of an existing stub and keeps your edits.
+     - Keeps your manual blocks, or refreshes only the generated regions, of an existing stub.
      - ``stubpy --incremental``
    * - Configuration
      - ``[tool.stubpy]`` in ``pyproject.toml`` or ``stubpy.toml``; flags override the file.

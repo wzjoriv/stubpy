@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Source and runtime" href="modes.html"><link rel="prev" title="Configuration" href="configuration.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Output style - stubpy 1.7.1</title>
+        <title>Output style - stubpy 1.8.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -168,7 +168,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">stubpy 1.7.1</div></a>
+      <a href="../index.html"><div class="brand">stubpy 1.8.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -189,10 +189,10 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">stubpy 1.7.1</span>
+  <span class="sidebar-brand-text">stubpy 1.8.0</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.7.1</span>
+  <span class="sidebar-versions-label">1.8.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -342,6 +342,33 @@ without the import; the style applies to the alias declaration itself. See <a cl
 imported from <code class="docutils literal notranslate"><span class="pre">collections.abc</span></code> (<code class="docutils literal notranslate"><span class="pre">Pattern</span></code> and <code class="docutils literal notranslate"><span class="pre">Match</span></code> from <code class="docutils literal notranslate"><span class="pre">re</span></code>). Names a module
 defines itself or imports from another package are left alone.</p>
 </section>
+<section id="line-length">
+<h2>Line length<a class="headerlink" href="#line-length" title="Link to this heading">¶</a></h2>
+<p>A signature stays on one line when it fits in <code class="docutils literal notranslate"><span class="pre">line_length</span></code> columns (default 88, or ruff’s
+<code class="docutils literal notranslate"><span class="pre">line-length</span></code> when stubpy has no setting of its own) and is split one parameter per line when it
+does not:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">area</span><span class="p">(</span><span class="n">width</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span> <span class="o">...</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span>
+    <span class="n">canvas</span><span class="p">:</span> <span class="n">Canvas</span><span class="p">,</span>
+    <span class="n">shapes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Shape</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">background</span><span class="p">:</span> <span class="n">Color</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">antialias</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Image</span><span class="p">:</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p>The width is a target, not a guarantee: a single parameter longer than the width stays whole, and
+a line is only rewritten when the result still parses. A signature with a comment on one of its
+parameters keeps its layout.</p>
+<p>stubpy keeps the source’s order of definitions and writes imports sorted (standard library,
+third-party, then relative). For a house style beyond that, run ruff on the stubs; it formats and
+checks <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> files, including its <code class="docutils literal notranslate"><span class="pre">PYI</span></code> stub rules:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>src/mypkg<span class="w"> </span>-o<span class="w"> </span>stubs
+<span class="gp">$ </span>ruff<span class="w"> </span>format<span class="w"> </span>stubs<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>--fix<span class="w"> </span>stubs
+</pre></div>
+</div>
+</section>
 <section id="version-and-platform-branches">
 <h2>Version and platform branches<a class="headerlink" href="#version-and-platform-branches" title="Link to this heading">¶</a></h2>
 <p>Module-level and class-level <code class="docutils literal notranslate"><span class="pre">if</span></code> statements whose tests only compare <code class="docutils literal notranslate"><span class="pre">sys.version_info</span></code>
@@ -466,6 +493,7 @@ running interpreter takes:</p>
             <ul>
 <li><a class="reference internal" href="#">Output style</a><ul>
 <li><a class="reference internal" href="#style-options">Style options</a></li>
+<li><a class="reference internal" href="#line-length">Line length</a></li>
 <li><a class="reference internal" href="#version-and-platform-branches">Version and platform branches</a></li>
 </ul>
 </li>
@@ -478,7 +506,7 @@ running interpreter takes:</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=02e1c2dd"></script>
+</div><script src="../_static/documentation_options.js?v=de230f84"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
