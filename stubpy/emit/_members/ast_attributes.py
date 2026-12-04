@@ -3,6 +3,8 @@ AST-only class-body attribute lines: enum members, annotated fields and typed li
 """
 from __future__ import annotations
 
+import ast
+
 from stubpy._constants import ENUM_BASE_NAMES
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
@@ -60,6 +62,48 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
             text = style_text(attr.annotation_str, ctx)
             default = " = ..." if keeps_defaults and attr.value_repr is not None else bare_final_default(text, attr.value_repr)
             lines.append(f"{indent}{name}: {text}{default}")
+        elif (prop := _property_lines(attr, ci, ctx, indent)) is not None:
+            lines.extend(prop)
         elif attr.inferred_type_str and attr.inferred_type_str != "None":
             lines.append(f"{indent}{name}: {attr.inferred_type_str}")
     return lines
+
+
+_PROPERTY_CALLS = {"property": "property", "cached_property": "cached_property"}
+
+
+def _property_lines(attr: VariableInfo, ci: ClassInfo, ctx: StubContext, indent: str) -> list[str] | None:
+    """``center = property(fget, fset, doc=...)`` (lambdas or method names) as ``@property`` with a setter when one is
+    given; the getter's type comes from the annotated method it is or calls. ``None`` for any other value."""
+    try:
+        node = ast.parse(attr.value_repr or "", mode="eval").body
+    except SyntaxError:
+        return None
+    if not isinstance(node, ast.Call):
+        return None
+    head = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+    decorator = _PROPERTY_CALLS.get(head)
+    if decorator is None:
+        return None
+    keywords = {k.arg: k.value for k in node.keywords if k.arg}
+    fget = node.args[0] if node.args else keywords.get("fget") or keywords.get("func")
+    fset = node.args[1] if len(node.args) > 1 else keywords.get("fset")
+    returns = _getter_type(fget, ci, ctx)
+    ret = f" -> {returns}" if returns else ""
+    lines = [f"{indent}@{decorator}", f"{indent}def {attr.name}(self){ret}: ..."]
+    if fset is not None and decorator == "property":
+        value = f"value: {returns}" if returns else "value"
+        lines += [f"{indent}@{attr.name}.setter", f"{indent}def {attr.name}(self, {value}) -> None: ..."]
+    return lines
+
+
+def _getter_type(fget: ast.expr | None, ci: ClassInfo, ctx: StubContext) -> str:
+    """The return type of the method *fget* names, or that a lambda *fget* calls as ``self.method(...)``."""
+    if isinstance(fget, ast.Lambda) and isinstance(fget.body, ast.Call) and isinstance(fget.body.func, ast.Attribute):
+        target = fget.body.func.attr
+    elif isinstance(fget, ast.Name):
+        target = fget.id
+    else:
+        return ""
+    method = next((m for m in ci.methods if m.name == target and not m.is_overload), None)
+    return style_text(method.raw_return_annotation, ctx) if method is not None else ""

@@ -61,13 +61,27 @@ from .signature import (
 )
 
 
-def _setter_signature(fset: Any, ctx: StubContext) -> str:
-    """Return ``value: T`` for a property setter."""
+def _setter_signature(fset: Any, ctx: StubContext, getter_type: str = "") -> str:
+    """Return ``value: T`` for a property setter; an unannotated value takes the getter's type."""
     sig = signature_of(fset)
     val_params = [p for n, p in sig.parameters.items() if n not in ("self", "cls")] if sig else []
     val_name = val_params[0].name if val_params else "value"
     val_ann_str = hint_text(fset, val_name, ctx) if val_params else ""
+    val_ann_str = val_ann_str or getter_type
     return f"{val_name}: {val_ann_str}" if val_ann_str else val_name
+
+
+def _lambda_getter_type(cls: type, fget: Any, ctx: StubContext) -> str:
+    """The return type of the one method a lambda getter calls (``property(lambda self: self._point("c"))``), or ``""``.
+
+    The lambda's code reads a single attribute name; when that is an annotated method of *cls*, its return type is
+    the property's.
+    """
+    code = getattr(fget, "__code__", None)
+    if getattr(fget, "__name__", None) != "<lambda>" or code is None or len(code.co_names) != 1:
+        return ""
+    method = getattr(cls, code.co_names[0], None)
+    return hint_text(method, "return", ctx) if callable(method) else ""
 
 
 def _property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
@@ -76,6 +90,8 @@ def _property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
     complete_prop = find_property_mro(cls, method_name) or raw
 
     ret_str = hint_text(complete_prop.fget, "return", ctx) if complete_prop.fget is not None else ""
+    if not ret_str:
+        ret_str = _lambda_getter_type(cls, complete_prop.fget, ctx)
     ret_part = f" -> {ret_str}" if ret_str else ""
 
     lines: list[str] = [f"{indent}@property"]
@@ -85,7 +101,7 @@ def _property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
 
     if complete_prop.fset is not None:
         lines.append(f"{indent}@{method_name}.setter")
-        lines.append(f"{indent}def {method_name}(self, {_setter_signature(complete_prop.fset, ctx)}) -> None: ...")
+        lines.append(f"{indent}def {method_name}(self, {_setter_signature(complete_prop.fset, ctx, ret_str)}) -> None: ...")
     if complete_prop.fdel is not None:
         lines.append(f"{indent}@{method_name}.deleter")
         lines.append(f"{indent}def {method_name}(self) -> None: ...")

@@ -784,3 +784,11 @@ def test_star_imported_name_is_not_re_exported_from_the_module_it_claims(corpus)
     stub = _stub(corpus[1], "ufuncs.pyi")
     assert "from .. import" not in stub and "from . import hypot" not in stub
     assert "_internal._ufuncs import" in stub
+
+
+def test_property_calls_in_a_class_body_become_properties(corpus, source_only):
+    for _, root in (corpus, source_only):
+        section = _section(_stub(root, "handles.pyi"), "class Handle")
+        assert "@property\n    def center(self) -> Point: ..." in section
+        assert "@center.setter" in section and "Point) -> None: ..." in section
+        assert "def span(self) -> float: ..." in section and "def tag(self)" in section
