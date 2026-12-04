@@ -11,6 +11,8 @@ TARGET_MODULE_PREFIX = "_stubpy_target_"
 DEFAULT_IMPORT_TIMEOUT = 300.0
 BEGIN_MARKER = "# stubpy: auto-generated begin"
 END_MARKER = "# stubpy: auto-generated end"
+MANUAL_BEGIN_MARKER = "# stubpy: manual begin"
+MANUAL_END_MARKER = "# stubpy: manual end"
 
 _PARAMETER_KINDS: dict[str, str] = {
     "POS_ONLY": "POSITIONAL_ONLY",

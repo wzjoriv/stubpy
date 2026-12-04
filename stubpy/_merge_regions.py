@@ -9,78 +9,117 @@ from dataclasses import dataclass
 
 from ._merge_units import Unit, names_bound
 
-_MARKER_RE = re.compile(r"^\ufeff?(\s*)#\s*stubpy\s*:?\s*auto[-\s]?generated\s*(begin|end)\s*$", re.IGNORECASE)
+_MARKER_RE = re.compile(
+    r"^\ufeff?(\s*)#\s*stubpy\s*:?\s*(?:((?:auto[-\s]?)?gen(?:erated)?|manual)\s*)?(begin|end)\s*$", re.IGNORECASE)
 
 
 class MergeError(ValueError):
     """The existing stub cannot be merged safely.
 
-    Raised for unbalanced or misaligned markers, or a result that does not parse.
+    Raised for an end marker with nothing open or of the wrong kind, a bare
+    begin marker, misaligned markers, or a result that does not parse.
 
     Examples
     --------
     >>> from stubpy.merge import merge_stubs
     >>> try:
-    ...     merge_stubs("# stubpy: auto-generated begin\\n", "x: int\\n")
+    ...     merge_stubs("x: int\\n# stubpy: end\\n", "x: int\\n")
     ... except MergeError as exc:
     ...     print(exc)
-    begin marker on line 1 has no end marker
+    end marker on line 2 has no begin marker
     """
 
 
 @dataclass(frozen=True)
 class _Region:
+    """Lines ``begin`` to ``end`` of a region; ``end`` is its end marker, or the line after it when not *closed*."""
     begin: int
     end: int
     indent: str
-    scope: tuple[str, ...] = ()
+    manual: bool = False
+    closed: bool = True
+
+    @property
+    def last(self) -> int:
+        """Index of the region's last line, end marker included."""
+        return self.end if self.closed else self.end - 1
 
 
-def _marker(line: str) -> tuple[str, str] | None:
-    """``(indent, "begin" | "end")`` for a marker line, else ``None``."""
+def _marker(line: str) -> tuple[str, str, str] | None:
+    """``(indent, "begin" | "end", "generated" | "manual" | "")`` for a marker line, else ``None``.
+
+    The kind is ``""`` for a bare ``# stubpy: begin`` or ``# stubpy: end``.
+    """
     m = _MARKER_RE.match(line.rstrip("\r\n"))
-    return (m.group(1), m.group(2).lower()) if m else None
+    if m is None:
+        return None
+    kind = "" if m.group(2) is None else "manual" if m.group(2).lower() == "manual" else "generated"
+    return m.group(1), m.group(3).lower(), kind
 
 
 def _regions(lines: list[str]) -> list[_Region]:
-    """The marked regions; raises :class:`MergeError` on nested, unbalanced or misaligned markers."""
+    """The generated regions and manual blocks, in order.
+
+    Blocks never nest, so a begin marker closes the open block, and a block still open at the
+    end of the file ends there (``closed=False``).  Raises :class:`MergeError` on a bare begin
+    marker, an end marker with nothing open or of the wrong kind, an end marker indented unlike
+    its begin, or a line inside a block indented less than its begin marker.
+    """
     regions: list[_Region] = []
     open_at: int | None = None
-    indent = ""
+    indent = open_kind = ""
     for i, line in enumerate(lines):
         found = _marker(line)
         if found is None:
-            continue
-        where, kind = found
-        if kind == "begin":
-            if open_at is not None:
-                raise MergeError(f"nested begin marker on line {i + 1}: the region opened on line {open_at + 1} "
-                                 "has no end marker before it")
-            open_at, indent = i, where
-        else:
-            if open_at is None:
-                raise MergeError(f"end marker on line {i + 1} has no begin marker")
-            if where != indent:
-                raise MergeError(f"end marker on line {i + 1} is not indented like its begin marker "
+            if open_at is not None and line.strip() and not line.startswith(indent):
+                raise MergeError(f"line {i + 1} is indented less than the {open_kind} begin marker "
                                  f"on line {open_at + 1}")
-            regions.append(_Region(open_at, i, indent))
-            open_at = None
+            continue
+        where, action, kind = found
+        if action == "begin":
+            if not kind:
+                raise MergeError(f"the begin marker on line {i + 1} does not say what it begins: write "
+                                 "'# stubpy: generated begin' or '# stubpy: manual begin'")
+            if open_at is not None:
+                regions.append(_Region(open_at, i, indent, open_kind == "manual", closed=False))
+            open_at, indent, open_kind = i, where, kind
+            continue
+        if open_at is None:
+            cut = next((r for r in reversed(regions) if not r.closed), None)
+            hint = "" if cut is None else (
+                f"; the {'manual' if cut.manual else 'generated'} block opened on line {cut.begin + 1} was closed "
+                f"by the begin marker on line {cut.end + 1} (blocks cannot nest)")
+            raise MergeError(f"end marker on line {i + 1} has no begin marker{hint}")
+        if kind and kind != open_kind:
+            raise MergeError(f"{kind} end marker on line {i + 1} closes the {open_kind} block opened "
+                             f"on line {open_at + 1}")
+        if where != indent:
+            raise MergeError(f"end marker on line {i + 1} is not indented like its begin marker "
+                             f"on line {open_at + 1}")
+        regions.append(_Region(open_at, i, indent, open_kind == "manual"))
+        open_at = None
     if open_at is not None:
-        raise MergeError(f"begin marker on line {open_at + 1} has no end marker")
+        regions.append(_Region(open_at, len(lines), indent, open_kind == "manual", closed=False))
     return regions
 
 
-def _skeleton(lines: list[str], regions: list[_Region]) -> ast.Module:
+def _unclosed_at_end(lines: list[str], regions: list[_Region]) -> list[str]:
+    """Warnings for a block that the end of the file closes."""
+    return [f"the {'manual' if r.manual else 'generated'} block opened on line {r.begin + 1} has no end "
+            "marker; it ends at the end of the file" for r in regions if r.end == len(lines) and not r.closed]
+
+
+def _skeleton(lines: list[str], regions: list[_Region], what: str = "marked regions") -> ast.Module:
     """Parse the stub with each region reduced to a ``pass`` placeholder."""
     out = [ln.rstrip("\r\n").lstrip("\ufeff") for ln in lines]
     for r in regions:
         out[r.begin] = f"{r.indent}pass"
-        for i in range(r.begin + 1, r.end + 1):
+        for i in range(r.begin + 1, r.last + 1):
             out[i] = ""
     try:
         return ast.parse("\n".join(out) + "\n")
     except SyntaxError as exc:
-        raise MergeError(f"the stub does not parse outside its marked regions: {exc}") from exc
+        raise MergeError(f"the stub does not parse outside its {what}: {exc}") from exc
 
 
 def _scope_of(tree: ast.Module, line: int) -> tuple[ast.Module | ast.ClassDef, tuple[str, ...]]:

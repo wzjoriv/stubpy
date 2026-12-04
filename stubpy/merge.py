@@ -1,6 +1,8 @@
 """
-Incremental stub updates: refresh the regions of a ``.pyi`` between ``# stubpy: auto-generated begin`` and ``end`` markers.
-Everything outside the regions is kept byte for byte, and a result that does not parse is never returned.
+Incremental stub updates: refresh the generated regions of a ``.pyi`` and keep its manual blocks.
+Generated regions (``# stubpy: generated begin`` / ``end``) are rewritten and everything outside them is kept byte for
+byte; a stub with only manual blocks (``# stubpy: manual begin`` / ``end``) is regenerated with each block put back.
+A result that does not parse is never returned.
 """
 from __future__ import annotations
 
@@ -8,7 +10,8 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
-from ._constants import BEGIN_MARKER, END_MARKER
+from ._constants import BEGIN_MARKER, END_MARKER, MANUAL_BEGIN_MARKER, MANUAL_END_MARKER
+from ._merge_manual import merge_manual
 from ._merge_regions import (
     MergeError,
     _body,
@@ -22,15 +25,19 @@ from ._merge_regions import (
     _regions,
     _scope_of,
     _skeleton,
+    _unclosed_at_end,
 )
 from ._merge_units import Unit, generated_units, scope_body
 
 __all__ = [
     "BEGIN_MARKER",
     "END_MARKER",
+    "MANUAL_BEGIN_MARKER",
+    "MANUAL_END_MARKER",
     "MergeError",
     "MergeNote",
     "MergeResult",
+    "has_markers",
     "merge_stubs",
     "read_and_merge",
     "wrap_generated",
@@ -112,8 +119,45 @@ def wrap_generated(content: str) -> str:
     return f"{BEGIN_MARKER}\n{body}{END_MARKER}\n"
 
 
+def has_markers(text: str) -> bool:
+    """Whether *text* has a generated-region or manual-block marker.
+
+    This is how ``incremental = "auto"`` decides to merge into an existing stub.
+
+    Parameters
+    ----------
+    text : str
+        Stub text.
+
+    Returns
+    -------
+    bool
+        ``True`` when any line is a ``# stubpy:`` begin or end marker.
+
+    See Also
+    --------
+    merge_stubs : The merge a marked stub gets.
+
+    Examples
+    --------
+    >>> has_markers("# stubpy: manual begin\\nx: int\\n# stubpy: end\\n")
+    True
+    >>> has_markers("x: int\\n")
+    False
+    """
+    return any(_marker(ln) for ln in text.splitlines())
+
+
 def merge_stubs(existing: str, generated: str) -> MergeResult:
-    """Refresh the marked regions of *existing* from the *generated* stub.
+    """Merge the *generated* stub into *existing*, keeping what the user wrote.
+
+    With generated regions, each region is refreshed and everything outside
+    them, manual blocks included, is kept byte for byte; a name defined
+    outside the regions wins over its generated twin.  With manual blocks
+    only, the result is *generated* with each block put back in its scope
+    (module or class): in place of the generated definitions it overrides,
+    else after the generated twin of the statement it followed, else at the
+    start or end of the scope where it was.
 
     Parameters
     ----------
@@ -126,14 +170,17 @@ def merge_stubs(existing: str, generated: str) -> MergeResult:
     -------
     MergeResult
         The merged text and INFO notes for definitions left out because
-        they are written by hand.  Without markers in *existing* the text
-        is ``None`` (leave the file alone) with a WARNING.
+        they are written by hand, plus a WARNING for a manual block whose
+        class is gone (it is kept at the end of the module).  Without
+        markers in *existing* the text is ``None`` (leave the file alone)
+        with a WARNING.
 
     Raises
     ------
     MergeError
-        On nested, unbalanced or misaligned markers, or when the stub
-        outside the regions or the merged result does not parse.
+        On nested, unbalanced or misaligned markers, a manual block that
+        overrides only part of a generated statement, or when the stub
+        outside the blocks or the merged result does not parse.
 
     See Also
     --------
@@ -144,16 +191,30 @@ def merge_stubs(existing: str, generated: str) -> MergeResult:
     >>> existing = "# manual\\n# stubpy: auto-generated begin\\nx: int\\n# stubpy: auto-generated end\\n"
     >>> merge_stubs(existing, "y: str\\n").text
     '# manual\\n# stubpy: auto-generated begin\\ny: str\\n# stubpy: auto-generated end\\n'
+    >>> existing = "# stubpy: manual begin\\ndef f(x: int) -> int: ...\\n# stubpy: manual end\\n"
+    >>> print(merge_stubs(existing, "def f(x): ...\\n\\ndef g() -> None: ...\\n").text, end="")
+    # stubpy: manual begin
+    def f(x: int) -> int: ...
+    # stubpy: manual end
+    <BLANKLINE>
+    def g() -> None: ...
     """
     bom = "\ufeff" if existing.startswith("\ufeff") else ""
     lines = existing[len(bom):].splitlines(keepends=True)
-    regions = _regions(lines)
-    if not regions:
+    found = _regions(lines)
+    if not found:
         return MergeResult(None, (MergeNote("warning", _UNMARKED),))
+    notes = [MergeNote("warning", msg) for msg in _unclosed_at_end(lines, found)]
+    regions = [r for r in found if not r.manual]
+    if not regions:
+        text, manual_notes = merge_manual(lines, found, generated)
+        if lines[0].endswith("\r\n"):
+            text = text.replace("\n", "\r\n")
+        notes.extend(MergeNote(level, msg) for level, msg in manual_notes)
+        return MergeResult(_parsed(bom + text), tuple(notes))
     tree = _skeleton(lines, regions)
     holes = _placeholders(regions)
     gen_tree, gen_lines = _parse_generated(generated)
-    notes: list[MergeNote] = []
     by_scope: dict[tuple[str, ...], list[int]] = {}
     scopes: dict[tuple[str, ...], ast.Module | ast.ClassDef] = {}
     for k, r in enumerate(regions):
@@ -185,16 +246,20 @@ def merge_stubs(existing: str, generated: str) -> MergeResult:
         out.append(bodies[k])
         cursor = r.end
     out.extend(lines[cursor:])
-    text = bom + "".join(out)
+    return MergeResult(_parsed(bom + "".join(out)), tuple(notes))
+
+
+def _parsed(text: str) -> str:
     try:
         ast.parse(text.lstrip("\ufeff"))
     except SyntaxError as exc:
         raise MergeError(f"the merged stub would not parse ({exc}); the file is left unchanged") from exc
-    return MergeResult(text, tuple(notes))
+    return text
 
 
-_UNMARKED = ("has no '# stubpy: auto-generated begin/end' markers, so it is treated as hand-written and left "
-             "unchanged.  Wrap the generated part in markers, or delete the file, to let --incremental update it.")
+_UNMARKED = ("has no '# stubpy: generated begin/end' or '# stubpy: manual begin/end' markers, so it is treated as "
+             "hand-written and left unchanged.  Mark the generated part or your own blocks, or delete the file, "
+             "to let --incremental update it.")
 
 
 def read_and_merge(output_path: Path, generated: str) -> MergeResult:

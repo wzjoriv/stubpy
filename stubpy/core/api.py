@@ -110,11 +110,12 @@ def generate(
         ``<output>/mypkg/core.pyi``) and every package gets an
         ``__init__.pyi``.  Defaults to ``config.output_dir``, and without
         that each stub goes next to its source; there, an existing stub of
-        an extension module is kept (it is often hand-written) unless
-        ``incremental`` is on.
+        an extension module is kept (it is often hand-written) unless it is
+        merged into.
     config : Config, optional
-        Run options; defaults to ``Config()``.  With ``incremental=True``
-        the stub is merged into the existing file.
+        Run options; defaults to ``Config()``.  An existing stub with
+        ``# stubpy:`` markers is merged into (``incremental="auto"``);
+        ``incremental=True`` merges into every stub.
 
     Returns
     -------
@@ -237,7 +238,8 @@ def _run(
                     key = cache.key(job.source, modules) + "|" + ",".join(sorted(ctx.requested_names))
                     cached = cache.get(job.source, key, job.output)
                     if cached is not None:
-                        finish_result(merged_result(cached, cfg), report, raw=cfg.incremental)
+                        merged, raw = merged_result(cached, cfg)
+                        finish_result(merged, report, raw=raw)
                         continue
                 result = _render(job.source, ctx, job.output, explicit=job.explicit)
                 if key is not None and not ctx.submodules:
@@ -245,7 +247,8 @@ def _run(
                 if ctx.submodules and result.ok and result.output is not None and not single:
                     result, children = package_layout(result, job.member, ctx.submodules)
                     queue[:0] = [Job(job.source, stub, job.explicit, member) for member, stub in children]
-                finish_result(merged_result(result, cfg), report, raw=cfg.incremental)
+                merged, raw = merged_result(result, cfg)
+                finish_result(merged, report, raw=raw)
     for job in plan.placeholders:
         if not job.output.exists():
             finish_result(placeholder_result(job), report)
