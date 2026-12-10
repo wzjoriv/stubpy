@@ -4,8 +4,9 @@ Orphan stubs: ``.pyi`` files under a folder target's stub tree that no module of
 from __future__ import annotations
 
 import os
-import subprocess
 from pathlib import Path
+
+from stubpy._process import run_bounded
 
 from ..results import Report
 from ..targets import Plan
@@ -61,15 +62,14 @@ def _git_tracked(folder: Path) -> set[Path] | None:
     ``None`` (git failing or timing out inside a repository) means nothing under *folder* may be pruned:
     a stub git would have protected must never be deleted because the check itself failed.
     """
-    try:
-        out = subprocess.run(["git", "ls-files", "-z", "--", "."], cwd=folder, capture_output=True, timeout=300)
-    except subprocess.TimeoutExpired:
-        return None
-    except (OSError, subprocess.SubprocessError):
+    if not folder.is_dir():
+        return None  # the folder vanished mid-run (a removed worktree): prune nothing
+    out = run_bounded(["git", "ls-files", "-z", "--", "."], folder, timeout=300)
+    if out is None:  # git missing, or stuck past the timeout (its whole process tree is killed)
         return None if _inside_repository(folder) else set()
     if out.returncode != 0:
-        return set() if b"not a git repository" in out.stderr.lower() else None
-    return {(folder / name).resolve() for name in out.stdout.decode("utf-8", "replace").split("\0") if name}
+        return set() if "not a git repository" in out.stderr.lower() else None
+    return {(folder / name).resolve() for name in out.stdout.split("\0") if name}
 
 
 def _inside_repository(folder: Path) -> bool:
