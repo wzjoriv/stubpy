@@ -49,8 +49,66 @@ def _bound(tree: ast.Module) -> set[str] | None:
     return names
 
 
-def _unbound_in(expr: ast.expr | None, bound: set[str]) -> list[ast.expr]:
-    """The maximal ``Name`` / ``a.b`` chains in *expr* whose root name is unbound."""
+_OPEN_BASES = frozenset({"Generic", "Protocol", "object"})
+
+
+def _class_members(tree: ast.Module) -> dict[str, set[str]]:
+    """``{dotted class: names its body defines}`` for the stub's classes whose bases add no members (none, or only
+    ``Generic`` / ``Protocol``): the only ones where a missing ``Class.member`` is certainly undefined."""
+    found: dict[str, set[str]] = {}
+
+    def walk(body: list[ast.stmt], prefix: str) -> None:
+        for node in body:
+            if isinstance(node, ast.If):
+                walk(node.body + node.orelse, prefix)
+            elif isinstance(node, ast.ClassDef):
+                path = f"{prefix}{node.name}"
+                heads = {ast.unparse(b.value if isinstance(b, ast.Subscript) else b).rpartition(".")[2]
+                         for b in node.bases}
+                if heads <= _OPEN_BASES and not node.keywords:
+                    found[path] = _defined(node.body)
+                walk(node.body, f"{path}.")
+
+    walk(tree.body, "")
+    return found
+
+
+def _defined(body: list[ast.stmt]) -> set[str]:
+    names: set[str] = set()
+    for node in body:
+        if isinstance(node, ast.If):
+            names |= _defined(node.body + node.orelse)
+        elif isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(node.name)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            names.add(node.target.id)
+        elif isinstance(node, ast.Assign):
+            names.update(t.id for t in node.targets if isinstance(t, ast.Name))
+    return names
+
+
+def _missing_member(node: ast.expr, root: str, members_of: dict[str, set[str]]) -> bool:
+    """True when the chain *node* (``Outer.Inner.X``) names a member a fully known stub class lacks."""
+    parts: list[str] = []
+    cur: ast.AST = node
+    while isinstance(cur, ast.Attribute):
+        parts.append(cur.attr)
+        cur = cur.value
+    path = root
+    for part in reversed(parts):
+        members = members_of.get(path)
+        if members is None:
+            return False
+        if part not in members:
+            return True
+        path = f"{path}.{part}"
+    return False
+
+
+def _unbound_in(expr: ast.expr | None, bound: set[str], members_of: dict[str, set[str]] | None = None,
+                ) -> list[ast.expr]:
+    """The maximal ``Name`` / ``a.b`` chains in *expr* whose root name is unbound, or that name a member a stub class
+    without open bases does not define."""
     if expr is None:
         return []
     found: list[ast.expr] = []
@@ -61,7 +119,8 @@ def _unbound_in(expr: ast.expr | None, bound: set[str]) -> list[ast.expr]:
             while isinstance(cur, ast.Attribute):
                 cur = cur.value
             if isinstance(cur, ast.Name):
-                if cur.id not in bound and cur.id not in _BUILTINS:
+                if cur.id not in bound and cur.id not in _BUILTINS or (
+                        isinstance(node, ast.Attribute) and _missing_member(node, cur.id, members_of or {})):
                     found.append(node)  # type: ignore[arg-type]
                 return
         if isinstance(node, ast.Constant):
@@ -78,6 +137,7 @@ def _span(node: ast.AST) -> tuple[tuple[int, int], tuple[int, int]]:
 
 
 def _edits(tree: ast.Module, bound: set[str]) -> tuple[list[_Edit], set[str]]:
+    members_of = _class_members(tree)
     edits: list[_Edit] = []
     names: set[str] = set()
 
@@ -90,10 +150,10 @@ def _edits(tree: ast.Module, bound: set[str]) -> tuple[list[_Edit], set[str]]:
         return nodes
 
     def types(expr: ast.expr | None) -> None:
-        edits.extend(_Edit(*_span(n), INCOMPLETE) for n in note(_unbound_in(expr, bound)))
+        edits.extend(_Edit(*_span(n), INCOMPLETE) for n in note(_unbound_in(expr, bound, members_of)))
 
     def whole(expr: ast.expr | None, text: str) -> None:
-        if expr is not None and note(_unbound_in(expr, bound)):
+        if expr is not None and note(_unbound_in(expr, bound, members_of)):
             edits.append(_Edit(*_span(expr), text))
 
     for node in ast.walk(tree):
@@ -126,7 +186,7 @@ def _edits(tree: ast.Module, bound: set[str]) -> tuple[list[_Edit], set[str]]:
         elif type(node).__name__ == "TypeAlias":
             types(node.value)  # type: ignore[attr-defined]
         elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            if note(_unbound_in(node.value, bound)):
+            if note(_unbound_in(node.value, bound, members_of)):
                 edits.append(_Edit(*_span(node), f"{node.targets[0].id}: {INCOMPLETE}"))
     return edits, names
 

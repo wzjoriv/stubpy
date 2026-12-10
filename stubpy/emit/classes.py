@@ -31,7 +31,7 @@ from ._presets.methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
 from .annotations.source import aliased_text
 from .annotations.style import style_text
-from .ast_only import emit_method_from_ast
+from .ast_only import emit_class_from_ast, emit_method_from_ast
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import make_docstring_body
 from .methods import generate_method_stub
@@ -484,13 +484,18 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
 
 def _declared_only(cls: type, info: ClassInfo, taken: set[str], ctx: StubContext) -> tuple[list[str], list[str]]:
     """Members the class source declares that do not exist at run time (``if TYPE_CHECKING:`` in the class body):
-    annotations and assignments as field lines, methods as stubs, written as source-only mode writes them."""
+    annotations and assignments as field lines, nested classes and methods as stubs, written as source-only mode
+    writes them."""
     runtime = set(vars(cls))
     names = {a.name for a in info.attributes if a.name not in runtime and a.name not in taken}
     declared = dataclasses.replace(info, attributes=[a for a in info.attributes if a.name in names])
     fields = ast_attribute_lines(declared, ctx, "    ") if names else []
     methods: list[str] = []
     seen: set[str] = set()
+    for nested in info.classes:  # ``class Inner:`` under TYPE_CHECKING in the class body
+        if nested.name in runtime or nested.name in taken or nested.hint_ignore or hidden(nested.name, ctx.config):
+            continue
+        methods.append(emit_class_from_ast(nested, ctx, indent="    "))
     for m in info.methods:
         if m.name in runtime or m.name in taken or m.name in seen or hidden(m.name, ctx.config):
             continue

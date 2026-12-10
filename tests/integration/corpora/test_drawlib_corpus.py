@@ -801,3 +801,4 @@ def test_class_members_declared_under_type_checking_are_kept(corpus, source_only
         assert "__dataclass_fields__: ClassVar[dict[str, Field[Any]]]" in section
         assert "depth: int" in section and "gamma: float" in section
         assert "def checked(self) -> bool: ..." in section and "def count(self) -> int: ..." in section
+        assert "class Range:" in section and "def span(self) -> Channels.Range: ..." in section
