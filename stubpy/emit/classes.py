@@ -3,6 +3,7 @@ Class stubs.
 """
 from __future__ import annotations
 
+import dataclasses
 import enum
 import functools
 import sys
@@ -18,6 +19,7 @@ from stubpy.analysis.replaced import replaced_by_instance
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
+from ._members.ast_attributes import attribute_lines as ast_attribute_lines
 from ._members.attrs import attrs_field_lines as static_attrs_fields
 from ._members.attrs import attrs_init_lines as static_attrs_init
 from ._members.class_branches import branched_names, live_branch_lines
@@ -460,9 +462,13 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
         if cls_doc_body != "...":
             lines.append(f"    {cls_doc_body}")
 
-    lines.extend(field_lines)
     fields = {line.strip().split(":", 1)[0] for line in field_lines if ":" in line and not line.strip().startswith("@")}
     method_stubs = _method_stubs(cls, info, is_dc, ctx, skip | {n for n in fields if _is_property(cls, n)})
+    if info is not None and not is_enum(cls):
+        extra_fields, extra_methods = _declared_only(cls, info, fields | skip | set(own_annotations), ctx)
+        field_lines.extend(extra_fields)
+        method_stubs.extend(extra_methods)
+    lines.extend(field_lines)
     if field_lines and method_stubs:
         lines.append("")
     lines.extend(method_stubs)
@@ -474,6 +480,24 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
     if not field_lines and not method_stubs and not blocks and not (include_docs and _has_doc(cls)):
         lines.append("    ...")
     return "\n".join(lines)
+
+
+def _declared_only(cls: type, info: ClassInfo, taken: set[str], ctx: StubContext) -> tuple[list[str], list[str]]:
+    """Members the class source declares that do not exist at run time (``if TYPE_CHECKING:`` in the class body):
+    annotations and assignments as field lines, methods as stubs, written as source-only mode writes them."""
+    runtime = set(vars(cls))
+    names = {a.name for a in info.attributes if a.name not in runtime and a.name not in taken}
+    declared = dataclasses.replace(info, attributes=[a for a in info.attributes if a.name in names])
+    fields = ast_attribute_lines(declared, ctx, "    ") if names else []
+    methods: list[str] = []
+    seen: set[str] = set()
+    for m in info.methods:
+        if m.name in runtime or m.name in taken or m.name in seen or hidden(m.name, ctx.config):
+            continue
+        group = [v for v in info.methods if v.name == m.name and v.is_overload] or [m]
+        seen.add(m.name)
+        methods.append("\n".join(line for variant in group for line in emit_method_from_ast(variant, ctx)))
+    return fields, methods
 
 
 def _is_property(cls: type, name: str) -> bool:

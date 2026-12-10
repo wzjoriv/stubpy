@@ -793,3 +793,11 @@ def test_property_calls_in_a_class_body_become_properties(corpus, source_only):
         assert "@property\n    def center(self) -> Point: ..." in section
         assert "@center.setter" in section and "Point) -> None: ..." in section
         assert "def span(self) -> float: ..." in section and "def tag(self)" in section
+
+
+def test_class_members_declared_under_type_checking_are_kept(corpus, source_only):
+    for _, root in (corpus, source_only):
+        section = _section(_stub(root, "channels_typed.pyi"), "class Channels")
+        assert "__dataclass_fields__: ClassVar[dict[str, Field[Any]]]" in section
+        assert "depth: int" in section and "gamma: float" in section
+        assert "def checked(self) -> bool: ..." in section and "def count(self) -> int: ..." in section
