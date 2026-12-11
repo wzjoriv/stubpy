@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.machinery
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,19 +24,20 @@ OTHER_PLATFORMS = (
 
 
 def _imports() -> bool:
-    """True when ``rasterlib.raster`` imports from the corpus folder, which needs every extension built."""
-    saved = {n: m for n, m in sys.modules.items() if n == "rasterlib" or n.startswith("rasterlib.")}
-    sys.path.insert(0, str(PACKAGE.parent))
-    try:
-        importlib.import_module("rasterlib.raster.levels")
-        return True
-    except Exception:
+    """True when ``rasterlib.raster`` imports from the corpus folder, which needs every extension built.
+
+    Probed in a child process: an extension dropped from ``sys.modules`` cannot be imported again (the C++
+    ``_composite`` aborts the process), so this one must not import the corpus before the tests do.
+    """
+    built = any((PACKAGE / f"_composite{s}").is_file() for s in importlib.machinery.EXTENSION_SUFFIXES)
+    if not built or sys.platform == "emscripten":  # nothing built for this interpreter, or no processes
         return False
-    finally:
-        sys.path.remove(str(PACKAGE.parent))
-        for name in [n for n in sys.modules if n == "rasterlib" or n.startswith("rasterlib.")]:
-            del sys.modules[name]
-        sys.modules.update(saved)
+    probe = "import sys; sys.path.insert(0, sys.argv[1]); import rasterlib.raster.levels"
+    try:
+        result = subprocess.run([sys.executable, "-c", probe, str(PACKAGE.parent)], capture_output=True)
+    except OSError:
+        return False
+    return result.returncode == 0
 
 
 IMPORTS = _imports()
@@ -172,3 +174,14 @@ def test_pyx_still_supplies_the_cython_types(multi_platform, tmp_path):
     text = stubpy.render(pkg / built.name).text
     assert "def pattern_fill(" in text and "bilinear: bool = True" in text
     assert "out: Buffer" in text and "def set_num_threads(n: int) -> None: ..." in text
+
+
+@pytest.mark.skipif(not IMPORTS, reason="rasterlib's extensions are not built")
+def test_two_runs_in_one_process_keep_the_extension_modules_loaded(tmp_path):
+    """A C++ extension imported again after leaving ``sys.modules`` aborts the process; the loader keeps them."""
+    for n in range(2):
+        report = stubpy.generate(PACKAGE, tmp_path / str(n))
+        assert report.ok, report.summary()
+    assert "rasterlib._composite" in sys.modules
+    assert (tmp_path / "0" / "rasterlib" / "_composite.pyi").read_text() == (
+        tmp_path / "1" / "rasterlib" / "_composite.pyi").read_text()
