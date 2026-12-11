@@ -102,6 +102,14 @@ cdef class PatternTile:
         """The tile pixels."""
         return np.asarray(self._tile)
 
+    def bytes(self) -> bytes:
+        """The tile pixels as raw float32 bytes."""
+        return np.asarray(self._tile).tobytes()
+
+    def raw(self) -> bytes:
+        """Alias of ``bytes()``; its annotation means the builtin, not the method."""
+        return self.bytes()
+
     cpdef fill(self, float[:, :, ::1] out, double[:, ::1] inv, bint bilinear=True):
         """Repeat the tile across ``out`` using the device-to-tile map ``inv``."""
         pattern_fill(out, self._tile, inv, bilinear)
