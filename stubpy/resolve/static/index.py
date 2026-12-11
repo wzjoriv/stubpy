@@ -45,11 +45,13 @@ class SourceIndex:
     """Harvested modules shared by every stub of one run; nothing is imported.
 
     *resolver* caches the run's :class:`StaticResolver`; *parsed* holds, per file still to
-    render, what the caller learned from parsing it, so the file is parsed once.
+    render, what the caller learned from parsing it, so the file is parsed once; *requested* maps each
+    module file of the run to the names its sibling modules import from it.
     """
     _by_path: dict[Path, SourceModule | None] = field(default_factory=dict)
     resolver: Any = None
     parsed: dict[Path, Any] = field(default_factory=dict)
+    requested: dict[Path, set[str]] = field(default_factory=dict)
     _resolved: dict[Path, Path] = field(default_factory=dict, init=False, repr=False)
     _files: dict[tuple[Path, str], Path | None] = field(default_factory=dict, init=False, repr=False)
 

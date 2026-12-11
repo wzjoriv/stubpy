@@ -481,8 +481,16 @@ def test_forwarded_class_shadowed_by_the_module_is_module_qualified(corpus, sour
 
 
 def test_forwarded_private_class_of_a_sibling_module(corpus, source_only):
-    assert "budget: _Budget | None = None" in _stub(corpus[1], "watchdog.pyi")
-    assert "budget=None" in _stub(source_only[1], "watchdog.pyi")  # no-import does not import private names
+    for _, root in (corpus, source_only):  # imported: the stub of ``_errors`` keeps ``_Budget`` (``pause`` names it)
+        stub = _stub(root, "watchdog.pyi")
+        assert "from ._errors import _Budget" in stub
+        assert "budget: _Budget | None = None" in stub
+
+
+def test_forwarded_private_class_the_sibling_stub_drops(corpus, source_only):
+    for _, root in (corpus, source_only):  # only private ``_wait`` names ``_Slot``: no stub defines it
+        assert "_Slot" not in _stub(root, "_errors.pyi")
+        assert "_Slot" not in _stub(root, "standby.pyi")
 
 
 def test_class_in_a_module_of_the_same_name_and_acronym_aliases(corpus, source_only):

@@ -9,6 +9,7 @@ import types
 import typing
 from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from stubpy._constants import (
@@ -183,6 +184,8 @@ class Binder:
         head = qualname.split(".")[0]
         if module == ctx.module_name or ctx.module_namespace.get(head) is obj and _defined_in_source(head, ctx):
             return Binding(qualname)
+        if head.startswith("_") and not _private_kept(module, head, ctx):
+            return None
         if _shadowed(head, obj, ctx) and all(part.isidentifier() for part in module.split(".")):
             return self._module_qualified(module, qualname)
         stmt = ctx.import_map.get(head)
@@ -229,7 +232,7 @@ class Binder:
             return found if found is not None and found.name == name else None
         module_name = owner_ns.get("__name__")
         origin = origin_of(module_name, name) if isinstance(module_name, str) else None
-        if origin is None or not _exported(*origin):
+        if origin is None or not _exported(*origin, ctx):
             return None
         target, there = origin
         source = relative_module(target, ctx.module_name, "__path__" in ctx.module_namespace)
@@ -299,13 +302,36 @@ def _rebound(name: str, module: SourceModule) -> bool:
     return name in _local_names(module)
 
 
-def _exported(module_name: str, name: str) -> bool:
-    """Return ``True`` when the stub of *module_name* will define *name*: public and in ``__all__`` if any."""
-    if name.startswith("_"):
-        return False
+def _exported(module_name: str, name: str, ctx: StubContext) -> bool:
+    """Return ``True`` when the stub of *module_name* will define *name*: public and in ``__all__`` if any, or
+    a private name that stub keeps (see :func:`~._static_names.stub_defines`)."""
     module = sys.modules.get(module_name)
+    if name.startswith("_"):
+        from ._static_names import stub_defines
+
+        there = _harvested(module, ctx)
+        return there is not None and stub_defines(name, there, ctx)
     names = getattr(module, "__all__", None) if module is not None else None
     return not isinstance(names, (list, tuple)) or name in names
+
+
+def _private_kept(module_name: str, name: str, ctx: StubContext) -> bool:
+    """False when *module_name* is a module of the run whose stub drops private *name*."""
+    there = _harvested(sys.modules.get(module_name), ctx)
+    if there is None:
+        return True
+    from ._static_names import stub_defines
+
+    return stub_defines(name, there, ctx)
+
+
+def _harvested(module: types.ModuleType | None, ctx: StubContext) -> SourceModule | None:
+    """The harvested source of *module*, when it is a module of the run (other modules have no stub)."""
+    file = getattr(module, "__file__", None)
+    index = ctx.source_index
+    if index is None or not isinstance(file, str) or index.harvested(Path(file)) is None:
+        return None
+    return index.module_at(Path(file))
 
 
 def _true_qualname(obj: Any) -> Any:

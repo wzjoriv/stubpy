@@ -5,6 +5,7 @@ that make them valid in the stub being written.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 from pathlib import Path
 
@@ -15,6 +16,8 @@ from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
 
 from ._binder import Binder, Binding
+
+_WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 
 
 def _local_names(module: SourceModule) -> set[str]:
@@ -41,6 +44,63 @@ def _absolute(source: str, there: SourceModule) -> str:
     return ".".join(base + [source.lstrip(".")] if source.lstrip(".") else base)
 
 
+def _defined_texts(module: SourceModule) -> dict[str, list[str]]:
+    """Each name *module* defines, with the type texts its stub entry writes (annotations, bases, values)."""
+    sym = module.symbols
+    found: dict[str, list[str]] = {}
+
+    def functions(fns: list) -> list[str]:
+        return [t for f in fns if not f.name.startswith("_") or f.name.endswith("__")
+                for t in [*f.raw_arg_annotations.values(), f.raw_return_annotation] if t]
+
+    for c in sym.classes:
+        found.setdefault(c.name, []).extend(
+            [*c.bases, *functions(c.methods), *(a.annotation_str for a in c.attributes if a.annotation_str)])
+    for f in sym.functions:
+        found.setdefault(f.name, []).extend(functions([f]))
+    for v in sym.variables:
+        found.setdefault(v.name, []).extend(t for t in (v.annotation_str, v.value_repr) if t)
+    for t in sym.typevar_decls:
+        found.setdefault(t.name, []).append(t.source_str)
+    return found
+
+
+def stub_defines(name: str, there: SourceModule, ctx: StubContext, *, listed: bool = False) -> bool:
+    """True when the stub of *there* will define *name*: a public name (in ``__all__`` when *listed*), or a private
+    one it keeps (``include_private``, imported by a sibling module, or named by a kept definition, as the emitter
+    promotes it).
+
+    Examples
+    --------
+    >>> from stubpy.analysis.harvest import ast_harvest
+    >>> from stubpy.state.context import StubContext
+    >>> src = "class _B: ...\\nclass _C: ...\\ndef f(b: _B) -> None: ..."
+    >>> there = SourceModule(Path("n/m.py"), "n.m", ast_harvest(src))
+    >>> ctx = StubContext(source_module=SourceModule(Path("n/k.py"), "n.k", ast_harvest("")))
+    >>> stub_defines("_B", there, ctx), stub_defines("_C", there, ctx)
+    (True, False)
+    """
+    texts = _defined_texts(there)
+    if name not in texts:
+        return False
+    if not name.startswith("_"):
+        return not listed or _listed(name, there)
+    here = ctx.source_module
+    if here is None or there.name.split(".")[0] != here.name.split(".")[0]:
+        return False  # another package's private name: its stub is not part of this run
+    if getattr(ctx.config, "include_private", False):
+        return True
+    requested = ctx.source_index.requested.get(there.path, set()) if ctx.source_index is not None else set()
+    kept = {n for n in texts if not n.startswith("_") and _listed(n, there) or n in requested}
+    todo = list(kept)
+    while todo:
+        for word in {w for text in texts[todo.pop()] for w in _WORD_RE.findall(text)}:
+            if word in texts and word not in kept:
+                kept.add(word)
+                todo.append(word)
+    return name in kept
+
+
 def _home(name: str, there: SourceModule) -> str | None:
     """The absolute module *there* takes *name* from: its ``from`` import's module, or *there* when it defines
     *name*; ``None`` for a plain ``import`` or an unbound name."""
@@ -61,7 +121,7 @@ def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool
         source = relative_module(_absolute(imp.module, there), here.name, here.is_package)
         alias = f" as {name}" if imp.name != name else ""
         return f"from {source} import {imp.name}{alias}"
-    if name in _local_names(there) and not name.startswith("_") and (not listed or _listed(name, there)):
+    if stub_defines(name, there, ctx, listed=listed):
         return f"from {relative_module(there.name, here.name, here.is_package)} import {name}"
     return None
 

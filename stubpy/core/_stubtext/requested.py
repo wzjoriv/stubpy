@@ -14,7 +14,7 @@ from .._parsed import parse_file
 def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, set[str]]:
     """Map each module file of *sources* to the names the other modules import from it.
 
-    Each file is parsed and harvested once into *index*, which also keeps what the
+    Each file is parsed and harvested once into *index*, which also keeps the map (``index.requested``) and what the
     pipeline needs from the parse (``index.parsed``) until the file is rendered.
     """
     paths = [Path(s).resolve() for s in sources]
@@ -36,4 +36,5 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
             there = index.import_path(current, imp.module)
             if there in wanted and there != path and index.harvested(there) is not None:
                 found.setdefault(there, set()).add(imp.name)
+    index.requested = found
     return found
