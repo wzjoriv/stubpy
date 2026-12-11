@@ -1,5 +1,8 @@
-Forwarding ``*args`` and ``**kwargs``
-=====================================
+``*args`` and ``**kwargs`` expansion
+====================================
+
+After this page you know which forwarding calls stubpy follows, what the stub looks like for
+each, and how to turn the expansion off.
 
 When a function takes ``*args`` or ``**kwargs`` and passes them on, the caller can supply
 whatever the callee accepts. stubpy finds the callee and writes those parameters into the
@@ -7,11 +10,10 @@ stub, so editors and type checkers see them. Parameters reached through ``**kwar
 keyword-only and come after the function's own; parameters reached through ``*args`` are
 positional-only (see :ref:`forwarding-args`).
 
-What the body does with the arguments before passing them on (``pop``, reading a key,
-branching on a literal, copying an object with changes) is in :doc:`forwarding-body`.
-
 Every output below was produced by ``stubpy render <file>``; ``--no-import`` gives the same
-parameters (without ``-> None`` on ``__init__``).
+result. What the body does with the arguments before passing them on (``pop``, reading a key,
+branching on a literal, copying an object with changes) is in
+:doc:`../explanation/forwarding-advanced`.
 
 Through the MRO: ``super().__init__(**kwargs)``
 -----------------------------------------------
@@ -35,15 +37,15 @@ Through the MRO: ``super().__init__(**kwargs)``
 .. code-block:: python
 
    class Element:
-       def __init__(self, id: str = '', hidden: bool = False) -> None: ...
+       def __init__(self, id: str = "", hidden: bool = False) -> None: ...
 
    class Styled(Element):
        def __init__(
            self,
-           fill: str = 'none',
+           fill: str = "none",
            *,
-           stroke: str = 'black',
-           id: str = '',
+           stroke: str = "black",
+           id: str = "",
            hidden: bool = False,
        ) -> None: ...
 
@@ -52,9 +54,9 @@ Through the MRO: ``super().__init__(**kwargs)``
            self,
            r: float,
            *,
-           fill: str = 'none',
-           stroke: str = 'black',
-           id: str = '',
+           fill: str = "none",
+           stroke: str = "black",
+           id: str = "",
            hidden: bool = False,
        ) -> None: ...
 
@@ -82,13 +84,7 @@ A class method that forwards into ``cls(...)`` is resolved against ``cls.__init_
 
    class Widget(Base):
        @classmethod
-       def create(
-           cls,
-           name: str,
-           *,
-           a: int,
-           b: str = 'x',
-       ) -> Widget: ...
+       def create(cls, name: str, *, a: int, b: str = "x") -> Widget: ...
 
 ``self.method(**kwargs)``
 -------------------------
@@ -107,19 +103,8 @@ A class method that forwards into ``cls(...)`` is resolved against ``cls.__init_
 
    class Panel:
        def __init__(self, title: str, border: int = 1) -> None: ...
-       def configure(
-           self,
-           *,
-           wrap: bool = False,
-           indent: int = 0,
-       ) -> None: ...
-       def update(
-           self,
-           title: str,
-           *,
-           wrap: bool = False,
-           indent: int = 0,
-       ) -> None: ...
+       def configure(self, *, wrap: bool = False, indent: int = 0) -> None: ...
+       def update(self, title: str, *, wrap: bool = False, indent: int = 0) -> None: ...
 
 Plain function forwarding
 -------------------------
@@ -138,13 +123,7 @@ Module-level functions are resolved too, including chains of them.
 
 .. code-block:: python
 
-   def fetch(
-       url: str,
-       *,
-       port: int = 80,
-       timeout: float = 5.0,
-       ssl: bool = False,
-   ) -> bytes: ...
+   def fetch(url: str, *, port: int = 80, timeout: float = 5.0, ssl: bool = False) -> bytes: ...
 
 ``host`` is missing because the call binds it (``"localhost"``).
 
@@ -161,12 +140,7 @@ with ``**kwargs``, the remaining positional parameters take its place.
 
 .. code-block:: python
 
-   def prebound(
-       port: int = 80,
-       *,
-       timeout: float = 5.0,
-       ssl: bool = False,
-   ): ...
+   def prebound(port: int = 80, *, timeout: float = 5.0, ssl: bool = False) -> None: ...
 
 ``host`` is bound by the call, so ``*args`` becomes ``port``.
 
@@ -179,12 +153,7 @@ with ``**kwargs``, the remaining positional parameters take its place.
 
 .. code-block:: python
 
-   def draw_all(
-       x: int,
-       y: int,
-       *,
-       color: str = 'red',
-   ) -> None: ...
+   def draw_all(x: int, y: int, *, color: str = "red") -> None: ...
 
 Positional-only parameters of a callee that end up behind ``**kwargs`` are promoted to
 positional-or-keyword, so the stub stays valid. An explicitly annotated ``*args``
@@ -212,21 +181,8 @@ pass them by position. Keyword-only parameters of the callee are not offered, an
 
 .. code-block:: python
 
-   def f(
-       a: int,
-       b: str = 'x',
-       c: float = 1.0,
-       /,
-       *args: bytes,
-   ): ...
-
-   def g(
-       x: str,
-       b: str = 'x',
-       c: float = 1.0,
-       /,
-       *args: bytes,
-   ): ...
+   def f(a: int, b: str = "x", c: float = 1.0, /, *args: bytes) -> None: ...
+   def g(x: str, b: str = "x", c: float = 1.0, /, *args: bytes) -> None: ...
 
 ``k`` is dropped. In ``g`` the call binds ``a`` to ``x``, so ``*args`` starts at ``b``; the
 caller's own ``x`` comes before positional-only parameters and becomes positional-only too.
@@ -249,25 +205,15 @@ Unpacking is followed like ``f(*args)``. A slice that drops the first arguments
 
 .. code-block:: python
 
-   def f(
-       a: int,
-       b: str = 'x',
-       /,
-   ): ...
-
-   def h(
-       args_0: Any,
-       a: int,
-       b: str = 'x',
-       /,
-   ): ...
+   def f(a: int, b: str = "x", /) -> None: ...
+   def h(args_0: Any, a: int, b: str = "x", /) -> None: ...
 
 The same call shapes work as for ``**kwargs``: ``super().__init__(*args)``, ``cls(*args)``
 in a class method, ``self.method(*args)``, plain functions and ``functools.partial``
 variables.
 
 Callees with a text signature resolve too: ``math.atan2(*args)`` gives
-``def f(y, x, /): ...``. An ``@overload``-ed callee gives one ``@overload`` per variant,
+``def f(y, x, /)``. An ``@overload``-ed callee gives one ``@overload`` per variant,
 each with positional-only parameters:
 
 .. code-block:: python
@@ -286,11 +232,7 @@ each with positional-only parameters:
    @overload
    def wrapped(a: int, /) -> int: ...
    @overload
-   def wrapped(
-       a: str,
-       b: str,
-       /,
-   ) -> str: ...
+   def wrapped(a: str, b: str, /) -> str: ...
 
 ``*args`` and ``**kwargs`` can go to different callees; the results combine:
 
@@ -305,13 +247,7 @@ each with positional-only parameters:
 
 .. code-block:: python
 
-   def both(
-       a: int,
-       b: int,
-       /,
-       *,
-       k: int,
-   ): ...
+   def both(a: int, b: int, /, *, k: int) -> None: ...
 
 Other callees and call shapes
 -----------------------------
@@ -342,18 +278,18 @@ Other callees and call shapes
   the wrapped function) keeps the wrapped function's signature, even without
   ``functools.wraps``.
 
-What is not resolved
---------------------
+.. dropdown:: What is not resolved
 
-When stubpy cannot find the callee, or the call builds the arguments some other way, the
-signature is left as written:
 
-.. code-block:: python
+   When stubpy cannot find the callee, or the call builds the arguments some other way, the
+   signature is left as written:
 
-   def untouched(x, **kwargs): ...          # nothing forwarded: unchanged
+   .. code-block:: python
 
-   def g(a, **kwargs):
-       inner(a, **{k: v for k, v in kwargs.items()})   # computed dictionary: unchanged, WARNING
+      def untouched(x, **kwargs): ...          # nothing forwarded: unchanged
+
+      def g(a, **kwargs):
+          inner(a, **{k: v for k, v in kwargs.items()})   # computed dictionary: unchanged, WARNING
 
 Turn the expansion off
 ----------------------
@@ -382,26 +318,30 @@ independent.
    class Child(Base):
        def __init__(self, c: str, **kwargs) -> None: ...
 
-How it works
-------------
+.. dropdown:: How it works
 
-When the module is imported, stubpy combines the live classes (for the MRO and the real
-signatures) with an AST pass over the source (for the forwarding calls, ``pop`` and
-``del``).
 
-With ``--imports none`` (``--no-import``), or when the import fails or is blocked by the
-import policy, nothing is imported. One run keeps an index of the harvested sources; names
-are followed through imports (relative, absolute within the package, and imports inside the
-function), module attributes, aliases and ``partial`` variables; class MROs are linearised
-from the source bases. The same call-site rules apply (positional pre-binding, ``pop`` /
-``del``, ``cls(...)``, ``type(self)(...)``, ``self.m(...)``, ``super()`` and
-``Base.m(self, ...)``), so the result matches the live result wherever the source says enough.
-Annotations and defaults written in another module are imported into the stub
-(``from .base import Color``) or dropped when they cannot be.
+   When the module is imported, stubpy combines the live classes (for the MRO and the real
+   signatures) with an AST pass over the source (for the forwarding calls, ``pop`` and
+   ``del``).
 
-A base class or callee outside the package is read from the source of the installed
-package (or its bundled ``.pyi`` or ``<name>-stubs`` package), located without importing it.
-Standard-library and builtin callees (``open``, ``subprocess.run``, ``json.dumps``,
-``logging.Logger.log`` reached through a typed attribute) resolve in both modes, since
-importing the standard library is always allowed. A base that cannot be found stops the
-walk. See :doc:`modes` and :doc:`../explanation/architecture`.
+   With ``--imports none`` (``--no-import``), or when the import fails or is blocked by the
+   import policy, nothing is imported. One run keeps an index of the harvested sources; names
+   are followed through imports (relative, absolute within the package, and imports inside the
+   function), module attributes, aliases and ``partial`` variables; class MROs are linearised
+   from the source bases. The same call-site rules apply (positional pre-binding, ``pop`` /
+   ``del``, ``cls(...)``, ``type(self)(...)``, ``self.m(...)``, ``super()`` and
+   ``Base.m(self, ...)``), so the result matches the live result wherever the source says enough.
+   Annotations and defaults written in another module are imported into the stub
+   (``from .base import Color``) or dropped when they cannot be.
+
+   A base class or callee outside the package is read from the source of the installed
+   package (or its bundled ``.pyi`` or ``<name>-stubs`` package), located without importing it.
+   Standard-library and builtin callees (``open``, ``subprocess.run``, ``json.dumps``,
+   ``logging.Logger.log`` reached through a typed attribute) resolve in both modes, since
+   importing the standard library is always allowed. A base that cannot be found stops the
+   walk. See :doc:`../explanation/source-and-runtime` and :doc:`../explanation/architecture`.
+
+
+See also: :doc:`../explanation/forwarding-advanced`, :doc:`extending` (forwarding targets chosen at
+runtime), :ref:`resolve_kwargs <config-resolve_kwargs>`.

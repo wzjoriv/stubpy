@@ -1,12 +1,13 @@
 Quickstart
 ==========
 
-The examples use this layout:
+Install stubpy in the environment of your package (see :doc:`installation`):
 
-.. code-block:: text
+.. code-block:: console
 
-   src/mypkg/__init__.py
-   src/mypkg/core.py
+   $ pip install stubpy
+
+Take a package with one module:
 
 .. code-block:: python
 
@@ -19,104 +20,89 @@ The examples use this layout:
 Generate
 --------
 
-``generate`` is the default command. Give it files, folders, quoted globs or dotted module
-names:
+.. tab-set::
 
-.. code-block:: console
+   .. tab-item:: CLI
 
-   $ stubpy src/mypkg -o stubs
-   wrote stubs\mypkg\__init__.pyi
-   wrote stubs\mypkg\core.pyi
-   Generated 2 stubs, 0 failed.
+      .. code-block:: console
 
-Each module lands at its import path under the stub root, and every package gets an
-``__init__.pyi``. Without ``-o`` each stub is written next to its source.
+         $ stubpy src/mypkg -o stubs
+         wrote stubs/mypkg/__init__.pyi
+         wrote stubs/mypkg/core.pyi
+         Generated 2 stubs, 0 failed.
 
-The same from Python:
+   .. tab-item:: Python
+
+      .. code-block:: python
+
+         import stubpy
+
+         report = stubpy.generate("src/mypkg", "stubs")
+         print(report.summary())      # Generated 2 stubs, 0 failed.
+
+``stubs/mypkg/core.pyi``:
 
 .. code-block:: python
 
-   import stubpy
+   class Client:
+       def __init__(self, host: str, port: int = 80) -> None: ...
+       def get(self, path: str) -> bytes: ...
 
-   report = stubpy.generate("src/mypkg", "stubs")
-   print(report.summary())      # Generated 2 stubs, 0 failed.
+Each module lands at its import path under ``stubs/``, and every package gets an
+``__init__.pyi``. Without ``-o`` each stub is written next to its source.
 
-Check
------
+Forwarded keyword arguments
+---------------------------
 
-``check`` writes nothing. It exits ``1`` when a stub is missing or differs:
+The point of stubpy: a function that passes ``**kwargs`` on gets the parameters of the
+function it passes them to.
+
+.. code-block:: python
+
+   # src/mypkg/net.py
+   def connect(host: str, port: int = 80, *, timeout: float = 5.0) -> None: ...
+
+
+   def fetch(url: str, **kwargs) -> bytes:
+       connect("localhost", **kwargs)
+       return b""
+
+.. tab-set::
+
+   .. tab-item:: CLI
+
+      .. code-block:: console
+
+         $ stubpy render src/mypkg/net.py
+
+   .. tab-item:: Python
+
+      .. code-block:: python
+
+         print(stubpy.render("src/mypkg/net.py").text)
+
+.. code-block:: python
+
+   def connect(host: str, port: int = 80, *, timeout: float = 5.0) -> None: ...
+   def fetch(url: str, *, port: int = 80, timeout: float = 5.0) -> bytes: ...
+
+``host`` is left out because the call already binds it. ``render`` prints one stub and writes
+nothing. :doc:`../guides/forwarding` shows every call shape that is followed.
+
+Keep the stubs current
+----------------------
+
+``stubpy check`` writes nothing and exits ``1`` when a stub is missing or stale:
 
 .. code-block:: console
 
    $ stubpy check src/mypkg -o stubs
    Checked 2 stubs: 0 stale, 0 failed.
 
-After adding ``Client.close`` to the source:
-
-.. code-block:: console
-
-   $ stubpy check src/mypkg -o stubs --diff
-   stale stubs\mypkg\core.pyi
-   --- a/stubs/mypkg/core.pyi
-   +++ b/stubs/mypkg/core.pyi
-   @@ -3,3 +3,4 @@
-    class Client:
-        def __init__(self, host: str, port: int = 80) -> None: ...
-        def get(self, path: str) -> bytes: ...
-   +    def close(self) -> None: ...
-   Checked 2 stubs: 1 stale, 0 failed.
-
-.. code-block:: python
-
-   report = stubpy.check("src/mypkg", "stubs")
-   if not report.ok:
-       raise SystemExit(report.summary())
-
-Render
-------
-
-``render`` prints one module's stub and writes nothing:
-
-.. code-block:: console
-
-   $ stubpy render src/mypkg/core.py
-
-.. code-block:: python
-
-   result = stubpy.render("src/mypkg/core.py")
-   print(result.text)
-   print(result.ok, result.diagnostics)
-
-A module that fails to load gives a result with ``ok == False`` and an ERROR diagnostic.
-It does not raise.
-
-Configure once
---------------
-
-Put the options in ``pyproject.toml`` and the commands need no arguments:
-
-.. code-block:: toml
-
-   [tool.stubpy]
-   targets    = ["src/mypkg"]
-   output_dir = "stubs"
-
-.. code-block:: console
-
-   $ stubpy            # generate
-   $ stubpy check      # CI
-
-.. code-block:: python
-
-   stubpy.generate(config=stubpy.load_config())
-
-Relative ``targets`` and ``output_dir`` resolve against the folder that holds the file.
-:doc:`../guides/configuration` lists every key.
+:doc:`../guides/ci` runs it on every commit.
 
 Next
 ----
 
-* :doc:`../guides/cli` for every command and flag.
-* :doc:`../guides/forwarding` for what the back-tracing does.
-* :doc:`../guides/ci` to run ``check`` on every commit.
-* :doc:`examples` for a numbered path of runnable scripts and notebooks.
+* :doc:`../guides/first-stubs`: targets, the stub tree, type checkers and shipping the stubs.
+* :doc:`examples`: a numbered path of runnable scripts and notebooks.

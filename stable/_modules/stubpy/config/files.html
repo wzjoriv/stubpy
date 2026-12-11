@@ -5,9 +5,11 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>stubpy.config.files - stubpy 1.9.0</title>
+        <title>stubpy.config.files - stubpy 1.10.0</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
     <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=daf686e3" />
     
@@ -167,7 +169,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">stubpy 1.9.0</div></a>
+      <a href="../../../index.html"><div class="brand">stubpy 1.10.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -188,10 +190,10 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">stubpy 1.9.0</span>
+  <span class="sidebar-brand-text">stubpy 1.10.0</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.9.0</span>
+  <span class="sidebar-versions-label">1.10.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
@@ -200,7 +202,7 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">Start</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../../start/installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../start/quickstart.html">Quickstart</a></li>
@@ -208,24 +210,47 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Guides</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/cli.html">Command line</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/configuration.html">Configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/output.html">Output style</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/modes.html">Source and runtime</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/forwarding.html">Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/forwarding-body.html">What the body does with the arguments</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/inference.html">Inferred types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/hints.html">Hints</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/incremental.html">Incremental updates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/stub-packages.html">Stub-only packages</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/ci.html">CI and pre-commit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/compiled.html">Compiled modules</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/compiled-sources.html">Reading compiled sources</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../guides/extending.html">Extending stubpy</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../sections/generating.html">Generating stubs</a><input aria-label="Toggle navigation of Generating stubs" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/first-stubs.html">Generate stubs for your package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/configure.html">Configure stubpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/imports.html">Control what stubpy imports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/output.html">Output style</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../sections/forwarding.html">*args and **kwargs</a><input aria-label="Toggle navigation of *args and **kwargs" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/forwarding.html"><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> expansion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanation/forwarding-advanced.html">Advanced forwarding</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/hints.html">Fill in missing signatures and types</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/troubleshooting.html">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../sections/workflows.html">Workflows</a><input aria-label="Toggle navigation of Workflows" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/ci.html">Check stubs in CI and pre-commit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/stub-packages.html">Publish a stub-only package</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../sections/compiled-extending.html">Compiled modules and extending</a><input aria-label="Toggle navigation of Compiled modules and extending" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/compiled.html">Stub compiled modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/extending.html">Extend stubpy</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Concepts</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../reference/api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../explanation/source-and-runtime.html">Source and runtime</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../explanation/architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../explanation/comparison.html">Comparison with other tools</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/config.html">Configuration keys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/exit-codes.html">Exit codes and diagnostics</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../reference/api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../reference/api/functions.html">Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../reference/api/config.html">Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../reference/api/results.html">Results and diagnostics</a></li>
@@ -233,12 +258,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../reference/api/extend.html">stubpy.extend</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../../../reference/exit-codes.html">Exit codes and diagnostics</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../../../explanation/architecture.html">Architecture</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../explanation/comparison.html">Comparison with other tools</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
@@ -385,14 +404,58 @@
     <span class="n">ruff</span> <span class="o">=</span> <span class="n">_ruff_line_length</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">parent</span> <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">start</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">Config</span><span class="p">(</span><span class="n">line_length</span><span class="o">=</span><span class="n">ruff</span><span class="p">)</span> <span class="k">if</span> <span class="n">ruff</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Config</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">_load</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">ruff</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">load_config_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Config</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Load the stubpy configuration of one given file, without searching.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str or os.PathLike</span>
+<span class="sd">        A ``stubpy.toml``, or a ``pyproject.toml`` (its ``[tool.stubpy]``</span>
+<span class="sd">        table; none gives the defaults).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Config</span>
+<span class="sd">        The file's options over the defaults.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the file does not exist, has an unknown key or an invalid value,</span>
+<span class="sd">        or is not valid TOML.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    load_config : Find the nearest file and read it.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import pathlib, tempfile</span>
+<span class="sd">    &gt;&gt;&gt; with tempfile.TemporaryDirectory() as folder:</span>
+<span class="sd">    ...     file = pathlib.Path(folder) / "ci.toml"</span>
+<span class="sd">    ...     _ = file.write_text('strict = true\\n')</span>
+<span class="sd">    ...     load_config_file(file).strict</span>
+<span class="sd">    True</span>
+<span class="sd">    """</span>
+    <span class="n">file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">file</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file</span><span class="si">}</span><span class="s2">: config file not found"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_load</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">_ruff_line_length</span><span class="p">(</span><span class="n">file</span><span class="o">.</span><span class="n">parent</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_load</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">ruff</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Config</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read *path* (with ruff's line length as the fallback) into a Config, naming the file in errors."""</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="n">_read_table</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">ruff</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"line_length"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">raw</span> <span class="ow">and</span> <span class="s2">"line-length"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">raw</span><span class="p">:</span>
             <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">raw</span><span class="p">,</span> <span class="s2">"line_length"</span><span class="p">:</span> <span class="n">ruff</span><span class="p">}</span>
         <span class="k">return</span> <span class="n">Config</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">_resolve_paths</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="p">))</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span></div>
-
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_ruff_line_length</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -446,7 +509,7 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_read_table</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Return the stubpy options stored in *path*."""</span>
-    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">CONFIG_FILE_NAME</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">!=</span> <span class="n">PYPROJECT_FILE_NAME</span><span class="p">:</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">parse_toml</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
@@ -490,10 +553,13 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=baecdfc0"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=a5fa425f"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
 
 

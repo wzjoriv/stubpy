@@ -48,7 +48,7 @@ How a stub is built
 -------------------
 
 #. **Resolve targets.** Files, folders, globs and dotted names become a list of modules;
-   folders skip the excluded paths (see :doc:`../guides/configuration`).
+   folders skip the excluded paths (see :ref:`what-gets-skipped`).
    Modules are grouped by their import root so each group loads against the right
    ``sys.path``.
 #. **Load.** Unless the import policy forbids it, the module is imported with its package

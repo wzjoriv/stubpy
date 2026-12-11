@@ -6,9 +6,11 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Examples" href="examples.html"><link rel="prev" title="Installation" href="installation.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Quickstart - stubpy 1.9.0</title>
+        <title>Quickstart - stubpy 1.10.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=daf686e3" />
     
@@ -168,7 +170,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">stubpy 1.9.0</div></a>
+      <a href="../index.html"><div class="brand">stubpy 1.10.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -189,10 +191,10 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">stubpy 1.9.0</span>
+  <span class="sidebar-brand-text">stubpy 1.10.0</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.9.0</span>
+  <span class="sidebar-versions-label">1.10.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -201,7 +203,7 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">Start</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Quickstart</a></li>
@@ -209,24 +211,47 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Guides</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../guides/cli.html">Command line</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/configuration.html">Configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/output.html">Output style</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/modes.html">Source and runtime</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/forwarding.html">Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/forwarding-body.html">What the body does with the arguments</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/inference.html">Inferred types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/hints.html">Hints</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/incremental.html">Incremental updates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/stub-packages.html">Stub-only packages</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/ci.html">CI and pre-commit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/compiled.html">Compiled modules</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/compiled-sources.html">Reading compiled sources</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/extending.html">Extending stubpy</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/generating.html">Generating stubs</a><input aria-label="Toggle navigation of Generating stubs" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guides/first-stubs.html">Generate stubs for your package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/configure.html">Configure stubpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/imports.html">Control what stubpy imports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/output.html">Output style</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/forwarding.html">*args and **kwargs</a><input aria-label="Toggle navigation of *args and **kwargs" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guides/forwarding.html"><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> expansion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/forwarding-advanced.html">Advanced forwarding</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guides/hints.html">Fill in missing signatures and types</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/troubleshooting.html">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/workflows.html">Workflows</a><input aria-label="Toggle navigation of Workflows" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guides/ci.html">Check stubs in CI and pre-commit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/stub-packages.html">Publish a stub-only package</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/compiled-extending.html">Compiled modules and extending</a><input aria-label="Toggle navigation of Compiled modules and extending" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guides/compiled.html">Stub compiled modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/extending.html">Extend stubpy</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Concepts</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/source-and-runtime.html">Source and runtime</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/comparison.html">Comparison with other tools</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/config.html">Configuration keys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/exit-codes.html">Exit codes and diagnostics</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/functions.html">Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/config.html">Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/results.html">Results and diagnostics</a></li>
@@ -234,12 +259,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/extend.html">stubpy.extend</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/exit-codes.html">Exit codes and diagnostics</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/architecture.html">Architecture</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/comparison.html">Comparison with other tools</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
@@ -287,11 +306,11 @@
         <article role="main" id="furo-main-content">
           <section id="quickstart">
 <h1>Quickstart<a class="headerlink" href="#quickstart" title="Link to this heading">¶</a></h1>
-<p>The examples use this layout:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>src/mypkg/__init__.py
-src/mypkg/core.py
+<p>Install stubpy in the environment of your package (see <a class="reference internal" href="installation.html"><span class="doc">Installation</span></a>):</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>pip<span class="w"> </span>install<span class="w"> </span>stubpy
 </pre></div>
 </div>
+<p>Take a package with one module:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># src/mypkg/core.py</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Client</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">):</span> <span class="o">...</span>
@@ -301,89 +320,87 @@ src/mypkg/core.py
 </div>
 <section id="generate">
 <h2>Generate<a class="headerlink" href="#generate" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">generate</span></code> is the default command. Give it files, folders, quoted globs or dotted module
-names:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" for="sd-tab-item-0">
+CLI</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>src/mypkg<span class="w"> </span>-o<span class="w"> </span>stubs
-<span class="go">wrote stubs\mypkg\__init__.pyi</span>
-<span class="go">wrote stubs\mypkg\core.pyi</span>
+<span class="go">wrote stubs/mypkg/__init__.pyi</span>
+<span class="go">wrote stubs/mypkg/core.pyi</span>
 <span class="go">Generated 2 stubs, 0 failed.</span>
 </pre></div>
 </div>
-<p>Each module lands at its import path under the stub root, and every package gets an
-<code class="docutils literal notranslate"><span class="pre">__init__.pyi</span></code>. Without <code class="docutils literal notranslate"><span class="pre">-o</span></code> each stub is written next to its source.</p>
-<p>The same from Python:</p>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" for="sd-tab-item-1">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">stubpy</span>
 
 <span class="n">report</span> <span class="o">=</span> <span class="n">stubpy</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s2">"src/mypkg"</span><span class="p">,</span> <span class="s2">"stubs"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>      <span class="c1"># Generated 2 stubs, 0 failed.</span>
 </pre></div>
 </div>
+</div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">stubs/mypkg/core.pyi</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Client</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p>Each module lands at its import path under <code class="docutils literal notranslate"><span class="pre">stubs/</span></code>, and every package gets an
+<code class="docutils literal notranslate"><span class="pre">__init__.pyi</span></code>. Without <code class="docutils literal notranslate"><span class="pre">-o</span></code> each stub is written next to its source.</p>
 </section>
-<section id="check">
-<h2>Check<a class="headerlink" href="#check" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">check</span></code> writes nothing. It exits <code class="docutils literal notranslate"><span class="pre">1</span></code> when a stub is missing or differs:</p>
+<section id="forwarded-keyword-arguments">
+<h2>Forwarded keyword arguments<a class="headerlink" href="#forwarded-keyword-arguments" title="Link to this heading">¶</a></h2>
+<p>The point of stubpy: a function that passes <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> on gets the parameters of the
+function it passes them to.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># src/mypkg/net.py</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+    <span class="n">connect</span><span class="p">(</span><span class="s2">"localhost"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">b</span><span class="s2">""</span>
+</pre></div>
+</div>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" for="sd-tab-item-2">
+CLI</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>render<span class="w"> </span>src/mypkg/net.py
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" for="sd-tab-item-3">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">stubpy</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="s2">"src/mypkg/net.py"</span><span class="p">)</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">host</span></code> is left out because the call already binds it. <code class="docutils literal notranslate"><span class="pre">render</span></code> prints one stub and writes
+nothing. <a class="reference internal" href="../guides/forwarding.html"><span class="doc">*args and **kwargs expansion</span></a> shows every call shape that is followed.</p>
+</section>
+<section id="keep-the-stubs-current">
+<h2>Keep the stubs current<a class="headerlink" href="#keep-the-stubs-current" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">check</span></code> writes nothing and exits <code class="docutils literal notranslate"><span class="pre">1</span></code> when a stub is missing or stale:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>check<span class="w"> </span>src/mypkg<span class="w"> </span>-o<span class="w"> </span>stubs
 <span class="go">Checked 2 stubs: 0 stale, 0 failed.</span>
 </pre></div>
 </div>
-<p>After adding <code class="docutils literal notranslate"><span class="pre">Client.close</span></code> to the source:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>check<span class="w"> </span>src/mypkg<span class="w"> </span>-o<span class="w"> </span>stubs<span class="w"> </span>--diff
-<span class="go">stale stubs\mypkg\core.pyi</span>
-<span class="go">--- a/stubs/mypkg/core.pyi</span>
-<span class="go">+++ b/stubs/mypkg/core.pyi</span>
-<span class="go">@@ -3,3 +3,4 @@</span>
-<span class="go"> class Client:</span>
-<span class="go">     def __init__(self, host: str, port: int = 80) -&gt; None: ...</span>
-<span class="go">     def get(self, path: str) -&gt; bytes: ...</span>
-<span class="go">+    def close(self) -&gt; None: ...</span>
-<span class="go">Checked 2 stubs: 1 stale, 0 failed.</span>
-</pre></div>
-</div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">report</span> <span class="o">=</span> <span class="n">stubpy</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="s2">"src/mypkg"</span><span class="p">,</span> <span class="s2">"stubs"</span><span class="p">)</span>
-<span class="k">if</span> <span class="ow">not</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">:</span>
-    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>
-</pre></div>
-</div>
-</section>
-<section id="render">
-<h2>Render<a class="headerlink" href="#render" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">render</span></code> prints one module’s stub and writes nothing:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>render<span class="w"> </span>src/mypkg/core.py
-</pre></div>
-</div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">stubpy</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="s2">"src/mypkg/core.py"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">ok</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">diagnostics</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>A module that fails to load gives a result with <code class="docutils literal notranslate"><span class="pre">ok</span> <span class="pre">==</span> <span class="pre">False</span></code> and an ERROR diagnostic.
-It does not raise.</p>
-</section>
-<section id="configure-once">
-<h2>Configure once<a class="headerlink" href="#configure-once" title="Link to this heading">¶</a></h2>
-<p>Put the options in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> and the commands need no arguments:</p>
-<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.stubpy]</span>
-<span class="n">targets</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"src/mypkg"</span><span class="p">]</span>
-<span class="n">output_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"stubs"</span>
-</pre></div>
-</div>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w">            </span><span class="c1"># generate</span>
-<span class="gp">$ </span>stubpy<span class="w"> </span>check<span class="w">      </span><span class="c1"># CI</span>
-</pre></div>
-</div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">stubpy</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">stubpy</span><span class="o">.</span><span class="n">load_config</span><span class="p">())</span>
-</pre></div>
-</div>
-<p>Relative <code class="docutils literal notranslate"><span class="pre">targets</span></code> and <code class="docutils literal notranslate"><span class="pre">output_dir</span></code> resolve against the folder that holds the file.
-<a class="reference internal" href="../guides/configuration.html"><span class="doc">Configuration</span></a> lists every key.</p>
+<p><a class="reference internal" href="../guides/ci.html"><span class="doc">Check stubs in CI and pre-commit</span></a> runs it on every commit.</p>
 </section>
 <section id="next">
 <h2>Next<a class="headerlink" href="#next" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p><a class="reference internal" href="../guides/cli.html"><span class="doc">Command line</span></a> for every command and flag.</p></li>
-<li><p><a class="reference internal" href="../guides/forwarding.html"><span class="doc">Forwarding *args and **kwargs</span></a> for what the back-tracing does.</p></li>
-<li><p><a class="reference internal" href="../guides/ci.html"><span class="doc">CI and pre-commit</span></a> to run <code class="docutils literal notranslate"><span class="pre">check</span></code> on every commit.</p></li>
-<li><p><a class="reference internal" href="examples.html"><span class="doc">Examples</span></a> for a numbered path of runnable scripts and notebooks.</p></li>
+<li><p><a class="reference internal" href="../guides/first-stubs.html"><span class="doc">Generate stubs for your package</span></a>: targets, the stub tree, type checkers and shipping the stubs.</p></li>
+<li><p><a class="reference internal" href="examples.html"><span class="doc">Examples</span></a>: a numbered path of runnable scripts and notebooks.</p></li>
 </ul>
 </section>
 </section>
@@ -445,9 +462,8 @@ It does not raise.</p>
             <ul>
 <li><a class="reference internal" href="#">Quickstart</a><ul>
 <li><a class="reference internal" href="#generate">Generate</a></li>
-<li><a class="reference internal" href="#check">Check</a></li>
-<li><a class="reference internal" href="#render">Render</a></li>
-<li><a class="reference internal" href="#configure-once">Configure once</a></li>
+<li><a class="reference internal" href="#forwarded-keyword-arguments">Forwarded keyword arguments</a></li>
+<li><a class="reference internal" href="#keep-the-stubs-current">Keep the stubs current</a></li>
 <li><a class="reference internal" href="#next">Next</a></li>
 </ul>
 </li>
@@ -460,9 +476,12 @@ It does not raise.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=baecdfc0"></script>
+</div><script src="../_static/documentation_options.js?v=8324f129"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=a5fa425f"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     </body>
 </html>
