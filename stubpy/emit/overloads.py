@@ -9,11 +9,13 @@ from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup
 from stubpy.resolve import get_hints_for_method, signature_of
 from stubpy.state.context import StubContext
 
+from ._constants import FUNCTION_SOURCE_DECORATORS
 from ._defs.ast_params import build_ast_only_params
 from ._defs.layout import format_def
 from .annotations import annotation_to_str, format_param
 from .annotations.params import raw_key
 from .annotations.style import style_text
+from .decorators import decorator_base_name, stub_decorator
 from .docstrings import docstring_block
 from .signature import generic_name, render_params, with_separators
 
@@ -88,9 +90,20 @@ def _generate_overload_variant(sym: FunctionSymbol, group: OverloadGroup, ctx: S
         ret_str = annotation_to_str(hints.get("return", inspect.Parameter.empty), ctx)
     ret_part = f" -> {ret_str}" if ret_str else ""
 
-    lines = ["@overload"]
+    lines = _variant_decorators(sym)
     doc = sym.ast_info.docstring if sym.ast_info is not None and ctx.config.include_docstrings else None
     body = docstring_block(doc, "    ") if doc else "..."
     lines.extend(format_def("", keyword, generic_name(sym.name, sym.ast_info), param_strs, ret_part, len(param_strs),
                             body))
     return "\n".join(lines)
+
+
+def _variant_decorators(sym: FunctionSymbol) -> list[str]:
+    """``@overload`` plus the variant's own decorators a function stub keeps (``@dataclass_transform()``,
+    ``@deprecated(...)``), in source order."""
+    lines: list[str] = []
+    for text in sym.ast_info.decorators if sym.ast_info is not None else []:
+        kept = stub_decorator(text)
+        if kept is not None and decorator_base_name(kept) in FUNCTION_SOURCE_DECORATORS | {"overload"}:
+            lines.append(f"@{kept}")
+    return lines if "@overload" in lines else ["@overload", *lines]

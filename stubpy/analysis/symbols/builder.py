@@ -90,11 +90,16 @@ def build_symbol_table(
             return False
         return True
 
+    def _for_type_checkers(sym: Any) -> bool:
+        """Declared in a module-level ``if TYPE_CHECKING:`` block (public names only)."""
+        line = getattr(sym, "lineno", 0)
+        return not sym.name.startswith("_") and any(a <= line <= b for a, b in ast_symbols.type_checking_lines)
+
     def _place(sym: Any, branch: tuple = ()) -> None:
         sym.branch, sym.dormant = branch, not on_taken_path(branch)
         if sym.name.startswith("__") and sym.name.endswith("__") and sym.name in HIDDEN_MODULE_DUNDERS:
             return
-        if _include(sym.name):
+        if _include(sym.name) or _for_type_checkers(sym):
             table.add(sym)
         else:
             table.add_hidden(sym)

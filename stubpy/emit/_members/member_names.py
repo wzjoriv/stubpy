@@ -59,6 +59,8 @@ def _typing_synthesized(cls: type, name: str) -> bool:
     """Return ``True`` for methods ``typing`` adds to a class, such as a ``Protocol``'s placeholder ``__init__``."""
     fn = cls.__dict__.get(name)
     fn = getattr(fn, "__func__", fn)
+    if getattr(fn, "__name__", None) == "_overload_dummy":
+        return False  # overloads without an implementation (a Protocol's __call__): declared, not synthesized
     return getattr(fn, "__module__", None) in ("typing", "typing_extensions") and cls.__module__ not in (
         "typing", "typing_extensions",
     )
