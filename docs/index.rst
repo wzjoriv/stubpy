@@ -71,8 +71,20 @@ Where next
 
 .. toctree::
    :hidden:
+   :caption: Guides
+   :maxdepth: 2
 
-   sections/guides
+   sections/generating
+   sections/forwarding
+   sections/better-stubs
+   sections/workflows
+   sections/compiled-extending
+
+.. toctree::
+   :hidden:
+   :caption: Concepts
+   :maxdepth: 2
+
    sections/concepts
 
 .. toctree::
@@ -86,5 +98,7 @@ Where next
 
 .. toctree::
    :hidden:
+   :caption: Project
 
-   sections/project
+   contributing
+   GitHub <https://github.com/wzjoriv/stubpy>
