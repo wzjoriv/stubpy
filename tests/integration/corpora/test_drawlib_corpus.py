@@ -802,3 +802,8 @@ def test_class_members_declared_under_type_checking_are_kept(corpus, source_only
         assert "depth: int" in section and "gamma: float" in section
         assert "def checked(self) -> bool: ..." in section and "def count(self) -> int: ..." in section
         assert "class Range:" in section and "def span(self) -> Channels.Range: ..." in section
+
+
+def test_lazy_name_is_imported_from_a_module_that_binds_it(corpus):
+    stub = _stub(corpus[1], "ops.pyi")
+    assert "merge as merge" in stub and "_merge" not in stub and "from .. import" not in stub

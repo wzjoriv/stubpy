@@ -4,6 +4,7 @@ Lazy module attributes (PEP 562): emit the names ``__getattr__`` provides, and d
 from __future__ import annotations
 
 import builtins
+import sys
 import types
 import warnings
 from typing import Any
@@ -40,10 +41,24 @@ def _runtime_import(obj: Any, name: str, module: types.ModuleType) -> ImportInfo
         return module_import(_module_path(obj.__name__, package), name)
     origin = getattr(obj, "__module__", None)
     qualname = getattr(obj, "__qualname__", None)
-    if (isinstance(origin, str) and isinstance(qualname, str) and qualname.isidentifier()
+    if not (isinstance(origin, str) and isinstance(qualname, str) and qualname.isidentifier()
             and origin != module.__name__ and (isinstance(obj, type) or callable(obj))):
-        return ImportInfo(_module_path(origin, package), qualname, name)
-    return None
+        return None
+    defined_in = (getattr(obj, "__globals__", None) or {}).get("__name__")
+    for home in dict.fromkeys(m for m in (origin, defined_in) if isinstance(m, str)):
+        if home != module.__name__ and getattr(sys.modules.get(home), qualname, None) is obj:
+            return ImportInfo(_module_path(home, package), qualname, name)
+    home = _binding_module(obj, name, module.__name__)  # __module__ lies (numpy sets "numpy.strings" on _core functions)
+    return ImportInfo(_module_path(home, package), name, name) if home is not None else None
+
+
+def _binding_module(obj: Any, name: str, here: str) -> str | None:
+    """A loaded module of *here*'s top-level package that binds *obj* as *name*: public ones first, then shorter."""
+    top = here.split(".")[0]
+    found = [mod for mod, m in list(sys.modules.items())
+             if mod != here and (mod == top or mod.startswith(top + ".")) and getattr(m, name, None) is obj]
+    found.sort(key=lambda mod: (any(part.startswith("_") for part in mod.split(".")), len(mod), mod))
+    return found[0] if found else None
 
 
 def _value_type(obj: Any) -> str | None:
