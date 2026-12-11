@@ -8,6 +8,7 @@ import inspect
 import re
 
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, NonLiteralDefault
+from stubpy.emit.typetext import Binder
 from stubpy.resolve import ParamWithHints
 from stubpy.resolve.static import (
     ClassRef,
@@ -154,7 +155,7 @@ def bind_names(names: list[str], there: SourceModule, ctx: StubContext, *, liste
     needed = name_imports(names, there, ctx, listed=listed)
     if needed is None:
         return False
-    ctx.extra_imports.update(needed)
+    Binder(ctx).record_imports(needed)
     return True
 
 

@@ -4,6 +4,7 @@ A function that only forwards ``*args`` (and ``**kwargs``) to an ``@overload``-e
 from __future__ import annotations
 
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
+from stubpy.emit.typetext import Binder
 from stubpy.resolve.static import ClassRef, FuncRef, SourceHints, own_params, static_mro
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -87,7 +88,7 @@ def forwarded_python_overloads(info: FunctionInfo | None, ctx: StubContext, inde
         ret_part = f" -> {style_text(ret, ctx)}" if ret else ""
         lines.append(f"{indent}@overload")
         lines += format_def(indent, keyword, info.name, prefix + strs, ret_part, len(strs))
-    ctx.extra_imports.setdefault("overload", "from typing import overload")
+    Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)
     ctx.diagnostics.info(Stage.RESOLVE, info.name, f"forwards to {target} with {len(callee.overloads)} overloads; "
                          "copied as @overload variants")
     return lines

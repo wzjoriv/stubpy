@@ -34,6 +34,7 @@ from stubpy.compiled.detect import is_extension_file
 from stubpy.config.options import VersionBranches
 from stubpy.core._constants import IGNORED_MESSAGE, IMPORT_FAILED_PREFIX
 from stubpy.emit import qualify_shadowed_builtins, reexport_lines
+from stubpy.emit.typetext import Binder
 from stubpy.resolve import introspection_cache
 from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
@@ -201,7 +202,7 @@ def _render(path: Path, ctx: StubContext) -> str:
     body = emit_body(module, module_name, ctx)
     body, needed = qualify_shadowed_builtins(body, _from_imports({**import_map, **ctx.extra_imports}))
     for stmt in needed:
-        ctx.extra_imports.setdefault(stmt.split()[-1], stmt)
+        Binder(ctx).record_import(stmt.split()[-1], stmt, overwrite=False)
     exports = reexport_lines(ast_symbols, ctx, is_package=path.name == "__init__.py") if ast_symbols else []
     exports += [line for line in lazy if line not in exports]
     branch_bound &= _branch_imported(body)

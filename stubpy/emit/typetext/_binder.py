@@ -57,13 +57,27 @@ class Binder:
     def __init__(self, ctx: StubContext | None) -> None:
         self.ctx = ctx
 
-    def record(self, binding: Binding | None) -> str | None:
-        """Add *binding*'s import to the stub and return its spelling; ``None`` passes through."""
+    def record(self, binding: Binding | None, *, overwrite: bool = True) -> str | None:
+        """Add *binding*'s import to the stub and return its spelling; ``None`` passes through.
+
+        With ``overwrite=False`` an import already recorded for the same root is kept.
+        """
         if binding is None:
             return None
         if binding.statement is not None and self.ctx is not None:
-            self.ctx.extra_imports[binding.root] = binding.statement
+            if overwrite or binding.root not in self.ctx.extra_imports:
+                self.ctx.extra_imports[binding.root] = binding.statement
         return binding.name
+
+    def record_import(self, root: str, statement: str, *, overwrite: bool = True) -> None:
+        """Record *statement* as the import binding *root* (a fixed statement such as ``from typing import Any``)."""
+        if self.ctx is not None and (overwrite or root not in self.ctx.extra_imports):
+            self.ctx.extra_imports[root] = statement
+
+    def record_imports(self, imports: dict[str, str]) -> None:
+        """Record already-resolved *imports* (root to statement), such as a staged result's, overwriting."""
+        for root, statement in imports.items():
+            self.record_import(root, statement)
 
     def bind(self, name: str, obj: Any = MISSING, origin: dict[str, Any] | SourceModule | None = None, *,
              listed: bool = False) -> Binding | None:

@@ -9,6 +9,7 @@ from collections.abc import Callable
 
 from stubpy.analysis.harvest.models import BranchDispatch, FunctionInfo
 from stubpy.emit._constants import DISPATCH_LITERAL
+from stubpy.emit.typetext import Binder
 from stubpy.resolve.static import ClassRef, FuncRef
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -157,8 +158,8 @@ def branch_overloads(info: FunctionInfo | None, ctx: StubContext,
         if block not in blocks:
             blocks.append(block)
     blocks.append(_overloaded(emit(dataclasses.replace(info, dispatch=None))))
-    ctx.extra_imports.setdefault("overload", "from typing import overload")
-    ctx.extra_imports.setdefault(DISPATCH_LITERAL, f"from typing import {DISPATCH_LITERAL}")
+    Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)
+    Binder(ctx).record_import(DISPATCH_LITERAL, f"from typing import {DISPATCH_LITERAL}", overwrite=False)
     ctx.diagnostics.info(Stage.RESOLVE, info.name, f"forwards to a different callee per value of "
                          f"{info.dispatch.selector!r}; emitted {len(blocks)} @overload variants")
     return [line for block in blocks for line in block]

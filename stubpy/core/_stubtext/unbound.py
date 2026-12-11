@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -260,5 +261,5 @@ def bound_stub(body: str, header_for: Callable[[str], str], ctx: StubContext, wh
     if not names:
         return header, body
     ctx.diagnostics.warning(Stage.GENERATOR, where, f"names the stub cannot bind were replaced: {', '.join(names)}")
-    ctx.extra_imports.setdefault(INCOMPLETE, f"from _typeshed import {INCOMPLETE}")
+    Binder(ctx).record_import(INCOMPLETE, f"from _typeshed import {INCOMPLETE}", overwrite=False)
     return header_for(body), body

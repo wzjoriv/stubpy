@@ -13,6 +13,8 @@ from stubpy.analysis.origins import relative_module
 from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
 
+from ._binder import Binder
+
 
 def _local_names(module: SourceModule) -> set[str]:
     sym = module.symbols
@@ -53,7 +55,6 @@ def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool
 def name_imports(names: list[str], there: SourceModule, ctx: StubContext, *,
                  listed: bool = False) -> dict[str, str] | None:
     """The imports (``{name: statement}``) binding *names*, written in *there*, in the caller's stub, or ``None``."""
-    from ._binder import Binder
 
     binder = Binder(ctx)
     needed: dict[str, str] = {}
@@ -102,4 +103,4 @@ def bind_written_in(text: str, owner: object, ctx: StubContext) -> None:
             continue
         found = name_imports([name], there, ctx)
         if found:
-            ctx.extra_imports.update(found)
+            Binder(ctx).record_imports(found)

@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
+from stubpy.emit.typetext import Binder
 from stubpy.resolve import function_info_of
 from stubpy.state.context import StubContext
 
@@ -137,7 +138,7 @@ def _bound_from_source(text: str, owner: Any, ctx: StubContext) -> bool:
         return True
     found = name_imports(names, there, ctx)
     if found is not None:
-        ctx.extra_imports.update(found)
+        Binder(ctx).record_imports(found)
     return found is not None
 
 
