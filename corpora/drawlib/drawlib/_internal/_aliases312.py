@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Iterator
 
-__all__ = ["Matrix6", "Pair", "Stack", "first"]
+__all__ = ["Matrix6", "Pair", "Stack", "first", "last"]
 
 type Pair[T] = tuple[T, T]
 type Matrix6 = tuple[float, float, float, float, float, float]
@@ -41,3 +41,12 @@ def first[T](items: Iterable[T], default: T) -> T:
     for item in items:
         return item
     return default
+
+
+import sys  # noqa: E402
+
+if sys.version_info >= (3, 13):
+
+    def last[T](items: list[T]) -> T:
+        """PEP 695 inside a version branch: lowered to ``T = TypeVar("T")``, whose import must be recorded."""
+        return items[-1]

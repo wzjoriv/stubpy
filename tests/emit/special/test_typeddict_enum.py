@@ -208,3 +208,14 @@ def test_runtime_qualifiers_with_string_annotations():
     )
     stub, _ = make_stub_ctx(src)
     assert "    b: NotRequired[str]" in stub
+
+
+def test_required_added_to_an_inherited_field_is_imported():
+    src = (
+        "from typing import TypedDict\n"
+        "class _Base(TypedDict):\n    impl: int\n"
+        "class Memo(_Base, total=False):\n    custom: str\n"
+    )
+    stub, _ = make_stub_ctx(src)
+    assert "impl: Required[int]" in stub
+    assert "import Required" in stub and "Incomplete" not in stub

@@ -14,3 +14,13 @@ class Writer(io.Writer):
 
 
 Capabilities = TypedDict("Capabilities", {"line width": int, "wraps": bool})
+
+
+class _LineBase(TypedDict):
+    width: int
+
+
+class LineOptions(_LineBase, total=False):
+    """Its private base is merged in: ``width`` stays required, so the stub writes ``Required[int]`` (sqlalchemy)."""
+
+    wrap: bool

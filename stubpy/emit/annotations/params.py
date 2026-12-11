@@ -177,10 +177,7 @@ def format_param(
     if source_text is not None:
         ann_str = source_text
     elif raw_ann_override is not None and _raw_preserves_aliases(raw_ann_override, ctx):
-        ann_str = style_text(raw_ann_override, ctx)
-        for module_alias, import_stmt in ctx.type_module_imports.items():
-            if f"{module_alias}." in raw_ann_override:
-                ctx.used_type_imports[module_alias] = import_stmt
+        ann_str = bind_own_imports(style_text(raw_ann_override, ctx), ctx)
     else:
         value = unwrap_initvar(hints.get(name, param.annotation))
         ann_str = annotation_to_str(value, ctx)

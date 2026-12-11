@@ -45,8 +45,6 @@ class StubContext:
         Type aliases registered from imported sub-modules.
     type_module_imports : dict
         Import statements for alias sub-modules, keyed by local name.
-    used_type_imports : dict
-        Subset of *type_module_imports* actually referenced in the stub.
     config : Config
         Per-run options.
     diagnostics : DiagnosticCollector
@@ -105,7 +103,6 @@ class StubContext:
 
     alias_registry: list[AliasEntry] = field(default_factory=list)
     type_module_imports: dict[str, str] = field(default_factory=dict)
-    used_type_imports: dict[str, str] = field(default_factory=dict)
 
     config: Config = field(default_factory=Config)
     diagnostics: DiagnosticCollector = field(default_factory=DiagnosticCollector)
@@ -154,13 +151,7 @@ class StubContext:
         """
         if not self.alias_registry:
             return None
-        alias_str = self._indexed_alias(annotation)
-        if alias_str is None:
-            return None
-        module_alias = alias_str.split(".")[0]
-        if module_alias in self.type_module_imports:
-            self.used_type_imports[module_alias] = self.type_module_imports[module_alias]
-        return alias_str
+        return self._indexed_alias(annotation)
 
     def _indexed_alias(self, annotation: Any) -> str | None:
         """Look *annotation* up in a hash index of the registry, scanning linearly when unhashable."""

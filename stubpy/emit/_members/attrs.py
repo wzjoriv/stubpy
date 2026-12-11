@@ -12,6 +12,7 @@ from .._defs.layout import format_def
 from .._source.static import bind_foreign, resolver_of
 from ..annotations import format_param
 from ..signature import render_params, with_separators
+from ..typetext import bind_own_imports
 
 
 def _ref(ci: ClassInfo, ctx: StubContext) -> ClassRef | None:
@@ -30,7 +31,7 @@ def attrs_field_lines(ci: ClassInfo, ctx: StubContext, indent: str, declared: se
     for f in attrs_fields(cref):
         if f.name in declared or hidden(f.name, ctx.config):
             continue
-        lines.append(f"{indent}{f.name}: {f.type or 'Any'}")
+        lines.append(f"{indent}{f.name}: {bind_own_imports(f.type or 'Any', ctx)}")
     return lines
 
 

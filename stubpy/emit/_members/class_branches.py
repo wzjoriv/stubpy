@@ -45,4 +45,4 @@ def live_branch_lines(cls: type, info: ClassInfo | None, ctx: StubContext) -> li
         Unit(_live_text(cls, group, info, ctx) if on_taken_path(path) else member_text(group, ctx), False, path)
         for path, group in branch_groups(info)
     ]
-    return branch_lines(units, "    ")
+    return branch_lines(units, "    ", ctx)

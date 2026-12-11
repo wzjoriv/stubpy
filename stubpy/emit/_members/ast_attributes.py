@@ -61,13 +61,13 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
         if is_enum and attr.annotation_str is None:
             lines.append(_enum_member_line(attr, members, indent))
         elif attr.annotation_str is not None:
-            text = style_text(attr.annotation_str, ctx)
+            text = bind_own_imports(style_text(attr.annotation_str, ctx), ctx)
             default = " = ..." if keeps_defaults and attr.value_repr is not None else bare_final_default(text, attr.value_repr)
             lines.append(f"{indent}{name}: {text}{default}")
         elif (prop := _property_lines(attr, ci, ctx, indent)) is not None:
             lines.extend(prop)
         elif attr.inferred_type_str and attr.inferred_type_str != "None":
-            lines.append(f"{indent}{name}: {attr.inferred_type_str}")
+            lines.append(f"{indent}{name}: {bind_own_imports(attr.inferred_type_str, ctx)}")
     return lines
 
 

@@ -8,7 +8,7 @@ import inspect
 import types as _builtin_types
 
 from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup, VariableSymbol
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -69,7 +69,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
 
     if type_str is None and (alias := _implicit_alias(sym, ctx)) is not None:
         Binder(ctx).record_import("TypeAlias", "from typing import TypeAlias", overwrite=False)
-        return f"{sym.name}: TypeAlias = {alias}"
+        return f"{sym.name}: TypeAlias = {bind_own_imports(alias, ctx)}"
     if type_str is None:
         if sym.inferred_type_str:
             type_str = sym.inferred_type_str
@@ -80,10 +80,10 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
                 f" {'literal default' if sym.live_value is None else 'runtime value'}.",
             )
         elif (target := _rebound_function(sym, ctx)) is not None:
-            return f"{sym.name} = {target}"
+            return f"{sym.name} = {bind_own_imports(target, ctx)}"
         elif (target := _module_class(sym, ctx)) is not None:
             Binder(ctx).record_import("TypeAlias", "from typing import TypeAlias", overwrite=False)
-            return f"{sym.name}: TypeAlias = {target}"
+            return f"{sym.name}: TypeAlias = {bind_own_imports(target, ctx)}"
         elif sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ()):
             type_str = "Incomplete"
             Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
@@ -95,7 +95,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
             )
             return ""
 
-    return f"{sym.name}: {type_str}"
+    return f"{sym.name}: {bind_own_imports(type_str, ctx)}"
 
 
 def _implicit_alias(sym: VariableSymbol, ctx: StubContext) -> str | None:

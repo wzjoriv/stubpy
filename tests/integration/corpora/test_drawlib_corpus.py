@@ -214,6 +214,13 @@ def test_pep695_generics(corpus):
     assert "def first[T](items: Iterable[T], default: T) -> T: ..." in text
 
 
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
+def test_pep695_in_a_version_branch_is_lowered_with_its_typevar_import(corpus):
+    text = _stub(corpus[1], f"_internal/{PEP695_MODULE}.pyi")
+    assert '    T = TypeVar("T")\n\n    def last(items: list[T]) -> T: ...' in text
+    assert "from typing import TypeAlias, TypeVar" in text and "Incomplete" not in text
+
+
 def _method(text: str, name: str) -> str:
     """The stub lines of method *name*, every overload included."""
     out: list[str] = []
@@ -857,3 +864,16 @@ def test_module_type_checking_declarations_reach_the_stub_outside_all(corpus, so
     for _, root in (corpus, source_only):
         stub = _stub(root, "components.pyi")
         assert "arc: int" in stub and "charts: _ChartGroup" in stub and "class _ChartGroup:" in stub
+
+
+def test_required_from_a_merged_private_typeddict_base_is_imported(corpus):
+    stub = _stub(corpus[1], "io/plain.pyi")
+    assert "    width: Required[int]" in _section(stub, "class LineOptions")
+    assert "import Required" in stub and "Incomplete" not in stub
+
+
+def test_a_function_that_redefines_its_own_import_is_not_imported(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "compat.pyi")
+        assert "def fnmatch(name: builtins.str, pattern: builtins.str) -> bool: ..." in stub
+        assert "import fnmatch" not in stub and "std_fnmatch = fnmatch" in stub

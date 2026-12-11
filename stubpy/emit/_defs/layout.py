@@ -10,6 +10,8 @@ from typing import Any
 
 from stubpy.state.diagnostics import Stage
 
+from ..typetext import Binder
+
 
 def comment_start(text: str) -> int | None:
     """Return the offset of a trailing ``#`` comment in one parameter's text.
@@ -185,9 +187,12 @@ def hinted_def(indent: str, keyword: str, name: str, text: str, ctx: Any, body: 
     ['def f(x: int) -> str: ...']
     """
     try:
-        ast.parse(f"def _{text}: ...")
+        fn = ast.parse(f"def _{text}: ...").body[0]
     except SyntaxError as exc:
         ctx.diagnostics.warning(Stage.EMIT, name, f"Ignoring @hint.signature({text!r}): {exc.msg}")
         return None
+    assert isinstance(fn, ast.FunctionDef)
+    written = [fn.args] + ([fn.returns] if fn.returns is not None else [])
+    Binder(ctx).record_written({n.id for part in written for n in ast.walk(part) if isinstance(n, ast.Name)})
     line = f"{indent}{keyword} {name}{text}"
     return [f"{line}: ..."] if body == "..." else [f"{line}:", f"{indent}    {body}"]

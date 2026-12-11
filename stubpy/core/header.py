@@ -4,20 +4,11 @@ Import header assembly for a generated stub.
 from __future__ import annotations
 
 import re
-import types
 
-from stubpy.analysis.imports import (
-    code_only,
-    collect_cross_imports,
-    collect_decorator_imports,
-    collect_modern_imports,
-    collect_special_imports,
-    collect_typing_imports,
-)
-from stubpy.emit.typetext import through_reexports
+from stubpy.analysis.imports import code_only
 from stubpy.state.context import StubContext
 
-from ._stubtext.imports import ImportSet, parse_entries
+from ._stubtext.imports import ImportSet
 
 _WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 
@@ -25,20 +16,14 @@ _WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 def build_header(
     body: str,
     ctx: StubContext,
-    module: types.ModuleType | None,
-    module_name: str,
-    import_map: dict[str, str],
     reexports: list[str] | None = None,
     exclude: set[str] | frozenset[str] = frozenset(),
 ) -> list[str]:
     """Return the import lines a stub *body* needs.
 
-    Every bound name is imported once.  When two imports bind the same
-    name, the first in this order wins: the module's re-exports, imports
-    taken from the source, imports the emitters added, then the names
-    stubpy supplies itself (``typing``, ``abc``, ``enum``, ``dataclasses``,
-    ``functools``, ``contextlib``, ``typing_extensions``).  Names from one
-    module share one sorted line; absolute modules come before relative ones.
+    The module's re-exports and star imports come first; then the import behind each recorded binding
+    (``ctx.bindings``) whose root the body's code uses.  A name bound by an earlier import is never bound
+    again.  Names from one module share one sorted line; absolute modules come before relative ones.
     Names in *exclude* (bound inside version branches) are never imported here.
 
     Parameters
@@ -46,15 +31,9 @@ def build_header(
     body : str
         The stub text the imports must serve.
     ctx : StubContext
-        Run state: alias imports, emitter imports and the target Python version.
-    module : types.ModuleType or None
-        The imported module, or ``None`` when it was analysed from source.
-    module_name : str
-        Dotted name of the module being stubbed.
-    import_map : dict of str to str
-        ``{local_name: import_statement}`` for the imports in the source.
+        Run state: the recorded bindings and the target Python version.
     reexports : list of str, optional
-        Import statements for the module's re-exports.  Defaults to ``None``.
+        Import statements for the module's re-exports and star imports.  Defaults to ``None``.
     exclude : set of str, optional
         Names bound inside version branches.  Defaults to an empty set.
 
@@ -65,55 +44,21 @@ def build_header(
 
     Examples
     --------
+    >>> from stubpy.emit.typetext import Binder
     >>> from stubpy.state.context import StubContext
-    >>> build_header("x: Optional[int]\\n", StubContext(), None, "m", {})
+    >>> ctx = StubContext()
+    >>> Binder(ctx).record_import("Optional", "from typing import Optional")
+    >>> Binder(ctx).record_import("Any", "from typing import Any")
+    >>> build_header("x: Optional[int]  # Any\\n", ctx)
     ['from typing import Optional']
     """
-    body = code_only(body)
     imports = ImportSet()
     for stmt in reexports or []:
         imports.add(stmt)
-
-    source_stmts = set(import_map.values())
-    import_map = {k: v for k, v in import_map.items() if k not in exclude}
-    for stmt in collect_cross_imports(module, module_name, body, import_map):
-        imports.add(through_reexports(stmt, ctx))
-    for stmt in _module_values(body, ctx, import_map):
-        imports.add(stmt)
-    for alias, stmt in sorted(ctx.used_type_imports.items()):
-        if stmt and f"{alias}." in body:
-            imports.add(stmt)
-    extra = sorted(set(ctx.extra_imports.values()), key=lambda s: s not in source_stmts)
-    words = set(_WORD_RE.findall(body))
-    for stmt in extra:
-        if any(e.bound.split(".")[0] in words for e in parse_entries(stmt)):
-            imports.add(stmt)
-
-    bound = imports.bound() | set(exclude)
-    supplied: dict[str, set[str]] = {}
-    for source in (collect_special_imports(body), collect_decorator_imports(body), collect_modern_imports(body)):
-        for mod, names in source.items():
-            supplied.setdefault(mod, set()).update(names)
-    typing_names = set(collect_typing_imports(body)) - set().union(*supplied.values()) if supplied else set(
-        collect_typing_imports(body)
-    )
-    supplied.setdefault("typing", set()).update(typing_names)
-    for mod in ["typing"] + sorted(m for m in supplied if m != "typing"):
-        imports.add_names(mod, sorted(supplied[mod] - bound))
+    words = set(_WORD_RE.findall(code_only(body)))
+    for root, binding in ctx.bindings.items():
+        first = root.split(".")[0]
+        if binding.statement and first in words and first not in exclude:
+            imports.add(binding.statement)
     imports.retarget(ctx.config.target_version)
     return imports.lines()
-
-
-def _module_values(body: str, ctx: StubContext, import_map: dict[str, str]) -> list[str]:
-    """``import numpy as np`` for names the stub uses as ``np.X`` that hold a module but were not imported.
-
-    Covers modules bound by a call (``np = pytest.importorskip("numpy")``, ``importlib.import_module``).
-    """
-    found = []
-    for name in sorted(set(re.findall(r"(?<![\w.])([A-Za-z_]\w*)\.\w", body))):
-        value = ctx.module_namespace.get(name) if ctx.module_namespace else None
-        if name in import_map or not isinstance(value, types.ModuleType):
-            continue
-        real = value.__name__
-        found.append(f"import {real}" if real == name else f"import {real} as {name}")
-    return found

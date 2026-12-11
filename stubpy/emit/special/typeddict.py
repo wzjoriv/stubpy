@@ -163,6 +163,7 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
             text = written
         else:
             text = _qualified(written or annotation_to_str(_strip_qualifiers(field_type), ctx), qualifiers)
+        Binder(ctx).record_written(qualifiers)
         declaring = _declaring(cls, field_name, info)
         if text and declaring is not cls:  # an inherited field: its names were written in the base's module
             bind_written_in(text, declaring, ctx)

@@ -207,7 +207,7 @@ def _render(path: Path, ctx: StubContext) -> str:
     exports += [line for line in lazy if line not in exports]
     branch_bound &= _branch_imported(body)
     def header_for(text: str) -> str:
-        return "\n".join(build_header(text, ctx, module, module_name, import_map, exports, branch_bound))
+        return "\n".join(build_header(text, ctx, exports, branch_bound))
 
     header, body = bound_stub(body, header_for, ctx, path.name)
     body = fit_signatures(body, ctx.config.line_length)
