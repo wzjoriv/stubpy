@@ -5,9 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any
 
+from . import palette
+from ._errors import retry
 from .elements.shapes import Rect
 
-__all__ = ["Style", "Swatch", "Template", "tint"]
+__all__ = ["Style", "Swatch", "Template", "backdrop", "redraw", "tint"]
 
 
 def tint(
@@ -112,3 +114,13 @@ class Template:
             The rendered text.
         """
         return self.body(*args, **kwargs)
+
+
+def backdrop(fill: str) -> palette.Spectrum:
+    """Return type a class from a private module, written through its public package (``palette._spectrum``)."""
+    return palette.Spectrum(fill, fill)
+
+
+def redraw(**options: object) -> None:
+    """Forwards to ``retry``, whose ``TimeoutError`` is that module's own class named like a builtin."""
+    retry(**options)  # type: ignore[arg-type]

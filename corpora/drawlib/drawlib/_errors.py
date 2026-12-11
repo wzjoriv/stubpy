@@ -1,7 +1,7 @@
 """Error classes, re-exported publicly by ``drawlib.exports``."""
 from __future__ import annotations
 
-__all__ = ["RenderError", "LayoutError"]
+__all__ = ["RenderError", "LayoutError", "TimeoutError", "retry"]
 
 
 class RenderError(Exception):
@@ -13,3 +13,11 @@ class LayoutError(RenderError):
 
     def offending(self) -> str:
         return ""
+
+
+class TimeoutError(RenderError):  # noqa: A001
+    """Rendering ran out of time; shadows the builtin of the same name."""
+
+
+def retry(attempts: int = 1, *, failure: TimeoutError | None = None) -> None:
+    """Annotated with this module's ``TimeoutError``, not the builtin."""

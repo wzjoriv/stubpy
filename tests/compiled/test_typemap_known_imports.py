@@ -60,3 +60,17 @@ def test_annotated_metadata_and_call_arguments_keep_their_strings():
     mapper = TypeMapper("pkg.mod", set(), {"ArrayLike": "from x import ArrayLike"})
     assert mapper("Annotated[list[float], 'FixedSize(3)']") == "Annotated[list[float], 'FixedSize(3)']"
     assert mapper("Annotated['ArrayLike', dict(order='C')]") == "Annotated[ArrayLike, dict(order='C')]"
+
+
+def test_class_only_imported_from_a_pure_python_twin_is_imported_from_its_public_module(monkeypatch):
+    import sys
+    import types
+
+    impl, public = types.ModuleType("_pyclockwork"), types.ModuleType("clockwork")
+    Tick = type("Tick", (), {"__module__": "_pyclockwork"})
+    impl.Tick = public.Tick = Tick
+    monkeypatch.setitem(sys.modules, "_pyclockwork", impl)
+    monkeypatch.setitem(sys.modules, "clockwork", public)
+    mapper = TypeMapper("pkg._ext", {"Tick"}, namespace={"Tick": Tick})
+    assert mapper("Tick") == "Tick"
+    assert mapper.imports == {"Tick": "from clockwork import Tick"}

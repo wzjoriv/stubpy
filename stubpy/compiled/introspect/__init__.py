@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from stubpy._constants import MODULE_DUNDER_TYPES
-from stubpy.analysis.exports import harvest_file, public_module, runtime_all
+from stubpy.analysis.exports import harvest_file, public_home, runtime_all
 from stubpy.analysis.harvest import TypeVarInfo
 from stubpy.analysis.symbols import (
     AliasSymbol,
@@ -254,7 +254,7 @@ def _foreign_type_alias(key: str, obj: Any, module_name: str) -> str | None:
     home = getattr(obj, "__module__", None)
     if getattr(obj, "__name__", None) != key or not isinstance(home, str) or home == module_name:
         return None
-    return f"from {public_module(home, key, obj) or home} import {key}"
+    return f"from {public_home(home, key, obj)} import {key}"
 
 
 def _alias_text(obj: Any, written: str | None) -> str | None:

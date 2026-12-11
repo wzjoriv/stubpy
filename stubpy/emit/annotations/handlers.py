@@ -12,7 +12,7 @@ import typing
 from typing import Any
 
 from stubpy._constants import TARGET_MODULE_PREFIX, TYPING_CANDIDATES
-from stubpy.analysis.exports import public_module
+from stubpy.analysis.exports import public_home
 from stubpy.analysis.origins import relative_module
 from stubpy.emit._constants import TYPING_RENAMES
 from stubpy.emit.typetext import Binder
@@ -252,8 +252,9 @@ def _alias_reference(origin: Any, ctx: StubContext) -> str | None:
     name, home = origin.__name__, getattr(origin, "__module__", "")
     if home == ctx.module_name:
         return name
-    module = public_module(home, name, origin) if isinstance(home, str) else None
-    if module is None:
+    module = public_home(home, name, origin)
+    if (not isinstance(module, str) or any(part.startswith("_") for part in module.split("."))
+            or getattr(sys.modules.get(module), name, None) is not origin):
         return None
     Binder(ctx).record_import(name, f"from {module} import {name}", overwrite=False)
     return name

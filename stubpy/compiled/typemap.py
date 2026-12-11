@@ -11,7 +11,7 @@ import types
 from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
-from stubpy.analysis.exports import public_module
+from stubpy.analysis.exports import public_home
 
 __all__ = ["TypeMapper", "caller_annotation", "portable_annotation"]
 
@@ -227,7 +227,7 @@ class TypeMapper(ast.NodeTransformer):
         if (not isinstance(obj, type) or not isinstance(home, str) or home in (self.module_name, "builtins")
                 or name in self.own_classes):  # a class this stub defines (named after its parent package)
             return
-        module = public_module(home, name, obj) or home
+        module = public_home(home, name, obj)
         self.imports.setdefault(name, f"from {module} import {name}")
 
 
