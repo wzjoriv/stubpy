@@ -318,6 +318,16 @@ def test_c_type_with_class_getitem_is_generic(stubs):
     text = _read(stubs, "_geometry.pyi")
     assert '_Ts = TypeVarTuple("_Ts")' in text
     assert "class Polyline(Generic[Unpack[_Ts]]):" in text
+    polyline = text[text.index("class Polyline"):]
+    polyline = polyline[:polyline.find("\nclass ") % (len(polyline) + 1)]
+    assert "__class_getitem__" not in polyline  # Generic already makes it subscriptable
+
+
+def test_function_made_from_a_lone_method_def_keeps_its_parameters(stubs):
+    if not (stubs / "_geometry.pyi").is_file():
+        pytest.skip("rasterlib._geometry is not built for this interpreter")
+    text = _read(stubs, "_geometry.pyi")
+    assert "def unit_square():" in text  # METH_NOARGS in its own PyMethodDef, not a module table
 
 
 def test_module_that_installs_a_compiled_module_in_its_place_is_stubbed_as_that_module(stubs):

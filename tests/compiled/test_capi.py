@@ -467,3 +467,14 @@ def test_signature_that_already_names_the_receiver():
     info = info_from_signature("__init__", sig, Scope("m", TypeMapper("m", set()), DiagnosticCollector()),
                                receiver="self")
     assert [p.name for p in info.raw_params] == ["self", "logger"]
+
+
+def test_lone_method_def_is_read_in_positional_and_designated_form():
+    src = """
+static PyObject *make(PyObject *self, PyObject *Py_UNUSED(ignored)) { Py_RETURN_NONE; }
+static PyMethodDef make_def = {"make", (PyCFunction)make, METH_NOARGS, NULL};
+static PyMethodDef other_def = {.ml_name = "other", .ml_meth = (PyCFunction)make, .ml_flags = METH_NOARGS};
+"""
+    sigs = read_c_source(src).signatures
+    assert sigs["make"].render() == "() -> None"
+    assert sigs["other"].render() == "() -> None"
