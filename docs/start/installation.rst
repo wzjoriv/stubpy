@@ -4,15 +4,22 @@ Installation
 stubpy imports the modules it stubs, so install it in your package's environment, the one
 that has its dependencies:
 
-.. code-block:: console
+.. tab-set::
+   :sync-group: installer
 
-   $ pip install stubpy
+   .. tab-item:: pip
+      :sync: pip
 
-or, with uv, as a dev dependency of the project:
+      .. code-block:: console
 
-.. code-block:: console
+         $ pip install stubpy
 
-   $ uv add --dev stubpy
+   .. tab-item:: uv
+      :sync: uv
+
+      .. code-block:: console
+
+         $ uv add --dev stubpy
 
 It needs Python 3.10 or newer and has no dependencies of its own.
 
@@ -22,11 +29,31 @@ As a standalone tool
 A tool install has an environment of its own, without your package in it. Add the package to
 that environment, or run stubpy on the source alone:
 
-.. code-block:: console
+.. tab-set::
+   :sync-group: tool
 
-   $ pipx install stubpy && pipx inject stubpy mypkg
-   $ uvx --with mypkg stubpy src/mypkg -o stubs     # one-off run, nothing installed
-   $ uvx stubpy src/mypkg -o stubs --no-import      # source only, nothing imported
+   .. tab-item:: pipx
+      :sync: pipx
+
+      .. code-block:: console
+
+         $ pipx install stubpy
+         $ pipx inject stubpy mypkg                     # so stubpy can import mypkg
+         $ stubpy src/mypkg -o stubs
+
+   .. tab-item:: uvx
+      :sync: uvx
+
+      .. code-block:: console
+
+         $ uvx --with mypkg stubpy src/mypkg -o stubs   # one-off run, nothing installed
+
+   .. tab-item:: Source only
+      :sync: none
+
+      .. code-block:: console
+
+         $ uvx stubpy src/mypkg -o stubs --no-import    # nothing imported
 
 ``--no-import`` reads the source without running it; see :doc:`../guides/imports` for what
 that gives up.
