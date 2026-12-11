@@ -643,7 +643,7 @@ def test_final_attributes_enum_finals_and_computed_namedtuples(corpus, source_on
 
 def test_paramspec_descriptors_dataclass_subclasses_and_init_false_fields(corpus):
     stub = _stub(corpus[1], "palette/blend.pyi")
-    assert "    glow: Callable[..., Any]" in _section(stub, "class Effects")
+    assert "    def glow(self, radius: float = 2.0) -> str: ..." in _section(stub, "class Effects")
     assert "@dataclass(frozen=True)\nclass Gradient:" in stub
     assert "    cache: list[str] = field(init=False)" in _section(stub, "class Gradient")
     assert "@dataclass\nclass LinearGradient" not in stub and "class LinearGradient(Gradient):" in stub
@@ -663,6 +663,40 @@ def test_type_checking_preset_assignments_become_methods(corpus, source_only):
         assert "def lighten(self, amount: float = 0.1, *, clamp: bool = True) -> _A_co: ..." in one_line(names)
         assert "def pulse(self, depth: float = 0.5) -> _A_co: ..." in one_line(names)
 
+
+
+def _shapes(root: Path) -> str:
+    return one_line(" ".join(_section(_stub(root, "palette/presets_more.pyi"), "class Shapes").split()))
+
+
+def test_preset_views_return_the_targets_own_type(corpus, source_only):
+    assert "def circle(self, r: float, *, width: float = 1.0) -> Ring: ..." in _shapes(corpus[1])
+    assert _shapes(corpus[1]).count("def circle(") == 1
+    for _, root in (corpus, source_only):
+        assert "def ring_at(self, r: float, *, width: float = 1.0) -> Ring: ..." in _shapes(root)
+
+
+def test_preset_views_keep_every_overload_of_the_target(corpus, source_only):
+    for _, root in (corpus, source_only):
+        shapes = _shapes(root)
+        assert "@overload def star_at(self, points: int) -> Star: ..." in shapes
+        assert "@overload def star_at(self, center: tuple[float, float], r: float) -> Star: ..." in shapes
+
+
+def test_preset_views_of_a_class_take_its_init_and_return_it(corpus, source_only):
+    for _, root in (corpus, source_only):
+        shapes = _shapes(root)
+        assert "@overload def new_star(self, points: int) -> Star: ..." in shapes
+        assert "@overload def new_star(self, center: tuple[float, float], r: float) -> Star: ..." in shapes
+        assert "def new_ring(self, r: float, *, width: float = 1.0) -> Ring: ..." in shapes
+
+
+def test_type_checking_staticmethod_assignments_become_static_methods(corpus, source_only):
+    for _, root in (corpus, source_only):
+        shapes = _shapes(root)
+        assert "@overload @staticmethod def build(points: int) -> Star: ..." in shapes
+        assert "@overload @staticmethod def build(center: tuple[float, float], r: float) -> Star: ..." in shapes
+        assert "@staticmethod def build_ring(r: float, *, width: float = 1.0) -> Ring: ..." in shapes
 
 
 def test_compat_alias_of_a_builtin_does_not_alias_itself(corpus, source_only):
