@@ -214,6 +214,13 @@ def test_pep695_generics(corpus):
     assert "def first[T](items: Iterable[T], default: T) -> T: ..." in text
 
 
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
+def test_pep695_in_a_version_branch_is_lowered_with_its_typevar_import(corpus):
+    text = _stub(corpus[1], f"_internal/{PEP695_MODULE}.pyi")
+    assert '    T = TypeVar("T")\n\n    def last(items: list[T]) -> T: ...' in text
+    assert "from typing import TypeAlias, TypeVar" in text and "Incomplete" not in text
+
+
 def _method(text: str, name: str) -> str:
     """The stub lines of method *name*, every overload included."""
     out: list[str] = []
