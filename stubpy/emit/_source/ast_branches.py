@@ -7,8 +7,10 @@ import dataclasses
 import textwrap
 
 from stubpy.analysis.harvest.models import ClassInfo
+from stubpy.state.context import StubContext
 
 from ..branches import Unit, join_sections, weave
+from ..typetext import Binder
 
 
 def branch_groups(ci: ClassInfo) -> list[tuple[tuple, ClassInfo]]:
@@ -69,8 +71,8 @@ def unbranched(ci: ClassInfo) -> ClassInfo:
     )
 
 
-def branch_lines(units: list[Unit], indent: str) -> list[str]:
-    """Return the version blocks of *units*, indented.
+def branch_lines(units: list[Unit], indent: str, ctx: StubContext | None = None) -> list[str]:
+    """Return the version blocks of *units*, indented, recording the ``import sys`` their tests need in *ctx*.
 
     Parameters
     ----------
@@ -78,6 +80,8 @@ def branch_lines(units: list[Unit], indent: str) -> list[str]:
         The branch members' stubs, in source order.
     indent : str
         The indentation applied to every line.
+    ctx : StubContext, optional
+        Run state the ``sys`` binding is recorded in.  Defaults to ``None``.
 
     Returns
     -------
@@ -93,5 +97,7 @@ def branch_lines(units: list[Unit], indent: str) -> list[str]:
     >>> branch_lines([Unit("x: int", True), Unit("y: str", True)], "  ")
     ['  x: int', '  y: str']
     """
+    if ctx is not None and any(unit.branch for unit in units):
+        Binder(ctx).record_import("sys", "import sys", overwrite=False)
     text = join_sections(weave(units))
     return textwrap.indent(text, indent).split("\n") if text else []

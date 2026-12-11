@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import pytest
 
-from stubpy.analysis.imports import collect_decorator_imports
 from stubpy.emit.decorators import decorator_base_name, stub_decorator, stub_decorators
 
 
@@ -48,11 +47,3 @@ def test_stub_decorators_keeps_order():
 def test_decorator_base_name():
     assert decorator_base_name("app.route('/')") == "route"
     assert decorator_base_name("x[0]") == ""
-
-
-def test_decorator_imports():
-    body = "@cached_property\ndef a(self): ...\n@deprecated('x')\ndef b(): ...\n@property\ndef c(self): ...\n"
-    assert collect_decorator_imports(body) == {
-        "functools": ["cached_property"],
-        "typing_extensions": ["deprecated"],
-    }

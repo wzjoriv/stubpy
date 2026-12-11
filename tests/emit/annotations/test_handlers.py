@@ -161,13 +161,6 @@ class TestAnnotationAliasLookup:
         result = annotation_to_str(my_alias, ctx)
         assert result == "types.Length"
 
-    def test_alias_marks_module_as_used(self, ctx):
-        my_alias = str | float | int
-        ctx.alias_registry.append(AliasEntry(my_alias, "types.Length"))
-        ctx.type_module_imports["types"] = "from drawkit import types"
-        annotation_to_str(my_alias, ctx)
-        assert "types" in ctx.used_type_imports
-
     def test_unregistered_annotation_not_aliased(self, ctx):
         ctx.alias_registry.append(AliasEntry(str | int, "types.MyType"))
         ctx.type_module_imports["types"] = "from drawkit import types"

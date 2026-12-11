@@ -129,7 +129,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
         docstring_type=documented.params.get(p.name),
         inferred_type=inferred.get(p.name) or protocol.get(p.name),
     ))
-    ret_part = f" -> {ret_str}" if ret_str else ""
+    ret_part = f" -> {bind_own_imports(ret_str, ctx)}" if ret_str else ""
 
     n_params = len(param_strs) - len(self_prefix)
     lines.extend(format_def(indent, keyword, generic_name(minfo.name, minfo), param_strs, ret_part, n_params, body,
@@ -351,7 +351,7 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
     if body and methods:
         body.append("")
     body.extend(methods)
-    blocks = branch_lines([Unit(member_text(g, ctx), False, path) for path, g in groups], inner)
+    blocks = branch_lines([Unit(member_text(g, ctx), False, path) for path, g in groups], inner, ctx)
     if body and blocks:
         body.append("")
     body.extend(blocks)

@@ -105,7 +105,7 @@ def _property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
     ret_str = hint_text(complete_prop.fget, "return", ctx) if complete_prop.fget is not None else ""
     if not ret_str:
         ret_str = _lambda_getter_type(cls, method_name, complete_prop.fget, ctx)
-    ret_part = f" -> {ret_str}" if ret_str else ""
+    ret_part = f" -> {bind_own_imports(ret_str, ctx)}" if ret_str else ""
 
     lines: list[str] = [f"{indent}@property"]
     if is_abstract:
@@ -125,7 +125,7 @@ def _cached_property_stub(method_name: str, raw: functools.cached_property, ctx:
                           indent: str) -> str:
     """Emit ``@cached_property`` with the wrapped function's return type."""
     ret_str = hint_text(raw.func, "return", ctx)
-    ret_part = f" -> {ret_str}" if ret_str else ""
+    ret_part = f" -> {bind_own_imports(ret_str, ctx)}" if ret_str else ""
     return f"{indent}@{bind_own_imports('cached_property', ctx)}\n{indent}def {method_name}(self){ret_part}: ..."
 
 
@@ -419,7 +419,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
         docstring_type=ds_types.get(p.name) if ds_types else None,
         inferred_type=infer_default_type(p, ds_types) or protocol.get(p.name),
     ))
-    ret_part = f" -> {ret_str}" if ret_str else ""
+    ret_part = f" -> {bind_own_imports(ret_str, ctx)}" if ret_str else ""
     n_params = len(param_strs) - len(self_prefix)
     lines.extend(format_def(indent, keyword, generic_name(method_name, method_info), param_strs, ret_part, n_params, body,
                             type_ignore=_type_ignore(cls, method_name, method_info)))

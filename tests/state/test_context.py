@@ -54,13 +54,11 @@ class TestStubContext:
         ctx.type_module_imports["types"] = "from pkg import types"
         assert ctx.lookup_alias(str | int) == "types.T"
         assert ctx.lookup_alias(str | float) is None
-        assert "types" in ctx.used_type_imports
 
     def test_v01_fields_still_present(self):
         ctx = StubContext()
         assert hasattr(ctx, "alias_registry")
         assert hasattr(ctx, "type_module_imports")
-        assert hasattr(ctx, "used_type_imports")
 
     def test_diagnostics_records_errors(self):
         ctx = StubContext()

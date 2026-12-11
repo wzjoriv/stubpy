@@ -11,7 +11,7 @@ from stubpy.analysis.harvest.models import FunctionInfo
 from stubpy.compiled.runtime import compiled_signatures
 from stubpy.compiled.signatures import Param, Signature
 from stubpy.compiled.typemap import caller_annotation
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -46,6 +46,7 @@ def _param_text(p: Param, owner_module: str, ctx: StubContext) -> str | None:
         if annotation is None:
             return None
         Binder(ctx).record_imports(imports)
+        bind_own_imports(annotation, ctx)
     prefix = "**" if p.kind is inspect.Parameter.VAR_KEYWORD else "*" if p.kind is inspect.Parameter.VAR_POSITIONAL else ""
     text = prefix + p.name + (f": {annotation}" if annotation else "")
     if p.default is not None:
@@ -107,6 +108,7 @@ def forwarded_overloads(cls: type, method_name: str, info: FunctionInfo | None, 
         if variant is None:
             return None
         lines.extend(variant)
+    Binder(ctx).record_written(["overload"])
     ctx.diagnostics.info(
         Stage.RESOLVE, f"{cls.__name__}.{method_name}",
         f"super().{method_name} is compiled with {len(sigs)} overloads; copied as @overload variants",

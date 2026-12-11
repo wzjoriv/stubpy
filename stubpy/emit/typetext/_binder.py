@@ -106,8 +106,7 @@ class Binder:
         stmt = self._source_statement(name)
         if stmt is not None:
             return stmt
-        in_branch = any(i.local == name for i in ctx.branch_imports)
-        if name in _SUPPLIED_HOMES and not in_branch and not _defined_here(name, ctx):
+        if name in _SUPPLIED_HOMES and not _defined_here(name, ctx):
             return f"from {_SUPPLIED_HOMES[name]} import {name}"
         return None
 

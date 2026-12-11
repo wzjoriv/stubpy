@@ -93,7 +93,7 @@ def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_publ
     ctx.submodules = attribute_submodules(module)
     body = emit_body(None, name, ctx)
     reexports = [f"from . import {child} as {child}" for child in ctx.submodules]
-    header, body = bound_stub(body, lambda text: "\n".join(build_header(text, ctx, None, name, {}, reexports)),
+    header, body = bound_stub(body, lambda text: "\n".join(build_header(text, ctx, reexports)),
                               ctx, name)
     body = fit_signatures(body, ctx.config.line_length)
     return pyi_style(stub_text(header, all_block(ctx.all_order, header, body), body), ctx.config.line_length)

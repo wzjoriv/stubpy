@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from stubpy._names import hidden
 from stubpy.emit.annotations import annotation_to_str
+from stubpy.emit.typetext import bind_own_imports
 from stubpy.state.context import StubContext
 
 
@@ -16,5 +17,5 @@ def attrs_field_lines(cls: type, declared: set[str], ctx: StubContext, indent: s
         if name in declared or hidden(name, ctx.config):
             continue
         text = annotation_to_str(field.type, ctx) if field.type is not None else ""
-        lines.append(f"{indent}{name}: {text or 'Any'}")
+        lines.append(f"{indent}{name}: {bind_own_imports(text or 'Any', ctx)}")
     return lines

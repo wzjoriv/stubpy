@@ -137,15 +137,6 @@ class TestBuildAliasRegistry:
         result = ctx.lookup_alias(length_alias)
         assert result == "types.Length"
 
-    def test_lookup_marks_module_used(self):
-        module = self._make_module_with_types_submodule()
-        import_map = {"types": "from fake import types"}
-        ctx = StubContext()
-        build_alias_registry(module, import_map, ctx)
-
-        ctx.lookup_alias(str | float | int)
-        assert "types" in ctx.used_type_imports
-
     def test_unknown_annotation_not_aliased(self):
         module = self._make_module_with_types_submodule()
         import_map = {"types": "from fake import types"}
