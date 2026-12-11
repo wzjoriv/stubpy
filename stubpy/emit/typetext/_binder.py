@@ -64,20 +64,24 @@ class Binder:
         """
         if binding is None:
             return None
-        if binding.statement is not None and self.ctx is not None:
-            if overwrite or binding.root not in self.ctx.extra_imports:
-                self.ctx.extra_imports[binding.root] = binding.statement
+        if binding.statement is not None:
+            self._keep(binding.root, binding, overwrite)
         return binding.name
 
     def record_import(self, root: str, statement: str, *, overwrite: bool = True) -> None:
         """Record *statement* as the import binding *root* (a fixed statement such as ``from typing import Any``)."""
-        if self.ctx is not None and (overwrite or root not in self.ctx.extra_imports):
-            self.ctx.extra_imports[root] = statement
+        self._keep(root, Binding(root, statement), overwrite)
 
     def record_imports(self, imports: dict[str, str]) -> None:
         """Record already-resolved *imports* (root to statement), such as a staged result's, overwriting."""
         for root, statement in imports.items():
             self.record_import(root, statement)
+
+    def _keep(self, root: str, binding: Binding, overwrite: bool) -> None:
+        ctx = self.ctx
+        if ctx is not None and binding.statement is not None and (overwrite or root not in ctx.extra_imports):
+            ctx.extra_imports[root] = binding.statement
+            ctx.bindings[root] = binding
 
     def bind(self, name: str, obj: Any = MISSING, origin: dict[str, Any] | SourceModule | None = None, *,
              listed: bool = False) -> Binding | None:
