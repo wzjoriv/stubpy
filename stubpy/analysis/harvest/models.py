@@ -238,6 +238,9 @@ class ASTSymbols:
         Top-level imports, in source order.
     skip_file : bool
         ``True`` when the file starts with a ``# stubpy: ignore`` directive.
+    type_checking_lines : list of tuple of int
+        ``(first, last)`` source lines of each module-level ``if TYPE_CHECKING:`` body: what is declared there is
+        written for type checkers, so it belongs in the stub whatever ``__all__`` lists.
 
     Examples
     --------
@@ -254,3 +257,4 @@ class ASTSymbols:
     all_dynamic: bool = False
     imports: list[ImportInfo] = field(default_factory=list)
     skip_file: bool = False
+    type_checking_lines: list[tuple[int, int]] = field(default_factory=list)

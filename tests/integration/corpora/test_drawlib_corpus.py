@@ -808,3 +808,17 @@ def test_class_members_declared_under_type_checking_are_kept(corpus, source_only
 def test_lazy_name_is_imported_from_a_module_that_binds_it(corpus):
     stub = _stub(corpus[1], "ops.pyi")
     assert "merge as merge" in stub and "_merge" not in stub and "from .. import" not in stub
+
+
+def test_protocol_overloads_and_decorated_overload_variants(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "protocols.pyi")
+        drawer = _section(stub, "class Drawer")
+        assert drawer.count("@overload\n    def __call__(") == 2
+        assert "@overload\n@dataclass_transform()\ndef component(cls: type) -> type: ..." in stub
+
+
+def test_module_type_checking_declarations_reach_the_stub_outside_all(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "components.pyi")
+        assert "arc: int" in stub and "charts: _ChartGroup" in stub and "class _ChartGroup:" in stub

@@ -16,7 +16,7 @@ MAX_DEFAULT_LITERAL_LEN = 120
 MAX_DEFAULT_CONTAINER_ITEMS = 8
 
 FUNCTION_SOURCE_DECORATORS: frozenset[str] = frozenset({
-    "deprecated", "contextmanager", "asynccontextmanager", "singledispatch",
+    "deprecated", "contextmanager", "asynccontextmanager", "singledispatch", "dataclass_transform",
 })
 
 METHOD_OUTER_DECORATORS: frozenset[str] = frozenset({"final", "override", "deprecated", "singledispatchmethod"})

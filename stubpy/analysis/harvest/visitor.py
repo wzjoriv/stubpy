@@ -329,6 +329,10 @@ class ASTHarvester(ast.NodeVisitor):
             return
         else:
             children = taken_branches(node)
+            test = node.test
+            name = test.id if isinstance(test, ast.Name) else test.attr if isinstance(test, ast.Attribute) else ""
+            if name == "TYPE_CHECKING" and node.body:
+                self.result.type_checking_lines.append((node.body[0].lineno, node.body[-1].end_lineno or node.lineno))
         for child in children:
             self.visit(child)
 
