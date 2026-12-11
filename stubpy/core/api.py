@@ -18,6 +18,7 @@ from stubpy.state.diagnostics import Stage
 from stubpy.state.hooks import run_stub_hooks
 
 from ._compiled import ExtensionImportError
+from ._constants import NEWER_SYNTAX_PREFIX
 from ._stubtext.requested import requested_names
 from ._stubtext.submodules import package_layout
 from ._writing.cache import RunCache
@@ -281,7 +282,7 @@ def _render(path: Path, ctx: StubContext, output: Path | None, explicit: bool = 
         output = None  # '# stubpy: ignore': no stub, so type checkers keep reading the source
     except NewerSyntaxError as exc:
         running = ".".join(map(str, sys.version_info[:2]))
-        ctx.diagnostics.warning(Stage.AST_PASS, path.name, f"Skipped: the source {exc}; this is Python {running}. "
+        ctx.diagnostics.warning(Stage.AST_PASS, path.name, f"{NEWER_SYNTAX_PREFIX} {exc}; this is Python {running}. "
                                 "Run stubpy on that version or newer to stub it")
         output = None
     except ExtensionImportError as exc:

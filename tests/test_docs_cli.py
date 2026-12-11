@@ -12,7 +12,7 @@ def _generate_options() -> set[str]:
     parser = build_parser()
     sub = next(a for a in parser._actions if a.dest == "command")
     gen = sub.choices["generate"]
-    return {o for a in gen._actions for o in a.option_strings if o.startswith("--") and o != "--help"}
+    return {o.split("=")[0] for a in gen._actions for o in a.option_strings if o.startswith("--") and o != "--help"}
 
 
 def _table_options() -> set[str]:

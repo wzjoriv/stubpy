@@ -20,6 +20,7 @@ from stubpy.compiled.docsync import (
     verify_stub,
 )
 from stubpy.config import Config, load_config
+from stubpy.core.results import stubs_word
 
 from ._report import Printer
 
@@ -63,14 +64,34 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
         "docstrings", help="copy runtime docstrings into hand-written stubs (compiled modules)",
         description=_HELP, formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument("action", choices=("list", "sync", "check", "verify"),
-                   help="list prints module and stub; sync writes the stubs; check only reports; "
-                        "verify compares names and parameters")
-    p.add_argument("stubs", nargs="*", metavar="STUB", help=".pyi files or folders")
-    p.add_argument("-m", "--module", dest="modules", action="append", default=[], metavar="MODULE",
-                   help="dotted module to read docstrings from; repeatable")
-    p.add_argument("--no-config", action="store_true", help="ignore stubpy.toml and [tool.stubpy]")
-    p.add_argument("-q", "--quiet", action="store_true", help="print errors only")
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("stubs", nargs="*", metavar="STUB",
+                        help=".pyi files or folders (default: -m's stub, else [tool.stubpy.docstrings])")
+    common.add_argument("-m", "--module", dest="modules", action="append", default=[], metavar="MODULE",
+                        help="dotted module to read docstrings from; repeatable")
+    common.add_argument("--no-config", action="store_true", help="ignore stubpy.toml and [tool.stubpy]")
+    common.add_argument("-q", "--quiet", action="store_true", help="print errors only")
+    # also accepted before the action, as earlier releases did (``stubpy docstrings -m mypkg list``)
+    p.add_argument("-m", "--module", dest="early_modules", action="append", default=[], metavar="MODULE",
+                   help=argparse.SUPPRESS)
+    p.add_argument("--no-config", dest="early_no_config", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("-q", "--quiet", dest="early_quiet", action="store_true", help=argparse.SUPPRESS)
+    actions = p.add_subparsers(dest="action", metavar="{list,sync,check,verify}", required=True)
+    for name, text, description in _ACTIONS:
+        actions.add_parser(name, parents=[common], help=text, description=description)
+
+
+_ACTIONS = (
+    ("list", "print each module and its stub", "Print each compiled module and the stub it is paired with."),
+    ("sync", "write the runtime docstrings into the stubs",
+     "Copy the runtime docstrings of each module's functions, classes and methods into its existing .pyi "
+     "stub, changing only docstrings."),
+    ("check", "report stubs whose docstrings are out of date (exit 1)",
+     "Report the stubs whose docstrings differ from the module's; nothing is written."),
+    ("verify", "report names and parameters that differ from the module (exit 1)",
+     "Report names the module has and the stub lacks (or the reverse), and parameter lists that differ "
+     "from the module's text signatures or C sources."),
+)
 
 
 def _stub_files(raw: list[str]) -> list[Path]:
@@ -143,6 +164,9 @@ def run_docstrings(args: argparse.Namespace) -> int:
     --------
     stubpy.compiled.docsync.sync_docstrings : The sync of one stub.
     """
+    args.modules = [*getattr(args, "early_modules", []), *args.modules]
+    args.no_config = args.no_config or getattr(args, "early_no_config", False)
+    args.quiet = args.quiet or getattr(args, "early_quiet", False)
     out = Printer(args.quiet, False)
     try:
         jobs = _jobs(args)
@@ -153,7 +177,7 @@ def run_docstrings(args: argparse.Namespace) -> int:
         for job in jobs:
             module, stub = (job.module, out.rel(job.stub)) if isinstance(job, Target) else (job, "?")
             out.line(f"{module} -> {stub}")
-        out.line(f"{len(jobs)} stub(s)")
+        out.line(f"Listed {len(jobs)} {stubs_word(len(jobs))}.")
         return EXIT_OK
     write = args.action == "sync"
     stale: list[str] = []
@@ -185,9 +209,10 @@ def run_docstrings(args: argparse.Namespace) -> int:
             out.line(f"{'updated' if write else 'stale'} {out.rel(stub)}: {', '.join(result.updated)}")
     for message in errors:
         print(f"stubpy: error: {message}", file=sys.stderr)
-    verdict = "differ" if args.action == "verify" else "updated" if write else "out of date"
-    out.line(f"{len(jobs)} stub(s) checked, {len(stale)} {verdict}, "
-             f"{len(errors)} error(s).")
+    verb, verdict = {"verify": ("Verified", "differ"), "sync": ("Synced", "updated")}.get(args.action, ("Checked", "stale"))
+    out.line(f"{verb} {len(jobs)} {stubs_word(len(jobs))}: {len(stale)} {verdict}, {len(errors)} failed.")
+    if stale and args.action == "check":
+        out.line("Run 'stubpy docstrings sync' with the same arguments to update them")
     if errors:
         return EXIT_USAGE
     return EXIT_FAILED if stale and not write else EXIT_OK

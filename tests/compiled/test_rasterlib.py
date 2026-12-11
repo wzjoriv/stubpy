@@ -134,7 +134,7 @@ def test_subclass_inherits_compiled_constructor(stubs):
     text = _read(stubs, "raster/rasterizer.pyi")
     rasterizer = _block(text, "class Rasterizer(")
     assert rasterizer.startswith("class Rasterizer(_scanline.Rasterizer):")
-    assert "width: int" in rasterizer and "rule: str = 'nonzero'" in rasterizer and "samples: int = 4" in rasterizer
+    assert "width: int" in rasterizer and 'rule: str = "nonzero"' in rasterizer and "samples: int = 4" in rasterizer
     assert "**kwargs" not in rasterizer
     table = _block(_read(stubs, "raster/tables.pyi"), "class HuffmanTable(")
     assert table.startswith("class HuffmanTable(_codec.HuffmanTable):")
@@ -316,7 +316,7 @@ def test_c_type_with_class_getitem_is_generic(stubs):
     if not (stubs / "_geometry.pyi").is_file():
         pytest.skip("rasterlib._geometry is not built for this interpreter")
     text = _read(stubs, "_geometry.pyi")
-    assert "_Ts = TypeVarTuple('_Ts')" in text
+    assert '_Ts = TypeVarTuple("_Ts")' in text
     assert "class Polyline(Generic[Unpack[_Ts]]):" in text
 
 

@@ -7,9 +7,10 @@ import sys
 
 from stubpy.cli._constants import EXIT_USAGE
 
+from ._argparse import command_typo, unknown_command
 from .commands import config_from_args, run_check, run_generate, run_render
 from .docstrings import run_docstrings
-from .parser import build_parser, with_default_command
+from .parser import COMMANDS, build_parser, with_default_command
 
 __all__ = ["build_parser", "main"]
 
@@ -39,7 +40,11 @@ def main(argv: list[str] | None = None) -> int:
     --------
     >>> main(["--version"])  # doctest: +SKIP
     """
-    args = build_parser().parse_args(with_default_command(sys.argv[1:] if argv is None else list(argv)))
+    argv = sys.argv[1:] if argv is None else list(argv)
+    typo = command_typo(argv[0], COMMANDS) if argv else None
+    if typo is not None:
+        return unknown_command(argv[0], typo)
+    args = build_parser().parse_args(with_default_command(argv))
     if args.command == "docstrings":
         try:
             return run_docstrings(args)

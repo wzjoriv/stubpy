@@ -3,7 +3,9 @@ Configuration keys
 
 Every key of ``[tool.stubpy]`` (in ``pyproject.toml``) or ``stubpy.toml``, grouped by what it
 controls. Keys are the field names of :class:`~stubpy.Config`; dashes are accepted. A flag
-overrides its key. Where the file is found and how values are read is in
+overrides its key; every boolean key has a ``--key`` / ``--no-key`` pair, so the command
+line can undo the file. An invalid file is reported with all its unknown keys and bad values
+at once. Where the file is found and how values are read is in
 :doc:`../guides/configure`.
 
 Imports
@@ -50,7 +52,7 @@ See :doc:`../guides/imports`.
        ``isolate``
      - ``bool``
      - ``false``
-     - ``--isolate``
+     - ``--isolate``, ``--no-isolate``
      - Import each module in a child process first; one that does not finish within ``import_timeout`` is stubbed from source with a WARNING. Every module is imported twice.
 
 Selection and exclusion
@@ -105,7 +107,7 @@ See :doc:`../guides/configure`.
        ``include_private``
      - ``bool``
      - ``false``
-     - ``--include-private``
+     - ``--include-private``, ``--no-include-private``
      - Stub names that start with ``_``.
 
    * - .. _config-respect_all:
@@ -113,7 +115,7 @@ See :doc:`../guides/configure`.
        ``respect_all``
      - ``bool``
      - ``true``
-     - ``--no-respect-all``
+     - ``--respect-all``, ``--no-respect-all``
      - When a module defines ``__all__``, stub only the names it lists.
 
 Output
@@ -144,7 +146,7 @@ See :doc:`../guides/output`.
        ``stub_package``
      - ``bool``
      - ``false``
-     - ``--stub-package``
+     - ``--stub-package``, ``--no-stub-package``
      - Write each top-level package as a stub-only distribution ``<output>/<pkg>-stubs/``; needs an output folder. See :doc:`../guides/stub-packages`.
 
    * - .. _config-resolve_kwargs:
@@ -152,7 +154,7 @@ See :doc:`../guides/output`.
        ``resolve_kwargs``
      - ``bool``
      - ``true``
-     - ``--no-resolve-kwargs``
+     - ``--resolve-kwargs``, ``--no-resolve-kwargs``
      - Expand ``**kwargs`` into the parameters it is forwarded to. See :doc:`../guides/forwarding`.
 
    * - .. _config-resolve_args:
@@ -160,7 +162,7 @@ See :doc:`../guides/output`.
        ``resolve_args``
      - ``bool``
      - ``true``
-     - ``--no-resolve-args``
+     - ``--resolve-args``, ``--no-resolve-args``
      - Expand ``*args`` into the positional parameters it is forwarded to.
 
    * - .. _config-union_style:
@@ -208,7 +210,7 @@ See :doc:`../guides/output`.
        ``include_docstrings``
      - ``bool``
      - ``false``
-     - ``--include-docstrings``
+     - ``--include-docstrings``, ``--no-include-docstrings``
      - Use each symbol's docstring as its stub body instead of ``...``.
 
    * - .. _config-infer_types:
@@ -216,7 +218,7 @@ See :doc:`../guides/output`.
        ``infer_types``
      - ``bool``
      - ``false``
-     - ``--infer-types``
+     - ``--infer-types``, ``--no-infer-types``
      - Fill missing parameter and return types from NumPy, Google or Sphinx docstrings. See :doc:`../guides/hints`.
 
    * - .. _config-array_metadata:
@@ -224,7 +226,7 @@ See :doc:`../guides/output`.
        ``array_metadata``
      - ``bool``
      - ``false``
-     - ``--array-metadata``
+     - ``--array-metadata``, ``--no-array-metadata``
      - Keep nanobind array shape, order and device as ``Annotated[NDArray[...], dict(...)]``. See :doc:`../guides/compiled`.
 
 Merge and incremental
@@ -247,7 +249,7 @@ See :doc:`../guides/incremental`.
        ``incremental``
      - ``bool`` or ``"auto"``
      - ``"auto"``
-     - ``--incremental``, ``--no-incremental``
+     - ``--incremental``, ``--incremental=auto``, ``--no-incremental``
      - Merge into an existing ``.pyi``. ``"auto"`` merges only into stubs with ``# stubpy:`` markers; ``true`` always merges; ``false`` never does.
 
    * - .. _config-prune:
@@ -255,7 +257,7 @@ See :doc:`../guides/incremental`.
        ``prune``
      - ``bool``
      - ``false``
-     - ``--prune``
+     - ``--prune``, ``--no-prune``
      - After a folder run, remove (``generate``) or report as stale (``check``) the ``.pyi`` files no module produced; stubs tracked by git are kept.
 
 Cache
@@ -278,7 +280,7 @@ See :doc:`../guides/ci`.
        ``cache``
      - ``bool``
      - ``false``
-     - ``--cache``
+     - ``--cache``, ``--no-cache``
      - Reuse the stub of each module whose source and package imports are unchanged since the last run. A different config, stubpy or Python resets it; installed packages are not tracked, so clear the folder after upgrading a dependency the stubs import.
 
    * - .. _config-cache_dir:
@@ -286,8 +288,8 @@ See :doc:`../guides/ci`.
        ``cache_dir``
      - ``str``
      - ``".stubpy_cache"``
-     - 
-     - Folder of the run cache, relative to the working folder.
+     - ``--cache-dir``
+     - Folder of the run cache: relative to the config file's folder in a file, to the working folder on the command line.
 
 Docstrings
 ----------
@@ -332,7 +334,7 @@ See :doc:`../guides/ci`.
        ``typecheck``
      - ``bool``
      - ``false``
-     - ``--typecheck``
+     - ``--typecheck``, ``--no-typecheck``
      - Type-check the written stubs with mypy (or pyright) and report each error as a WARNING on its stub.
 
    * - .. _config-strict:
@@ -340,7 +342,7 @@ See :doc:`../guides/ci`.
        ``strict``
      - ``bool``
      - ``false``
-     - ``--strict``
+     - ``--strict``, ``--no-strict``
      - Count WARNING diagnostics as failures (exit code 1).
 
    * - .. _config-verbose:
@@ -348,5 +350,5 @@ See :doc:`../guides/ci`.
        ``verbose``
      - ``bool``
      - ``false``
-     - ``--verbose``
+     - ``-v``, ``--verbose``, ``--no-verbose``
      - Report INFO diagnostics on the command line.

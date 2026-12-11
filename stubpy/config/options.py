@@ -37,8 +37,6 @@ class Config:
     Enum fields also accept their string values (``union_style="legacy"``).
     Pass one to :func:`~stubpy.render`, :func:`~stubpy.generate` or
     :func:`~stubpy.check`, or read it from a file with :func:`load_config`.
-    Pass one to :func:`~stubpy.render`, :func:`~stubpy.generate` or
-    :func:`~stubpy.check`, or read it from a file with :func:`load_config`.
 
     Parameters
     ----------
@@ -247,7 +245,10 @@ class Config:
         Raises
         ------
         ValueError
-            On an unknown key (with the closest valid name) or an invalid value.
+            On an unknown key (with the closest valid name) or an invalid value;
+            every problem in *data* is listed in one message.
+        TypeError
+            If the only problem is a value of the wrong type.
 
         See Also
         --------
@@ -260,13 +261,25 @@ class Config:
         """
         names = [f.name for f in dataclasses.fields(cls)]
         kwargs: dict[str, Any] = {}
+        problems: list[Exception] = []
         for key, value in data.items():
             name = str(key).replace("-", "_")
             if name not in names:
                 close = difflib.get_close_matches(name, names, n=1)
                 hint = f"; did you mean {close[0]!r}?" if close else ""
-                raise ValueError(f"Unknown stubpy option {key!r}{hint}")
+                problems.append(ValueError(f"Unknown stubpy option {key!r}{hint}"))
+                continue
+            try:
+                cls(**{name: value})
+            except (TypeError, ValueError) as exc:
+                problems.append(exc)
+                continue
             kwargs[name] = value
+        if len(problems) == 1:
+            raise problems[0]
+        if problems:
+            listed = "".join(f"\n  {exc}" for exc in problems)
+            raise ValueError(f"{len(problems)} invalid settings:{listed}")
         return cls(**kwargs)
 
     @property

@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from stubpy.core._constants import IMPORT_BLOCKED_PREFIX, IMPORT_FAILED_PREFIX
+from stubpy.core._constants import IMPORT_BLOCKED_PREFIX, IMPORT_FAILED_PREFIX, SKIP_REASONS
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
 
@@ -149,6 +149,19 @@ class Report:
         """``True`` when nothing failed and nothing is stale."""
         return not self.failed and not self.stale
 
+    @property
+    def skipped(self) -> list[tuple[StubResult, str]]:
+        """Modules that got no stub without failing, each with the reason (``"# stubpy: ignore"``, ...)."""
+        failed = {id(r) for r in self.failed}
+        out = []
+        for r in self.results:
+            if id(r) in failed or r.text or r.output is not None:
+                continue
+            reason = next((why for prefix, why in SKIP_REASONS
+                           if any(d.message.startswith(prefix) for d in r.diagnostics)), "no stub written")
+            out.append((r, reason))
+        return out
+
     def summary(self) -> str:
         """Return a one-line summary, e.g. ``'Generated 3 stubs, 0 failed.'``.
 
@@ -156,9 +169,11 @@ class Report:
     -------
     str
         For ``generate``, the number of stubs written and failed; for
-        ``check``, the number checked, stale and failed.  Modules stubbed
-        from source only because their import failed, or the import policy
-        blocked it, are counted after.
+        ``check``, the number checked, stale (and missing) and failed.
+        Modules that got no stub (``# stubpy: ignore`` and other skips) are
+        counted with their reasons; modules stubbed from source only because
+        their import failed, or the import policy blocked it, are counted
+        after.
 
     Examples
     --------
@@ -169,11 +184,13 @@ class Report:
     """
         n_failed = len(self.failed)
         if self.action == "check":
-            n = len(self.results)
-            line = f"Checked {n} {_stubs(n)}: {len(self.stale)} stale, {n_failed} failed."
+            n = len(self.results) - len(self.skipped)
+            missing = sum(not p.exists() for p in self.stale)
+            counts = f"{len(self.stale) - missing} stale, " + (f"{missing} missing, " if missing else "")
+            line = f"Checked {n} {stubs_word(n)}: {counts}{n_failed} failed{counts_tail(self)}."
         else:
             n = len(self.written)
-            line = f"Generated {n} {_stubs(n)}, {n_failed} failed."
+            line = f"Generated {n} {stubs_word(n)}, {n_failed} failed{counts_tail(self)}."
         line += _source_only(self.results)
         if self.pruned:
             verb = "orphan" if self.action == "check" else "removed"
@@ -189,8 +206,21 @@ class Report:
         return len(self.results)
 
 
-def _stubs(n: int) -> str:
+def stubs_word(n: int) -> str:
+    """``"stub"`` or ``"stubs"`` for *n*."""
     return "stub" if n == 1 else "stubs"
+
+
+def counts_tail(report: Report) -> str:
+    """The ``", 2 skipped (# stubpy: ignore)"`` part of a summary; empty when nothing was skipped."""
+    skipped = report.skipped
+    if not skipped:
+        return ""
+    reasons: dict[str, int] = {}
+    for _, why in skipped:
+        reasons[why] = reasons.get(why, 0) + 1
+    detail = next(iter(reasons)) if len(reasons) == 1 else ", ".join(f"{n} {why}" for why, n in reasons.items())
+    return f", {len(skipped)} skipped ({detail})"
 
 
 def _source_only(results: list[StubResult]) -> str:

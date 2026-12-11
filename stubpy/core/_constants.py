@@ -25,5 +25,18 @@ IMPORT_FAILED_PREFIX = "Import failed"
 
 IMPORT_BLOCKED_PREFIX = "Import blocked"
 
+IGNORED_MESSAGE = "File skipped: '# stubpy: ignore' directive found"
+
+NEWER_SYNTAX_PREFIX = "Skipped: the source"
+
+KEPT_STUB_PREFIX = "Kept the existing"
+
+#: Why a module got no stub, by the start of the diagnostic saying so
+SKIP_REASONS: tuple[tuple[str, str], ...] = (
+    (IGNORED_MESSAGE, "# stubpy: ignore"),
+    (NEWER_SYNTAX_PREFIX, "newer syntax"),
+    (KEPT_STUB_PREFIX, "existing stub kept"),
+)
+
 #: Text every ``sys.version_info`` / ``sys.platform`` test contains; a source without any has none
 VERSION_TEST_MARKERS: tuple[str, ...] = ("version_info", "platform")

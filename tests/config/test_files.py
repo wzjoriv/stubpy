@@ -274,3 +274,21 @@ class TestMinimalToml:
 
     def test_dashed_key(self):
         assert minimal_toml_parse("include-private = true\n") == {"include-private": True}
+
+
+def test_load_config_file_reads_the_given_file(tmp_path):
+    from stubpy.config.files import load_config_file
+    (tmp_path / "stubpy.toml").write_text("strict = true\n")
+    other = tmp_path / "ci.toml"
+    other.write_text("verbose = true\n")
+    cfg = load_config_file(other)
+    assert cfg.verbose is True and cfg.strict is False
+
+
+def test_load_config_file_lists_every_problem_with_the_path(tmp_path):
+    from stubpy.config.files import load_config_file
+    file = tmp_path / "stubpy.toml"
+    file.write_text('union-style = "old"\nverbos = true\n')
+    with pytest.raises(ValueError) as exc:
+        load_config_file(file)
+    assert str(exc.value).startswith(f"{file}: 2 invalid settings:")

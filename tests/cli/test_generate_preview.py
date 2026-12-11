@@ -11,7 +11,7 @@ def test_dry_run_writes_nothing(tmp_path, capsys):
     assert main([str(src), "--no-config", "--dry-run"]) == 0
     assert not (tmp_path / "m.pyi").exists()
     out = capsys.readouterr().out
-    assert "would write" in out and "m.pyi" in out and "1 stub(s) would change" in out
+    assert "would write" in out and "m.pyi" in out and "Would write 1 stub, 0 failed." in out
 
 
 def test_diff_shows_the_change_and_writes(tmp_path, capsys):

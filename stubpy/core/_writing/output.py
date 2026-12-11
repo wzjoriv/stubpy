@@ -12,7 +12,7 @@ from pathlib import Path
 from stubpy.analysis.loader import find_import_target
 from stubpy.compiled.detect import is_extension_file
 from stubpy.config.options import Config
-from stubpy.core._constants import INIT_PYI_PLACEHOLDER, STUB_EOL_PROBE
+from stubpy.core._constants import INIT_PYI_PLACEHOLDER, KEPT_STUB_PREFIX, STUB_EOL_PROBE
 from stubpy.merge import has_markers, read_and_merge
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
@@ -39,7 +39,7 @@ def merges_into(path: Path, cfg: Config) -> bool:
 def kept_result(job: Job) -> StubResult:
     """The result for an existing stub left untouched: no output, so it is neither written nor compared."""
     note = Diagnostic(Level.INFO, Stage.GENERATOR, job.source.name,
-                      f"Kept the existing {job.output.name}; use an output folder or --incremental to regenerate it, "
+                      f"{KEPT_STUB_PREFIX} {job.output.name}; use an output folder or --incremental to regenerate it, "
                       "or 'stubpy docstrings sync' to refresh its docstrings")
     return StubResult("", (note,), job.source, module_name_of(job.source), None)
 

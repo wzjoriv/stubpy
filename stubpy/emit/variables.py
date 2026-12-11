@@ -59,8 +59,10 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
         return f"{sym.name}: {type_str} = ..."
     if type_str is None and sym.live_value is None and sym.ast_info is not None:
         type_str = partial_annotation(sym.ast_info.value_repr)
-        if type_str is not None:
-            stub = generate_static_partial_stub(sym.name, sym.ast_info.value_repr or "", ctx)
+        value = sym.ast_info.value_repr or ""
+        bound_method = type_str is None and "." in value and all(p.isidentifier() for p in value.split("."))
+        if type_str is not None or bound_method:  # ``partial(f, ...)``, or ``get = _REG.get`` (self bound)
+            stub = generate_static_partial_stub(sym.name, value, ctx)
             if stub is not None:
                 return stub
 

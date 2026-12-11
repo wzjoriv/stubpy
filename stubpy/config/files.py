@@ -106,6 +106,50 @@ def load_config(start: str | os.PathLike[str] = ".") -> Config:
     ruff = _ruff_line_length(path.parent if path is not None else Path(start))
     if path is None:
         return Config(line_length=ruff) if ruff is not None else Config()
+    return _load(path, ruff)
+
+
+def load_config_file(path: str | os.PathLike[str]) -> Config:
+    """Load the stubpy configuration of one given file, without searching.
+
+    Parameters
+    ----------
+    path : str or os.PathLike
+        A ``stubpy.toml``, or a ``pyproject.toml`` (its ``[tool.stubpy]``
+        table; none gives the defaults).
+
+    Returns
+    -------
+    Config
+        The file's options over the defaults.
+
+    Raises
+    ------
+    ValueError
+        If the file does not exist, has an unknown key or an invalid value,
+        or is not valid TOML.
+
+    See Also
+    --------
+    load_config : Find the nearest file and read it.
+
+    Examples
+    --------
+    >>> import pathlib, tempfile
+    >>> with tempfile.TemporaryDirectory() as folder:
+    ...     file = pathlib.Path(folder) / "ci.toml"
+    ...     _ = file.write_text('strict = true\\n')
+    ...     load_config_file(file).strict
+    True
+    """
+    file = Path(path)
+    if not file.is_file():
+        raise ValueError(f"{file}: config file not found")
+    return _load(file, _ruff_line_length(file.parent))
+
+
+def _load(path: Path, ruff: int | None) -> Config:
+    """Read *path* (with ruff's line length as the fallback) into a Config, naming the file in errors."""
     try:
         raw = _read_table(path)
         if ruff is not None and "line_length" not in raw and "line-length" not in raw:
@@ -166,7 +210,7 @@ def _stubpy_table(pyproject: Path) -> dict[str, Any] | None:
 
 def _read_table(path: Path) -> dict[str, Any]:
     """Return the stubpy options stored in *path*."""
-    if path.name == CONFIG_FILE_NAME:
+    if path.name != PYPROJECT_FILE_NAME:
         try:
             data = parse_toml(path)
         except Exception as exc:

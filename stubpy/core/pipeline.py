@@ -32,7 +32,7 @@ from stubpy.analysis.symbols import (
 from stubpy.analysis.syntax import NewerSyntaxError, required_python
 from stubpy.compiled.detect import is_extension_file
 from stubpy.config.options import VersionBranches
-from stubpy.core._constants import IMPORT_FAILED_PREFIX
+from stubpy.core._constants import IGNORED_MESSAGE, IMPORT_FAILED_PREFIX
 from stubpy.emit import qualify_shadowed_builtins, reexport_lines
 from stubpy.resolve import introspection_cache
 from stubpy.resolve.static import SourceIndex
@@ -267,7 +267,8 @@ def _load(path: Path, ctx: StubContext) -> tuple[_builtin_types.ModuleType | Non
             raise
         ctx.diagnostics.warning(
             Stage.LOAD, path.name,
-            f"{IMPORT_FAILED_PREFIX}, falling back to source analysis: {describe_load_error(exc)}",
+            f"{IMPORT_FAILED_PREFIX}, falling back to source analysis: {describe_load_error(exc)}; "
+            "install what it needs, or skip imports with --no-import (imports = \"none\")",
         )
         return None, module_name
     return _probed(loaded.module, path, ctx), loaded.name
@@ -359,7 +360,7 @@ def _harvest(
             ctx.diagnostics.info(
                 Stage.AST_PASS,
                 path.name,
-                "File skipped: '# stubpy: ignore' directive found",
+                IGNORED_MESSAGE,
             )
             return ast_symbols
 
