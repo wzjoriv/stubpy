@@ -10,6 +10,7 @@ from stubpy._constants import PUBLIC_DUNDERS
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 
 from ._defs.ast_params import params_from_raw
@@ -280,7 +281,7 @@ def _stub_base(text: str, ctx: StubContext) -> str | None:
     functional = calls == [node] and _called_name(node) in _FUNCTIONAL_BASES
     if not calls or functional:
         return text
-    ctx.extra_imports.setdefault("Incomplete", "from _typeshed import Incomplete")
+    Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
     return "Incomplete"
 
 

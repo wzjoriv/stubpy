@@ -141,7 +141,7 @@ def _source_default(text: str, ctx: StubContext | None) -> str | None:
     )) if ctx is not None else None
     if stmt is None or stmt.endswith("*"):
         return None
-    ctx.extra_imports[root.id] = stmt  # type: ignore[union-attr]
+    Binder(ctx).record_import(root.id, stmt)  # type: ignore[union-attr]
     return text
 
 
@@ -231,5 +231,5 @@ def module_attribute_default(text: str | None, namespace: Any, ctx: StubContext)
         return None
     if ctx.module_namespace.get(root.id, module) is not module:
         return None
-    ctx.extra_imports.setdefault(root.id, f"import {root.id}")
+    Binder(ctx).record_import(root.id, f"import {root.id}", overwrite=False)
     return text

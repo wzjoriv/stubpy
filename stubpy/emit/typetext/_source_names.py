@@ -7,6 +7,8 @@ import ast
 
 from stubpy.state.context import StubContext
 
+from ._binder import Binder
+
 
 def root_names(text: str) -> set[str] | None:
     """The root names *text* uses (``np`` for ``np.ndarray``), or ``None`` when it does not parse.
@@ -34,5 +36,5 @@ def bind_own_imports(text: str, ctx: StubContext | None) -> str:
     for name in root_names(text) or ():
         stmt = ctx.import_map.get(name)
         if stmt is not None and not stmt.endswith("*") and name not in ctx.extra_imports:
-            ctx.extra_imports[name] = stmt
+            Binder(ctx).record_import(name, stmt)
     return text

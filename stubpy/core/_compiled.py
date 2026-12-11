@@ -12,6 +12,7 @@ from stubpy.compiled.capi import source_module
 from stubpy.compiled.detect import is_current_abi, is_extension_file, module_stem
 from stubpy.compiled.introspect import build_compiled_table
 from stubpy.compiled.pyx import synthetic_module
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -85,7 +86,7 @@ def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_publ
         array_metadata=cfg.array_metadata,
     )
     ctx.symbol_table = built.table
-    ctx.extra_imports.update(built.imports)
+    Binder(ctx).record_imports(built.imports)
     if built.all_names is not None:
         ctx.all_exports = set(built.all_names)
         ctx.all_order = list(dict.fromkeys(built.all_names))

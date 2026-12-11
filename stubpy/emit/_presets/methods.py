@@ -10,6 +10,7 @@ import typing
 from typing import Any
 
 from stubpy.analysis.harvest.models import FunctionInfo, RawParam
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 
 from ..annotations import annotation_to_str
@@ -131,7 +132,7 @@ def preset_method_lines(cls: type, value: object, minfo: FunctionInfo, ctx: Stub
     receiver_kind = "POSITIONAL_ONLY" if any(p.kind == "POSITIONAL_ONLY" for p in raw) else "POSITIONAL_OR_KEYWORD"
     ret = _return_text(cls, args[1], hints.get(accessor_param.name), ctx)
     if not ret:
-        ctx.extra_imports.setdefault("Any", "from typing import Any")
+        Binder(ctx).record_import("Any", "from typing import Any", overwrite=False)
         ret = "Any"
     method = dataclasses.replace(minfo, decorators=[], raw_params=[RawParam("self", receiver_kind), *raw],
                                  raw_arg_annotations=annotations, hint_returns=ret, hint_signature=None)

@@ -26,6 +26,7 @@ from stubpy.emit import (
 from stubpy.emit.branches import Unit, join_sections, weave
 from stubpy.emit.lowering import lower_symbol
 from stubpy.emit.modern import modernize
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -132,7 +133,7 @@ def emit_body(module: _builtin_types.ModuleType | None, module_name: str, ctx: S
     ]
     entries.sort(key=lambda e: e[0])
     if any(unit.branch for _, unit in entries):
-        ctx.extra_imports.setdefault("sys", "import sys")
+        Binder(ctx).record_import("sys", "import sys", overwrite=False)
     return modernize(join_sections(weave([unit for _, unit in entries])), ctx.import_map)
 
 

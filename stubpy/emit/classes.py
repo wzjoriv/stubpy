@@ -16,6 +16,7 @@ from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
+from stubpy.emit.typetext import Binder
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -288,7 +289,7 @@ def _replacement_type(cls: type, value: object, ctx: StubContext) -> str:
     """
     kind = type(value)
     if kind.__module__ != cls.__module__ and kind.__name__.startswith("_"):
-        ctx.extra_imports.setdefault("Incomplete", "from _typeshed import Incomplete")
+        Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
         return "Incomplete"
     return annotation_to_str(kind, ctx)
 
@@ -331,7 +332,7 @@ def _mixin_enum_new(cls: type, ctx: StubContext) -> list[str]:
     mixin = next((b for b in cls.__mro__[1:] if b.__module__ == "builtins" and b is not object), None)
     if mixin is None:
         return []
-    ctx.extra_imports.setdefault("Self", "from typing_extensions import Self")
+    Binder(ctx).record_import("Self", "from typing_extensions import Self", overwrite=False)
     return [f"    def __new__(cls, value: {mixin.__name__}) -> Self: ..."]
 
 

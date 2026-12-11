@@ -9,6 +9,7 @@ import dataclasses
 
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, RawParam
+from stubpy.emit.typetext import Binder
 from stubpy.resolve.static import ClassRef, FuncRef, SourceModule
 from stubpy.state.context import StubContext
 
@@ -223,7 +224,7 @@ def _emit(attr_name: str, target: object, drop: int, ret: str | None, decorators
         ret = ret or made
     there = target.module  # type: ignore[attr-defined]
     if len(variants) > 1:
-        ctx.extra_imports.setdefault("overload", "from typing import overload")
+        Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)
         decorators = ["overload", *decorators]
     methods = [_signature(attr_name, v, there, drop + filled, ret, decorators, ctx) for v in variants]
     if any(m is None for m in methods):

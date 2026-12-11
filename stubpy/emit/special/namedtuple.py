@@ -8,6 +8,7 @@ import typing
 
 from stubpy.emit.annotations import annotation_to_str, default_to_str
 from stubpy.emit.methods import generate_method_stub
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 
 from .._members.method_lookup import methods_defined_on
@@ -23,7 +24,7 @@ def generate_namedtuple_stub(cls: type, ctx: StubContext) -> str:
     generic = [b for b in cls.__dict__.get("__orig_bases__", ()) if getattr(b, "__origin__", None) is typing.Generic]
     extra = "".join(f", {annotation_to_str(b, ctx)}" for b in generic)
     if extra:
-        ctx.extra_imports.setdefault("Generic", "from typing import Generic")
+        Binder(ctx).record_import("Generic", "from typing import Generic", overwrite=False)
     lines: list[str] = [f"class {cls.__name__}(NamedTuple{extra}):"]
 
     field_names: tuple[str, ...] = cls._fields  # type: ignore[attr-defined]

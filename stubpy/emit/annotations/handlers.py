@@ -15,6 +15,7 @@ from stubpy._constants import TARGET_MODULE_PREFIX, TYPING_CANDIDATES
 from stubpy.analysis.exports import public_module
 from stubpy.analysis.origins import relative_module
 from stubpy.emit._constants import TYPING_RENAMES
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 
 from ..typetext import bind_own_imports
@@ -84,7 +85,7 @@ def _handle_annotated(annotation: Any, ctx: StubContext) -> str:
     meta = [repr(m) for m in annotation.__metadata__ if type(m) in (int, float, str, bool, bytes)]
     if len(meta) != len(annotation.__metadata__) or not meta:
         return inner
-    ctx.extra_imports.setdefault("Annotated", "from typing import Annotated")
+    Binder(ctx).record_import("Annotated", "from typing import Annotated", overwrite=False)
     return f"Annotated[{inner}, {', '.join(meta)}]"
 
 
@@ -132,14 +133,14 @@ def _handle_typevar(annotation: Any, ctx: StubContext) -> str:
         return name
     stmt = ctx.import_map.get(name)
     if stmt is not None and not stmt.endswith("*"):
-        ctx.extra_imports[name] = stmt
+        Binder(ctx).record_import(name, stmt)
         return name
     module = getattr(annotation, "__module__", None)
     home = sys.modules.get(module) if isinstance(module, str) else None
     if (home is not None and module != ctx.module_name and getattr(home, name, None) is annotation
             and not module.startswith(TARGET_MODULE_PREFIX) and all(p.isidentifier() for p in module.split("."))):
         source = relative_module(module, ctx.module_name, "__path__" in ctx.module_namespace)
-        ctx.extra_imports[name] = f"from {source} import {name}"
+        Binder(ctx).record_import(name, f"from {source} import {name}")
     return name
 
 
@@ -254,7 +255,7 @@ def _alias_reference(origin: Any, ctx: StubContext) -> str | None:
     module = public_module(home, name, origin) if isinstance(home, str) else None
     if module is None:
         return None
-    ctx.extra_imports.setdefault(name, f"from {module} import {name}")
+    Binder(ctx).record_import(name, f"from {module} import {name}", overwrite=False)
     return name
 
 

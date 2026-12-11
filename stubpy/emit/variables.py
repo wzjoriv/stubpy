@@ -8,6 +8,7 @@ import inspect
 import types as _builtin_types
 
 from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup, VariableSymbol
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -67,7 +68,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
                 return stub
 
     if type_str is None and (alias := _implicit_alias(sym, ctx)) is not None:
-        ctx.extra_imports.setdefault("TypeAlias", "from typing import TypeAlias")
+        Binder(ctx).record_import("TypeAlias", "from typing import TypeAlias", overwrite=False)
         return f"{sym.name}: TypeAlias = {alias}"
     if type_str is None:
         if sym.inferred_type_str:
@@ -81,11 +82,11 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
         elif (target := _rebound_function(sym, ctx)) is not None:
             return f"{sym.name} = {target}"
         elif (target := _module_class(sym, ctx)) is not None:
-            ctx.extra_imports.setdefault("TypeAlias", "from typing import TypeAlias")
+            Binder(ctx).record_import("TypeAlias", "from typing import TypeAlias", overwrite=False)
             return f"{sym.name}: TypeAlias = {target}"
         elif sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ()):
             type_str = "Incomplete"
-            ctx.extra_imports.setdefault("Incomplete", "from _typeshed import Incomplete")
+            Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
         else:
             ctx.diagnostics.info(
                 Stage.EMIT,
@@ -115,7 +116,7 @@ def _implicit_alias(sym: VariableSymbol, ctx: StubContext) -> str | None:
             text = annotation_to_str(value, ctx)
     if not text or "<" in text:
         return None
-    ctx.extra_imports.update(stage.imports)
+    Binder(ctx).record_imports(stage.imports)
     return text
 
 

@@ -11,6 +11,7 @@ from stubpy.analysis.harvest.models import FunctionInfo
 from stubpy.compiled.runtime import compiled_signatures
 from stubpy.compiled.signatures import Param, Signature
 from stubpy.compiled.typemap import caller_annotation
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -44,7 +45,7 @@ def _param_text(p: Param, owner_module: str, ctx: StubContext) -> str | None:
         annotation, imports = caller_annotation(p.annotation, owner_module, ctx.module_namespace)
         if annotation is None:
             return None
-        ctx.extra_imports.update(imports)
+        Binder(ctx).record_imports(imports)
     prefix = "**" if p.kind is inspect.Parameter.VAR_KEYWORD else "*" if p.kind is inspect.Parameter.VAR_POSITIONAL else ""
     text = prefix + p.name + (f": {annotation}" if annotation else "")
     if p.default is not None:

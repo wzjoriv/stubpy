@@ -9,6 +9,7 @@ import inspect
 from stubpy._constants import KW_ONLY, VAR_KW, VAR_POS
 from stubpy.emit.annotations import annotation_to_str, render_default
 from stubpy.emit.annotations.params import unwrap_initvar
+from stubpy.emit.typetext import Binder
 from stubpy.resolve import class_hints_of, get_own_annotations, signature_of
 from stubpy.state.context import StubContext
 
@@ -88,7 +89,7 @@ def _field_default(cls: type | None, name: str, ctx: StubContext) -> str:
     if f.default_factory is not _dc.MISSING:  # type: ignore[misc]
         return " = ..."
     if not f.init:  # no default and not an __init__ parameter: field(init=False) keeps it out of the field order
-        ctx.extra_imports.setdefault("field", "from dataclasses import field")
+        Binder(ctx).record_import("field", "from dataclasses import field", overwrite=False)
         return " = field(init=False)"
     return ""
 

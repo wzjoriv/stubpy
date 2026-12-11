@@ -8,6 +8,7 @@ import builtins
 import sys
 
 from stubpy.analysis.symbols.models import AliasSymbol
+from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 
 from .annotations.style import style_text
@@ -84,7 +85,7 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
     if ai.kind == "TypeAlias":
         rhs = style_text(ai.source_str, ctx)
         if rhs and rhs.strip() == sym.name and isinstance(getattr(builtins, sym.name, None), type):
-            ctx.extra_imports.setdefault("builtins", "import builtins")
+            Binder(ctx).record_import("builtins", "import builtins", overwrite=False)
             rhs = f"builtins.{sym.name}"  # str = str (a compat module) would otherwise alias itself
         if ai.type_params:
             return f"type {sym.name}[{', '.join(ai.type_params)}] = {rhs}"
@@ -99,7 +100,7 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
 
         return generate_namedtuple_stub(sym.live_obj, ctx)  # fields built at runtime ([*Base._fields, "pk"])
     if ai.kind == "namedtuple" and not _literal_call(ai.source_str):
-        ctx.extra_imports.setdefault("Any", "from typing import Any")
+        Binder(ctx).record_import("Any", "from typing import Any", overwrite=False)
         return (f"class {sym.name}(tuple[Any, ...]):  # fields computed at runtime\n"
                 "    def __getattr__(self, name: str) -> Any: ...")
     if ai.source_str:

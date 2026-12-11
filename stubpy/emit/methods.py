@@ -22,6 +22,7 @@ from stubpy.emit._constants import (
     METHOD_OUTER_DECORATORS,
     POS_SEP_NAME,
 )
+from stubpy.emit.typetext import Binder
 from stubpy.resolve import (
     get_hints_for_method,
     get_raw_params,
@@ -310,9 +311,9 @@ def _import_from_home(texts: list[Any], home: Any, ctx: StubContext) -> None:
     for name in sorted(names):
         stmt = imports.get(name)
         if stmt is not None and "\n" not in stmt:
-            ctx.extra_imports.setdefault(name, _absolute_from(stmt, package))
+            Binder(ctx).record_import(name, _absolute_from(stmt, package), overwrite=False)
         elif name in vars(home) and not name.startswith("__"):
-            ctx.extra_imports.setdefault(name, f"from {home.__name__} import {name}")
+            Binder(ctx).record_import(name, f"from {home.__name__} import {name}", overwrite=False)
 
 
 def _absolute_from(stmt: str, package: str) -> str:

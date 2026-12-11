@@ -10,6 +10,7 @@ from typing import Any
 
 from stubpy.emit.annotations import annotation_to_str
 from stubpy.emit.annotations.source import aliased_text
+from stubpy.emit.typetext import Binder
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -97,7 +98,7 @@ def _generic_base(cls: type, ctx: StubContext) -> str:
         params = ", ".join(n for n in names if isinstance(n, str))
     if not params:
         return ""
-    ctx.extra_imports.setdefault("Generic", "from typing import Generic")
+    Binder(ctx).record_import("Generic", "from typing import Generic", overwrite=False)
     return f", Generic[{params}]"
 
 

@@ -10,6 +10,8 @@ from types import MappingProxyType
 
 from stubpy.state.context import StubContext
 
+from ._binder import Binder
+
 
 @dataclass(frozen=True)
 class TypeText:
@@ -54,5 +56,5 @@ def accept(result: TypeText | None, ctx: StubContext) -> str | None:
     """Record *result*'s imports in *ctx* and return its text; ``None`` passes through."""
     if result is None:
         return None
-    ctx.extra_imports.update(result.imports)
+    Binder(ctx).record_imports(result.imports)
     return result.text
