@@ -481,8 +481,30 @@ def test_forwarded_class_shadowed_by_the_module_is_module_qualified(corpus, sour
 
 
 def test_forwarded_private_class_of_a_sibling_module(corpus, source_only):
-    assert "budget: _Budget | None = None" in _stub(corpus[1], "watchdog.pyi")
-    assert "budget=None" in _stub(source_only[1], "watchdog.pyi")  # no-import does not import private names
+    for _, root in (corpus, source_only):  # imported: the stub of ``_errors`` keeps ``_Budget`` (``pause`` names it)
+        stub = _stub(root, "watchdog.pyi")
+        assert "from ._errors import _Budget" in stub
+        assert "budget: _Budget | None = None" in stub
+
+
+def test_forwarded_private_class_the_sibling_stub_drops(corpus, source_only):
+    for _, root in (corpus, source_only):  # only private ``_wait`` names ``_Slot``: no stub defines it
+        assert "_Slot" not in _stub(root, "_errors.pyi")
+        assert "_Slot" not in _stub(root, "standby.pyi")
+
+
+def test_forwarded_alias_the_module_rebinds_is_module_qualified(corpus, source_only):
+    for _, root in (corpus, source_only):  # ``standby`` defines its own ``Seconds``: the forwarded one is qualified
+        stub = _stub(root, "standby.pyi")
+        assert "from . import timing" in stub
+        assert "def rest(*, delay: timing.Seconds = 0.0) -> None: ..." in stub
+
+
+def test_forwarded_star_imported_name_is_imported_by_name(corpus, source_only):
+    for _, root in (corpus, source_only):  # ``drowse`` binds ``Seconds`` by ``from .timing import *``
+        stub = _stub(root, "snooze.pyi")
+        assert "from .timing import Seconds" in stub
+        assert "def doze(*, delay: Seconds = 0.0) -> None: ..." in stub
 
 
 def test_class_in_a_module_of_the_same_name_and_acronym_aliases(corpus, source_only):

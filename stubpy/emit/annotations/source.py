@@ -18,10 +18,12 @@ from ..typetext import (
     MISSING,
     TYPEVARS,
     Binder,
+    Binding,
     TypeText,
     accept,
     aliases_typing_form,
     bind_written_in,
+    respelled,
     staged,
 )
 from .private_aliases import inline_private_aliases, is_hidden_alias
@@ -69,12 +71,12 @@ def _lookup(name: str, namespace: dict[str, Any]) -> Any:
     return getattr(builtins, name, MISSING)
 
 
-
-
-def _bind(name: str, obj: Any, owner_ns: dict[str, Any], ctx: StubContext) -> bool:
-    """Make *name* (bound to *obj* where the annotation was written) available in the stub; ``False`` if impossible."""
+def _bind(name: str, obj: Any, owner_ns: dict[str, Any], ctx: StubContext) -> Binding | None:
+    """Make *name* (bound to *obj* where the annotation was written) available in the stub; ``None`` if impossible."""
     binder = Binder(ctx)
-    return binder.record(binder.bind(name, obj, owner_ns)) is not None
+    found = binder.bind(name, obj, owner_ns)
+    binder.record(found)
+    return found
 
 
 def _chain_objects(tree: ast.expr, namespace: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -142,8 +144,13 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
                    or _renamed_typevar(name, obj) or _declared_alias(name, ctx) or _parameterized(name, obj, namespace)
                    for name, obj in candidates):
             return None
-        if not all(_bind(name, obj, namespace, ctx) for name, obj in objects.items()):
-            return None
+        bindings: dict[str, Binding] = {}
+        for name, obj in objects.items():
+            found = _bind(name, obj, namespace, ctx)
+            if found is None:
+                return None
+            bindings[name] = found
+        text = respelled(text, bindings)
     return TypeText(restyle(text, getattr(ctx.config, "union_style", "modern") == "modern"), stage.imports)
 
 
