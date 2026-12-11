@@ -71,6 +71,11 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
                         help="dotted module to read docstrings from; repeatable")
     common.add_argument("--no-config", action="store_true", help="ignore stubpy.toml and [tool.stubpy]")
     common.add_argument("-q", "--quiet", action="store_true", help="print errors only")
+    # also accepted before the action, as earlier releases did (``stubpy docstrings -m mypkg list``)
+    p.add_argument("-m", "--module", dest="early_modules", action="append", default=[], metavar="MODULE",
+                   help=argparse.SUPPRESS)
+    p.add_argument("--no-config", dest="early_no_config", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("-q", "--quiet", dest="early_quiet", action="store_true", help=argparse.SUPPRESS)
     actions = p.add_subparsers(dest="action", metavar="{list,sync,check,verify}", required=True)
     for name, text, description in _ACTIONS:
         actions.add_parser(name, parents=[common], help=text, description=description)
@@ -159,6 +164,9 @@ def run_docstrings(args: argparse.Namespace) -> int:
     --------
     stubpy.compiled.docsync.sync_docstrings : The sync of one stub.
     """
+    args.modules = [*getattr(args, "early_modules", []), *args.modules]
+    args.no_config = args.no_config or getattr(args, "early_no_config", False)
+    args.quiet = args.quiet or getattr(args, "early_quiet", False)
     out = Printer(args.quiet, False)
     try:
         jobs = _jobs(args)

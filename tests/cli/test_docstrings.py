@@ -24,3 +24,14 @@ def test_missing_action_does_not_call_stub_required(capsys):
         build_parser().parse_args(["docstrings"])
     err = capsys.readouterr().err
     assert "STUB" not in err and "{list,sync,check,verify}" in err
+
+
+def test_options_before_the_action_still_work():
+    import argparse
+
+    from stubpy.cli.docstrings import add_parser
+
+    parser = argparse.ArgumentParser()
+    add_parser(parser.add_subparsers(dest="command"))
+    args = parser.parse_args(["docstrings", "-m", "a", "--no-config", "list", "-m", "b"])
+    assert args.early_modules == ["a"] and args.modules == ["b"] and args.early_no_config
