@@ -1,5 +1,6 @@
 """
-Class attributes assigned ``helper(target)`` where *helper* builds a ParamSpec descriptor, stubbed as methods.
+Class attributes assigned ``helper(target)`` where *helper* builds a ParamSpec descriptor, or ``staticmethod(fn)``,
+stubbed as methods.
 """
 from __future__ import annotations
 
@@ -33,17 +34,17 @@ def _head(node: ast.expr | None) -> str:
     return ast.unparse(node.value if isinstance(node, ast.Subscript) else node).rpartition(".")[2] if node else ""
 
 
-def _spec_split(text: str | None) -> tuple[str, int] | None:
-    """``(P, k)`` for ``Callable[Concatenate[A1, ..., Ak, P], ...]`` (k = 0 for ``Callable[P, ...]``), else None."""
+def _spec_split(text: str | None) -> tuple[str, int, str] | None:
+    """``(P, k, R)`` for ``Callable[Concatenate[A1, ..., Ak, P], R]`` (k = 0 for ``Callable[P, R]``), else None."""
     node = _parse(text)
     if not isinstance(node, ast.Subscript) or _head(node) != "Callable" or len(_args(node)) != 2:
         return None
-    first = _args(node)[0]
+    first, result = _args(node)
     if isinstance(first, ast.Name):
-        return first.id, 0
+        return first.id, 0, ast.unparse(result)
     if isinstance(first, ast.Subscript) and _head(first) == "Concatenate" and isinstance(_args(first)[-1], ast.Name):
         inner = _args(first)
-        return inner[-1].id, len(inner) - 1
+        return inner[-1].id, len(inner) - 1, ast.unparse(result)
     return None
 
 
@@ -59,23 +60,42 @@ def _kind(module: SourceModule, name: str, ctx: StubContext, depth: int = 0) -> 
     return _kind(there, imp.name, ctx, depth + 1) if there is not None else None
 
 
-def _descriptor(module: SourceModule, func: str, ctx: StubContext) -> tuple[ClassRef, int] | None:
-    """The descriptor class *func* builds and how many leading parameters its ParamSpec drops."""
+@dataclasses.dataclass
+class _Descriptor:
+    """The descriptor class a helper builds: its ParamSpec, the leading parameters that drops, and the type
+    parameter bound to the target's return (None when the target's return is not captured)."""
+    ref: ClassRef
+    drop: int
+    spec: str
+    result: str | None
+
+
+def _descriptor(module: SourceModule, func: str, ctx: StubContext) -> _Descriptor | None:
+    """The descriptor *func* builds: the class itself, or a function ``(Callable[..P, R]) -> D[P, R]``."""
     names = resolver_of(ctx.source_index).names
     ref = names.expression(module, func, None)
     if isinstance(ref, ClassRef):
         init = next((m for m in ref.info.methods if m.name == "__init__" and not m.is_overload), None)
         split = _spec_split(init.raw_params[1].annotation_str) if init and len(init.raw_params) > 1 else None
         params = type_params(ref)
-        return (ref, split[1]) if split and split[0] in params and len(params) == 1 else None
+        if split is None or split[0] not in params or not set(params) <= {split[0], split[2]}:
+            return None
+        return _Descriptor(ref, split[1], split[0], split[2] if split[2] in params else None)
     if not isinstance(ref, FuncRef) or ref.owner is not None or not ref.info.raw_params:
         return None
     split = _spec_split(ref.info.raw_params[0].annotation_str)
     ret = _parse(ref.info.raw_return_annotation)
-    if split is None or not isinstance(ret, ast.Subscript) or [ast.unparse(a) for a in _args(ret)] != [split[0]]:
+    if split is None or not isinstance(ret, ast.Subscript):
         return None
+    args = [ast.unparse(a) for a in _args(ret)]
     desc = names.dotted(ref.module, ast.unparse(ret.value))
-    return (desc, split[1]) if isinstance(desc, ClassRef) and len(type_params(desc)) == 1 else None
+    if not isinstance(desc, ClassRef) or split[0] not in args or not set(args) <= {split[0], split[2]}:
+        return None
+    params = type_params(desc)
+    if len(params) != len(args) or len(set(args)) != len(args):
+        return None
+    result = params[args.index(split[2])] if split[2] in args else None
+    return _Descriptor(desc, split[1], params[args.index(split[0])], result)
 
 
 def _instance_get(desc: ClassRef) -> FunctionInfo | None:
@@ -106,13 +126,17 @@ def _bound(cref: ClassRef, target: ClassRef, index: int, ctx: StubContext, depth
     return None
 
 
-def _return_text(desc: ClassRef, get: FunctionInfo, owner: ClassRef, ctx: StubContext) -> str | None:
+def _return_text(found: _Descriptor, get: FunctionInfo, owner: ClassRef, ctx: StubContext) -> str | None:
+    """The member's return as source text; ``""`` when it is the target's own return."""
+    desc = found.ref
     node = _parse(get.raw_return_annotation)
     if not isinstance(node, ast.Subscript) or _head(node) != "Callable" or len(_args(node)) != 2:
         return None
     spec, result = (ast.unparse(a) for a in _args(node))
-    if [spec] != type_params(desc) or _kind(desc.module, spec, ctx) != "ParamSpec":
+    if spec != found.spec or _kind(desc.module, spec, ctx) != "ParamSpec":
         return None
+    if result == found.result:
+        return ""
     if _kind(desc.module, result, ctx) != "TypeVar":
         names = names_in(result)
         ok = names is not None and (desc.module is ctx.source_module or bind_names(names, desc.module, ctx))
@@ -150,39 +174,94 @@ def _foreign(raw: RawParam, there: SourceModule, ctx: StubContext) -> RawParam:
     return dataclasses.replace(raw, annotation_str=ann, default_repr=default)
 
 
+def _variants(target: object, ctx: StubContext) -> tuple[list[FunctionInfo], int, str | None] | None:
+    """The signatures a call of *target* has (each ``@overload``, else the implementation), how many leading
+    parameters the call itself fills (``self`` of a class's ``__init__``), and the return of a class target."""
+    if isinstance(target, FuncRef) and target.owner is None:
+        return target.overloads or [target.info], 0, None
+    if not isinstance(target, ClassRef):
+        return None
+    init = resolver_of(ctx.source_index).names.inherited_method(target, "__init__")
+    if init is None:
+        return None
+    name = target.info.name
+    there = target.module
+    if there is not ctx.source_module and not bind_names([name], there, ctx):
+        return None
+    return init.overloads or [init.info], 1, name
+
+
+def _signature(attr_name: str, variant: FunctionInfo, there: SourceModule, drop: int, ret: str | None,
+               decorators: list[str], ctx: StubContext) -> FunctionInfo | None:
+    """*variant* renamed *attr_name* without its first *drop* parameters, returning *ret* (None: its own);
+    a ``self`` receiver leads unless *decorators* make it a static method."""
+    raw = list(variant.raw_params)
+    if len(raw) < drop or any(p.kind not in _POSITIONAL for p in raw[:drop]):
+        return None
+    raw = [_foreign(p, there, ctx) for p in raw[drop:]]
+    own = None
+    if ret is None and variant.raw_return_annotation is not None:
+        own = _foreign(RawParam("return", "POSITIONAL_OR_KEYWORD", variant.raw_return_annotation), there, ctx)
+        own = own.annotation_str
+    if "staticmethod" not in decorators:
+        receiver = "POSITIONAL_ONLY" if any(p.kind == "POSITIONAL_ONLY" for p in raw) else "POSITIONAL_OR_KEYWORD"
+        raw = [RawParam("self", receiver), *raw]
+    return dataclasses.replace(
+        variant, name=attr_name, decorators=decorators, raw_params=raw,
+        raw_arg_annotations={p.name: p.annotation_str for p in raw if p.annotation_str is not None},
+        raw_arg_inferred_types={}, raw_return_annotation=own, hint_returns=ret, hint_signature=None,
+        is_overload=False)
+
+
+def _emit(attr_name: str, target: object, drop: int, ret: str | None, decorators: list[str], ctx: StubContext,
+          indent: str) -> list[str] | None:
+    found = _variants(target, ctx)
+    if found is None:
+        return None
+    variants, filled, made = found
+    if made is not None:
+        ret = ret or made
+    there = target.module  # type: ignore[attr-defined]
+    if len(variants) > 1:
+        ctx.extra_imports.setdefault("overload", "from typing import overload")
+        decorators = ["overload", *decorators]
+    methods = [_signature(attr_name, v, there, drop + filled, ret, decorators, ctx) for v in variants]
+    if any(m is None for m in methods):
+        return None
+    return [line for m in methods for line in emit_method_from_ast(m, ctx, indent)]  # type: ignore[arg-type]
+
+
 def _method(attr_name: str, value: str, owner: ClassRef, ctx: StubContext, indent: str) -> list[str] | None:
     node = _parse(value)
     if not isinstance(node, ast.Call) or len(node.args) != 1 or node.keywords or isinstance(node.args[0], ast.Starred):
         return None
-    found = _descriptor(owner.module, ast.unparse(node.func), ctx)
-    get = _instance_get(found[0]) if found is not None else None
-    target = resolver_of(ctx.source_index).names.expression(owner.module, ast.unparse(node.args[0]), None)
-    if get is None or not isinstance(target, FuncRef) or target.owner is not None:
+    names = resolver_of(ctx.source_index).names
+    target = names.expression(owner.module, ast.unparse(node.args[0]), None)
+    func = ast.unparse(node.func)
+    if func == "staticmethod" and names.dotted(owner.module, func) is None:
+        return _emit(attr_name, target, 0, None, ["staticmethod"], ctx, indent) if isinstance(
+            target, FuncRef) else None
+    found = _descriptor(owner.module, func, ctx)
+    get = _instance_get(found.ref) if found is not None else None
+    if get is None or found is None:
         return None
-    desc, drop = found
-    raw = list(target.info.raw_params)
-    if len(raw) < drop or any(p.kind not in _POSITIONAL for p in raw[:drop]):
+    ret = _return_text(found, get, owner, ctx)
+    if ret is None or (ret == "" and isinstance(target, FuncRef) and target.info.raw_return_annotation is None and
+                       not target.overloads):
         return None
-    ret = _return_text(desc, get, owner, ctx)
-    if not ret:
-        return None
-    raw = [_foreign(p, target.module, ctx) for p in raw[drop:]]
-    receiver = "POSITIONAL_ONLY" if any(p.kind == "POSITIONAL_ONLY" for p in raw) else "POSITIONAL_OR_KEYWORD"
-    method = dataclasses.replace(
-        target.info, name=attr_name, decorators=[], raw_params=[RawParam("self", receiver), *raw],
-        raw_arg_annotations={p.name: p.annotation_str for p in raw if p.annotation_str is not None},
-        raw_arg_inferred_types={}, raw_return_annotation=None, hint_returns=ret, hint_signature=None)
-    return emit_method_from_ast(method, ctx, indent)
+    return _emit(attr_name, target, found.drop, ret or None, [], ctx, indent)
 
 
 def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: StubContext,
                             indent: str = "    ") -> dict[str, list[str]]:
-    """Method stubs for attributes assigned ``helper(target)`` that build a ParamSpec descriptor.
+    """Method stubs for attributes assigned ``helper(target)`` that build a ParamSpec descriptor, or ``staticmethod(fn)``.
 
-    *helper* is the descriptor class or a function returning ``D[P]`` from a ``Callable[Concatenate[..., P], ...]``;
-    ``D.__get__`` returns ``Callable[P, Y]`` on an instance. The member gets *target*'s parameters after those
-    ``Concatenate`` consumes and returns ``Y``, resolved through the class's generic bases. Everything is read
-    from source, so *target*'s module need not be importable.
+    *helper* is the descriptor class or a function returning ``D[P]`` / ``D[P, R]`` from a
+    ``Callable[Concatenate[..., P], R]``; ``D.__get__`` returns ``Callable[P, Y]`` on an instance. The member gets
+    *target*'s parameters after those ``Concatenate`` consumes, one ``@overload`` per variant of *target*, and
+    returns ``Y``: *target*'s own return when ``Y`` is ``R``, else resolved through the class's generic bases. A
+    class *target* stands for its ``__init__`` and returns the class. Everything is read from source, so
+    *target*'s module need not be importable.
     """
     module, index = ctx.source_module, ctx.source_index
     if info is None or module is None or index is None:

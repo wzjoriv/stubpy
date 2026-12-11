@@ -473,6 +473,7 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
             field_lines.append(f"    {attr_name}: {text}{bare_final_default(text, value)}")
     if is_attrs(cls):
         field_lines.extend(_typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx), info, ctx))
+    presets: dict[str, list[str]] = {}
     if not is_enum(cls):
         field_lines.extend(_attribute_lines(cls, own_annotations, ctx, info, skip))
         declared = declared_names(field_lines, info) | set(own_annotations)
@@ -486,6 +487,7 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
             lines.append(f"    {cls_doc_body}")
 
     fields = {line.strip().split(":", 1)[0] for line in field_lines if ":" in line and not line.strip().startswith("@")}
+    skip = skip | set(presets)  # written from source, overloads included; the runtime sees the bound target
     method_stubs = _method_stubs(cls, info, is_dc, ctx, skip | {n for n in fields if _is_property(cls, n)})
     if info is not None and not is_enum(cls):
         extra_fields, extra_methods = _declared_only(cls, info, fields | skip | set(own_annotations), ctx)
