@@ -33,6 +33,9 @@ _NEW_EXCEPTION = re.compile(r'\b(\w+)\s*=\s*PyErr_NewException(WithDoc)?\s*\(\s*
 _NEW_VALUE = {"PyDict_New": "dict", "PyList_New": "list", "PyTuple_New": "tuple", "PyLong_From": "int",
               "PyFloat_From": "float", "PyUnicode_From": "str", "PyBool_From": "bool", "PyBytes_From": "bytes"}
 _RETURN = re.compile(r"\breturn\b([^;]*);")
+_CAST = re.compile(r"^\(\s*(?:struct\s+)?\w+\s*\*\s*\)")
+_NEW_OBJECT = re.compile(r"^(?:PyObject_(?:GC_)?New(?:Var)?\s*\(\s*\w+\s*,\s*&\s*(\w+)|PyType_GenericAlloc\s*\(\s*&\s*(\w+)"
+                         r"|(\w+)\.tp_alloc\s*\()")
 _ERROR_RETURNS = frozenset({"NULL", "0", "-1", "(PyObject *)NULL", "(PyObject*)NULL", ""})
 _GENERIC = (Param("args", VAR_POS, "Any"), Param("kwargs", VAR_KW, "Any"))
 
@@ -190,7 +193,7 @@ class _Reader:
             sig = self.parsed(body, "METH_KEYWORDS" in flags)
         else:
             sig = None
-        returns = infer_return(body, self.funcs)
+        returns = infer_return(body, self.funcs, self.module.classes)
         if sig is None and returns is None:
             return
         sig = Signature(sig.params if sig is not None else _GENERIC, returns)
@@ -241,7 +244,7 @@ class _Reader:
         for row in entries(body) if cls else ():
             name = string_value(row[0]) if len(row) >= 2 else None
             getter = identifier(row[1]) if name else None
-            returns = infer_return(self.funcs[getter][1], self.funcs) if getter in self.funcs else None
+            returns = infer_return(self.funcs[getter][1], self.funcs, self.module.classes) if getter in self.funcs else None
             if name and returns:
                 self.module.attributes[f"{cls}.{name}"] = returns
 
@@ -295,7 +298,8 @@ def _unpacked(args: list[str]) -> Signature | None:
     return Signature(tuple(params))
 
 
-def infer_return(body: str, funcs: dict[str, tuple[list[str], str]] | None = None, _depth: int = 0) -> str | None:
+def infer_return(body: str, funcs: dict[str, tuple[list[str], str]] | None = None,
+                 classes: dict[str, str] | None = None, _depth: int = 0) -> str | None:
     """The Python type every non-error ``return`` of a C function *body* gives, or ``None`` when unclear.
 
     Parameters
@@ -304,6 +308,10 @@ def infer_return(body: str, funcs: dict[str, tuple[list[str], str]] | None = Non
         The function body, comments removed.
     funcs : dict, optional
         The source's functions; ``return helper(...)`` then takes *helper*'s return type (two levels deep).
+    classes : dict, optional
+        ``{C type variable: class name}``; a new object of one of them (``PyObject_New(T, &TType)``,
+        ``PyType_GenericAlloc(&TType, 0)``, ``TType.tp_alloc(...)``) is of that class, also when it is
+        assigned to a local that is returned.
 
     Returns
     -------
@@ -324,7 +332,7 @@ def infer_return(body: str, funcs: dict[str, tuple[list[str], str]] | None = Non
         expr = m[1].strip()
         if expr in _ERROR_RETURNS:
             continue
-        kind = _expression_type(expr, funcs, _depth)
+        kind = _expression_type(expr, funcs, _depth, classes, body[:m.start()])
         if kind is None:
             return None
         kinds.append(kind)
@@ -335,7 +343,16 @@ def infer_return(body: str, funcs: dict[str, tuple[list[str], str]] | None = Non
     return unique[0] if len(unique) == 1 else None
 
 
-def _expression_type(expr: str, funcs: dict[str, tuple[list[str], str]] | None = None, depth: int = 0) -> str | None:
+def _expression_type(expr: str, funcs: dict[str, tuple[list[str], str]] | None = None, depth: int = 0,
+                     classes: dict[str, str] | None = None, before: str = "") -> str | None:
+    expr = _CAST.sub("", expr).strip()
+    made = _NEW_OBJECT.search(expr) if classes else None
+    var = next((g for g in made.groups() if g), None) if made else None
+    if var is not None:
+        return classes.get(var)
+    if classes and expr.isidentifier():
+        assigned = _last(re.finditer(r"\b" + re.escape(expr) + r"\s*=\s*([^;=][^;]*);", before))
+        return _expression_type(assigned[1].strip(), None, depth, classes) if assigned else None
     if re.fullmatch(r"(?:Py_NewRef\s*\(\s*)?Py_None\s*\)?", expr):
         return "None"
     if re.fullmatch(r"(?:Py_NewRef\s*\(\s*)?Py_(?:True|False)\s*\)?", expr):
@@ -349,7 +366,7 @@ def _expression_type(expr: str, funcs: dict[str, tuple[list[str], str]] | None =
         return build_type(fmt) if fmt is not None else None
     known = next((kind for pattern, kind in CAPI_RETURN_CALLS if re.fullmatch(pattern, m[1])), None)
     if known is None and funcs and m[1] in funcs and depth < 2:
-        return infer_return(funcs[m[1]][1], funcs, depth + 1)
+        return infer_return(funcs[m[1]][1], funcs, classes, depth + 1)
     return known
 
 
@@ -362,7 +379,7 @@ def _clinic(text: str, funcs: dict[str, tuple[list[str], str]], module: CModule)
         name = "__init__" if parts[-1] == "__new__" else parts[-1]
         if sig.returns is None:
             impl = funcs.get(dotted.replace(".", "_") + "_impl")
-            sig = Signature(sig.params, infer_return(impl[1], funcs) if impl else None)
+            sig = Signature(sig.params, infer_return(impl[1], funcs, module.classes) if impl else None)
         if name == "__init__":
             sig = Signature(sig.params, "None")
         module.signatures[f"{owner}.{name}" if owner else name] = sig

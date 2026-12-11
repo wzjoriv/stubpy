@@ -184,7 +184,7 @@ def build_compiled_table(
         if isinstance(obj, type) and obj.__name__ == key
         and (_defined_here(obj, name) or _named_after_parent(obj, name) or _unhomed(obj))
     }
-    mapper = TypeMapper(name, set(namespace), sibling_imports(module), namespace)
+    mapper = TypeMapper(name, set(namespace), sibling_imports(module), namespace, set(local_classes.values()))
     scope = Scope(name, mapper, diagnostics if diagnostics is not None else DiagnosticCollector(),
                   include_docstrings=include_docstrings, include_private=include_private,
                   hand={**capi_attribute_types(module), **pyx_attribute_types(module), **sibling_annotations(module)},
