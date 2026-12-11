@@ -73,6 +73,8 @@ class StubContext:
     extra_imports : dict
         Imports the emitters needed beyond the source's annotations, keyed
         by local name (for example the class of an enum default).
+    bindings : dict
+        The ``Binding`` behind each of ``extra_imports``, under the same key.
     module_loader : ModuleLoader or None
         Loader shared by a package run; ``None`` makes each run use its own.
     branch_imports : list of ImportInfo
@@ -116,6 +118,7 @@ class StubContext:
     module_name: str = ""
     import_map: dict[str, str] = field(default_factory=dict)
     extra_imports: dict[str, str] = field(default_factory=dict)
+    bindings: dict[str, Any] = field(default_factory=dict)
     module_loader: Any | None = field(default=None)
     branch_imports: list[Any] = field(default_factory=list)
     source_index: Any | None = field(default=None)

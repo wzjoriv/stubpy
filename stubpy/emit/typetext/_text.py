@@ -10,7 +10,7 @@ from types import MappingProxyType
 
 from stubpy.state.context import StubContext
 
-from ._binder import Binder
+from ._binder import Binder, Binding
 
 
 @dataclass(frozen=True)
@@ -22,17 +22,20 @@ class TypeText:
 
 
 class Staged:
-    """The imports recorded while a :func:`staged` block ran."""
+    """The imports recorded while a :func:`staged` block ran, and the ``Binding`` behind each."""
 
     imports: dict[str, str]
+    bindings: dict[str, Binding]
 
     def __init__(self) -> None:
         self.imports = {}
+        self.bindings = {}
 
 
 @contextmanager
 def staged(ctx: StubContext) -> Iterator[Staged]:
-    """Run a block with a fresh ``ctx.extra_imports``; its imports land in the yielded ``Staged``, not in *ctx*.
+    """Run a block with a fresh ``ctx.extra_imports`` and ``ctx.bindings``; what it records lands in the yielded
+    ``Staged``, not in *ctx*.
 
     Examples
     --------
@@ -43,13 +46,13 @@ def staged(ctx: StubContext) -> Iterator[Staged]:
     >>> s.imports, ctx.extra_imports
     ({'Any': 'from typing import Any'}, {})
     """
-    saved = ctx.extra_imports
+    saved = ctx.extra_imports, ctx.bindings
     result = Staged()
-    ctx.extra_imports = result.imports
+    ctx.extra_imports, ctx.bindings = result.imports, result.bindings
     try:
         yield result
     finally:
-        ctx.extra_imports = saved
+        ctx.extra_imports, ctx.bindings = saved
 
 
 def accept(result: TypeText | None, ctx: StubContext) -> str | None:
