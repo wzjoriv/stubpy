@@ -107,6 +107,13 @@ class TypeMapper(ast.NodeTransformer):
         The dotted name of the module the stub is for.
     local_names : set of str, optional
         Names defined in that module, kept as written.  Defaults to empty.
+    known_imports : dict, optional
+        Imports of the hand-written stub beside the module, by bound name.
+    namespace : dict, optional
+        The module's runtime namespace; a class it only imported is imported in the stub too.
+    own_classes : set of str, optional
+        Classes the stub defines even when their ``__module__`` names another module (a C type
+        named after its parent package); never imported.
 
     Examples
     --------
@@ -118,10 +125,12 @@ class TypeMapper(ast.NodeTransformer):
     """
 
     def __init__(self, module_name: str, local_names: set[str] | frozenset[str] = frozenset(),
-                 known_imports: dict[str, str] | None = None, namespace: dict[str, Any] | None = None) -> None:
+                 known_imports: dict[str, str] | None = None, namespace: dict[str, Any] | None = None,
+                 own_classes: set[str] | frozenset[str] = frozenset()) -> None:
         self.module_name = module_name
         self.local_names = set(local_names)
         self.namespace = namespace or {}
+        self.own_classes = set(own_classes)
         self.known_imports = dict(known_imports or {})
         self.imports: dict[str, str] = {}
         self._in_value = 0
@@ -215,7 +224,8 @@ class TypeMapper(ast.NodeTransformer):
         """Import a class the module only imported (scipy's ``LinearOperator`` in a ``.pyx``), from its public home."""
         obj = self.namespace.get(name)
         home = getattr(obj, "__module__", None)
-        if not isinstance(obj, type) or not isinstance(home, str) or home in (self.module_name, "builtins"):
+        if (not isinstance(obj, type) or not isinstance(home, str) or home in (self.module_name, "builtins")
+                or name in self.own_classes):  # a class this stub defines (named after its parent package)
             return
         module = public_module(home, name, obj) or home
         self.imports.setdefault(name, f"from {module} import {name}")

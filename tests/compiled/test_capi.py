@@ -478,3 +478,19 @@ static PyMethodDef other_def = {.ml_name = "other", .ml_meth = (PyCFunction)make
     sigs = read_c_source(src).signatures
     assert sigs["make"].render() == "() -> None"
     assert sigs["other"].render() == "() -> None"
+
+
+def test_new_object_of_a_module_type_returns_that_class():
+    src = """
+static PyTypeObject ShapeType = { PyVarObject_HEAD_INIT(NULL, 0) .tp_name = "m.Shape", .tp_basicsize = 8 };
+static PyObject *a(PyObject *self, PyObject *Py_UNUSED(i)) {
+    ShapeObject *s = PyObject_New(ShapeObject, &ShapeType); if (s) s->sides = 4; return (PyObject *)s; }
+static PyObject *b(PyObject *self, PyObject *Py_UNUSED(i)) { return PyType_GenericAlloc(&ShapeType, 0); }
+static PyObject *c(PyObject *self, PyObject *Py_UNUSED(i)) {
+    PyObject *o = ShapeType.tp_alloc(&ShapeType, 0); if (!o) return NULL; return o; }
+static PyObject *d(PyObject *self, PyObject *x) { PyObject *o = x; return o; }
+static PyMethodDef t[] = {{"a", a, METH_NOARGS, NULL}, {"b", b, METH_NOARGS, NULL},
+                          {"c", c, METH_NOARGS, NULL}, {"d", d, METH_O, NULL}, {NULL}};
+"""
+    sigs = read_c_source(src).signatures
+    assert [sigs[n].returns for n in "abcd"] == ["Shape", "Shape", "Shape", None]
