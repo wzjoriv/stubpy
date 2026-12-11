@@ -350,8 +350,6 @@
 <span class="sd">        Type aliases registered from imported sub-modules.</span>
 <span class="sd">    type_module_imports : dict</span>
 <span class="sd">        Import statements for alias sub-modules, keyed by local name.</span>
-<span class="sd">    used_type_imports : dict</span>
-<span class="sd">        Subset of *type_module_imports* actually referenced in the stub.</span>
 <span class="sd">    config : Config</span>
 <span class="sd">        Per-run options.</span>
 <span class="sd">    diagnostics : DiagnosticCollector</span>
@@ -410,7 +408,6 @@
 
     <span class="n">alias_registry</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AliasEntry</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">type_module_imports</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
-    <span class="n">used_type_imports</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
 
     <span class="n">config</span><span class="p">:</span> <span class="n">Config</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">Config</span><span class="p">)</span>
     <span class="n">diagnostics</span><span class="p">:</span> <span class="n">DiagnosticCollector</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">DiagnosticCollector</span><span class="p">)</span>
@@ -461,13 +458,7 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">alias_registry</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="n">alias_str</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_indexed_alias</span><span class="p">(</span><span class="n">annotation</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">alias_str</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">None</span>
-        <span class="n">module_alias</span> <span class="o">=</span> <span class="n">alias_str</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">module_alias</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">type_module_imports</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">used_type_imports</span><span class="p">[</span><span class="n">module_alias</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">type_module_imports</span><span class="p">[</span><span class="n">module_alias</span><span class="p">]</span>
-        <span class="k">return</span> <span class="n">alias_str</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_indexed_alias</span><span class="p">(</span><span class="n">annotation</span><span class="p">)</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_indexed_alias</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">annotation</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
