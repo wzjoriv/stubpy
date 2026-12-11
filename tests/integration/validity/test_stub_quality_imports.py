@@ -147,7 +147,7 @@ def test_symbols_outside_all_are_emitted_when_referenced():
         class _Unused: ...
         __all__ = ["Box"]
     """)
-    assert "T = TypeVar('T')" in stub
+    assert 'T = TypeVar("T")' in stub
     assert "class _Base:" in stub
     assert "_Unused" not in stub
     assert '__all__ = ["Box"]' in stub

@@ -48,7 +48,7 @@ def test_annotated_keeps_only_literal_metadata(tmp_path, imports):
     generate(src, tmp_path / "out", config=Config(imports=imports))
     body = (tmp_path / "out" / "events.pyi").read_text().split("class Event:")[1]
     assert "    data: Any\n" in body and "    raw: str | None\n" in body
-    assert "    size: Annotated[int, 'bytes']\n" in body
+    assert '    size: Annotated[int, "bytes"]\n' in body
 
 
 SHADOWING = '''
@@ -245,4 +245,4 @@ def test_decorators_of_a_forwarding_function_go_under_each_copied_overload(tmp_p
     generate(src, tmp_path / "out")
     stub = (tmp_path / "out" / "schemas.pyi").read_text()
     make = stub[stub.index("def make") - 60:]
-    assert make.count("@overload\n@deprecated('use build')\ndef make(") == 2
+    assert make.count("@overload\n@deprecated(\"use build\")\ndef make(") == 2

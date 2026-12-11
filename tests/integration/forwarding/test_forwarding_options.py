@@ -356,5 +356,5 @@ class TestTypeInferenceFromDefaults:
         from stubpy.state.context import StubContext
         stub = render_module(str(src), StubContext())
         assert "x: float = 0" in stub
-        assert "y: str = 'hello'" in stub
+        assert 'y: str = "hello"' in stub
         assert "# type:" not in stub

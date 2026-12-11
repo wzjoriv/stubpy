@@ -109,7 +109,7 @@ class TestAliasStubGeneration:
             "from typing import TypeVar\n"
             "T = TypeVar('T')\n"
         )
-        assert "T = TypeVar('T')" in c
+        assert 'T = TypeVar("T")' in c
         assert_valid_syntax(c)
 
     def test_newtype_stub_in_output(self):
@@ -117,7 +117,7 @@ class TestAliasStubGeneration:
             "from typing import NewType\n"
             "UserId = NewType('UserId', int)\n"
         )
-        assert "UserId = NewType('UserId', int)" in c
+        assert 'UserId = NewType("UserId", int)' in c
         assert_valid_syntax(c)
 
     def test_typealias_stub_in_output(self):

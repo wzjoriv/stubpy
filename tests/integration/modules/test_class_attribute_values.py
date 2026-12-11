@@ -109,7 +109,7 @@ def test_bare_final_keeps_a_short_literal_value(tmp_path, imports):
     )
     generate(src, tmp_path / "out", config=Config(imports=imports))
     body = (tmp_path / "out" / "nodes.pyi").read_text().split("class Text(Node):")[1]
-    assert "tagname: Final = '#text'" in body and "children: Final = ()" in body and "big: Final = ..." in body
+    assert 'tagname: Final = "#text"' in body and "children: Final = ()" in body and "big: Final = ..." in body
 
 
 FACTORY = '''

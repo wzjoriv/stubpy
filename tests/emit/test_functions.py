@@ -168,7 +168,7 @@ class TestFunctionStubGeneration:
     def test_function_defaults_in_output(self):
         c = make_stub("def fn(x: int = 0, y: str = 'hi') -> None: pass\n")
         assert "x: int = 0" in c
-        assert "y: str = 'hi'" in c
+        assert 'y: str = "hi"' in c
 
     def test_sync_and_async_mixed(self):
         c = make_stub(

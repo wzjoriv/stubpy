@@ -52,11 +52,11 @@ def test_if_elif_gives_one_overload_per_literal(stub):
     """)
     alpha, beta, general = _defs(text, "make")
     assert text.count("@overload\ndef make(") == 3
-    assert "kind: Literal['alpha']" in alpha and "size: float" in alpha and "width" not in alpha
+    assert 'kind: Literal["alpha"]' in alpha and "size: float" in alpha and "width" not in alpha
     assert alpha.endswith("-> Alpha: ...")
-    assert "kind: Literal['beta']" in beta and "height: float" in beta and "size" not in beta
+    assert 'kind: Literal["beta"]' in beta and "height: float" in beta and "size" not in beta
     assert beta.endswith("-> Beta: ...")
-    assert "kind: Literal['alpha', 'beta']" in general and "size: float" in general and "width: float" in general
+    assert 'kind: Literal["alpha", "beta"]' in general and "size: float" in general and "width: float" in general
     assert "from typing import" in text and "overload" in text.split("\n\n")[0]
 
 
@@ -72,8 +72,8 @@ def test_match_case_with_or_pattern_and_wildcard(stub):
                     raise ValueError(kind)
     """)
     alpha, beta, general = _defs(text, "pick")
-    assert "kind: Literal['alpha']" in alpha
-    assert "kind: Literal['beta', 'b']" in beta and beta.endswith("-> Beta: ...")
+    assert 'kind: Literal["alpha"]' in alpha
+    assert 'kind: Literal["beta", "b"]' in beta and beta.endswith("-> Beta: ...")
     assert "kind: str" in general
 
 
@@ -89,8 +89,8 @@ def test_dict_dispatch_inline_and_module_table(stub):
     """)
     for name in ("inline", "table"):
         alpha, beta, general = _defs(text, name)
-        assert "kind: Literal['alpha']" in alpha and "size: float" in alpha
-        assert "kind: Literal['beta']" in beta and beta.endswith("-> Beta: ...")
+        assert 'kind: Literal["alpha"]' in alpha and "size: float" in alpha
+        assert 'kind: Literal["beta"]' in beta and beta.endswith("-> Beta: ...")
         assert "**kwargs" in general
 
 
@@ -111,8 +111,8 @@ def test_single_case_with_fallthrough_and_default_selector(stub):
             return beta_fn(**kwargs)
     """)
     alpha, general = _defs(text, "save")
-    assert "fmt: Literal['alpha'] = 'alpha'" in alpha and "depth" not in alpha
-    assert "fmt: str = 'alpha'" in general and "depth: int = 1" in general and "size: float" in general
+    assert 'fmt: Literal["alpha"] = "alpha"' in alpha and "depth" not in alpha
+    assert 'fmt: str = "alpha"' in general and "depth: int = 1" in general and "size: float" in general
 
 
 def test_non_returned_branch_keeps_own_return(stub):
@@ -152,7 +152,7 @@ def test_method_dispatch_gets_overloads(stub):
     """)
     alpha, general = _defs(text, "build")
     assert "    @overload\n    def build(" in text
-    assert "self," in alpha and "kind: Literal['alpha']" in alpha and alpha.endswith("-> Alpha: ...")
+    assert "self," in alpha and 'kind: Literal["alpha"]' in alpha and alpha.endswith("-> Alpha: ...")
     assert "width: float" in general
 
 
@@ -181,8 +181,8 @@ def test_kwargs_read_also_forwarded_is_not_doubled(stub):
             return Alpha(**kwargs), extra
     """)
     (sig,) = _defs(text, "both")
-    assert sig.count("fill") == 1 and "fill: str = 'black'" in sig
-    assert "extra: str = 'x'" in sig
+    assert sig.count("fill") == 1 and 'fill: str = "black"' in sig
+    assert 'extra: str = "x"' in sig
 
 
 def test_popped_key_stays_a_consumed_parameter(stub):

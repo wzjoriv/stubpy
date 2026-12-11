@@ -44,6 +44,7 @@ from ._parsed import ParsedFile, parsed_facts, source_digest
 from ._stubtext.body import emit_body
 from ._stubtext.layout import all_block, stub_text
 from ._stubtext.lazy import lazy_reexports
+from ._stubtext.pyi_style import pyi_style
 from ._stubtext.unbound import bound_stub
 from ._stubtext.wrap import fit_signatures
 from .header import build_header
@@ -209,7 +210,7 @@ def _render(path: Path, ctx: StubContext) -> str:
 
     header, body = bound_stub(body, header_for, ctx, path.name)
     body = fit_signatures(body, ctx.config.line_length)
-    return stub_text(header, all_block(ctx.all_order, header, body), body)
+    return pyi_style(stub_text(header, all_block(ctx.all_order, header, body), body), ctx.config.line_length)
 
 
 def _branch_imported(body: str) -> set[str]:

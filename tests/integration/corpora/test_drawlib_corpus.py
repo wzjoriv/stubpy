@@ -139,7 +139,7 @@ def test_package_init_reexports_star_imported_names(corpus):
 def test_names_hidden_by_all_are_emitted_when_referenced(corpus):
     _, root = corpus
     base = _stub(root, "elements/base.pyi")
-    assert "E = TypeVar('E', bound=Element)" in base
+    assert 'E = TypeVar("E", bound=Element)' in base
     assert "def copy(self: E) -> E: ..." in base
     assert "class _XYCommand(PathCommand):" in _stub(root, "path/commands.pyi")
 
@@ -174,7 +174,7 @@ def test_async_generator_is_a_plain_def(corpus):
 def test_type_checking_branch_wins(corpus):
     _, root = corpus
     typing_stub = _stub(root, "_internal/_typing.pyi")
-    assert "from typing_extensions import NotRequired as NotRequired, Required as Required, Self as Self" in typing_stub
+    assert "from typing_extensions import (\n    NotRequired as NotRequired,\n    Required as Required,\n    Self as Self,\n)" in typing_stub
     assert "Self = TypeVar" not in typing_stub
     shapes = _stub(root, "elements/shapes/_basic.pyi")
     assert re.search(r"^from \.\.\._internal\._typing import .*\bSelf\b", shapes, re.M)
@@ -249,7 +249,7 @@ def test_factory_shortcuts_expand_the_class_they_construct(corpus):
 def test_shortcuts_are_inherited_by_document_and_containers(corpus):
     _, root = corpus
     assert "class Document(ElementFactory):" in _stub(root, "document.pyi")
-    assert "class GraphicsContainer(ElementFactory, " in _stub(root, "elements/container.pyi")
+    assert "class GraphicsContainer(\n    ElementFactory,\n" in _stub(root, "elements/container.pyi")
 
 
 def test_lowercase_aliases_are_reexported(corpus):
@@ -341,19 +341,19 @@ def test_registry_dispatch_overloads_per_literal_key(corpus):
     registry = _stub(root, "elements/shapes/_registry.pyi")
     assert "REGISTRY: dict[str, type[Shape]]" in registry
     assert registry.count("@overload\ndef make_shape(") == 4
-    assert "    kind: Literal['circle'],\n    *,\n    cx: LengthLike = 0," in registry
-    assert "    kind: Literal['line'],\n    *,\n    x1: LengthLike = 0," in registry
+    assert '    kind: Literal["circle"],\n    *,\n    cx: LengthLike = 0,' in registry
+    assert '    kind: Literal["line"],\n    *,\n    x1: LengthLike = 0,' in registry
     assert ") -> Rect: ..." in registry
-    assert "def make_shape(kind: Literal['circle', 'rect', 'line'], **kwargs: Any) -> Shape: ..." in registry
+    assert 'def make_shape(kind: Literal["circle", "rect", "line"], **kwargs: Any) -> Shape: ...' in registry
     assert registry.count("    @overload\n    @classmethod\n    def build(") == 4
-    assert "        kind: Literal['rect'],\n" in registry
+    assert '        kind: Literal["rect"],\n' in registry
 
 
 def test_hash_in_a_string_default_survives_a_multiline_signature(corpus):
     _, root = corpus
     assert ("def tint(\n    element: Rect,\n    *,\n    fill: str = '#c8ccd4',\n"
                     "    stroke: str = '#2b2f36',\n    stroke_width: float = 1.0,\n) -> Rect: ...")
-    assert "    fill: str = '#c8ccd4'\n" in _section(_stub(root, "theme.pyi"), "class Style:")
+    assert '    fill: str = "#c8ccd4"\n' in _section(_stub(root, "theme.pyi"), "class Style:")
 
 
 def test_open_keywords_are_expanded(corpus):
@@ -402,7 +402,7 @@ def test_import_blocked_module_falls_back_to_source_with_an_info():
     blocked = [d for d in result.diagnostics if "blocked by stubpy import policy" in d.message]
     assert blocked and all(d.level is Level.INFO for d in blocked)
     assert not any(d.level is Level.ERROR for d in result.diagnostics)
-    assert "def tint(" in result.text and "fill: str = '#c8ccd4'," in result.text
+    assert "def tint(" in result.text and 'fill: str = "#c8ccd4",' in result.text
     assert "class Style:" in result.text
 
 
@@ -430,7 +430,7 @@ def test_shadowed_base_from_the_parent_package_and_functional_typeddict(corpus, 
         stub = _stub(root, "io/plain.pyi")
         ast.parse(stub)
         assert "class Writer(io.Writer):" in stub or "class Writer(writer.Writer):" in stub
-        assert "Capabilities = TypedDict('Capabilities', {'line width': int, 'wraps': bool})" in stub
+        assert 'Capabilities = TypedDict("Capabilities", {"line width": int, "wraps": bool})' in stub
 
 
 def test_type_checking_classes_reexports_and_unhashable(corpus, source_only):
@@ -466,7 +466,7 @@ def test_class_in_a_module_of_the_same_name_and_acronym_aliases(corpus, source_o
 def test_untyped_namedtuple_and_bare_final(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "runtime.pyi")
-        assert "TagInfo = namedtuple('TagInfo', 'value name')" in stub
+        assert 'TagInfo = namedtuple("TagInfo", "value name")' in stub
         assert "    source: Final = ..." in stub
 
 

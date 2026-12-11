@@ -41,7 +41,7 @@ def test_stub_files_are_utf8(tmp_path):
     result = stubpy.generate(pkg, out, config=Config())
     assert not result.failed
     text = (out / "edgepkg_utf8" / "naïve.pyi").read_bytes().decode("utf-8")
-    assert "def grüß(größe: str = 'ß') -> str" in text
+    assert 'def grüß(größe: str = "ß") -> str' in text
 
 
 DETERMINISM_PACKAGE = {

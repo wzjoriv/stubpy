@@ -182,7 +182,7 @@ class TestRuntimeClassEdges:
                 def logged_m(self, z: float) -> None: ...
         """)
         flat = flatten(stub)
-        assert "def cached(self, x: int, y: str = 'a') -> int" in flat
+        assert 'def cached(self, x: int, y: str = "a") -> int' in flat
         assert "def logged_m(self, z: float) -> None" in flat
         assert "lru_cache" not in stub and "@logged" not in stub
 

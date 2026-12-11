@@ -103,7 +103,7 @@ class TestModuleLevel:
             class Größe:
                 maß: int
         """)
-        assert "def café(naïve: str = 'ü') -> str" in stub
+        assert 'def café(naïve: str = "ü") -> str' in stub
         assert "class Größe" in stub
 
 

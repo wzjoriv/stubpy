@@ -120,7 +120,7 @@ class TestTypeVarStubs:
             "T = TypeVar('T')\n"
             "X: int = 1\n"
         )
-        assert "T = TypeVar('T')" in c
+        assert 'T = TypeVar("T")' in c
         assert "X: int" in c
         assert_valid_syntax(c)
 
@@ -129,7 +129,7 @@ class TestTypeVarStubs:
             "from typing import TypeVar\n"
             "T = TypeVar('T', bound=int)\n"
         )
-        assert "T = TypeVar('T', bound=int)" in c
+        assert 'T = TypeVar("T", bound=int)' in c
         assert_valid_syntax(c)
 
     def test_typevar_with_constraints(self):
@@ -137,7 +137,7 @@ class TestTypeVarStubs:
             "from typing import TypeVar\n"
             "AnyStr = TypeVar('AnyStr', str, bytes)\n"
         )
-        assert "AnyStr = TypeVar('AnyStr', str, bytes)" in c
+        assert 'AnyStr = TypeVar("AnyStr", str, bytes)' in c
         assert_valid_syntax(c)
 
     def test_typealias_emitted(self):
@@ -153,7 +153,7 @@ class TestTypeVarStubs:
             "from typing import NewType\n"
             "UserId = NewType('UserId', int)\n"
         )
-        assert "UserId = NewType('UserId', int)" in c
+        assert 'UserId = NewType("UserId", int)' in c
         assert_valid_syntax(c)
 
     def test_paramspec_emitted(self):
@@ -161,7 +161,7 @@ class TestTypeVarStubs:
             "from typing import ParamSpec\n"
             "P = ParamSpec('P')\n"
         )
-        assert "P = ParamSpec('P')" in c
+        assert 'P = ParamSpec("P")' in c
         assert_valid_syntax(c)
 
     def test_typevar_before_class(self):

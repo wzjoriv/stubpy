@@ -200,10 +200,10 @@ class TestIncrementalModes:
 
     def test_auto_merges_into_a_stub_with_manual_blocks(self, tmp_path):
         text = self._run(tmp_path, _manual("def f(x: int) -> str: ...\n"))
-        assert text == _manual("def f(x: int) -> str: ...\n") + "\ndef g() -> None: ...\n"
+        assert text == _manual("def f(x: int) -> str: ...\n") + "def g() -> None: ...\n"
 
     def test_auto_overwrites_an_unmarked_stub_and_writes_new_ones_plainly(self, tmp_path):
-        assert self._run(tmp_path, "OLD: int\n") == "def f(x: int) -> int: ...\n\ndef g() -> None: ...\n"
+        assert self._run(tmp_path, "OLD: int\n") == "def f(x: int) -> int: ...\ndef g() -> None: ...\n"
         (tmp_path / "m.pyi").unlink()
         assert BEGIN_MARKER not in self._run(tmp_path, None)
 

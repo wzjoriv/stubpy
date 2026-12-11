@@ -109,7 +109,7 @@ def test_quoted_forward_references_inside_unions_lose_both_quotes(tmp_path):
                    "def pick(x: 'T' | None = None, mode: Literal['a', 'b'] = 'a') -> None: ...\n")
     generate(src, tmp_path / "out", config=__import__("stubpy").Config(imports="none"))
     stub = (tmp_path / "out" / "nodes.pyi").read_text()
-    assert "x: T | None = None" in stub and "Literal['a', 'b']" in stub
+    assert "x: T | None = None" in stub and 'Literal["a", "b"]' in stub
 
 
 def test_methods_set_under_names_a_stub_cannot_spell_are_left_out(tmp_path):

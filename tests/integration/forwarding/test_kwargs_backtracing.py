@@ -57,7 +57,7 @@ class TestAnnotations:
             class A:
                 def __init__(self, cap: Literal["butt", "round"] = "butt") -> None: pass
         """)
-        assert "Literal['butt', 'round']" in c
+        assert 'Literal["butt", "round"]' in c
 
     def test_tuple_annotation(self):
         c = make_stub("""

@@ -39,17 +39,17 @@ def test_stub_uses_modern_forms():
     stub = stub.replace(", bool | None]", "]")
     assert stub == textwrap.dedent("""\
         from collections.abc import Callable, Iterator
-        from contextlib import AbstractAsyncContextManager, AbstractContextManager, contextmanager
+        from contextlib import (
+            AbstractAsyncContextManager,
+            AbstractContextManager,
+            contextmanager,
+        )
         from re import Pattern
 
         def run(cb: Callable[[int], None], items: list[dict[str, int]]) -> Iterator[int]: ...
-
         def ctx(x: tuple[int, ...]) -> AbstractContextManager[str]: ...
-
         def actx() -> AbstractAsyncContextManager[None]: ...
-
         def pat(p: Pattern[str], kind: type[int]) -> frozenset[str] | None: ...
-
         @contextmanager
         def opened(path: str) -> Iterator[str]: ...
     """)
