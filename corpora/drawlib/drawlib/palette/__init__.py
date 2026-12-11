@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from . import blend, ramps, swatches
+from ._spectrum import Spectrum
 from .blend import *
 from .ramps import *
 from .swatches import *
 
-__all__ = ["DEFAULT"]
+__all__ = ["DEFAULT", "Spectrum"]
 __all__ += swatches.__all__
 __all__.extend(blend.__all__)
 

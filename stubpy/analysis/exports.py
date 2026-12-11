@@ -295,27 +295,32 @@ def star_bound_names(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols)
     return found
 
 
-def public_module(module: str, name: str, obj: Any) -> str | None:
-    """The importable module without private parts that exposes *obj* as *name*, or ``None``.
+def public_home(module: Any, qualname: Any, obj: Any) -> Any:
+    """*module*, or the nearest module without private parts that exposes *obj* under *qualname*.
 
     Tries the public ancestors of *module* first (``scipy.sparse.linalg._interface`` gives
     ``scipy.sparse.linalg``), then each private part without its underscore (numpy's
-    ``numpy._typing._array_like.NDArray`` is ``numpy.typing.NDArray``).
+    ``numpy._typing._array_like.NDArray`` is ``numpy.typing.NDArray``), then a top-level ``_pyX`` as ``X``
+    (``_pydatetime`` gives ``datetime``). *module* itself when no public module exposes *obj*.
 
     Examples
     --------
     >>> import json
-    >>> public_module("json._private_impl", "JSONDecoder", json.JSONDecoder)
+    >>> public_home("json._private_impl", "JSONDecoder", json.JSONDecoder)
     'json'
     """
+    if not isinstance(module, str) or not isinstance(qualname, str):
+        return module
     parts = module.split(".")
     as_written = [".".join(parts[:i]) for i in range(len(parts), 0, -1)]
     stripped = [".".join(p.lstrip("_") for p in parts[:i]) for i in range(len(parts), 0, -1)]
-    candidates = as_written + stripped  # public ancestors first (scipy.sparse.linalg), then numpy.typing-style
-    for candidate in dict.fromkeys(candidates):
-        if any(part.startswith("_") for part in candidate.split(".")):
+    pure = [module[3:]] if module.startswith("_py") and "." not in module else []
+    for candidate in dict.fromkeys(as_written + stripped + pure):
+        if not candidate or any(part.startswith("_") for part in candidate.split(".")):
             continue
-        target = sys.modules.get(candidate)
-        if target is not None and getattr(target, name, None) is obj:
+        found: Any = sys.modules.get(candidate)
+        for part in qualname.split("."):
+            found = getattr(found, part, None)
+        if found is obj and found is not None:
             return candidate
-    return None
+    return module

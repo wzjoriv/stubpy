@@ -18,6 +18,7 @@ from stubpy._constants import (
     TYPING_BACKPORTS,
     TYPING_CANDIDATES,
 )
+from stubpy.analysis.exports import public_home
 from stubpy.analysis.origins import origin_of, relative_module
 from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
@@ -235,27 +236,36 @@ class Binder:
         return Binding(name, f"from {source} import {there}" + (f" as {name}" if there != name else ""))
 
     def _bind_static(self, name: str, there: SourceModule, listed: bool) -> Binding | None:
-        from ._static_names import _local_names, _statement
+        from ._static_names import _home, _local_names, _statement
 
         ctx = self.ctx
         assert ctx is not None
-        if hasattr(builtins, name):
-            return Binding(name)
-        if name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
-            return Binding(name, self._written(name))
-        if name in _local_names(ctx.source_module):
-            return Binding(name, ctx.import_map.get(name))
+        if not _rebound(name, there):
+            if hasattr(builtins, name):
+                return Binding(name)
+            if name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
+                return Binding(name, self._written(name))
+        here = ctx.source_module
+        if name in _local_names(here):
+            home = _home(name, there)
+            if there.name == here.name or home is None or home == _home(name, here) or not all(
+                part.isidentifier() for part in home.split(".")
+            ):
+                return Binding(name, ctx.import_map.get(name))
+            return self._module_qualified(home, name, here)  # shadowed here: ``_errors.TimeoutError``
         stmt = _statement(name, there, ctx, listed=listed)
         return Binding(name, stmt) if stmt is not None else None
 
-    def _module_qualified(self, module: str, qualname: str) -> Binding:
+    def _module_qualified(self, module: str, qualname: str, here: SourceModule | None = None) -> Binding:
         """Import *module* itself and spell ``module_tail.Qualname`` (``from .. import _ext`` then ``_ext.Cls``),
-        also when that module is the current module's own package."""
+        also when that module is the current module's own package; *here* is the harvested current module."""
         ctx = self.ctx
         assert ctx is not None
         parent, _, tail = module.rpartition(".")
         if parent:
-            source = relative_module(parent, ctx.module_name, "__path__" in ctx.module_namespace)
+            current, package = (here.name, here.is_package) if here is not None else (
+                ctx.module_name, "__path__" in ctx.module_namespace)
+            source = relative_module(parent, current, package)
             return Binding(f"{tail}.{qualname}", f"from {source} import {tail}")
         return Binding(f"{tail}.{qualname}", f"import {tail}")
 
@@ -275,6 +285,18 @@ def _defined_here(name: str, ctx: StubContext) -> bool:
     sym = ctx.source_module.symbols if ctx.source_module is not None else None
     return sym is not None and any(name in {d.name for d in group}
                                    for group in (sym.classes, sym.functions, sym.variables, sym.typevar_decls))
+
+
+def _rebound(name: str, module: SourceModule) -> bool:
+    """True when *module*'s source binds *name* to its own definition or an import from a non-standard module, so
+    a builtin or ``typing`` name of that spelling is not what it means (``from .errors import TimeoutError``)."""
+    from ._static_names import _local_names
+
+    sym = module.symbols
+    imp = next((i for i in reversed(sym.imports) if i.local == name and i.name != "*"), None)
+    if imp is not None:
+        return imp.module is None or (imp.module.split(".")[0] not in _STANDARD_HOMES | {"builtins"})
+    return name in _local_names(module)
 
 
 def _exported(module_name: str, name: str) -> bool:
@@ -298,23 +320,6 @@ def _true_qualname(obj: Any) -> Any:
     for part in qualname.split("."):
         found = getattr(found, part, None)
     return name if found is not obj and getattr(module, name, None) is obj else qualname
-
-
-def public_home(module: Any, qualname: Any, obj: Any) -> Any:
-    """*module*, or the public module it implements when that exposes *obj* too (``_pydatetime`` gives ``datetime``).
-
-    Examples
-    --------
-    >>> public_home("_collections_abc", "Sized", __import__("collections.abc").abc.Sized)
-    '_collections_abc'
-    """
-    if not isinstance(module, str) or not module.startswith("_") or not isinstance(qualname, str):
-        return module
-    for public in (module[1:], module[3:] if module.startswith("_py") else None):
-        target = sys.modules.get(public) if public else None
-        if target is not None and getattr(target, qualname.split(".")[0], None) is obj:
-            return public
-    return module
 
 
 def _defined_in_source(name: str, ctx: StubContext) -> bool:

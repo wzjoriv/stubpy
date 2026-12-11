@@ -463,6 +463,28 @@ def test_class_relabelled_to_a_public_module(corpus):
     assert "import DrawError" not in stub
 
 
+def test_class_of_a_private_module_is_imported_from_its_public_package(corpus):
+    stub = _stub(corpus[1], "theme.pyi")
+    assert "from .palette import Spectrum" in stub and "_spectrum" not in stub
+
+
+def test_forwarded_class_named_like_a_builtin_keeps_its_import_without_importing(source_only):
+    stub = _stub(source_only[1], "theme.pyi")
+    assert "failure: TimeoutError | None = None" in stub and "from ._errors import TimeoutError" in stub
+
+
+def test_forwarded_class_shadowed_by_the_module_is_module_qualified(corpus, source_only):
+    stub = _stub(corpus[1], "watchdog.pyi")
+    assert "failure: exports.TimeoutError | None = None" in stub
+    stub = _stub(source_only[1], "watchdog.pyi")
+    assert "from . import _errors" in stub and "failure: _errors.TimeoutError | None = None" in stub
+
+
+def test_forwarded_private_class_of_a_sibling_module(corpus, source_only):
+    assert "budget: _Budget | None = None" in _stub(corpus[1], "watchdog.pyi")
+    assert "budget=None" in _stub(source_only[1], "watchdog.pyi")  # no-import does not import private names
+
+
 def test_class_in_a_module_of_the_same_name_and_acronym_aliases(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "runtime.pyi")
