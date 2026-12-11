@@ -1,0 +1,248 @@
+"""
+The Binder's one rule order: each rule binds a name, refuses it, or passes it to the next rule.
+"""
+from __future__ import annotations
+
+import builtins
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import TYPE_CHECKING, Any
+
+from stubpy._constants import TARGET_MODULE_PREFIX, TYPING_BACKPORTS, TYPING_CANDIDATES
+from stubpy.analysis.origins import relative_module
+from stubpy.resolve.static import SourceModule
+from stubpy.state.context import StubContext
+
+from ._binder import (
+    _STANDARD_HOMES,
+    _TYPING_HOMES,
+    MISSING,
+    Binding,
+    _exported,
+    _harvested,
+    aliases_typing_form,
+)
+
+if TYPE_CHECKING:
+    from ._binder import Binder
+
+NEXT: Any = object()
+
+
+@dataclass
+class Known:
+    """What is known about one name to bind: at runtime the object and the namespace it was written in; without
+    importing, the harvested module it was written in; for a class object, its qualified name and public home.
+
+    Examples
+    --------
+    >>> Known("int", int, {}).static
+    False
+    """
+
+    name: str
+    obj: Any = MISSING
+    origin: dict[str, Any] | SourceModule = field(default_factory=dict)
+    listed: bool = False
+    qualname: str | None = None
+    home: str | None = None
+
+    @property
+    def static(self) -> bool:
+        """True when only the harvested source is known (no-import mode)."""
+        return isinstance(self.origin, SourceModule)
+
+    @cached_property
+    def rebound(self) -> bool:
+        """True when the harvested source binds the name itself, so a builtin or ``typing`` name is not meant."""
+        assert isinstance(self.origin, SourceModule)
+        return _rebound(self.name, self.origin)
+
+
+def walk(binder: Binder, known: Known) -> Binding | None:
+    """Return the first rule's answer for *known*; ``None`` when no rule makes it reachable."""
+    for rule in RULES:
+        found = rule(binder, known)
+        if found is not NEXT:
+            return found  # type: ignore[no-any-return]
+    return None
+
+
+def _builtin(b: Binder, k: Known) -> Any:
+    if k.qualname is not None:
+        return b.bind_builtin(k.obj) if k.home == "builtins" else NEXT
+    if k.static:
+        return Binding(k.name) if not k.rebound and hasattr(builtins, k.name) else NEXT
+    return Binding(k.name) if getattr(builtins, k.name, MISSING) is k.obj else NEXT
+
+
+def _typing_name(b: Binder, k: Known) -> Any:
+    if k.qualname is not None or (k.name not in TYPING_CANDIDATES and k.name not in TYPING_BACKPORTS):
+        return NEXT
+    meant = not k.rebound if k.static else getattr(k.obj, "__module__", "") in _TYPING_HOMES
+    return Binding(k.name, b._written(k.name)) if meant else NEXT
+
+
+def _defined_here(b: Binder, k: Known) -> Any:
+    ctx = _ctx(b)
+    if k.qualname is not None:
+        if k.home == ctx.module_name or ctx.module_namespace.get(k.name) is k.obj and _defined_in_source(k.name, ctx):
+            return Binding(k.qualname)
+        return NEXT
+    if isinstance(k.origin, SourceModule):
+        return Binding(k.name, ctx.import_map.get(k.name)) if _static_here(k.name, k.origin, ctx) is True else NEXT
+    here = ctx.module_namespace.get(k.name, MISSING)
+    if (here is MISSING or here is k.obj) and (k.origin is ctx.module_namespace or here is k.obj):
+        stmt = ctx.import_map.get(k.name)
+        if stmt is None and here is MISSING:
+            return None
+        return Binding(k.name, stmt if stmt is not None and not stmt.endswith("*") else None)
+    return NEXT
+
+
+def _dropped_private(b: Binder, k: Known) -> Any:
+    if k.qualname is None or k.home is None or not k.name.startswith("_"):
+        return NEXT
+    there = _harvested(sys.modules.get(k.home), _ctx(b))
+    if there is None:
+        return NEXT
+    from ._static_names import stub_defines
+
+    return NEXT if stub_defines(k.name, there, _ctx(b)) else None
+
+
+def _shadowed(b: Binder, k: Known) -> Any:
+    ctx = _ctx(b)
+    if k.qualname is not None:
+        assert k.home is not None
+        local = ctx.module_namespace.get(k.name)
+        shadowed = local is not None and local is not k.obj and getattr(local, "__module__", None) == ctx.module_name
+        return b._module_qualified(k.home, k.qualname) if shadowed and _identifiers(k.home) else NEXT
+    if isinstance(k.origin, SourceModule):
+        home = _static_here(k.name, k.origin, ctx)
+        return b._module_qualified(home, k.name, ctx.source_module) if isinstance(home, str) else NEXT
+    here = ctx.module_namespace.get(k.name, MISSING)
+    if here is MISSING or here is k.obj:
+        return NEXT
+    assert isinstance(k.origin, dict)
+    return b._shadowed_runtime(k.name, k.obj, k.origin)
+
+
+def _class_object(b: Binder, k: Known) -> Any:
+    if k.qualname is not None or k.static or not isinstance(k.obj, type) or aliases_typing_form(k.name, k.obj):
+        return NEXT
+    found = b.bind_object(k.obj)
+    return found if found is not None and found.name == k.name else None
+
+
+def _star_bound(b: Binder, k: Known) -> Any:
+    if k.qualname is not None or not isinstance(k.origin, dict):
+        return NEXT
+    found = b._star_bound(k.name, k.origin.get("__name__"))
+    return found if found is not None else NEXT
+
+
+def _imported(b: Binder, k: Known) -> Any:
+    ctx = _ctx(b)
+    if k.qualname is not None:
+        return _class_import(k, ctx)
+    if isinstance(k.origin, SourceModule):
+        from ._static_names import _statement
+
+        stmt = _statement(k.name, k.origin, ctx, listed=k.listed)
+        return Binding(k.name, stmt) if stmt is not None else None
+    from stubpy.analysis.origins import origin_of
+
+    module_name = k.origin.get("__name__")
+    origin = origin_of(module_name, k.name) if isinstance(module_name, str) else None
+    if origin is None or not _exported(*origin, ctx):
+        return None
+    target, there = origin
+    source = relative_module(target, ctx.module_name, "__path__" in ctx.module_namespace)
+    return Binding(k.name, f"from {source} import {there}" + (f" as {k.name}" if there != k.name else ""))
+
+
+RULES: tuple[Callable[[Binder, Known], Any], ...] = (
+    _builtin, _typing_name, _defined_here, _dropped_private, _shadowed, _class_object, _star_bound, _imported,
+)
+
+
+def _class_import(k: Known, ctx: StubContext) -> Binding | None:
+    """The source's own import of a class object's head, else an import from its public home."""
+    import types
+
+    assert k.qualname is not None and k.home is not None
+    head, qualname, module = k.name, k.qualname, k.home
+    stmt = ctx.import_map.get(head)
+    if stmt is not None and not stmt.endswith("*"):
+        bound = ctx.module_namespace.get(head) if ctx.module_namespace else None
+        if isinstance(bound, types.ModuleType) and bound is not k.obj and getattr(bound, "__name__", None) == module:
+            return Binding(f"{head}.{qualname}", stmt)
+        return Binding(qualname, stmt)
+    if module.startswith(TARGET_MODULE_PREFIX) or module == "__main__" or not _identifiers(module):
+        return None
+    source = relative_module(module, ctx.module_name, "__path__" in ctx.module_namespace)
+    return Binding(qualname, f"from {source} import {head}")
+
+
+def _static_here(name: str, there: SourceModule, ctx: StubContext) -> bool | str | None:
+    """For a name the harvested current module defines: ``True`` when it means the same as where it was written,
+    else the module to qualify it by (``_errors``); ``None`` when the current module does not define it."""
+    from ._static_names import _home, _local_names
+
+    here = ctx.source_module
+    assert here is not None
+    if name not in _local_names(here):
+        return None
+    home = _home(name, there)
+    if there.name == here.name or home is None or home == _home(name, here) or not _identifiers(home):
+        return True
+    return home
+
+
+def _ctx(b: Binder) -> StubContext:
+    assert b.ctx is not None
+    return b.ctx
+
+
+def _identifiers(module: str) -> bool:
+    return all(part.isidentifier() for part in module.split("."))
+
+
+def _rebound(name: str, module: SourceModule) -> bool:
+    """True when *module*'s source binds *name* to its own definition or an import from a non-standard module, so
+    a builtin or ``typing`` name of that spelling is not what it means (``from .errors import TimeoutError``)."""
+    from ._static_names import _local_names
+
+    imp = next((i for i in reversed(module.symbols.imports) if i.local == name and i.name != "*"), None)
+    if imp is not None:
+        return imp.module is None or (imp.module.split(".")[0] not in _STANDARD_HOMES | {"builtins"})
+    return name in _local_names(module)
+
+
+def _defined_in_source(name: str, ctx: StubContext) -> bool:
+    """True when the module's own source defines class *name* (its ``__module__`` may name a public package).
+
+    A ``Name = module.Class`` alias counts: the stub writes it, so *name* is bound there.
+    """
+    table = ctx.symbol_table
+    sym = table.get(name) if table is not None else None
+    if sym is None and table is not None:
+        hidden = table.get(name, hidden=True)
+        sym = hidden if type(hidden).__name__ == "VariableSymbol" else None
+    info = getattr(sym, "ast_info", None)
+    if sym is None or info is None:
+        return False
+    if type(sym).__name__ == "ClassSymbol":
+        return True
+    if type(sym).__name__ != "VariableSymbol":
+        return False
+    module = ctx.source_module
+    values = [v.value_repr for v in module.symbols.variables if v.name == name] if module is not None else []
+    return any(_dotted_name(v) for v in [getattr(info, "value_repr", None), *values])
+
+
+def _dotted_name(value: str | None) -> bool:
+    return value is not None and "." in value and all(part.isidentifier() for part in value.split("."))

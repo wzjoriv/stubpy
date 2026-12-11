@@ -15,7 +15,6 @@ from typing import Any
 from stubpy._constants import (
     DECORATOR_MODULES,
     MODERN_HOMES,
-    TARGET_MODULE_PREFIX,
     TYPING_BACKPORTS,
     TYPING_CANDIDATES,
 )
@@ -164,9 +163,9 @@ class Binder:
         Binding or None
             ``None`` when *name* cannot be made reachable.
         """
-        if isinstance(origin, SourceModule):
-            return self._bind_static(name, origin, listed)
-        return self._bind_runtime(name, obj, origin if origin is not None else {})
+        from ._rules import Known, walk
+
+        return walk(self, Known(name, obj, origin if origin is not None else {}, listed))
 
     def bind_object(self, obj: Any) -> Binding | None:
         """Bind class *obj* by its qualified name: builtins, this module's classes, the source's import, or an
@@ -179,27 +178,9 @@ class Binder:
             return Binding(name) if name is not None else None
         if not isinstance(qualname, str) or not isinstance(module, str) or "<" in qualname:
             return None
-        if module == "builtins":
-            return self.bind_builtin(obj)
-        head = qualname.split(".")[0]
-        if module == ctx.module_name or ctx.module_namespace.get(head) is obj and _defined_in_source(head, ctx):
-            return Binding(qualname)
-        if head.startswith("_") and not _private_kept(module, head, ctx):
-            return None
-        if _shadowed(head, obj, ctx) and all(part.isidentifier() for part in module.split(".")):
-            return self._module_qualified(module, qualname)
-        stmt = ctx.import_map.get(head)
-        if stmt is not None and not stmt.endswith("*"):
-            bound = ctx.module_namespace.get(head) if ctx.module_namespace else None
-            if isinstance(bound, types.ModuleType) and bound is not obj and getattr(bound, "__name__", None) == module:
-                return Binding(f"{head}.{qualname}", stmt)
-            return Binding(qualname, stmt)
-        if module.startswith(TARGET_MODULE_PREFIX) or module == "__main__" or not all(
-            part.isidentifier() for part in module.split(".")
-        ):
-            return None
-        source = relative_module(module, ctx.module_name, "__path__" in ctx.module_namespace)
-        return Binding(qualname, f"from {source} import {head}")
+        from ._rules import Known, walk
+
+        return walk(self, Known(qualname.split(".")[0], obj, qualname=qualname, home=module))
 
     def bind_builtin(self, obj: Any) -> Binding | None:
         """Bind a type defined in C: its builtin name, or ``types.X`` (``types.ModuleType`` reports
@@ -211,35 +192,6 @@ class Binder:
         if exported is None:
             return None
         return Binding(f"types.{exported}", "import types" if self.ctx is not None else None)
-
-    def _bind_runtime(self, name: str, obj: Any, owner_ns: dict[str, Any]) -> Binding | None:
-        ctx = self.ctx
-        assert ctx is not None
-        if getattr(builtins, name, MISSING) is obj:
-            return Binding(name)
-        if (name in TYPING_CANDIDATES or name in TYPING_BACKPORTS) and getattr(obj, "__module__", "") in _TYPING_HOMES:
-            return Binding(name, self._written(name))
-        here = ctx.module_namespace.get(name, MISSING)
-        if here is not MISSING and here is not obj:
-            return self._shadowed_runtime(name, obj, owner_ns)
-        if owner_ns is ctx.module_namespace or here is obj:
-            stmt = ctx.import_map.get(name)
-            if stmt is None and here is MISSING:
-                return None
-            return Binding(name, stmt if stmt is not None and not stmt.endswith("*") else None)
-        if isinstance(obj, type) and not aliases_typing_form(name, obj):
-            found = self.bind_object(obj)
-            return found if found is not None and found.name == name else None
-        module_name = owner_ns.get("__name__")
-        star = self._star_bound(name, module_name)
-        if star is not None:
-            return star
-        origin = origin_of(module_name, name) if isinstance(module_name, str) else None
-        if origin is None or not _exported(*origin, ctx):
-            return None
-        target, there = origin
-        source = relative_module(target, ctx.module_name, "__path__" in ctx.module_namespace)
-        return Binding(name, f"from {source} import {there}" + (f" as {name}" if there != name else ""))
 
     def _star_bound(self, name: str, module_name: Any) -> Binding | None:
         """Bind *name*, which module *module_name* of the run binds only by a star import, by name from its home."""
@@ -267,27 +219,6 @@ class Binder:
         if origin is None or not _exported(*origin, ctx) or not all(p.isidentifier() for p in origin[0].split(".")):
             return None
         return self._module_qualified(*origin)
-
-    def _bind_static(self, name: str, there: SourceModule, listed: bool) -> Binding | None:
-        from ._static_names import _home, _local_names, _statement
-
-        ctx = self.ctx
-        assert ctx is not None
-        if not _rebound(name, there):
-            if hasattr(builtins, name):
-                return Binding(name)
-            if name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
-                return Binding(name, self._written(name))
-        here = ctx.source_module
-        if name in _local_names(here):
-            home = _home(name, there)
-            if there.name == here.name or home is None or home == _home(name, here) or not all(
-                part.isidentifier() for part in home.split(".")
-            ):
-                return Binding(name, ctx.import_map.get(name))
-            return self._module_qualified(home, name, here)  # shadowed here: ``_errors.TimeoutError``
-        stmt = _statement(name, there, ctx, listed=listed)
-        return Binding(name, stmt) if stmt is not None else None
 
     def _module_qualified(self, module: str, qualname: str, here: SourceModule | None = None) -> Binding:
         """Import *module* itself and spell ``module_tail.Qualname`` (``from .. import _ext`` then ``_ext.Cls``),
@@ -320,18 +251,6 @@ def _defined_here(name: str, ctx: StubContext) -> bool:
                                    for group in (sym.classes, sym.functions, sym.variables, sym.typevar_decls))
 
 
-def _rebound(name: str, module: SourceModule) -> bool:
-    """True when *module*'s source binds *name* to its own definition or an import from a non-standard module, so
-    a builtin or ``typing`` name of that spelling is not what it means (``from .errors import TimeoutError``)."""
-    from ._static_names import _local_names
-
-    sym = module.symbols
-    imp = next((i for i in reversed(sym.imports) if i.local == name and i.name != "*"), None)
-    if imp is not None:
-        return imp.module is None or (imp.module.split(".")[0] not in _STANDARD_HOMES | {"builtins"})
-    return name in _local_names(module)
-
-
 def _exported(module_name: str, name: str, ctx: StubContext) -> bool:
     """Return ``True`` when the stub of *module_name* will define *name*: public and in ``__all__`` if any, or
     a private name that stub keeps (see :func:`~._static_names.stub_defines`)."""
@@ -343,16 +262,6 @@ def _exported(module_name: str, name: str, ctx: StubContext) -> bool:
         return there is not None and stub_defines(name, there, ctx)
     names = getattr(module, "__all__", None) if module is not None else None
     return not isinstance(names, (list, tuple)) or name in names
-
-
-def _private_kept(module_name: str, name: str, ctx: StubContext) -> bool:
-    """False when *module_name* is a module of the run whose stub drops private *name*."""
-    there = _harvested(sys.modules.get(module_name), ctx)
-    if there is None:
-        return True
-    from ._static_names import stub_defines
-
-    return stub_defines(name, there, ctx)
 
 
 def _harvested(module: types.ModuleType | None, ctx: StubContext) -> SourceModule | None:
@@ -376,35 +285,3 @@ def _true_qualname(obj: Any) -> Any:
     for part in qualname.split("."):
         found = getattr(found, part, None)
     return name if found is not obj and getattr(module, name, None) is obj else qualname
-
-
-def _defined_in_source(name: str, ctx: StubContext) -> bool:
-    """True when the module's own source defines class *name* (its ``__module__`` may name a public package).
-
-    A ``Name = module.Class`` alias counts: the stub writes it, so *name* is bound there.
-    """
-    table = ctx.symbol_table
-    sym = table.get(name) if table is not None else None
-    if sym is None and table is not None:
-        hidden = table.get(name, hidden=True)
-        sym = hidden if type(hidden).__name__ == "VariableSymbol" else None
-    info = getattr(sym, "ast_info", None)
-    if sym is None or info is None:
-        return False
-    if type(sym).__name__ == "ClassSymbol":
-        return True
-    if type(sym).__name__ != "VariableSymbol":
-        return False
-    module = ctx.source_module
-    values = [v.value_repr for v in module.symbols.variables if v.name == name] if module is not None else []
-    return any(_dotted_name(v) for v in [getattr(info, "value_repr", None), *values])
-
-
-def _dotted_name(value: str | None) -> bool:
-    return bool(value) and "." in value and all(part.isidentifier() for part in value.split("."))
-
-
-def _shadowed(head: str, obj: Any, ctx: StubContext) -> bool:
-    """True when the current module defines its own *head*, so the imported class cannot keep that name."""
-    local = ctx.module_namespace.get(head)
-    return local is not None and local is not obj and getattr(local, "__module__", None) == ctx.module_name
