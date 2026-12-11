@@ -14,6 +14,7 @@ from stubpy.state.context import StubContext
 from ..annotations.defaults import ELLIPSIS, render_default
 from ..annotations.style import style_text
 from ..decorators import decorator_base_name
+from ..typetext import bind_own_imports
 from .names import bare_final_default
 
 _FIELD_DEFAULT_BASES: frozenset[str] = frozenset({"NamedTuple"})
@@ -50,7 +51,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     for attr in ci.attributes:
         name = attr.name
         if name == "__hash__" and attr.value_repr == "None":
-            lines.append(f"{indent}__hash__: ClassVar[None]  # type: ignore[assignment]")
+            lines.append(f"{indent}__hash__: {bind_own_imports('ClassVar', ctx)}[None]  # type: ignore[assignment]")
             continue
         if (name.startswith("__") and attr.annotation_str is None) or (
                 is_enum and name.startswith("_") and name.endswith("_")):

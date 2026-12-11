@@ -10,7 +10,7 @@ from stubpy._constants import PUBLIC_DUNDERS
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.state.context import StubContext
 
 from ._defs.ast_params import params_from_raw
@@ -85,7 +85,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     keyword = "async def" if minfo.is_async else "def"
     body = docstring_block(minfo.docstring, indent + "    ") if ctx.config.include_docstrings else "..."
 
-    lines = [f"{indent}@{dec}" for dec in decorators]
+    lines = [f"{indent}@{bind_own_imports(dec, ctx)}" for dec in decorators]
     hinted = hinted_def(indent, keyword, minfo.name, minfo.hint_signature, ctx, body) if minfo.hint_signature else None
     if hinted is not None:
         return lines + hinted
@@ -272,7 +272,10 @@ def _stub_base(text: str, ctx: StubContext) -> str | None:
             computed = isinstance(ast.parse(value, mode="eval").body, ast.Call)
         except SyntaxError:
             computed = False
-        return None if computed else text
+        if computed:
+            return None
+        bind_own_imports(value, ctx)
+        return text
     try:
         node = ast.parse(text, mode="eval").body
     except SyntaxError:
@@ -280,7 +283,7 @@ def _stub_base(text: str, ctx: StubContext) -> str | None:
     calls = [n for n in ast.walk(node) if isinstance(n, ast.Call)]
     functional = calls == [node] and _called_name(node) in _FUNCTIONAL_BASES
     if not calls or functional:
-        return text
+        return bind_own_imports(text, ctx)
     Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
     return "Incomplete"
 
@@ -328,7 +331,7 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
     ci = unbranched(ci) if groups else ci
     bases = [b for b in (_stub_base(b, ctx) for b in ci.bases) if b is not None]
     base_str = f"({', '.join(bases)})" if bases else ""
-    lines: list[str] = [f"{indent}@{d}" for d in stub_decorators(ci.decorators)]
+    lines: list[str] = [f"{indent}@{bind_own_imports(d, ctx)}" for d in stub_decorators(ci.decorators)]
     lines.append(f"{indent}class {generic_name(ci.name, ci)}{base_str}:")
     inner = indent + "    "
 

@@ -8,7 +8,7 @@ import typing
 
 from stubpy.emit.annotations import annotation_to_str, default_to_str
 from stubpy.emit.methods import generate_method_stub
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.state.context import StubContext
 
 from .._members.method_lookup import methods_defined_on
@@ -25,7 +25,7 @@ def generate_namedtuple_stub(cls: type, ctx: StubContext) -> str:
     extra = "".join(f", {annotation_to_str(b, ctx)}" for b in generic)
     if extra:
         Binder(ctx).record_import("Generic", "from typing import Generic", overwrite=False)
-    lines: list[str] = [f"class {cls.__name__}(NamedTuple{extra}):"]
+    lines: list[str] = [f"class {cls.__name__}({bind_own_imports('NamedTuple', ctx)}{extra}):"]
 
     field_names: tuple[str, ...] = cls._fields  # type: ignore[attr-defined]
     ann = getattr(cls, "__annotations__", {})
@@ -38,11 +38,12 @@ def generate_namedtuple_stub(cls: type, ctx: StubContext) -> str:
     for name in field_names:
         type_ann = ann.get(name, inspect.Parameter.empty)
         type_str = annotation_to_str(type_ann, ctx) if type_ann is not inspect.Parameter.empty else ""
+        type_str = type_str or bind_own_imports("Any", ctx)
         if name in defaults:
             default_s = default_to_str(defaults[name], ctx)
-            lines.append(f"    {name}: {type_str or 'Any'} = {default_s}")
+            lines.append(f"    {name}: {type_str} = {default_s}")
         else:
-            lines.append(f"    {name}: {type_str or 'Any'}")
+            lines.append(f"    {name}: {type_str}")
 
     extra_method_names = [
         m for m in methods_defined_on(cls)

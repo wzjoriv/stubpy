@@ -11,6 +11,8 @@ from typing import Any
 
 from stubpy.state.context import StubContext
 
+from ..typetext import Binder, root_names
+
 _TYPING_PREFIX = re.compile(r"(?<![\w.])typing\.")
 
 Predicate = Callable[[Any], bool]
@@ -80,6 +82,12 @@ def annotation_to_str(annotation: Any, ctx: StubContext) -> str:
     >>> annotation_to_str(List[int], StubContext())
     'list[int]'
     """
+    text = _render(annotation, ctx)
+    Binder(ctx).record_written(root_names(text) or ())
+    return text
+
+
+def _render(annotation: Any, ctx: StubContext) -> str:
     if annotation is inspect.Parameter.empty or annotation is inspect.Signature.empty:
         return ""
 

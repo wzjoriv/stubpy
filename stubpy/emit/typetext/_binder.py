@@ -7,16 +7,33 @@ import builtins
 import sys
 import types
 import typing
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from stubpy._constants import TARGET_MODULE_PREFIX, TYPING_BACKPORTS, TYPING_CANDIDATES
+from stubpy._constants import (
+    DECORATOR_MODULES,
+    MODERN_HOMES,
+    TARGET_MODULE_PREFIX,
+    TYPING_BACKPORTS,
+    TYPING_CANDIDATES,
+)
 from stubpy.analysis.origins import origin_of, relative_module
 from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
 
+from ._reexported import through_reexports
+
 MISSING: Any = object()
 _TYPING_HOMES = ("typing", "typing_extensions", "collections.abc", "abc", "builtins")
+_SUPPLIED_HOMES: dict[str, str] = {
+    **dict.fromkeys(TYPING_CANDIDATES - MODERN_HOMES.keys(), "typing"), **MODERN_HOMES, **DECORATOR_MODULES,
+    **dict.fromkeys(TYPING_BACKPORTS, "typing_extensions"), "ABC": "abc", "abstractmethod": "abc",
+    **dict.fromkeys(("Enum", "IntEnum", "StrEnum", "Flag", "IntFlag"), "enum"),
+    **dict.fromkeys(("dataclass", "InitVar", "KW_ONLY"), "dataclasses"), "partial": "functools",
+}
+_STANDARD_HOMES = frozenset({"typing", "typing_extensions", "collections", "abc", "dataclasses", "enum"})
+_HOME_MODULES = frozenset(_SUPPLIED_HOMES.values()) | {"typing_extensions", "_collections_abc"}
 TYPEVARS: tuple[type, ...] = tuple(t for t in (getattr(typing, n, None) for n in ("TypeVar", "ParamSpec", "TypeVarTuple"))
                                    if isinstance(t, type))
 
@@ -72,6 +89,41 @@ class Binder:
         """Record *statement* as the import binding *root* (a fixed statement such as ``from typing import Any``)."""
         self._keep(root, Binding(root, statement), overwrite)
 
+    def record_written(self, names: Iterable[str]) -> None:
+        """Record the import each root name in *names*, written into the stub, needs: the source's own import of
+        it (that wins), else the home stubpy supplies it from (``from collections.abc import Callable``)."""
+        if self.ctx is None:
+            return
+        for name in names:
+            stmt = self._written(name)
+            if stmt is not None:
+                self.record_import(name, stmt, overwrite=stmt == self._source_statement(name))
+
+    def _written(self, name: str) -> str | None:
+        """The statement binding *name* in the stub: the source's own import, else stubpy's supplied home."""
+        ctx = self.ctx
+        assert ctx is not None
+        stmt = self._source_statement(name)
+        if stmt is not None:
+            return stmt
+        in_branch = any(i.local == name for i in ctx.branch_imports)
+        if name in _SUPPLIED_HOMES and not in_branch and not _defined_here(name, ctx):
+            return f"from {_SUPPLIED_HOMES[name]} import {name}"
+        return None
+
+    def _source_statement(self, name: str) -> str | None:
+        """The source's own import of *name*, past re-exporting modules; ``None`` for a star import, or for a
+        ``typing`` / standard-library import of a name stubpy supplies from its modern home."""
+        ctx = self.ctx
+        assert ctx is not None
+        stmt = ctx.import_map.get(name)
+        if stmt is None or stmt.endswith("*"):
+            return None
+        parts = stmt.split()
+        if name in _SUPPLIED_HOMES and parts[0] == "from" and parts[1].split(".")[0] in _STANDARD_HOMES:
+            return None
+        return through_reexports(stmt, ctx)
+
     def record_imports(self, imports: dict[str, str]) -> None:
         """Record already-resolved *imports* (root to statement), such as a staged result's, overwriting."""
         for root, statement in imports.items():
@@ -79,6 +131,10 @@ class Binder:
 
     def _keep(self, root: str, binding: Binding, overwrite: bool) -> None:
         ctx = self.ctx
+        if ctx is not None and not overwrite and binding.statement is not None:
+            source = self._source_statement(root)
+            if source is not None:  # the source's own binding beats a fallback
+                binding = Binding(binding.name, source)
         if ctx is not None and binding.statement is not None and (overwrite or root not in ctx.extra_imports):
             ctx.extra_imports[root] = binding.statement
             ctx.bindings[root] = binding
@@ -155,7 +211,7 @@ class Binder:
         if getattr(builtins, name, MISSING) is obj:
             return Binding(name)
         if (name in TYPING_CANDIDATES or name in TYPING_BACKPORTS) and getattr(obj, "__module__", "") in _TYPING_HOMES:
-            return Binding(name)
+            return Binding(name, self._written(name))
         here = ctx.module_namespace.get(name, MISSING)
         if here is not MISSING and here is not obj:
             return None
@@ -180,8 +236,10 @@ class Binder:
 
         ctx = self.ctx
         assert ctx is not None
-        if hasattr(builtins, name) or name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
+        if hasattr(builtins, name):
             return Binding(name)
+        if name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
+            return Binding(name, self._written(name))
         if name in _local_names(ctx.source_module):
             return Binding(name, ctx.import_map.get(name))
         stmt = _statement(name, there, ctx, listed=listed)
@@ -203,6 +261,17 @@ def aliases_typing_form(name: str, obj: Any) -> bool:
     """Return ``True`` for a module name bound to a ``typing`` form under another name, such as ``Value = Any``."""
     return (getattr(obj, "__module__", "") in ("typing", "typing_extensions") and "." not in name
             and name not in TYPING_CANDIDATES and name not in TYPING_BACKPORTS and not isinstance(obj, TYPEVARS))
+
+
+def _defined_here(name: str, ctx: StubContext) -> bool:
+    """True when the module binds *name* to something other than the object stubpy supplies under it."""
+    here = ctx.module_namespace.get(name, MISSING) if ctx.module_namespace else MISSING
+    if here is not MISSING:
+        supplied = getattr(sys.modules.get(_SUPPLIED_HOMES[name]), name, MISSING)
+        return here is not supplied and getattr(here, "__module__", None) not in _HOME_MODULES
+    sym = ctx.source_module.symbols if ctx.source_module is not None else None
+    return sym is not None and any(name in {d.name for d in group}
+                                   for group in (sym.classes, sym.functions, sym.variables, sym.typevar_decls))
 
 
 def _exported(module_name: str, name: str) -> bool:

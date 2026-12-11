@@ -19,18 +19,6 @@ KNOWN_TYPE_NAMES: frozenset[str] = BUILTIN_TYPE_NAMES | TYPING_TYPE_NAMES
 
 SOURCE_ROOT_NAMES: frozenset[str] = frozenset({"src", "lib", "source"})
 
-DECORATOR_MODULES: dict[str, str] = {
-    "abstractmethod": "abc",
-    "abstractproperty": "abc",
-    "cached_property": "functools",
-    "dataclass": "dataclasses",
-    "deprecated": "typing_extensions",
-    "contextmanager": "contextlib",
-    "asynccontextmanager": "contextlib",
-    "singledispatch": "functools",
-    "singledispatchmethod": "functools",
-}
-
 HIDDEN_MODULE_DUNDERS: frozenset[str] = frozenset({"__all__", "__slots__", "__doc__", "__file__", "__path__"})
 
 HINT_MODULE = "stubpy.hint"

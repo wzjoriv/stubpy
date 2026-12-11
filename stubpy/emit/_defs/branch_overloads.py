@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 from stubpy.analysis.harvest.models import BranchDispatch, FunctionInfo
 from stubpy.emit._constants import DISPATCH_LITERAL
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.resolve.static import ClassRef, FuncRef
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -97,6 +97,7 @@ def _variant(info: FunctionInfo, literals: tuple[str, ...], callees: tuple[str, 
             explicit[callee] = dispatch.explicit
     annotation = f"{DISPATCH_LITERAL}[{', '.join(literals)}]"
     ret = _callee_return(callees[0], info, ctx) if returned and len(callees) == 1 else None
+    bind_own_imports(ret or "", ctx)
     return dataclasses.replace(
         info, dispatch=None, selected=(dispatch.selector, annotation),
         raw_arg_annotations={**info.raw_arg_annotations, dispatch.selector: annotation},
