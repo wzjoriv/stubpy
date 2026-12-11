@@ -29,8 +29,15 @@ def _imports() -> bool:
     Probed in a child process: an extension dropped from ``sys.modules`` cannot be imported again (the C++
     ``_composite`` aborts the process), so this one must not import the corpus before the tests do.
     """
+    built = any((PACKAGE / f"_composite{s}").is_file() for s in importlib.machinery.EXTENSION_SUFFIXES)
+    if not built or sys.platform == "emscripten":  # nothing built for this interpreter, or no processes
+        return False
     probe = "import sys; sys.path.insert(0, sys.argv[1]); import rasterlib.raster.levels"
-    return subprocess.run([sys.executable, "-c", probe, str(PACKAGE.parent)], capture_output=True).returncode == 0
+    try:
+        result = subprocess.run([sys.executable, "-c", probe, str(PACKAGE.parent)], capture_output=True)
+    except OSError:
+        return False
+    return result.returncode == 0
 
 
 IMPORTS = _imports()
