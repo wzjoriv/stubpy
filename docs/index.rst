@@ -85,7 +85,9 @@ Where next
    :caption: Concepts
    :maxdepth: 2
 
-   sections/concepts
+   explanation/source-and-runtime
+   explanation/architecture
+   explanation/comparison
 
 .. toctree::
    :hidden:
