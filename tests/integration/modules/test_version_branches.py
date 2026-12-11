@@ -61,7 +61,7 @@ class TestModuleLevel:
                 class Thing:
                     def go(self, n: int = 3): ...
 
-                if sys.platform == 'win32':
+                if sys.platform == "win32":
                     def helper() -> str: ...
                 else:
                     def helper() -> bytes: ...
@@ -82,7 +82,7 @@ class TestModuleLevel:
         _parses_on_310(stub)
         assert "if sys.version_info >= (3, 10):\n    X: Incomplete\n\n    class Thing:\n        def go(self, n=...): ..." in stub
         assert "else:\n    X: str\n\n    class Thing:\n        def go(self) -> None: ..." in stub
-        assert "    if sys.platform == 'win32':\n        def helper() -> str: ...\n    else:\n" in stub
+        assert "    if sys.platform == \"win32\":\n        def helper() -> str: ...\n    else:\n" in stub
 
     def test_resolve_keeps_only_the_taken_branch(self):
         stub, _ = make_stub_ctx(MODULE, version_branches="resolve")
@@ -174,9 +174,9 @@ class TestModuleLevel:
                 LIMIT: str = ""
         """)
         assert stub.endswith(textwrap.dedent("""\
-            if sys.platform.startswith('linux'):
+            if sys.platform.startswith("linux"):
                 LIMIT: int
-            elif sys.platform == 'darwin' or sys.platform == 'win32':
+            elif sys.platform == "darwin" or sys.platform == "win32":
                 LIMIT: float
             elif not sys.version_info[:2] >= (3, 10):
                 LIMIT: str
@@ -230,7 +230,6 @@ class TestClassLevel:
                 size: int
 
                 def keep(self) -> None: ...
-
                 if sys.version_info >= (3, 10):
                     def new(self, x: int = 3): ...
                 else:
@@ -254,7 +253,7 @@ class TestClassLevel:
         """)
         assert stub.endswith(textwrap.dedent("""\
             class Cfg:
-                if sys.platform == 'win32':
+                if sys.platform == "win32":
                     sep: str
                 else:
                     sep: bytes

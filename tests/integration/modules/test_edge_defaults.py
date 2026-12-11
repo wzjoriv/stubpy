@@ -175,4 +175,4 @@ class TestKnownBugDataclassEnumDefault:
                 RED = 1
             def paint(c: Literal[Color.RED, "x"]) -> None: ...
         """)
-        assert "Literal[Color.RED, 'x']" in stub
+        assert 'Literal[Color.RED, "x"]' in stub

@@ -249,7 +249,7 @@ class TestUnionAliasViaASTPrePass:
         content = drawkit_module(src)
         w_sec = content.split("class W")[1]
         assert "x: int" in w_sec
-        assert "y: str = 'hi'" in w_sec
+        assert 'y: str = "hi"' in w_sec
 
     def test_format_param_raw_override_used_when_alias_present(self, empty_ctx):
         """Unit test: format_param uses raw_ann_override when alias prefix found."""

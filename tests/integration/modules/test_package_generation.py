@@ -152,7 +152,7 @@ class TestPackageGeneration:
 
     def test_mixed_subclass_kwargs_resolved_across_modules(self, stubs):
         canvas = _section(stubs["mixed.pyi"], "Canvas")
-        assert "title: str = 'Untitled'" in canvas
+        assert 'title: str = "Untitled"' in canvas
         assert "clip: bool" in canvas
         assert "opacity: float" in canvas
         assert "**kwargs" not in canvas

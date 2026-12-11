@@ -55,8 +55,8 @@ def test_dispatch_inside_nested_block(stub, opener):
                 raise
     """)
     alpha, beta, general = _defs(text, "make")
-    assert "kind: Literal['alpha']" in alpha and alpha.endswith("-> Alpha: ...")
-    assert "kind: Literal['beta']" in beta and "width: float" in beta and "size" not in beta
+    assert 'kind: Literal["alpha"]' in alpha and alpha.endswith("-> Alpha: ...")
+    assert 'kind: Literal["beta"]' in beta and "width: float" in beta and "size" not in beta
     assert "size: float" in general and "width: float" in general
 
 
@@ -88,7 +88,7 @@ def test_attribute_selector_keeps_union(stub):
     """)
     assert "@overload" not in text
     (only,) = _defs(text, "build")
-    assert "size: float" in only and "width: float" in only and "Literal['alpha']" not in only
+    assert "size: float" in only and "width: float" in only and 'Literal["alpha"]' not in only
 
 
 @pytest.mark.parametrize("call", ["cls.registry[kind]", "cls.table[kind]"])
@@ -104,8 +104,8 @@ def test_class_registry_dispatch(stub, call):
     """)
     alpha, beta, general = _defs(text, "build")
     assert text.count("    @overload\n    @classmethod\n    def build(") == 3
-    assert "kind: Literal['alpha']" in alpha and alpha.endswith("-> Alpha: ...")
-    assert "kind: Literal['beta']" in beta and beta.endswith("-> Beta: ...")
+    assert 'kind: Literal["alpha"]' in alpha and alpha.endswith("-> Alpha: ...")
+    assert 'kind: Literal["beta"]' in beta and beta.endswith("-> Beta: ...")
     assert "**kwargs" in general
 
 
@@ -128,7 +128,7 @@ def test_self_registry_and_plain_str_selector(stub):
     """)
     assert len(_defs(text, "make")) == 3 and len(_defs(text, "typed")) == 3
     assert "def loose(self, kind: str, **kwargs)" in text
-    assert "def missing(self, kind: Literal['alpha', 'beta'], **kwargs)" in text
+    assert 'def missing(self, kind: Literal["alpha", "beta"], **kwargs)' in text
 
 
 def test_typed_kwargs_reads_take_the_annotation(stub):

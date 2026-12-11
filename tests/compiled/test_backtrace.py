@@ -63,7 +63,7 @@ class TestSubclass:
                 def __init__(self, width: int, *, rule: str = "nonzero", **kwargs):
                     super().__init__(width, 1, **kwargs)
         ''')
-        assert "rule: str = 'nonzero'" in result.text
+        assert 'rule: str = "nonzero"' in result.text
         assert "samples: int = 4" in result.text
         assert "**kwargs" not in result.text.split("class Child")[1]
 

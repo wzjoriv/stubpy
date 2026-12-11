@@ -32,7 +32,7 @@ def test_forward_resolver(tmp_path):
     def backend(name, namespace):
         return namespace["_draw"] if name == "backend_draw" else None
 
-    assert "def plot(*, x: int, color: str = 'red')" in one_line(render(src).text)
+    assert 'def plot(*, x: int, color: str = "red")' in one_line(render(src).text)
 
 
 def test_stub_hook(tmp_path):

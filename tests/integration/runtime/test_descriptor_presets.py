@@ -96,7 +96,7 @@ def stub(tmp_path):
 def test_preset_methods_keep_the_source_signature(stub):
     text = stub.read_text(encoding="utf-8")
     flat = one_line(text)
-    assert "def glow(self, radius: float = 2.0, *, color: str = 'white') -> R_co: ..." in flat
+    assert 'def glow(self, radius: float = 2.0, *, color: str = "white") -> R_co: ...' in flat
     assert "def count(self, n: int, /) -> int: ..." in flat
     assert "blur: _Opaque" in flat
     assert "class TextEffects(_EffectNames[Text]):" in text
@@ -193,7 +193,7 @@ def assigned(tmp_path, request):
 
 def test_preset_assignments_take_the_target_signature(assigned):
     flat = one_line(assigned.read_text(encoding="utf-8"))
-    assert "def fire(self, intensity: float = 1.0, *, color: str = 'orange') -> R_co: ..." in flat
+    assert 'def fire(self, intensity: float = 1.0, *, color: str = "orange") -> R_co: ...' in flat
     assert "def bob(self, height: float = 4.0) -> R_co: ..." in flat
 
 

@@ -48,7 +48,7 @@ class TestASTOnlyModeQuality:
     def test_explicit_annotations_respected(self):
         stub = self._ast_stub("def f(x: int, y: str = 'hi'): ...\n")
         assert "x: int" in stub
-        assert "y: str = 'hi'" in stub
+        assert 'y: str = "hi"' in stub
         fn_part = stub.split("def f(")[1]
         assert "# type:" not in fn_part
 
@@ -82,5 +82,5 @@ class TestASTOnlyModeQuality:
         )
         assert "x: int" in stub
         assert "y: float" in stub
-        assert "z: str = 'hi'" in stub
+        assert 'z: str = "hi"' in stub
         assert "debug: bool" in stub

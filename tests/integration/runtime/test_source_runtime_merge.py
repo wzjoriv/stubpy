@@ -30,14 +30,14 @@ WRAPPED = """
 def test_opaque_wrapper_takes_the_source_signature():
     stub, _ = make_stub_ctx(WRAPPED)
     assert "def draw(*args" not in stub
-    assert "def draw(x: int, y: int, *, color: str = 'red') -> None: ..." in one_line(stub)
+    assert 'def draw(x: int, y: int, *, color: str = "red") -> None: ...' in one_line(stub)
     assert "def __init__(self, width: int, height: int = 2) -> None: ..." in stub
 
 
 def test_variadics_runtime_cannot_close_are_closed_from_source():
     stub, _ = make_stub_ctx(WRAPPED)
     shape = stub.split("def shape(")[1].split("class Base")[0]
-    assert "**kwargs" not in shape and "color: str = 'red'" in shape
+    assert "**kwargs" not in shape and 'color: str = "red"' in shape
     child = stub.split("class Child(Base):")[1]
     assert "**kwargs" not in child and "width: int, height: int = 2" in one_line(child)
 
