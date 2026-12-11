@@ -10,6 +10,7 @@ from stubpy.analysis.harvest.models import FunctionInfo
 from stubpy.analysis.hints import returns_hint, signature_hint
 from stubpy.analysis.symbols.models import FunctionSymbol
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, FUNCTION_SOURCE_DECORATORS
+from stubpy.emit.typetext import bind_own_imports
 from stubpy.resolve import (
     ParamWithHints,
     get_hints_for_method,
@@ -120,7 +121,7 @@ def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
         is_async = (is_async or any(inspect.iscoroutinefunction(f) for f in candidates)) and not is_agen
     keyword = "async def" if is_async else "def"
     decorators = [
-        f"@{d}" for d in stub_decorators(sym.ast_info.decorators if sym.ast_info is not None else [])
+        f"@{bind_own_imports(d, ctx)}" for d in stub_decorators(sym.ast_info.decorators if sym.ast_info is not None else [])
         if decorator_base_name(d) in FUNCTION_SOURCE_DECORATORS
     ]
 

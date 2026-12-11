@@ -15,7 +15,7 @@ from stubpy.emit.typetext import Binder
 from stubpy.resolve import function_info_of
 from stubpy.state.context import StubContext
 
-from ..typetext import bind_written_in, name_imports, written_in
+from ..typetext import bind_own_imports, bind_written_in, name_imports, written_in
 from .defaults import NonLiteralDefault, default_to_str, module_attribute_default
 from .registry import annotation_to_str
 from .source import source_annotation
@@ -192,9 +192,9 @@ def format_param(
     doc_comment = ""
     if not ann_str:
         if inferred_type:
-            ann_str = inferred_type
+            ann_str = bind_own_imports(inferred_type, ctx)
         elif docstring_type and is_plain_annotation(docstring_type := literal_strings(docstring_type)):
-            ann_str = docstring_type
+            ann_str = bind_own_imports(docstring_type, ctx)
             if param.default is None and "None" not in ann_str:
                 ann_str += " | None"
         elif docstring_type:

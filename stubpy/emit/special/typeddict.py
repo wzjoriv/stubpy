@@ -10,7 +10,7 @@ from typing import Any
 
 from stubpy.emit.annotations import annotation_to_str
 from stubpy.emit.annotations.source import aliased_text
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -130,6 +130,7 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
     suffix = ", total=False" if not total else ""
     fields: list[tuple[str, str]] = []
     lines = [f"class {cls.__name__}(TypedDict{_generic_base(cls, ctx)}{suffix}):"]
+    bind_own_imports("TypedDict", ctx)
 
     raw = get_own_annotations(cls)
     try:
@@ -165,7 +166,9 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
         declaring = _declaring(cls, field_name, info)
         if text and declaring is not cls:  # an inherited field: its names were written in the base's module
             bind_written_in(text, declaring, ctx)
-        fields.append((field_name, text or "Any"))
+        elif text:
+            bind_own_imports(text, ctx)
+        fields.append((field_name, text or bind_own_imports("Any", ctx)))
 
     if all(declarable(name) for name, _ in fields):
         return "\n".join(lines + [f"    {name}: {text}" for name, text in fields])

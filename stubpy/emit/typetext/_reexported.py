@@ -4,9 +4,9 @@ from where *M* got it.
 """
 from __future__ import annotations
 
-from stubpy.state.context import StubContext
+import ast
 
-from .imports import parse_entries
+from stubpy.state.context import StubContext
 
 _MAX_HOPS = 8
 
@@ -22,15 +22,19 @@ def through_reexports(stmt: str, ctx: StubContext) -> str:
     >>> through_reexports("import os", StubContext())
     'import os'
     """
-    entries = parse_entries(stmt)
     index, here = ctx.source_index, ctx.source_module
-    if len(entries) != 1 or index is None or here is None:
+    try:
+        nodes = ast.parse(stmt.strip()).body
+    except SyntaxError:
         return stmt
-    entry = entries[0]
-    if entry.module is None or entry.name == "*":
+    node = nodes[0] if len(nodes) == 1 else None
+    if index is None or here is None or not isinstance(node, ast.ImportFrom) or len(node.names) != 1:
         return stmt
-    bound = entry.asname or entry.name
-    module_text, name, current = entry.module, entry.name, here
+    alias = node.names[0]
+    if alias.name == "*":
+        return stmt
+    bound = alias.asname or alias.name
+    module_text, name, current = "." * node.level + (node.module or ""), alias.name, here
     changed = False
     for _ in range(_MAX_HOPS):
         owner = index.import_from(current, module_text)

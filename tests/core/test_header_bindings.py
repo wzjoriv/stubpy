@@ -16,7 +16,7 @@ from stubpy import Config
 from stubpy._constants import MODERN_HOMES
 from stubpy.analysis.imports import code_only
 from stubpy.core import _compiled, pipeline
-from stubpy.core._stubtext.imports import ImportEntry, parse_entries
+from stubpy.core._stubtext.imports import ImportEntry, ImportSet, parse_entries
 from tests.compiled.test_rasterlib import _importable
 
 CORPORA = Path(__file__).resolve().parents[2] / "corpora"
@@ -24,10 +24,20 @@ DRAWLIB = CORPORA / "drawlib" / "drawlib"
 RASTERLIB = CORPORA / "rasterlib" / "rasterlib"
 SUPPLIED = {"typing", "typing_extensions", "abc", "enum", "dataclasses", "functools", *MODERN_HOMES.values()}
 _WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
+_BARE_RE = re.compile(r"(?<![\w.])[A-Za-z_]\w*\b")
 
 
 def _by_name(statements) -> dict[str, ImportEntry]:
     return {e.bound: e for s in statements for e in parse_entries(s)}
+
+
+def _implied(statements: list[str], ctx) -> dict[str, ImportEntry]:
+    """The imports *statements* give once retargeted to the run's Python version, as the header's are."""
+    imports = ImportSet()
+    for stmt in statements:
+        imports.add(stmt)
+    imports.retarget(ctx.config.target_version)
+    return _by_name(["\n".join(imports.lines())])
 
 
 def _spelled(entry: ImportEntry) -> str:
@@ -41,17 +51,19 @@ def _compare(monkeypatch, out: Path, package: Path, config: Config) -> dict[str,
     for module in (pipeline, _compiled):
         def spy(body, ctx, mod, name, import_map, reexports=None, *args, _real=module.build_header, **kwargs):
             lines = _real(body, ctx, mod, name, import_map, reexports, *args, **kwargs)
-            seen[id(ctx)] = (name, body, lines, dict(ctx.bindings), set(import_map.values()), list(reexports or []))
+            seen[id(ctx)] = (ctx, name, body, lines, dict(ctx.bindings), set(import_map.values()),
+                             list(reexports or []))
             return lines
 
         monkeypatch.setattr(module, "build_header", spy)
     report = stubpy.generate(str(package), str(out), config=config)
     assert report.ok, report.summary()
     found: dict[str, list[tuple[str, str]]] = {}
-    for name, body, lines, bindings, source, reexports in seen.values():
-        words = set(_WORD_RE.findall(code_only(body)))
+    for ctx, name, body, lines, bindings, source, reexports in seen.values():
+        code = code_only(body)
+        words, bare = set(_WORD_RE.findall(code)), set(_BARE_RE.findall(code))
         header = _by_name(line for line in lines if line.startswith(("import ", "from ")))
-        implied = _by_name(b.statement for root, b in bindings.items() if root.split(".")[0] in words)
+        implied = _implied([b.statement for root, b in bindings.items() if root.split(".")[0] in words], ctx)
         source_names, reexported = _by_name(source), _by_name(reexports)
         for bound, entry in header.items():
             if bound in implied and implied[bound] == entry:
@@ -60,6 +72,8 @@ def _compare(monkeypatch, out: Path, package: Path, config: Config) -> dict[str,
                 kind = "re-export"
             elif entry.name == "*":
                 kind = "star import"
+            elif bound not in implied and bound not in bare:
+                kind = "dotted use only"
             elif bound in source_names and source_names[bound].module == entry.module:
                 kind = "source import" if bound not in implied else "source import wins over binding"
             elif entry.module in SUPPLIED or entry.name in SUPPLIED:
@@ -73,7 +87,9 @@ def _compare(monkeypatch, out: Path, package: Path, config: Config) -> dict[str,
     return found
 
 
-KNOWN = {"re-export", "star import", "source import", "source import wins over binding", "supplied by scanning"}
+# "dotted use only": the scanners import a name the body writes only as ``typing.X`` (an unused import that
+# building the header from bindings will drop).
+KNOWN = {"re-export", "star import", "dotted use only"}
 
 
 @pytest.mark.parametrize("package, imports", [

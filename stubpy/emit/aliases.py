@@ -8,7 +8,7 @@ import builtins
 import sys
 
 from stubpy.analysis.symbols.models import AliasSymbol
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.state.context import StubContext
 
 from .annotations.style import style_text
@@ -83,7 +83,7 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
         return ""
 
     if ai.kind == "TypeAlias":
-        rhs = style_text(ai.source_str, ctx)
+        rhs = bind_own_imports(style_text(ai.source_str, ctx), ctx)
         if rhs and rhs.strip() == sym.name and isinstance(getattr(builtins, sym.name, None), type):
             Binder(ctx).record_import("builtins", "import builtins", overwrite=False)
             rhs = f"builtins.{sym.name}"  # str = str (a compat module) would otherwise alias itself
@@ -91,9 +91,8 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
             return f"type {sym.name}[{', '.join(ai.type_params)}] = {rhs}"
         if resolve_alias_style(ctx) == "pep695" and not sym.branch:
             return f"type {sym.name} = {rhs}" if rhs else f"type {sym.name}"
-        if rhs:
-            return f"{sym.name}: TypeAlias = {rhs}"
-        return f"{sym.name}: TypeAlias"
+        Binder(ctx).record_written(["TypeAlias"])
+        return f"{sym.name}: TypeAlias = {rhs}" if rhs else f"{sym.name}: TypeAlias"
 
     if ai.kind == "namedtuple" and isinstance(sym.live_obj, type) and not _literal_call(ai.source_str):
         from .special.namedtuple import generate_namedtuple_stub
@@ -104,7 +103,7 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
         return (f"class {sym.name}(tuple[Any, ...]):  # fields computed at runtime\n"
                 "    def __getattr__(self, name: str) -> Any: ...")
     if ai.source_str:
-        return f"{sym.name} = {_unquoted_type_args(ai.source_str)}"
+        return f"{sym.name} = {bind_own_imports(_unquoted_type_args(ai.source_str), ctx)}"
     return ""
 
 

@@ -5,6 +5,10 @@ from __future__ import annotations
 
 import ast
 
+from stubpy.state.context import StubContext
+
+from ..typetext import bind_own_imports
+
 _UNION_NAMES: frozenset[str] = frozenset({"Union", "Optional"})
 
 
@@ -104,8 +108,10 @@ def restyle(text: str, modern: bool) -> str:
 
 
 def style_text(text: str | None, ctx: object) -> str:
-    """Apply the run's ``union_style`` to annotation source *text*; ``""`` for ``None``."""
+    """Apply the run's ``union_style`` to annotation source *text*, written into the stub (its names are bound
+    through :func:`~stubpy.emit.typetext.bind_own_imports`); ``""`` for ``None``."""
     if not text:
         return ""
     config = getattr(ctx, "config", None)
-    return restyle(text, getattr(config, "union_style", "modern") == "modern")
+    styled = restyle(text, getattr(config, "union_style", "modern") == "modern")
+    return bind_own_imports(styled, ctx) if isinstance(ctx, StubContext) else styled

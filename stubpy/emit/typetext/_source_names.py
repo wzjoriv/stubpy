@@ -26,15 +26,12 @@ def root_names(text: str) -> set[str] | None:
 
 
 def bind_own_imports(text: str, ctx: StubContext | None) -> str:
-    """Record the source's own import for every name in *text* it imports (``TYPE_CHECKING`` ones included).
+    """Record the import every name in *text*, written into the stub, needs: the source's own import of it
+    (``TYPE_CHECKING`` ones included), else the home stubpy supplies it from (see :meth:`Binder.record_written`).
 
-    Returns *text* unchanged, for chaining. Names the source does not import are left to other rules (and
-    to the last gate, which never lets an unbound name through).
+    Returns *text* unchanged, for chaining. Other names are left to other rules (and to the last gate, which
+    never lets an unbound name through).
     """
-    if ctx is None or not ctx.import_map:
-        return text
-    for name in root_names(text) or ():
-        stmt = ctx.import_map.get(name)
-        if stmt is not None and not stmt.endswith("*") and name not in ctx.extra_imports:
-            Binder(ctx).record_import(name, stmt)
+    if ctx is not None:
+        Binder(ctx).record_written(root_names(text.strip().lstrip("@")) or ())
     return text

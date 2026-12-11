@@ -9,6 +9,7 @@ import tokenize
 from stubpy._constants import TYPING_MOVED
 from stubpy.analysis.imports import defined_names
 from stubpy.emit._constants import TYPING_RENAMES
+from stubpy.emit.typetext import Binder
 
 __all__ = ["modernize"]
 
@@ -23,7 +24,7 @@ def _from_typing(name: str, import_map: dict[str, str], local: set[str]) -> bool
     return stmt is None or stmt.split()[1] in _TYPING_MODULES
 
 
-def modernize(text: str, import_map: dict[str, str] | None = None) -> str:
+def modernize(text: str, import_map: dict[str, str] | None = None, binder: Binder | None = None) -> str:
     """Return stub text with deprecated ``typing`` aliases replaced.
 
     ``List`` / ``typing.List`` become ``list`` (likewise ``Dict``, ``Set``,
@@ -40,6 +41,8 @@ def modernize(text: str, import_map: dict[str, str] | None = None) -> str:
     import_map : dict of str to str, optional
         Maps imported names to their import statements, so a name imported
         from elsewhere is not mistaken for the ``typing`` alias. Defaults to None.
+    binder : Binder, optional
+        Records the import of each name written (``Callable`` from ``collections.abc``). Defaults to None.
 
     Returns
     -------
@@ -85,6 +88,8 @@ def modernize(text: str, import_map: dict[str, str] | None = None) -> str:
             continue
         start = tokens[i - 2].start if dotted else tok.start
         edits.append((start, tok.end, TYPING_RENAMES.get(tok.string, tok.string)))
+    if binder is not None:
+        binder.record_written({new for _, _, new in edits})
     if not edits:
         return text
     lines = text.splitlines(keepends=True)

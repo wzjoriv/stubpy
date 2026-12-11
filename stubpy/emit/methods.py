@@ -22,7 +22,7 @@ from stubpy.emit._constants import (
     METHOD_OUTER_DECORATORS,
     POS_SEP_NAME,
 )
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.resolve import (
     get_hints_for_method,
     get_raw_params,
@@ -109,7 +109,7 @@ def _property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
 
     lines: list[str] = [f"{indent}@property"]
     if is_abstract:
-        lines.append(f"{indent}@abstractmethod")
+        lines.append(f"{indent}@{bind_own_imports('abstractmethod', ctx)}")
     lines.append(f"{indent}def {method_name}(self){ret_part}: ...")
 
     if complete_prop.fset is not None:
@@ -126,7 +126,7 @@ def _cached_property_stub(method_name: str, raw: functools.cached_property, ctx:
     """Emit ``@cached_property`` with the wrapped function's return type."""
     ret_str = hint_text(raw.func, "return", ctx)
     ret_part = f" -> {ret_str}" if ret_str else ""
-    return f"{indent}@cached_property\n{indent}def {method_name}(self){ret_part}: ..."
+    return f"{indent}@{bind_own_imports('cached_property', ctx)}\n{indent}def {method_name}(self){ret_part}: ..."
 
 
 def _type_ignore(cls: type, method_name: str, method_info: FunctionInfo | None) -> str | None:
@@ -188,11 +188,13 @@ def _note_unannotated(cls: type, method_name: str, params_with_hints: list, raw_
             )
 
 
-def _source_decorators(method_info: FunctionInfo | None, indent: str, kinds: frozenset[str]) -> list[str]:
+def _source_decorators(method_info: FunctionInfo | None, indent: str, kinds: frozenset[str],
+                       ctx: StubContext) -> list[str]:
     """Return the decorator lines of the given *kinds* taken from the source, in source order."""
     if method_info is None:
         return []
-    return [f"{indent}@{d}" for d in stub_decorators(method_info.decorators) if decorator_base_name(d) in kinds]
+    return [f"{indent}@{bind_own_imports(d, ctx)}" for d in stub_decorators(method_info.decorators)
+            if decorator_base_name(d) in kinds]
 
 
 def _receiver(raw: Any, method_info: FunctionInfo | None, default: str, ctx: StubContext) -> str:
@@ -351,14 +353,14 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     implicit = method_name in IMPLICIT_CLASSMETHODS
     is_cls = isinstance(raw, classmethod) or implicit
     is_sta = isinstance(raw, staticmethod) and not implicit
-    lines: list[str] = _source_decorators(method_info, indent, METHOD_OUTER_DECORATORS)
+    lines: list[str] = _source_decorators(method_info, indent, METHOD_OUTER_DECORATORS, ctx)
     if is_cls and not implicit:
         lines.append(f"{indent}@classmethod")
     elif is_sta:
         lines.append(f"{indent}@staticmethod")
     if is_abstract:
-        lines.append(f"{indent}@abstractmethod")
-    lines.extend(_source_decorators(method_info, indent, METHOD_INNER_DECORATORS))
+        lines.append(f"{indent}@{bind_own_imports('abstractmethod', ctx)}")
+    lines.extend(_source_decorators(method_info, indent, METHOD_INNER_DECORATORS, ctx))
 
     is_agen = is_async_generator(raw)
     keyword = "async def" if is_async_callable(raw) else "def"

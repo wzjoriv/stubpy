@@ -112,6 +112,18 @@ MODERN_HOMES: dict[str, str] = {
     "defaultdict": "collections", "deque": "collections",
     "AbstractContextManager": "contextlib", "AbstractAsyncContextManager": "contextlib",
 }
+#: Where a stub imports each decorator it keeps that is not a builtin
+DECORATOR_MODULES: dict[str, str] = {
+    "abstractmethod": "abc",
+    "abstractproperty": "abc",
+    "cached_property": "functools",
+    "dataclass": "dataclasses",
+    "deprecated": "typing_extensions",
+    "contextmanager": "contextlib",
+    "asynccontextmanager": "contextlib",
+    "singledispatch": "functools",
+    "singledispatchmethod": "functools",
+}
 
 #: Call target that stands for "every field of this class" (``dataclasses.replace(obj, **changes)``)
 FIELDS_PREFIX = "<fields>:"
