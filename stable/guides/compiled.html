@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Extend stubpy" href="extending.html"><link rel="prev" title="Compiled modules and extending" href="../sections/compiled-extending.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Stub compiled modules - stubpy 1.10.2</title>
+        <title>Stub compiled modules - stubpy 1.11.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -170,7 +170,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">stubpy 1.10.2</div></a>
+      <a href="../index.html"><div class="brand">stubpy 1.11.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -191,10 +191,10 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">stubpy 1.10.2</span>
+  <span class="sidebar-brand-text">stubpy 1.11.0</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.10.2</span>
+  <span class="sidebar-versions-label">1.11.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -579,12 +579,17 @@ types by position.</p></li>
 <li><p>Returns: <code class="docutils literal notranslate"><span class="pre">Py_RETURN_NONE</span></code> → <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">PyLong_From*</span></code> → <code class="docutils literal notranslate"><span class="pre">int</span></code>,
 <code class="docutils literal notranslate"><span class="pre">PyFloat_FromDouble</span></code> → <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">PyBool_FromLong</span></code> → <code class="docutils literal notranslate"><span class="pre">bool</span></code>, <code class="docutils literal notranslate"><span class="pre">PyUnicode_From*</span></code>
 → <code class="docutils literal notranslate"><span class="pre">str</span></code>, <code class="docutils literal notranslate"><span class="pre">PyCapsule_New</span></code> → <code class="docutils literal notranslate"><span class="pre">CapsuleType</span></code>, <code class="docutils literal notranslate"><span class="pre">Py_BuildValue(&quot;(dd)&quot;)</span></code> →
-<code class="docutils literal notranslate"><span class="pre">tuple[float,</span> <span class="pre">float]</span></code>, and <code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">helper(...)</span></code> the helper’s own return type; when every
+<code class="docutils literal notranslate"><span class="pre">tuple[float,</span> <span class="pre">float]</span></code>, a new object of a module type (<code class="docutils literal notranslate"><span class="pre">PyObject_New(T,</span> <span class="pre">&amp;ShapeType)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PyType_GenericAlloc(&amp;ShapeType,</span> <span class="pre">0)</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeType.tp_alloc(...)</span></code>, directly or through
+the local it was assigned to) → <code class="docutils literal notranslate"><span class="pre">Shape</span></code>, and <code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">helper(...)</span></code> the helper’s own
+return type; when every
 non-error <code class="docutils literal notranslate"><span class="pre">return</span></code> agrees (<code class="docutils literal notranslate"><span class="pre">None</span></code> plus one type gives <code class="docutils literal notranslate"><span class="pre">T</span> <span class="pre">|</span> <span class="pre">None</span></code>). Anything else stays
 untyped.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">PyGetSetDef</span></code> getters take the getter’s return type; <code class="docutils literal notranslate"><span class="pre">PyMemberDef</span></code> <code class="docutils literal notranslate"><span class="pre">T_INT</span></code> /
 <code class="docutils literal notranslate"><span class="pre">T_DOUBLE</span></code> / <code class="docutils literal notranslate"><span class="pre">T_BOOL</span></code> / <code class="docutils literal notranslate"><span class="pre">T_STRING</span></code> / <code class="docutils literal notranslate"><span class="pre">T_OBJECT</span></code> give <code class="docutils literal notranslate"><span class="pre">int</span></code> / <code class="docutils literal notranslate"><span class="pre">float</span></code> /
 <code class="docutils literal notranslate"><span class="pre">bool</span></code> / <code class="docutils literal notranslate"><span class="pre">str</span></code> / <code class="docutils literal notranslate"><span class="pre">Any</span></code>.</p></li>
+<li><p>A function made from a <code class="docutils literal notranslate"><span class="pre">PyMethodDef</span></code> of its own (<code class="docutils literal notranslate"><span class="pre">PyCFunction_New</span></code>) is read like a
+table row.</p></li>
 <li><p>Comments and preprocessor lines are dropped (both <code class="docutils literal notranslate"><span class="pre">#if</span></code> branches are read); rows, calls
 and format strings that do not have the expected shape are skipped, as are
 <code class="docutils literal notranslate"><span class="pre">METH_FASTCALL</span></code> functions without a clinic block and optional groups (<code class="docutils literal notranslate"><span class="pre">[</span></code> <code class="docutils literal notranslate"><span class="pre">]</span></code>).</p></li>
@@ -776,7 +781,7 @@ stays <code class="docutils literal notranslate"><span class="pre">...</span></c
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

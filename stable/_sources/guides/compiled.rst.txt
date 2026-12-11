@@ -285,12 +285,17 @@ line, a ``.pyx`` or a sibling ``.pyi`` still wins on what it states.
 * Returns: ``Py_RETURN_NONE`` → ``None``, ``PyLong_From*`` → ``int``,
   ``PyFloat_FromDouble`` → ``float``, ``PyBool_FromLong`` → ``bool``, ``PyUnicode_From*``
   → ``str``, ``PyCapsule_New`` → ``CapsuleType``, ``Py_BuildValue("(dd)")`` →
-  ``tuple[float, float]``, and ``return helper(...)`` the helper's own return type; when every
+  ``tuple[float, float]``, a new object of a module type (``PyObject_New(T, &ShapeType)``,
+  ``PyType_GenericAlloc(&ShapeType, 0)``, ``ShapeType.tp_alloc(...)``, directly or through
+  the local it was assigned to) → ``Shape``, and ``return helper(...)`` the helper's own
+  return type; when every
   non-error ``return`` agrees (``None`` plus one type gives ``T | None``). Anything else stays
   untyped.
 * ``PyGetSetDef`` getters take the getter's return type; ``PyMemberDef`` ``T_INT`` /
   ``T_DOUBLE`` / ``T_BOOL`` / ``T_STRING`` / ``T_OBJECT`` give ``int`` / ``float`` /
   ``bool`` / ``str`` / ``Any``.
+* A function made from a ``PyMethodDef`` of its own (``PyCFunction_New``) is read like a
+  table row.
 * Comments and preprocessor lines are dropped (both ``#if`` branches are read); rows, calls
   and format strings that do not have the expected shape are skipped, as are
   ``METH_FASTCALL`` functions without a clinic block and optional groups (``[`` ``]``).
