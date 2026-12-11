@@ -27,6 +27,8 @@ extensions = [
     "sphinx.ext.viewcode",
     "myst_parser",
     "sphinxcontrib.mermaid",
+    "sphinx_design",
+    "sphinx_copybutton",
 ]
 
 autodoc_default_options = {
@@ -98,3 +100,5 @@ root_doc = "index"
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 pygments_style = "friendly"
 pygments_dark_style = "monokai"
+copybutton_prompt_text = r"\$ "
+copybutton_prompt_is_regexp = True
