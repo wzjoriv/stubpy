@@ -75,7 +75,7 @@ def test_list_prints_module_and_stub(project, capsys):
     out = capsys.readouterr().out
     assert "dspkg._core -> src/dspkg/_core.pyi" in out.replace("\\", "/")
     assert "dspkg.extra -> stubs/extra.pyi" in out.replace("\\", "/")
-    assert "2 stub(s)" in out
+    assert "Listed 2 stubs." in out
 
 
 def test_check_sync_check_with_no_arguments(project):
