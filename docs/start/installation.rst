@@ -1,40 +1,42 @@
 Installation
 ============
 
-stubpy needs Python 3.10 or newer and has no runtime dependencies. It is tested on
-CPython 3.10 to 3.15 and PyPy, and it runs in Pyodide (WebAssembly).
+stubpy imports the modules it stubs, so install it in your package's environment, the one
+that has its dependencies:
 
 .. code-block:: console
 
    $ pip install stubpy
 
-or, with uv, as a dev dependency of a project:
+or, with uv, as a dev dependency of the project:
 
 .. code-block:: console
 
    $ uv add --dev stubpy
 
+It needs Python 3.10 or newer and has no dependencies of its own.
+
 As a standalone tool
 --------------------
 
-stubpy can stub any project without being added to it. Install it once as a tool, or run it on demand:
+A tool install has an environment of its own, without your package in it. Add the package to
+that environment, or run stubpy on the source alone:
 
 .. code-block:: console
 
-   $ pipx install stubpy              # or: uv tool install stubpy
-   $ uvx stubpy src/mypkg -o stubs    # one-off run, nothing installed
+   $ pipx install stubpy && pipx inject stubpy mypkg
+   $ uvx --with mypkg stubpy src/mypkg -o stubs     # one-off run, nothing installed
+   $ uvx stubpy src/mypkg -o stubs --no-import      # source only, nothing imported
 
-stubpy imports the modules it stubs (see :doc:`../guides/modes`). A tool install has its own environment, so
-either run stubpy from the environment
-that has the package's dependencies, add them to the tool's environment (``pipx inject stubpy mypkg``,
-``uvx --with mypkg stubpy ...``), or stub from the source alone with ``--no-import``.
+``--no-import`` reads the source without running it; see :doc:`../guides/imports` for what
+that gives up.
 
 Check the install:
 
-.. code-block:: console
+.. parsed-literal::
 
    $ stubpy --version
-   stubpy 0.7.1
+   stubpy |release|
 
 ``python -m stubpy`` runs the same command.
 
@@ -58,37 +60,4 @@ Supported runtimes
    * - Pyodide
      - WebAssembly, in the browser or Node
 
-Extras
-------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 14 86
-
-   * - Extra
-     - Installs
-   * - ``docs``
-     - Sphinx, Furo, MyST and the Mermaid extension, to build these docs.
-   * - ``dev``
-     - Everything in ``docs``, plus pytest, pytest-cov, ruff, typer and ``tomli`` on Python 3.10.
-
-.. code-block:: console
-
-   $ pip install "stubpy[docs]"
-
-From source
------------
-
-.. code-block:: console
-
-   $ git clone https://github.com/wzjoriv/stubpy
-   $ cd stubpy
-   $ pip install -e ".[dev]"
-
-.. note::
-
-   By default stubpy imports your modules, so run it in the environment that has
-   your project's dependencies installed. If importing has side effects, set
-   ``imports = "none"`` (or ``"stdlib"``, or a list such as ``["mypkg"]``) in
-   ``[tool.stubpy]`` or pass ``--imports none``; stubpy then works from the source. This
-   limits import-time side effects; it is not a security sandbox. See :doc:`../guides/modes`.
+Next: :doc:`quickstart`.

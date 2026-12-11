@@ -1,8 +1,9 @@
 Output style
 ============
 
-A few options change how the stub is written, not what it contains. Each is a key of
-:doc:`configuration` and a command-line flag.
+After this page you can choose how unions and aliases are spelled, how long a line may be, and
+whether version branches are kept. These options change how the stub is written, not what it
+contains; each is a :doc:`config key <../reference/config>` and a flag.
 
 Style options
 -------------
@@ -29,12 +30,7 @@ or without the import.
    Length: TypeAlias = str | float | int
 
    class Box:
-       def __init__(
-           self,
-           w: Length,
-           h: Length | None = None,
-           tag: str | None = None,
-       ) -> None: ...
+       def __init__(self, w: Length, h: Length | None = None, tag: str | None = None) -> None: ...
 
 ``stubpy render aliases.py --union-style legacy --alias-style pep695``:
 
@@ -55,7 +51,8 @@ or without the import.
 .. note::
 
    Annotations that name an alias (``Length``, ``types.Length``) keep the alias name with or
-   without the import; the style applies to the alias declaration itself. See :doc:`modes`.
+   without the import; the style applies to the alias declaration itself. See
+   :doc:`../explanation/source-and-runtime`.
 
 Deprecated ``typing`` aliases are always written in their modern form: ``List[int]`` becomes
 ``list[int]`` (likewise ``Dict``, ``Set``, ``FrozenSet``, ``Tuple``, ``Type``),
@@ -67,7 +64,7 @@ defines itself or imports from another package are left alone.
 Line length
 -----------
 
-A signature stays on one line when it fits in ``line_length`` columns (default 88, or ruff's
+A signature stays on one line when it fits in :ref:`line_length <config-line_length>` columns (default 88, or ruff's
 ``line-length`` when stubpy has no setting of its own) and is split one parameter per line when it
 does not:
 
@@ -144,14 +141,13 @@ the names it defines, and the imports it needs.
    else:
        from typing_extensions import Self
 
-   if sys.platform == 'win32':
+   if sys.platform == "win32":
        DEFAULT_SHELL: str
    else:
        DEFAULT_SHELL: str
 
    class Path:
        def joined(self, part: str) -> Self: ...
-
        if sys.version_info >= (3, 12):
            def walk(self) -> list[Self]: ...
 
@@ -163,13 +159,16 @@ and other tests (``if HAS_NUMPY:``) are unchanged: the ``TYPE_CHECKING`` side is
 both sides of an unknown test are merged.
 
 ``--version-branches resolve`` (``version_branches = "resolve"``) keeps only the branch the
-running interpreter takes:
+running interpreter takes (``Self`` comes from ``typing_extensions`` because the default
+:ref:`target_python <config-target_python>` is 3.10):
 
 .. code-block:: python
 
-   from typing import Self
+   from typing_extensions import Self
 
    DEFAULT_SHELL: str
 
    class Path:
        def joined(self, part: str) -> Self: ...
+
+See also: :doc:`../reference/config`, :doc:`../explanation/source-and-runtime`.

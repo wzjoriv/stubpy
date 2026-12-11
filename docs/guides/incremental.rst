@@ -1,5 +1,5 @@
-Incremental updates
-===================
+Keep manual edits
+=================
 
 A generated stub is often a starting point: you narrow a type, add an overload the source
 cannot express, or document a class by hand. Marker comments tell stubpy which parts are
@@ -217,7 +217,9 @@ Python API
 
    stubpy.generate("src/mypkg", "stubs", config=stubpy.Config(incremental=True))
 
-``stubpy.merge`` has the pieces: ``merge_stubs(existing, generated)`` returns a
+:mod:`stubpy.merge` has the pieces: ``merge_stubs(existing, generated)`` returns a
 ``MergeResult`` (``text``, ``notes``, ``ok``) or raises ``MergeError``; ``read_and_merge(path,
 generated)`` does the same for a file and turns errors into notes; ``has_markers`` tells
 whether ``"auto"`` would merge into a stub; ``wrap_generated`` adds generated-region markers.
+
+See also: :ref:`incremental <config-incremental>`, :doc:`ci`.
