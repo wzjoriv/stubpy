@@ -31,3 +31,14 @@ def test_no_import_when_no_module_binds_it(monkeypatch):
     obj, facade = _modules(monkeypatch)
     del sys.modules["fakepkg._impl"]
     assert _runtime_import(obj, "merge", facade) is None
+
+
+def test_class_with_a_globals_slot_does_not_break_the_lookup(monkeypatch):
+    class WithSlot:
+        __slots__ = ("__globals__",)  # a member descriptor on the class, as some typing classes have
+
+    WithSlot.__module__ = "fakepkg"
+    facade = types.ModuleType("fakepkg.facade")
+    facade.__package__ = "fakepkg"
+    monkeypatch.setitem(sys.modules, "fakepkg", types.ModuleType("fakepkg"))
+    assert _runtime_import(WithSlot, "WithSlot", facade) is None

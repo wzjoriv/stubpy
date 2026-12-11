@@ -44,7 +44,8 @@ def _runtime_import(obj: Any, name: str, module: types.ModuleType) -> ImportInfo
     if not (isinstance(origin, str) and isinstance(qualname, str) and qualname.isidentifier()
             and origin != module.__name__ and (isinstance(obj, type) or callable(obj))):
         return None
-    defined_in = (getattr(obj, "__globals__", None) or {}).get("__name__")
+    namespace = getattr(obj, "__globals__", None)  # functions only: on a class it can be a descriptor
+    defined_in = namespace.get("__name__") if isinstance(namespace, dict) else None
     for home in dict.fromkeys(m for m in (origin, defined_in) if isinstance(m, str)):
         if home != module.__name__ and getattr(sys.modules.get(home), qualname, None) is obj:
             return ImportInfo(_module_path(home, package), qualname, name)
