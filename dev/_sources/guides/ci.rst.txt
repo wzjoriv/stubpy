@@ -1,16 +1,19 @@
-CI and pre-commit
-=================
+Check stubs in CI and pre-commit
+================================
 
-``stubpy check`` is the CI command. It builds every stub in memory, compares it with the file
-on disk, writes nothing and sets the exit code.
+After this page a pull request or a commit fails when a committed stub no longer matches its
+source, and shows why.
+
+``stubpy check`` builds every stub in memory, compares it with the file on disk, writes nothing
+and sets the exit code. A stub that does not exist yet counts as stale.
 
 .. code-block:: console
 
    $ stubpy check --diff
-   stale stubs\mypkg\core.pyi
+   stale stubs/mypkg/core.pyi
    --- a/stubs/mypkg/core.pyi
    +++ b/stubs/mypkg/core.pyi
-   @@ -3,3 +3,4 @@
+   @@ -1,3 +1,4 @@
     class Client:
         def __init__(self, host: str, port: int = 80) -> None: ...
         def get(self, path: str) -> bytes: ...
@@ -19,47 +22,38 @@ on disk, writes nothing and sets the exit code.
    $ echo $?
    1
 
-A stub that does not exist yet counts as stale. With no arguments ``check`` acts on the
-``targets`` and ``modules`` of ``[tool.stubpy]``, so the same file drives ``generate`` and
-``check``.
+With no arguments ``check`` acts on the ``targets`` and ``modules`` of the config file, so the
+same file drives ``generate`` and ``check``. The exit codes are listed in
+:doc:`../reference/exit-codes`.
 
-``--prune`` also counts stubs that no module produces any more (left behind when a module is
-moved or split) as stale, and ``generate --prune`` removes them; stubs tracked by git are kept.
+GitHub Actions
+--------------
 
-``--typecheck`` also runs mypy (or pyright, when mypy is not installed) over the stubs on disk
-and reports each error as a WARNING on its stub; with ``--strict`` an error fails the run:
+.. code-block:: yaml
 
-.. code-block:: console
+   # .github/workflows/stubs.yml
+   name: Stubs
+   on: [push, pull_request]
 
-   $ stubpy check --typecheck --strict
-   FAILED stubs\mypkg\core.pyi
-       [WARNING] (typecheck) core.pyi: mypy: line 4: Name "Session" is not defined [name-defined]
-   Checked 2 stubs: 0 stale, 1 failed. 1 type error in the stubs.
+   jobs:
+     stubs:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+         - uses: actions/setup-python@v5
+           with:
+             python-version: "3.12"
+         - run: pip install -e . stubpy
+         - run: stubpy check --diff
 
-Exit codes
-----------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 10 90
-
-   * - Code
-     - Meaning
-   * - ``0``
-     - Every stub is up to date and no module failed.
-   * - ``1``
-     - A stub is stale or missing, a module failed to load, or a warning was raised under
-       ``--strict``.
-   * - ``2``
-     - Usage error, an invalid config file, or a target that cannot be found.
-
-See :doc:`../reference/exit-codes`.
+The project is installed so that stubpy can import it (see :doc:`imports`). The step fails, and
+prints the diff, when a committed stub no longer matches the source.
 
 pre-commit
 ----------
 
-The repository ships two hooks in ``.pre-commit-hooks.yaml``. Both ignore the file names
-pre-commit passes and act on the configured targets.
+The repository ships two hooks. Both ignore the file names pre-commit passes and act on the
+configured targets; set ``args`` to name targets instead.
 
 .. list-table::
    :header-rows: 1
@@ -84,8 +78,8 @@ pre-commit passes and act on the configured targets.
        hooks:
          - id: stubpy-check
 
-stubpy imports your code, and pre-commit runs hooks in an isolated environment. Either list
-your dependencies, or pass ``--imports none`` so nothing is imported:
+pre-commit runs hooks in an environment of their own, without your dependencies. List them,
+or stub from the source alone:
 
 .. code-block:: yaml
 
@@ -94,31 +88,64 @@ your dependencies, or pass ``--imports none`` so nothing is imported:
            args: [--imports, none]
            additional_dependencies: [numpy]     # only if you keep the import
 
-GitHub Actions
+Stricter checks
+---------------
+
+:ref:`--prune <cli-prune>`
+   Also counts stubs that no module produces any more (left behind when a module is moved or
+   split) as stale; ``generate --prune`` removes them. Stubs tracked by git are kept.
+
+:ref:`--typecheck <cli-typecheck>`
+   Also runs mypy (or pyright, when mypy is not installed) over the stubs and reports each error
+   as a WARNING on its stub.
+
+:ref:`--strict <cli-strict>`
+   Counts warnings as failures, including a module whose import failed and was stubbed from
+   source.
+
+.. code-block:: console
+
+   $ stubpy check --typecheck --strict
+   FAILED stubs/mypkg/core.pyi
+       [WARNING] (typecheck) core.pyi: mypy: line 4: Name "Session" is not defined [name-defined]
+   Checked 2 stubs: 0 stale, 1 failed. 1 type error in the stubs.
+
+When check fails
+----------------
+
+Run ``generate`` with the same options and commit the result:
+
+.. code-block:: console
+
+   $ stubpy
+   $ git add stubs && git commit -m "Update stubs"
+
+If the diff is not what you expect, the stub on disk may have been edited by hand: wrap your
+edits in markers (:doc:`incremental`) so regenerating keeps them. A check that passes locally
+and fails in CI usually means CI cannot import something; see :doc:`troubleshooting`.
+
+Large projects
 --------------
 
-.. code-block:: yaml
+:ref:`--cache <cli-cache>`
+   Reuses the stub of every module unchanged since the last run, from ``.stubpy_cache/``. Cache
+   that folder between CI runs; clear it after upgrading a dependency the stubs import.
 
-   # .github/workflows/stubs.yml
-   name: Stubs
-   on: [push, pull_request]
+:ref:`--isolate <cli-isolate>`
+   Imports each module in a child process first, so one that hangs is stubbed from source
+   instead of stopping the run. Slower; use it when a module hangs on import.
 
-   jobs:
-     stubs:
-       runs-on: ubuntu-latest
-       steps:
-         - uses: actions/checkout@v4
-         - uses: actions/setup-python@v5
-           with:
-             python-version: "3.12"
-         - run: pip install -e . stubpy
-         - run: stubpy check --diff
+:ref:`--exclude / --extend-exclude <cli-exclude>`
+   Skip folders you do not want stubbed, such as tests or vendored code.
 
-The project is installed so that stubpy can import it. The step fails, and prints the
-diff, when a committed stub no longer matches the source.
+.. code-block:: console
+
+   $ stubpy check --cache --extend-exclude tests
 
 From Python
 -----------
+
+:func:`stubpy.check` returns a :class:`~stubpy.Report`:
 
 .. code-block:: python
 
@@ -129,5 +156,7 @@ From Python
        print("stale", path)
    raise SystemExit(0 if report.ok else 1)
 
-``report.ok`` is ``True`` when nothing is stale and nothing failed. With ``strict`` a
-module that raised warnings counts as failed.
+``report.ok`` is ``True`` when nothing is stale and nothing failed. With ``strict`` a module
+that raised warnings counts as failed.
+
+See also: :doc:`../reference/exit-codes`, :doc:`incremental`, :doc:`troubleshooting`.

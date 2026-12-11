@@ -9,6 +9,8 @@
         <title>Configuration - stubpy 1.9.0</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
     <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=daf686e3" />
     
@@ -205,7 +207,7 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">Start</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../start/installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../start/quickstart.html">Quickstart</a></li>
@@ -213,24 +215,47 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Guides</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/cli.html">Command line</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/configuration.html">Configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/output.html">Output style</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/modes.html">Source and runtime</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/forwarding.html">Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/forwarding-body.html">What the body does with the arguments</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/inference.html">Inferred types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/hints.html">Hints</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/incremental.html">Incremental updates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/stub-packages.html">Stub-only packages</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/ci.html">CI and pre-commit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/compiled.html">Compiled modules</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/compiled-sources.html">Reading compiled sources</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../guides/extending.html">Extending stubpy</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../sections/generating.html">Generating stubs</a><input aria-label="Toggle navigation of Generating stubs" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/first-stubs.html">Generate stubs for your package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/configure.html">Configure stubpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/imports.html">Control what stubpy imports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/output.html">Output style</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../sections/forwarding.html">*args and **kwargs</a><input aria-label="Toggle navigation of *args and **kwargs" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/forwarding.html"><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> expansion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanation/forwarding-advanced.html">Advanced forwarding</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/hints.html">Fill in missing signatures and types</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/troubleshooting.html">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../sections/workflows.html">Workflows</a><input aria-label="Toggle navigation of Workflows" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/ci.html">Check stubs in CI and pre-commit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/stub-packages.html">Publish a stub-only package</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../sections/compiled-extending.html">Compiled modules and extending</a><input aria-label="Toggle navigation of Compiled modules and extending" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/compiled.html">Stub compiled modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/extending.html">Extend stubpy</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Concepts</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/source-and-runtime.html">Source and runtime</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/comparison.html">Comparison with other tools</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul class="current">
-<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../config.html">Configuration keys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../exit-codes.html">Exit codes and diagnostics</a></li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" checked="" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="functions.html">Functions</a></li>
 <li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="results.html">Results and diagnostics</a></li>
@@ -238,12 +263,6 @@
 <li class="toctree-l2"><a class="reference internal" href="extend.html">stubpy.extend</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../exit-codes.html">Exit codes and diagnostics</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../../explanation/architecture.html">Architecture</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../explanation/comparison.html">Comparison with other tools</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
@@ -999,5 +1018,8 @@ name or place; an empty path drops a discovered module.</p></li>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=a5fa425f"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
     </body>
 </html>

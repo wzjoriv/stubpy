@@ -1,5 +1,5 @@
-Extending stubpy
-================
+Extend stubpy
+=============
 
 :mod:`stubpy.extend` is the advanced namespace: annotation handlers, the run context, the
 symbol table, harvesting and diagnostics. Its API is less settled than the one in
@@ -81,9 +81,9 @@ alone.
 
    source = open("mro.py").read()
    table = build_symbol_table(None, "mro", ast_harvest(source))
-   print(table.all_names())            # ['Element', 'Styled', 'Circle']
+   print(table.all_names())            # ["Element", "Styled", "Circle"]
    styled = table.get_class("Styled")
-   print(styled.ast_info.bases)        # ['Element']
+   print(styled.ast_info.bases)        # ["Element"]
 
 The table offers ``get``, ``get_class``, ``get_function``, ``classes()``, ``functions()``,
 ``variables()``, ``aliases()``, ``overload_groups()``, ``by_kind(kind)`` and ``sorted_by_line()``.
@@ -143,3 +143,5 @@ Record issues instead of raising:
    ctx.diagnostics.warning(Stage.EMIT, "Validated", "no inner type")
 
 Every public name of the namespace is listed in :doc:`../reference/api/extend`.
+
+See also: :doc:`forwarding`, :doc:`../reference/api/extend`.

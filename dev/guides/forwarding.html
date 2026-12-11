@@ -3,12 +3,14 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="What the body does with the arguments" href="forwarding-body.html"><link rel="prev" title="Source and runtime" href="modes.html">
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Advanced forwarding" href="../explanation/forwarding-advanced.html"><link rel="prev" title="*args and **kwargs" href="../sections/forwarding.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Forwarding *args and **kwargs - stubpy 1.9.0</title>
+        <title>*args and **kwargs expansion - stubpy 1.9.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=daf686e3" />
     
@@ -205,7 +207,7 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">Start</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../start/installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../start/quickstart.html">Quickstart</a></li>
@@ -213,24 +215,47 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Guides</span></p>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
-<li class="toctree-l1"><a class="reference internal" href="configuration.html">Configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="output.html">Output style</a></li>
-<li class="toctree-l1"><a class="reference internal" href="modes.html">Source and runtime</a></li>
-<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="forwarding-body.html">What the body does with the arguments</a></li>
-<li class="toctree-l1"><a class="reference internal" href="inference.html">Inferred types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="hints.html">Hints</a></li>
-<li class="toctree-l1"><a class="reference internal" href="incremental.html">Incremental updates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="stub-packages.html">Stub-only packages</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ci.html">CI and pre-commit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="compiled.html">Compiled modules</a></li>
-<li class="toctree-l1"><a class="reference internal" href="compiled-sources.html">Reading compiled sources</a></li>
-<li class="toctree-l1"><a class="reference internal" href="extending.html">Extending stubpy</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/generating.html">Generating stubs</a><input aria-label="Toggle navigation of Generating stubs" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="first-stubs.html">Generate stubs for your package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="configure.html">Configure stubpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="imports.html">Control what stubpy imports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="output.html">Output style</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+</li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="../sections/forwarding.html">*args and **kwargs</a><input aria-label="Toggle navigation of *args and **kwargs" checked="" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> expansion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/forwarding-advanced.html">Advanced forwarding</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="hints.html">Fill in missing signatures and types</a></li>
+<li class="toctree-l2"><a class="reference internal" href="incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/workflows.html">Workflows</a><input aria-label="Toggle navigation of Workflows" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ci.html">Check stubs in CI and pre-commit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="stub-packages.html">Publish a stub-only package</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/compiled-extending.html">Compiled modules and extending</a><input aria-label="Toggle navigation of Compiled modules and extending" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="compiled.html">Stub compiled modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="extending.html">Extend stubpy</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Concepts</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/source-and-runtime.html">Source and runtime</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/comparison.html">Comparison with other tools</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/config.html">Configuration keys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/exit-codes.html">Exit codes and diagnostics</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/functions.html">Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/config.html">Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/results.html">Results and diagnostics</a></li>
@@ -238,12 +263,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/extend.html">stubpy.extend</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/exit-codes.html">Exit codes and diagnostics</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/architecture.html">Architecture</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/comparison.html">Comparison with other tools</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
@@ -289,17 +308,19 @@
           </label>
         </div>
         <article role="main" id="furo-main-content">
-          <section id="forwarding-args-and-kwargs">
-<h1>Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code><a class="headerlink" href="#forwarding-args-and-kwargs" title="Link to this heading">¶</a></h1>
+          <section id="args-and-kwargs-expansion">
+<h1><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> expansion<a class="headerlink" href="#args-and-kwargs-expansion" title="Link to this heading">¶</a></h1>
+<p>After this page you know which forwarding calls stubpy follows, what the stub looks like for
+each, and how to turn the expansion off.</p>
 <p>When a function takes <code class="docutils literal notranslate"><span class="pre">*args</span></code> or <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> and passes them on, the caller can supply
 whatever the callee accepts. stubpy finds the callee and writes those parameters into the
 stub, so editors and type checkers see them. Parameters reached through <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> are
 keyword-only and come after the function’s own; parameters reached through <code class="docutils literal notranslate"><span class="pre">*args</span></code> are
 positional-only (see <a class="reference internal" href="#forwarding-args"><span class="std std-ref">Forwarding *args</span></a>).</p>
-<p>What the body does with the arguments before passing them on (<code class="docutils literal notranslate"><span class="pre">pop</span></code>, reading a key,
-branching on a literal, copying an object with changes) is in <a class="reference internal" href="forwarding-body.html"><span class="doc">What the body does with the arguments</span></a>.</p>
 <p>Every output below was produced by <code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">render</span> <span class="pre">&lt;file&gt;</span></code>; <code class="docutils literal notranslate"><span class="pre">--no-import</span></code> gives the same
-parameters (without <code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">None</span></code> on <code class="docutils literal notranslate"><span class="pre">__init__</span></code>).</p>
+result. What the body does with the arguments before passing them on (<code class="docutils literal notranslate"><span class="pre">pop</span></code>, reading a key,
+branching on a literal, copying an object with changes) is in
+<a class="reference internal" href="../explanation/forwarding-advanced.html"><span class="doc">Advanced forwarding</span></a>.</p>
 <section id="through-the-mro-super-init-kwargs">
 <h2>Through the MRO: <code class="docutils literal notranslate"><span class="pre">super().__init__(**kwargs)</span></code><a class="headerlink" href="#through-the-mro-super-init-kwargs" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># mro.py</span>
@@ -318,15 +339,15 @@ parameters (without <code class="docutils literal notranslate"><span class="pre"
 </pre></div>
 </div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Element</span><span class="p">:</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span> <span class="n">hidden</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">hidden</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Styled</span><span class="p">(</span><span class="n">Element</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">fill</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'none'</span><span class="p">,</span>
+        <span class="n">fill</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span><span class="p">,</span>
         <span class="o">*</span><span class="p">,</span>
-        <span class="n">stroke</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'black'</span><span class="p">,</span>
-        <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
+        <span class="n">stroke</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"black"</span><span class="p">,</span>
+        <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">hidden</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 
@@ -335,9 +356,9 @@ parameters (without <code class="docutils literal notranslate"><span class="pre"
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">r</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="o">*</span><span class="p">,</span>
-        <span class="n">fill</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'none'</span><span class="p">,</span>
-        <span class="n">stroke</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'black'</span><span class="p">,</span>
-        <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
+        <span class="n">fill</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span><span class="p">,</span>
+        <span class="n">stroke</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"black"</span><span class="p">,</span>
+        <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">hidden</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
@@ -361,13 +382,7 @@ declares are not repeated.</p>
 </div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Widget</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span>
-        <span class="bp">cls</span><span class="p">,</span>
-        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="o">*</span><span class="p">,</span>
-        <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-        <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'x'</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"x"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 </section>
@@ -384,19 +399,8 @@ declares are not repeated.</p>
 </div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Panel</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">border</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">configure</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="o">*</span><span class="p">,</span>
-        <span class="n">wrap</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-        <span class="n">indent</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="o">*</span><span class="p">,</span>
-        <span class="n">wrap</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-        <span class="n">indent</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">configure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">wrap</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">indent</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">wrap</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">indent</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 </section>
@@ -412,13 +416,7 @@ declares are not repeated.</p>
     <span class="k">return</span> <span class="sa">b</span><span class="s2">""</span>
 </pre></div>
 </div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span>
-    <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-    <span class="o">*</span><span class="p">,</span>
-    <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span>
-    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
-    <span class="n">ssl</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span> <span class="o">...</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span> <span class="n">ssl</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">host</span></code> is missing because the call binds it (<code class="docutils literal notranslate"><span class="pre">&quot;localhost&quot;</span></code>).</p>
@@ -431,12 +429,7 @@ with <code class="docutils literal notranslate"><span class="pre">**kwargs</span
     <span class="n">connect</span><span class="p">(</span><span class="s2">"example.org"</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">prebound</span><span class="p">(</span>
-    <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span>
-    <span class="o">*</span><span class="p">,</span>
-    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
-    <span class="n">ssl</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<span class="p">):</span> <span class="o">...</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">prebound</span><span class="p">(</span><span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span> <span class="n">ssl</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">host</span></code> is bound by the call, so <code class="docutils literal notranslate"><span class="pre">*args</span></code> becomes <code class="docutils literal notranslate"><span class="pre">port</span></code>.</p>
@@ -446,12 +439,7 @@ with <code class="docutils literal notranslate"><span class="pre">**kwargs</span
     <span class="n">draw</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">draw_all</span><span class="p">(</span>
-    <span class="n">x</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="n">y</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="o">*</span><span class="p">,</span>
-    <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'red'</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">draw_all</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"red"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 <p>Positional-only parameters of a callee that end up behind <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> are promoted to
@@ -473,21 +461,8 @@ pass them by position. Keyword-only parameters of the callee are not offered, an
     <span class="n">target</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span>
-    <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'x'</span><span class="p">,</span>
-    <span class="n">c</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
-    <span class="o">/</span><span class="p">,</span>
-    <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
-<span class="p">):</span> <span class="o">...</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">g</span><span class="p">(</span>
-    <span class="n">x</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-    <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'x'</span><span class="p">,</span>
-    <span class="n">c</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
-    <span class="o">/</span><span class="p">,</span>
-    <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
-<span class="p">):</span> <span class="o">...</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"x"</span><span class="p">,</span> <span class="n">c</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">g</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"x"</span><span class="p">,</span> <span class="n">c</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">k</span></code> is dropped. In <code class="docutils literal notranslate"><span class="pre">g</span></code> the call binds <code class="docutils literal notranslate"><span class="pre">a</span></code> to <code class="docutils literal notranslate"><span class="pre">x</span></code>, so <code class="docutils literal notranslate"><span class="pre">*args</span></code> starts at <code class="docutils literal notranslate"><span class="pre">b</span></code>; the
@@ -506,25 +481,15 @@ caller’s own <code class="docutils literal notranslate"><span class="pre">x</s
     <span class="n">target</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
 </pre></div>
 </div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span>
-    <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'x'</span><span class="p">,</span>
-    <span class="o">/</span><span class="p">,</span>
-<span class="p">):</span> <span class="o">...</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">h</span><span class="p">(</span>
-    <span class="n">args_0</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-    <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'x'</span><span class="p">,</span>
-    <span class="o">/</span><span class="p">,</span>
-<span class="p">):</span> <span class="o">...</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"x"</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">h</span><span class="p">(</span><span class="n">args_0</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"x"</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 <p>The same call shapes work as for <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code>: <code class="docutils literal notranslate"><span class="pre">super().__init__(*args)</span></code>, <code class="docutils literal notranslate"><span class="pre">cls(*args)</span></code>
 in a class method, <code class="docutils literal notranslate"><span class="pre">self.method(*args)</span></code>, plain functions and <code class="docutils literal notranslate"><span class="pre">functools.partial</span></code>
 variables.</p>
 <p>Callees with a text signature resolve too: <code class="docutils literal notranslate"><span class="pre">math.atan2(*args)</span></code> gives
-<code class="docutils literal notranslate"><span class="pre">def</span> <span class="pre">f(y,</span> <span class="pre">x,</span> <span class="pre">/):</span> <span class="pre">...</span></code>. An <code class="docutils literal notranslate"><span class="pre">&#64;overload</span></code>-ed callee gives one <code class="docutils literal notranslate"><span class="pre">&#64;overload</span></code> per variant,
+<code class="docutils literal notranslate"><span class="pre">def</span> <span class="pre">f(y,</span> <span class="pre">x,</span> <span class="pre">/)</span></code>. An <code class="docutils literal notranslate"><span class="pre">&#64;overload</span></code>-ed callee gives one <code class="docutils literal notranslate"><span class="pre">&#64;overload</span></code> per variant,
 each with positional-only parameters:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@overload</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">ov</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span> <span class="o">...</span>
@@ -539,11 +504,7 @@ each with positional-only parameters:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@overload</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">wrapped</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span> <span class="o">...</span>
 <span class="nd">@overload</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">wrapped</span><span class="p">(</span>
-    <span class="n">a</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-    <span class="n">b</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-    <span class="o">/</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">wrapped</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> can go to different callees; the results combine:</p>
@@ -555,13 +516,7 @@ each with positional-only parameters:</p>
     <span class="n">kw_only</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">both</span><span class="p">(</span>
-    <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="n">b</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="o">/</span><span class="p">,</span>
-    <span class="o">*</span><span class="p">,</span>
-    <span class="n">k</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-<span class="p">):</span> <span class="o">...</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">both</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 </section>
@@ -594,10 +549,10 @@ to an <code class="docutils literal notranslate"><span class="pre">&#64;overload
 the wrapped function) keeps the wrapped function’s signature, even without
 <code class="docutils literal notranslate"><span class="pre">functools.wraps</span></code>.</p></li>
 </ul>
-</section>
-<section id="what-is-not-resolved">
-<h2>What is not resolved<a class="headerlink" href="#what-is-not-resolved" title="Link to this heading">¶</a></h2>
-<p>When stubpy cannot find the callee, or the call builds the arguments some other way, the
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What is not resolved</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">When stubpy cannot find the callee, or the call builds the arguments some other way, the
 signature is left as written:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">untouched</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span> <span class="o">...</span>          <span class="c1"># nothing forwarded: unchanged</span>
 
@@ -605,7 +560,8 @@ signature is left as written:</p>
     <span class="n">inner</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>   <span class="c1"># computed dictionary: unchanged, WARNING</span>
 </pre></div>
 </div>
-</section>
+</div>
+</details></section>
 <section id="turn-the-expansion-off">
 <h2>Turn the expansion off<a class="headerlink" href="#turn-the-expansion-off" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">resolve_kwargs</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code>) keeps <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> as written;
@@ -628,13 +584,13 @@ independent.</p>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">c</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
-</section>
-<section id="how-it-works">
-<h2>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h2>
-<p>When the module is imported, stubpy combines the live classes (for the MRO and the real
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How it works</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">When the module is imported, stubpy combines the live classes (for the MRO and the real
 signatures) with an AST pass over the source (for the forwarding calls, <code class="docutils literal notranslate"><span class="pre">pop</span></code> and
 <code class="docutils literal notranslate"><span class="pre">del</span></code>).</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">--imports</span> <span class="pre">none</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-import</span></code>), or when the import fails or is blocked by the
+<p class="sd-card-text">With <code class="docutils literal notranslate"><span class="pre">--imports</span> <span class="pre">none</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-import</span></code>), or when the import fails or is blocked by the
 import policy, nothing is imported. One run keeps an index of the harvested sources; names
 are followed through imports (relative, absolute within the package, and imports inside the
 function), module attributes, aliases and <code class="docutils literal notranslate"><span class="pre">partial</span></code> variables; class MROs are linearised
@@ -643,12 +599,15 @@ from the source bases. The same call-site rules apply (positional pre-binding, <
 <code class="docutils literal notranslate"><span class="pre">Base.m(self,</span> <span class="pre">...)</span></code>), so the result matches the live result wherever the source says enough.
 Annotations and defaults written in another module are imported into the stub
 (<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">.base</span> <span class="pre">import</span> <span class="pre">Color</span></code>) or dropped when they cannot be.</p>
-<p>A base class or callee outside the package is read from the source of the installed
+<p class="sd-card-text">A base class or callee outside the package is read from the source of the installed
 package (or its bundled <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> or <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;-stubs</span></code> package), located without importing it.
 Standard-library and builtin callees (<code class="docutils literal notranslate"><span class="pre">open</span></code>, <code class="docutils literal notranslate"><span class="pre">subprocess.run</span></code>, <code class="docutils literal notranslate"><span class="pre">json.dumps</span></code>,
 <code class="docutils literal notranslate"><span class="pre">logging.Logger.log</span></code> reached through a typed attribute) resolve in both modes, since
 importing the standard library is always allowed. A base that cannot be found stops the
-walk. See <a class="reference internal" href="modes.html"><span class="doc">Source and runtime</span></a> and <a class="reference internal" href="../explanation/architecture.html"><span class="doc">Architecture</span></a>.</p>
+walk. See <a class="reference internal" href="../explanation/source-and-runtime.html"><span class="doc">Source and runtime</span></a> and <a class="reference internal" href="../explanation/architecture.html"><span class="doc">Architecture</span></a>.</p>
+</div>
+</details><p>See also: <a class="reference internal" href="../explanation/forwarding-advanced.html"><span class="doc">Advanced forwarding</span></a>, <a class="reference internal" href="extending.html"><span class="doc">Extend stubpy</span></a> (forwarding targets chosen at
+runtime), <a class="reference internal" href="../reference/config.html#config-resolve-kwargs"><span class="std std-ref">resolve_kwargs</span></a>.</p>
 </section>
 </section>
 
@@ -657,23 +616,23 @@ walk. See <a class="reference internal" href="modes.html"><span class="doc">Sour
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="forwarding-body.html">
+          <a class="next-page" href="../explanation/forwarding-advanced.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">What the body does with the arguments</div>
+                <div class="title">Advanced forwarding</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="modes.html">
+          <a class="prev-page" href="../sections/forwarding.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Source and runtime</div>
+                <div class="title">*args and **kwargs</div>
                 
               </div>
             </a>
@@ -707,7 +666,7 @@ walk. See <a class="reference internal" href="modes.html"><span class="doc">Sour
         <div class="toc-tree-container">
           <div class="toc-tree">
             <ul>
-<li><a class="reference internal" href="#">Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code></a><ul>
+<li><a class="reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> expansion</a><ul>
 <li><a class="reference internal" href="#through-the-mro-super-init-kwargs">Through the MRO: <code class="docutils literal notranslate"><span class="pre">super().__init__(**kwargs)</span></code></a></li>
 <li><a class="reference internal" href="#cls-kwargs-in-a-class-method"><code class="docutils literal notranslate"><span class="pre">cls(**kwargs)</span></code> in a class method</a></li>
 <li><a class="reference internal" href="#self-method-kwargs"><code class="docutils literal notranslate"><span class="pre">self.method(**kwargs)</span></code></a></li>
@@ -715,9 +674,7 @@ walk. See <a class="reference internal" href="modes.html"><span class="doc">Sour
 <li><a class="reference internal" href="#pre-bound-arguments-with-args-kwargs">Pre-bound arguments with <code class="docutils literal notranslate"><span class="pre">*args,</span> <span class="pre">**kwargs</span></code></a></li>
 <li><a class="reference internal" href="#forwarding-args">Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code></a></li>
 <li><a class="reference internal" href="#other-callees-and-call-shapes">Other callees and call shapes</a></li>
-<li><a class="reference internal" href="#what-is-not-resolved">What is not resolved</a></li>
 <li><a class="reference internal" href="#turn-the-expansion-off">Turn the expansion off</a></li>
-<li><a class="reference internal" href="#how-it-works">How it works</a></li>
 </ul>
 </li>
 </ul>
@@ -733,5 +690,8 @@ walk. See <a class="reference internal" href="modes.html"><span class="doc">Sour
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=a5fa425f"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     </body>
 </html>

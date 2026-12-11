@@ -10,6 +10,21 @@ Setup
    $ cd stubpy
    $ pip install -e ".[dev]"
 
+The extras:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 14 86
+
+   * - Extra
+     - Installs
+   * - ``docs``
+     - Sphinx, Furo, MyST, sphinx-design, sphinx-copybutton and the Mermaid extension, to build
+       these docs.
+   * - ``dev``
+     - Everything in ``docs``, plus pytest, pytest-cov, ruff, mypy, typer and ``tomli`` on
+       Python 3.10.
+
 Developer commands
 ------------------
 

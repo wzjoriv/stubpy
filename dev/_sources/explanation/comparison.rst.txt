@@ -83,7 +83,7 @@ Where the others are stronger
   tool sees types the module does not expose.
 * **Inference.** Pyright can infer types where nothing is annotated. stubpy writes what the
   source and runtime show, plus literal defaults, safe return types and optional docstring
-  types (see :doc:`../guides/inference`).
+  types (see :doc:`../guides/hints`).
 * **Maturity.** ``stubgen`` has years of use across large codebases. stubpy is newer; each
   release is checked against about sixty large packages (numpy, pandas, scipy, django,
   sqlalchemy, polars and others), with and without importing them, and the stubs are

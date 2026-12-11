@@ -3,12 +3,14 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Incremental updates" href="incremental.html"><link rel="prev" title="Inferred types" href="inference.html">
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Keep manual edits" href="incremental.html"><link rel="prev" title="Better stubs" href="../sections/better-stubs.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Hints - stubpy 1.9.0</title>
+        <title>Fill in missing signatures and types - stubpy 1.9.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=daf686e3" />
     
@@ -205,7 +207,7 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">Start</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../start/installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../start/quickstart.html">Quickstart</a></li>
@@ -213,24 +215,47 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Guides</span></p>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
-<li class="toctree-l1"><a class="reference internal" href="configuration.html">Configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="output.html">Output style</a></li>
-<li class="toctree-l1"><a class="reference internal" href="modes.html">Source and runtime</a></li>
-<li class="toctree-l1"><a class="reference internal" href="forwarding.html">Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="forwarding-body.html">What the body does with the arguments</a></li>
-<li class="toctree-l1"><a class="reference internal" href="inference.html">Inferred types</a></li>
-<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Hints</a></li>
-<li class="toctree-l1"><a class="reference internal" href="incremental.html">Incremental updates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="stub-packages.html">Stub-only packages</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ci.html">CI and pre-commit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="compiled.html">Compiled modules</a></li>
-<li class="toctree-l1"><a class="reference internal" href="compiled-sources.html">Reading compiled sources</a></li>
-<li class="toctree-l1"><a class="reference internal" href="extending.html">Extending stubpy</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/generating.html">Generating stubs</a><input aria-label="Toggle navigation of Generating stubs" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="first-stubs.html">Generate stubs for your package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="configure.html">Configure stubpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="imports.html">Control what stubpy imports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="output.html">Output style</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/forwarding.html">*args and **kwargs</a><input aria-label="Toggle navigation of *args and **kwargs" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="forwarding.html"><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> expansion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/forwarding-advanced.html">Advanced forwarding</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Fill in missing signatures and types</a></li>
+<li class="toctree-l2"><a class="reference internal" href="incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/workflows.html">Workflows</a><input aria-label="Toggle navigation of Workflows" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ci.html">Check stubs in CI and pre-commit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="stub-packages.html">Publish a stub-only package</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sections/compiled-extending.html">Compiled modules and extending</a><input aria-label="Toggle navigation of Compiled modules and extending" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="compiled.html">Stub compiled modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="extending.html">Extend stubpy</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Concepts</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/source-and-runtime.html">Source and runtime</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/comparison.html">Comparison with other tools</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/config.html">Configuration keys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/exit-codes.html">Exit codes and diagnostics</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/functions.html">Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/config.html">Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/results.html">Results and diagnostics</a></li>
@@ -238,12 +263,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../reference/api/extend.html">stubpy.extend</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/exit-codes.html">Exit codes and diagnostics</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/architecture.html">Architecture</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/comparison.html">Comparison with other tools</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
@@ -289,11 +308,26 @@
           </label>
         </div>
         <article role="main" id="furo-main-content">
-          <section id="hints">
-<h1>Hints<a class="headerlink" href="#hints" title="Link to this heading">¶</a></h1>
+          <section id="fill-in-missing-signatures-and-types">
+<h1>Fill in missing signatures and types<a class="headerlink" href="#fill-in-missing-signatures-and-types" title="Link to this heading">¶</a></h1>
+<p>After this page you can give a stub the signature or return type that introspection cannot
+see, leave a symbol or a file out, and have stubpy read missing types from docstrings.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">stubpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">hint</span>
+
+<span class="nd">@hint</span><span class="o">.</span><span class="n">returns</span><span class="p">(</span><span class="s2">"list[int]"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[]</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span> <span class="o">...</span>
+</pre></div>
+</div>
+<section id="hints">
+<h2>Hints<a class="headerlink" href="#hints" title="Link to this heading">¶</a></h2>
 <p>Introspection cannot see everything: JIT-compiled functions, callables built at runtime and
 C-implemented functions have no useful signature. The decorators in <a class="reference internal" href="../reference/api/hint.html#module-stubpy.hint" title="stubpy.hint"><code class="xref py py-mod docutils literal notranslate"><span class="pre">stubpy.hint</span></code></a> tell
-stubpy what to write.</p>
+stubpy what to write: <a class="reference internal" href="../reference/api/hint.html#stubpy.hint.signature" title="stubpy.hint.signature"><code class="xref py py-func docutils literal notranslate"><span class="pre">signature()</span></code></a>, <a class="reference internal" href="../reference/api/hint.html#stubpy.hint.returns" title="stubpy.hint.returns"><code class="xref py py-func docutils literal notranslate"><span class="pre">returns()</span></code></a> and
+<a class="reference internal" href="../reference/api/hint.html#stubpy.hint.ignore" title="stubpy.hint.ignore"><code class="xref py py-func docutils literal notranslate"><span class="pre">ignore()</span></code></a>.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -327,8 +361,6 @@ stub.</p>
 (<code class="docutils literal notranslate"><span class="pre">Cls.__init__.__signature__</span></code>) replaces that method’s signature, and one set on a class that
 defines no <code class="docutils literal notranslate"><span class="pre">__init__</span></code> of its own (<code class="docutils literal notranslate"><span class="pre">Circle.__signature__</span></code>, with a generic <code class="docutils literal notranslate"><span class="pre">__init__</span></code> up the
 MRO) gives the class an <code class="docutils literal notranslate"><span class="pre">__init__</span></code> with exactly those parameters.</p>
-<section id="example">
-<h2>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># hinted.py</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">hint</span>
 
@@ -348,17 +380,14 @@ MRO) gives the class an <code class="docutils literal notranslate"><span class="
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">render</span> <span class="pre">hinted.py</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">dist</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span> <span class="o">...</span>
-
 <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span> <span class="o">...</span>
-
 <span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">):</span> <span class="o">...</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">hint.signature</span></code> and <code class="docutils literal notranslate"><span class="pre">hint.returns</span></code> raise <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> when given a non-string, and
 <code class="docutils literal notranslate"><span class="pre">hint.signature</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when the text does not start with <code class="docutils literal notranslate"><span class="pre">(</span></code>.</p>
-</section>
 <section id="keeping-stubpy-a-development-dependency">
-<h2>Keeping stubpy a development dependency<a class="headerlink" href="#keeping-stubpy-a-development-dependency" title="Link to this heading">¶</a></h2>
+<h3>Keeping stubpy a development dependency<a class="headerlink" href="#keeping-stubpy-a-development-dependency" title="Link to this heading">¶</a></h3>
 <p>Your package should not need stubpy at runtime just for the decorators. Fall back to no-ops
 when it is not installed:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">try</span><span class="p">:</span>
@@ -378,7 +407,7 @@ pattern and leaves the fallback <code class="docutils literal notranslate"><span
 </div>
 </section>
 <section id="leaving-out-a-whole-file">
-<h2>Leaving out a whole file<a class="headerlink" href="#leaving-out-a-whole-file" title="Link to this heading">¶</a></h2>
+<h3>Leaving out a whole file<a class="headerlink" href="#leaving-out-a-whole-file" title="Link to this heading">¶</a></h3>
 <p>A <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">ignore</span></code> comment in the header of a source file gives that module no stub at all, even
 when you name the file directly. The header is everything before the first statement: the leading
 comments, the module docstring and the comments right after it.</p>
@@ -387,6 +416,165 @@ comments, the module docstring and the comments right after it.</p>
 </pre></div>
 </div>
 <p>Without a stub, type checkers read the source itself. A directive below the first statement has no effect.</p>
+</section>
+</section>
+<section id="types-from-docstrings">
+<h2>Types from docstrings<a class="headerlink" href="#types-from-docstrings" title="Link to this heading">¶</a></h2>
+<p>stubpy writes the types the source and the runtime state. Where the source has none, it
+fills in only what is certain from the code; types read from docstrings need
+<code class="docutils literal notranslate"><span class="pre">--infer-types</span></code> (<code class="docutils literal notranslate"><span class="pre">infer_types</span> <span class="pre">=</span> <span class="pre">true</span></code>) unless they come from a forwarded callee.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 25.0%" />
+<col style="width: 45.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What</p></th>
+<th class="head"><p>When</p></th>
+<th class="head"><p>Source of the type</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Parameter with a literal default</p></td>
+<td><p>always</p></td>
+<td><p>The literal’s type: <code class="docutils literal notranslate"><span class="pre">n=3</span></code> becomes <code class="docutils literal notranslate"><span class="pre">n:</span> <span class="pre">int</span> <span class="pre">=</span> <span class="pre">3</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> stays untyped.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Keyword forwarded from an unannotated callee</p></td>
+<td><p>always (imported modules)</p></td>
+<td><p>The callee’s literal default, else its NumPy, Google or Sphinx docstring
+(for <code class="docutils literal notranslate"><span class="pre">__init__</span></code>, also the class docstring), when that type is built from builtins
+and <code class="docutils literal notranslate"><span class="pre">typing</span></code> names only.</p></td>
+</tr>
+<tr class="row-even"><td><p>Unannotated return</p></td>
+<td><p>always</p></td>
+<td><p>The safe rules below.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The function’s own parameters and return</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--infer-types</span></code></p></td>
+<td><p>Its docstring.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="safe-return-types">
+<h3>Safe return types<a class="headerlink" href="#safe-return-types" title="Link to this heading">¶</a></h3>
+<p>A function without a return annotation gets one only when every <code class="docutils literal notranslate"><span class="pre">return</span></code> agrees on a
+type that cannot be wrong:</p>
+<ul class="simple">
+<li><p>no <code class="docutils literal notranslate"><span class="pre">return</span></code> with a value: <code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">None</span></code> (stub bodies, generators and functions that end
+in <code class="docutils literal notranslate"><span class="pre">raise</span></code> excepted);</p></li>
+<li><p>every <code class="docutils literal notranslate"><span class="pre">return</span></code> a literal of one type: <code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">1</span></code> / <code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">2</span></code> give <code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">int</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">self</span></code> and <code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">cls(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">type(self)(...)</span></code>: <code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">Self</span></code> when
+<code class="docutils literal notranslate"><span class="pre">target_python</span></code> is 3.11 or later, else the class name;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">Name(...)</span></code> where <code class="docutils literal notranslate"><span class="pre">Name</span></code> is a class of the module: <code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">Name</span></code>;</p></li>
+<li><p>f-strings and <code class="docutils literal notranslate"><span class="pre">str</span></code> methods of a string literal (<code class="docutils literal notranslate"><span class="pre">&quot;,</span> <span class="pre">&quot;.join(x)</span></code>): <code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">str</span></code>;</p></li>
+<li><p>builtins whose result type is fixed: <code class="docutils literal notranslate"><span class="pre">len</span></code> / <code class="docutils literal notranslate"><span class="pre">hash</span></code> → <code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">repr</span></code> / <code class="docutils literal notranslate"><span class="pre">str</span></code> →
+<code class="docutils literal notranslate"><span class="pre">str</span></code>, <code class="docutils literal notranslate"><span class="pre">isinstance</span></code> / <code class="docutils literal notranslate"><span class="pre">hasattr</span></code> → <code class="docutils literal notranslate"><span class="pre">bool</span></code>, and so on;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">is</span></code> / <code class="docutils literal notranslate"><span class="pre">is</span> <span class="pre">not</span></code> / <code class="docutils literal notranslate"><span class="pre">in</span></code> / <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">in</span></code> tests: <code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">bool</span></code>.</p></li>
+</ul>
+<p>Nothing is inferred when two returns disagree, when the body can fall off the end after a
+<code class="docutils literal notranslate"><span class="pre">return</span></code> value (an implicit <code class="docutils literal notranslate"><span class="pre">None</span></code>), for <code class="docutils literal notranslate"><span class="pre">==</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;</span></code> comparisons (NumPy arrays
+return arrays), when a name the rule relies on is rebound in the function, or when the
+function has a decorator other than <code class="docutils literal notranslate"><span class="pre">staticmethod</span></code>, <code class="docutils literal notranslate"><span class="pre">classmethod</span></code>, <code class="docutils literal notranslate"><span class="pre">property</span></code>,
+<code class="docutils literal notranslate"><span class="pre">functools.cache</span></code> / <code class="docutils literal notranslate"><span class="pre">lru_cache</span></code> / <code class="docutils literal notranslate"><span class="pre">cached_property</span></code>, <code class="docutils literal notranslate"><span class="pre">override</span></code> or <code class="docutils literal notranslate"><span class="pre">final</span></code>.</p>
+<p>These rules apply by default because they read only the code and are exact for it; a
+written annotation, a <code class="docutils literal notranslate"><span class="pre">&#64;hint.returns</span></code> or a protocol type such as <code class="docutils literal notranslate"><span class="pre">__len__</span> <span class="pre">-&gt;</span> <span class="pre">int</span></code> always
+wins. Docstring types are prose that may be stale, so for the function’s own signature they
+stay behind <code class="docutils literal notranslate"><span class="pre">--infer-types</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Builder</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">chain</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">label</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"b</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">pick</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">other</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Builder</span><span class="p">:</span>
+    <span class="n">n</span><span class="p">:</span> <span class="nb">int</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">chain</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Builder</span><span class="p">:</span> <span class="o">...</span>   <span class="c1"># Self with target_python = "3.11"</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">label</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pick</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span> <span class="o">...</span>
+</pre></div>
+</div>
+</section>
+<section id="reading-docstrings">
+<h3>Reading docstrings<a class="headerlink" href="#reading-docstrings" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">--infer-types</span></code> reads NumPy, Google and Sphinx docstrings, from the source when the module
+is not imported (<code class="docutils literal notranslate"><span class="pre">--imports</span> <span class="pre">none</span></code>) and from the live object otherwise:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Docstring</p></th>
+<th class="head"><p>Stub</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x,</span> <span class="pre">y</span> <span class="pre">:</span> <span class="pre">int</span></code> (NumPy)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">x:</span> <span class="pre">int,</span> <span class="pre">y:</span> <span class="pre">int</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">names</span> <span class="pre">:</span> <span class="pre">list</span> <span class="pre">of</span> <span class="pre">str,</span> <span class="pre">optional</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">names:</span> <span class="pre">list[str]</span> <span class="pre">|</span> <span class="pre">None</span> <span class="pre">=</span> <span class="pre">None</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mode</span> <span class="pre">:</span> <span class="pre">{'fast',</span> <span class="pre">'slow'}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mode:</span> <span class="pre">Literal['fast',</span> <span class="pre">'slow']</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tuple</span> <span class="pre">of</span> <span class="pre">(int,</span> <span class="pre">int)</span></code> under <code class="docutils literal notranslate"><span class="pre">Returns</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">tuple[int,</span> <span class="pre">int]</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">path</span> <span class="pre">(str):</span> <span class="pre">...</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span> <span class="pre">(Any):</span> <span class="pre">...</span></code> under <code class="docutils literal notranslate"><span class="pre">Args:</span></code> (Google)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">path:</span> <span class="pre">str</span></code>, <code class="docutils literal notranslate"><span class="pre">**kwargs:</span> <span class="pre">Any</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">int:</span> <span class="pre">...</span></code> under <code class="docutils literal notranslate"><span class="pre">Yields:</span></code> / <code class="docutils literal notranslate"><span class="pre">Yields</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">Iterator[int]</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">:type</span> <span class="pre">path:</span> <span class="pre">str</span></code> and <code class="docutils literal notranslate"><span class="pre">:rtype:</span> <span class="pre">bytes</span></code> (Sphinx)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">path:</span> <span class="pre">str</span></code>, <code class="docutils literal notranslate"><span class="pre">-&gt;</span> <span class="pre">bytes</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A type made only of builtins and <code class="docutils literal notranslate"><span class="pre">typing</span></code> names becomes an annotation. Any other type
+(<code class="docutils literal notranslate"><span class="pre">array_like</span></code>, <code class="docutils literal notranslate"><span class="pre">pathlib.Path</span></code>) is kept as a <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">type:</span></code> comment on the parameter, and a
+return type is dropped. <code class="docutils literal notranslate"><span class="pre">--verbose</span></code> lists, per function, how many types were filled and
+which were kept as comments.</p>
+</section>
+<section id="aliases-from-private-modules">
+<h3>Aliases from private modules<a class="headerlink" href="#aliases-from-private-modules" title="Link to this heading">¶</a></h3>
+<p>A type alias defined in a private module (one with a <code class="docutils literal notranslate"><span class="pre">_</span></code>-prefixed part, such as
+<code class="docutils literal notranslate"><span class="pre">pkg._types</span></code>) is written as its value when the module does not list it in <code class="docutils literal notranslate"><span class="pre">__all__</span></code>:
+users of the stub cannot import it by name.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># pkg/_types.py</span>
+<span class="n">VerifyType</span> <span class="o">=</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span>
+
+<span class="c1"># pkg/api.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_types</span> <span class="k">as</span> <span class="n">_t</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">verify</span><span class="p">:</span> <span class="n">_t</span><span class="o">.</span><span class="n">VerifyType</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">verify</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p>Aliases from public modules, and aliases a private module exports through <code class="docutils literal notranslate"><span class="pre">__all__</span></code>
+(a shared <code class="docutils literal notranslate"><span class="pre">_typing</span></code> module, say), keep their names and are imported. <code class="docutils literal notranslate"><span class="pre">NewType</span></code> and
+<code class="docutils literal notranslate"><span class="pre">type</span></code> statements always keep their names. The rewrite needs the module to be imported;
+with <code class="docutils literal notranslate"><span class="pre">--no-import</span></code> the annotation is copied as written.</p>
+<p>See also: <a class="reference internal" href="compiled.html"><span class="doc">Stub compiled modules</span></a>, <a class="reference internal" href="../reference/config.html#config-infer-types"><span class="std std-ref">infer_types</span></a>, <a class="reference internal" href="../reference/api/hint.html"><span class="doc">Hints</span></a>.</p>
+</section>
 </section>
 </section>
 
@@ -400,18 +588,18 @@ comments, the module docstring and the comments right after it.</p>
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">Incremental updates</div>
+                <div class="title">Keep manual edits</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="inference.html">
+          <a class="prev-page" href="../sections/better-stubs.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Inferred types</div>
+                <div class="title">Better stubs</div>
                 
               </div>
             </a>
@@ -445,10 +633,18 @@ comments, the module docstring and the comments right after it.</p>
         <div class="toc-tree-container">
           <div class="toc-tree">
             <ul>
-<li><a class="reference internal" href="#">Hints</a><ul>
-<li><a class="reference internal" href="#example">Example</a></li>
+<li><a class="reference internal" href="#">Fill in missing signatures and types</a><ul>
+<li><a class="reference internal" href="#hints">Hints</a><ul>
 <li><a class="reference internal" href="#keeping-stubpy-a-development-dependency">Keeping stubpy a development dependency</a></li>
 <li><a class="reference internal" href="#leaving-out-a-whole-file">Leaving out a whole file</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#types-from-docstrings">Types from docstrings</a><ul>
+<li><a class="reference internal" href="#safe-return-types">Safe return types</a></li>
+<li><a class="reference internal" href="#reading-docstrings">Reading docstrings</a></li>
+<li><a class="reference internal" href="#aliases-from-private-modules">Aliases from private modules</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -464,5 +660,8 @@ comments, the module docstring and the comments right after it.</p>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=a5fa425f"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     </body>
 </html>
