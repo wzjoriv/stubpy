@@ -493,6 +493,13 @@ def test_forwarded_private_class_the_sibling_stub_drops(corpus, source_only):
         assert "_Slot" not in _stub(root, "standby.pyi")
 
 
+def test_forwarded_alias_the_module_rebinds_is_module_qualified(corpus, source_only):
+    for _, root in (corpus, source_only):  # ``standby`` defines its own ``Seconds``: the forwarded one is qualified
+        stub = _stub(root, "standby.pyi")
+        assert "from . import timing" in stub
+        assert "def rest(*, delay: timing.Seconds = 0.0) -> None: ..." in stub
+
+
 def test_class_in_a_module_of_the_same_name_and_acronym_aliases(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "runtime.pyi")

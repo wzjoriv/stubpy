@@ -221,7 +221,7 @@ class Binder:
             return Binding(name, self._written(name))
         here = ctx.module_namespace.get(name, MISSING)
         if here is not MISSING and here is not obj:
-            return None
+            return self._shadowed_runtime(name, obj, owner_ns)
         if owner_ns is ctx.module_namespace or here is obj:
             stmt = ctx.import_map.get(name)
             if stmt is None and here is MISSING:
@@ -237,6 +237,21 @@ class Binder:
         target, there = origin
         source = relative_module(target, ctx.module_name, "__path__" in ctx.module_namespace)
         return Binding(name, f"from {source} import {there}" + (f" as {name}" if there != name else ""))
+
+    def _shadowed_runtime(self, name: str, obj: Any, owner_ns: dict[str, Any]) -> Binding | None:
+        """Bind *name*, which this module defines as something else, module-qualified (``_errors.Seconds``)."""
+        ctx = self.ctx
+        assert ctx is not None
+        if owner_ns is ctx.module_namespace:
+            return None
+        if isinstance(obj, type) and not aliases_typing_form(name, obj):
+            found = self.bind_object(obj)
+            return found if found is not None and found.name != name else None
+        module_name = owner_ns.get("__name__")
+        origin = origin_of(module_name, name) if isinstance(module_name, str) else None
+        if origin is None or not _exported(*origin, ctx) or not all(p.isidentifier() for p in origin[0].split(".")):
+            return None
+        return self._module_qualified(*origin)
 
     def _bind_static(self, name: str, there: SourceModule, listed: bool) -> Binding | None:
         from ._static_names import _home, _local_names, _statement
