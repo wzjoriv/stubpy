@@ -253,8 +253,16 @@ def _parsed(text: str) -> str:
     try:
         ast.parse(text.lstrip("\ufeff"))
     except SyntaxError as exc:
-        raise MergeError(f"the merged stub would not parse ({exc}); the file is left unchanged") from exc
+        raise MergeError(f"the merged stub would not parse ({exc})") from exc
     return text
+
+
+_UNTOUCHED = ("the existing stub was left untouched: fix its '# stubpy:' markers, or run with --no-incremental "
+              "to overwrite it")
+
+
+def _capital(text: str) -> str:
+    return text[:1].upper() + text[1:]
 
 
 _UNMARKED = ("has no '# stubpy: generated begin/end' or '# stubpy: manual begin/end' markers, so it is treated as "
@@ -298,11 +306,11 @@ def read_and_merge(output_path: Path, generated: str) -> MergeResult:
     try:
         existing = output_path.read_bytes().decode("utf-8")
     except UnicodeDecodeError as exc:
-        return MergeResult(None, (MergeNote("error", f"{output_path.name} is not UTF-8: {exc}"),))
+        return MergeResult(None, (MergeNote("error", f"The existing stub is not UTF-8: {exc}; {_UNTOUCHED}"),))
     try:
         result = merge_stubs(existing, generated)
     except (MergeError, SyntaxError) as exc:
-        return MergeResult(None, (MergeNote("error", f"{output_path.name}: {exc}"),))
+        return MergeResult(None, (MergeNote("error", f"{_capital(str(exc))}; {_UNTOUCHED}"),))
     if result.text is None:
         return MergeResult(None, tuple(MergeNote(n.level, f"{output_path.name} {n.message}") for n in result.notes))
     return MergeResult(result.text, (MergeNote("info", "Incremental update: merged with the existing stub"),

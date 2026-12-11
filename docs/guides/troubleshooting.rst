@@ -15,8 +15,9 @@ A module has no stub
 
 **Cause and fix.**
 
-* The file has a ``# stubpy: ignore`` comment in its header (``--verbose`` shows
-  ``File skipped: '# stubpy: ignore' directive found``). Remove it if you want a stub; see
+* The file has a ``# stubpy: ignore`` comment in its header: the summary counts it as
+  ``1 skipped (# stubpy: ignore)``, and ``--verbose`` shows
+  ``File skipped: '# stubpy: ignore' directive found``. Remove it if you want a stub; see
   :doc:`hints`.
 * A folder target skipped it: hidden, under ``build`` or ``.venv``, or a name Python cannot
   import (``foo-bar.py``). ``--show-excluded`` names the pattern; see :ref:`what-gets-skipped`.
@@ -38,7 +39,29 @@ in the environment stubpy runs in. The stub was made from the source alone, whic
 inherited members of third-party bases and code generated at import time.
 
 **Fix.** Run stubpy in the package's environment (see :doc:`imports`), or, if the source alone
-is enough, set ``imports = "none"`` so the import is not attempted.
+is enough, pass ``--no-import`` (or set ``imports = "none"``) so the import is not attempted.
+
+``stubpy check`` reports a stale or missing stub
+-------------------------------------------------
+
+**Symptom.** ``check`` prints ``stale <path>`` or ``missing <path>`` and exits 1.
+
+**Cause.** The stub on disk differs from what ``generate`` would write now, or does not exist.
+
+**Fix.** Run ``stubpy generate`` with the same arguments and commit the result; ``--diff`` shows
+the changes first.
+
+"left untouched" after a marker error
+-------------------------------------
+
+**Symptom.** ``failed <module>`` with an ERROR such as ``Manual end marker on line 3 closes the
+generated block opened on line 1; the existing stub was left untouched``.
+
+**Cause.** The stub's ``# stubpy:`` markers do not pair up, so stubpy cannot merge safely and
+writes nothing.
+
+**Fix.** Fix the markers (see :doc:`incremental`), or run with ``--no-incremental`` to
+overwrite the stub.
 
 ``Incomplete`` in the stub
 --------------------------

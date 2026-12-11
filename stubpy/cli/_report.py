@@ -13,7 +13,11 @@ from stubpy.state.diagnostics import Level
 
 
 class Printer:
-    """Print run output: progress lines to stdout (unless quiet), diagnostics to stderr."""
+    """Print run output: progress lines to stdout (unless quiet), diagnostics to stderr.
+
+    Every line starts with a lower-case label: ``wrote``, ``would write``, ``removed``, ``stale``,
+    ``missing``, ``orphan``, ``failed``, ``skipped`` or ``warning``.
+    """
 
     def __init__(self, quiet: bool, verbose: bool) -> None:
         self.quiet = quiet
@@ -34,7 +38,7 @@ class Printer:
             skipped = result.ok and not result.text and bool(result.warnings)
             force = id(result) in failed
             if not (self.verbose or force or skipped or self.quiet) and result.import_failures:
-                self._print("note", result, result.import_failures)
+                self._print("warning", result, result.import_failures)
                 continue
             self.result_diagnostics(result, force=force, skipped=skipped)
 
@@ -48,7 +52,11 @@ class Printer:
             return
         if not shown:
             return
-        self._print("FAILED" if force else "skipped" if skipped else "note", result, shown)
+        if force:
+            label = "failed" if not result.ok else "failed (strict)"
+        else:
+            label = "skipped" if skipped else "warning"
+        self._print(label, result, shown)
 
     def _print(self, label: str, result: StubResult, shown: list) -> None:
         """Print *label*, the result's source and the *shown* diagnostics to stderr."""

@@ -19,6 +19,7 @@ and sets the exit code. A stub that does not exist yet counts as stale.
         def get(self, path: str) -> bytes: ...
    +    def close(self) -> None: ...
    Checked 2 stubs: 1 stale, 0 failed.
+   Run 'stubpy generate' with the same arguments to update them
    $ echo $?
    1
 
@@ -106,7 +107,7 @@ Stricter checks
 .. code-block:: console
 
    $ stubpy check --typecheck --strict
-   FAILED stubs/mypkg/core.pyi
+   failed (strict) stubs/mypkg/core.pyi
        [WARNING] (typecheck) core.pyi: mypy: line 4: Name "Session" is not defined [name-defined]
    Checked 2 stubs: 0 stale, 1 failed. 1 type error in the stubs.
 

@@ -9,23 +9,29 @@ from pathlib import Path
 
 from stubpy.cli._constants import EXIT_FAILED, EXIT_OK
 from stubpy.config import Config, load_config
+from stubpy.config.files import load_config_file
 from stubpy.core.api import check, generate, render
-from stubpy.core.results import Report
+from stubpy.core.results import Report, counts_tail, stubs_word
 
 from ._report import Printer
+
+_OLDEST_TARGET = Config().target_version
 
 _OVERRIDES = (
     "imports", "import_timeout", "isolate", "include_private", "include_docstrings", "infer_types", "incremental",
     "resolve_kwargs", "resolve_args", "respect_all", "union_style", "alias_style", "version_branches",
-    "verbose", "strict", "target_python", "line_length", "array_metadata", "cache", "stub_package", "typecheck", "prune",
+    "verbose", "strict", "target_python", "line_length", "array_metadata", "cache", "cache_dir", "stub_package",
+    "typecheck", "prune",
 )
 
 
 def config_from_args(args: argparse.Namespace) -> Config:
     """Build the run configuration from the command line.
 
-    Loads the nearest config file (unless ``--no-config``) and applies the
-    flags given on the command line over it.
+    Loads the nearest config file (the ``--config`` file, nothing with
+    ``--no-config``) and applies the flags given on the command line over
+    it.  Warns on stderr when ``target_python`` is older than the oldest
+    Python stubpy supports.
 
     Parameters
     ----------
@@ -37,6 +43,12 @@ def config_from_args(args: argparse.Namespace) -> Config:
     Config
         The effective configuration.
 
+    Raises
+    ------
+    ValueError
+        If both ``--config`` and ``--no-config`` are given, or the config
+        file is invalid.
+
     Examples
     --------
     >>> from stubpy.cli.parser import build_parser
@@ -45,9 +57,14 @@ def config_from_args(args: argparse.Namespace) -> Config:
     True
     """
     targets = getattr(args, "targets", None) or ([args.target] if getattr(args, "target", None) else [])
-    base = Config() if args.no_config else load_config(_search_start(targets))
+    if getattr(args, "config", None) and args.no_config:
+        raise ValueError("--config and --no-config cannot be used together")
+    if getattr(args, "config", None):
+        base = load_config_file(args.config)
+    else:
+        base = Config() if args.no_config else load_config(_search_start(targets))
     changes = {name: getattr(args, name) for name in _OVERRIDES if getattr(args, name, None) is not None}
-    if args.exclude:
+    if getattr(args, "exclude", None):
         changes["exclude"] = tuple(args.exclude)
     if getattr(args, "extend_exclude", None):
         changes["extend_exclude"] = (*base.extend_exclude, *args.extend_exclude)
@@ -56,7 +73,12 @@ def config_from_args(args: argparse.Namespace) -> Config:
         changes["imports"] = (*current, *args.allow_imports)
     if getattr(args, "deny_imports", None):
         changes["deny_imports"] = (*base.deny_imports, *args.deny_imports)
-    return base.replace(**changes)
+    cfg = base.replace(**changes)
+    if cfg.target_version < _OLDEST_TARGET:
+        oldest = ".".join(map(str, _OLDEST_TARGET))
+        print(f"stubpy: warning: target_python {cfg.target_python} is older than {oldest}, the oldest Python "
+              "stubpy supports; the stubs may use typing names it lacks", file=sys.stderr)
+    return cfg
 
 
 def _search_start(targets: list[str]) -> Path:
@@ -109,7 +131,8 @@ def run_generate(args: argparse.Namespace, cfg: Config) -> int:
                     sys.stdout.write(out.diff(result))
         if args.dry_run:
             out.diagnostics(preview)
-            out.line(f"{len(changing)} stub(s) would change, {len(preview.failed)} failed.")
+            n = len(changing)
+            out.line(f"Would write {n} {stubs_word(n)}, {len(preview.failed)} failed{counts_tail(preview)}.")
             return EXIT_OK if not preview.failed else EXIT_FAILED
     report = generate(_targets(args), args.output, config=cfg)
     _show_excluded(args, cfg, report, out)
@@ -148,13 +171,17 @@ def run_check(args: argparse.Namespace, cfg: Config) -> int:
     stale = set(report.stale)
     for result in report:
         if result.output in stale:
-            out.line(f"stale {out.rel(result.output)}")
+            label = "stale" if result.output.is_file() else "missing"
+            out.line(f"{label} {out.rel(result.output)}")
             if args.diff:
                 sys.stdout.write(out.diff(result))
     for path in report.pruned:
         out.line(f"orphan {out.rel(path)}")
     out.diagnostics(report)
     out.line(report.summary())
+    if report.stale:
+        hint = "" if args.diff else "; add --diff to see the changes"
+        out.line(f"Run 'stubpy generate' with the same arguments to update them{hint}")
     return EXIT_OK if report.ok else EXIT_FAILED
 
 

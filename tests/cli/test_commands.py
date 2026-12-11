@@ -93,7 +93,7 @@ class TestGenerate:
         (pkg / "bad.py").write_text("def kaput(:\n")
         assert main([str(pkg), "-o", str(tmp_path / "stubs")]) == 1
         err = capsys.readouterr().err
-        assert "FAILED" in err and "bad.py" in err
+        assert "failed " in err and "bad.py" in err
 
     def test_strict_fails_on_warnings(self, tmp_path):
         src = tmp_path / "mod.py"
