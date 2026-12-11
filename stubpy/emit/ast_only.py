@@ -121,7 +121,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     if not is_sta and resolved is not None:
         params_with_hints = [(p, h) for p, h in params_with_hints if p.name != ("cls" if is_cls else "self")]
     params_with_hints = with_separators(params_with_hints)
-    self_prefix = [] if is_sta else [receiver_text("cls" if is_cls else "self", receiver)]
+    self_prefix = [] if is_sta else [receiver_text("cls" if is_cls else "self", bind_own_imports(receiver, ctx))]
     protocol = dunder_param_types(minfo.name, [p for p, _ in params_with_hints]) if owner is not None else {}
     param_strs = self_prefix + render_params(params_with_hints, lambda p, h: format_param(
         p, h, ctx,

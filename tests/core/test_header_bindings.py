@@ -21,3 +21,15 @@ def test_header_imports_written_names_only(tmp_path):
     stub = next((tmp_path / "out").rglob("mod.pyi")).read_text()
     assert "from decimal import Decimal" in stub
     assert "OrderedDict" not in stub
+
+
+def test_a_name_the_stub_redefines_is_not_imported(tmp_path):
+    src = tmp_path / "rebound.py"
+    src.write_text(
+        "from fnmatch import fnmatch\n"
+        "old_fnmatch = fnmatch\n\n"
+        "def fnmatch(name, pat):\n"
+        "    return old_fnmatch(name, pat)\n"
+    )
+    stub = stubpy.render(src).text
+    assert "import fnmatch" not in stub and "old_fnmatch = fnmatch" in stub

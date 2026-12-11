@@ -207,7 +207,7 @@ def _receiver(raw: Any, method_info: FunctionInfo | None, default: str, ctx: Stu
     text = (method_info.raw_arg_annotations.get(first.name) if method_info is not None else None) or ""
     if not text and first.annotation is not inspect.Parameter.empty:
         text = annotation_to_str(get_hints_for_method(raw).get(first.name, first.annotation), ctx)
-    return receiver_text(default, text)
+    return receiver_text(default, bind_own_imports(text, ctx))
 
 
 def generate_method_stub(

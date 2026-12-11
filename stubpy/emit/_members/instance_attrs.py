@@ -13,6 +13,7 @@ from stubpy.state.context import StubContext
 from .._source.static import bind_names, names_in, resolver_of
 from ..annotations.private_aliases import inline_private_aliases
 from ..annotations.style import style_text
+from ..typetext import bind_own_imports
 from .names import bare_final_default, declarable
 
 _GENERIC_BASES: frozenset[str] = frozenset({"Generic", "Protocol", "typing.Generic", "typing.Protocol"})
@@ -143,7 +144,7 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
         if name in seen or not declarable(name) or hidden(name, ctx.config):
             return
         seen.add(name)
-        text = style_text(inline_private_aliases(text, ctx.module_namespace, ctx), ctx) or text
+        text = bind_own_imports(style_text(inline_private_aliases(text, ctx.module_namespace, ctx), ctx) or text, ctx)
         lines.append(f"{indent}{name}: {text}{bare_final_default(text)}")  # self.x: Final = v needs its = ...
 
     for name, text in descriptor_types(info, ctx).items():

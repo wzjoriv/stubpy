@@ -32,6 +32,7 @@ _SUPPLIED_HOMES: dict[str, str] = {
     **dict.fromkeys(("Enum", "IntEnum", "StrEnum", "Flag", "IntFlag"), "enum"),
     **dict.fromkeys(("dataclass", "InitVar", "KW_ONLY"), "dataclasses"), "partial": "functools",
 }
+_STUB_DEFINED = frozenset({"ClassSymbol", "FunctionSymbol", "OverloadGroup"})
 _STANDARD_HOMES = frozenset({"typing", "typing_extensions", "collections", "abc", "dataclasses", "enum"})
 _HOME_MODULES = frozenset(_SUPPLIED_HOMES.values()) | {"typing_extensions", "_collections_abc"}
 TYPEVARS: tuple[type, ...] = tuple(t for t in (getattr(typing, n, None) for n in ("TypeVar", "ParamSpec", "TypeVarTuple"))
@@ -103,6 +104,9 @@ class Binder:
         """The statement binding *name* in the stub: the source's own import, else stubpy's supplied home."""
         ctx = self.ctx
         assert ctx is not None
+        table = ctx.symbol_table
+        if table is not None and type(table.get(name)).__name__ in _STUB_DEFINED:
+            return None  # the stub defines it (an import of the same name would be a redefinition)
         stmt = self._source_statement(name)
         if stmt is not None:
             return stmt
