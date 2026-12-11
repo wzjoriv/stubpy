@@ -1,6 +1,8 @@
 """Tests for stubpy.config.options: Config."""
 from __future__ import annotations
 
+import pytest
+
 from stubpy.config import Config
 
 
@@ -135,3 +137,19 @@ class TestReplaceAndFromDict:
         import dataclasses
         cfg = Config(imports="none", exclude=["x"], output_dir="stubs", strict=True)
         assert Config.from_dict(dataclasses.asdict(cfg)) == cfg
+
+
+class TestFromDictCollectsErrors:
+    def test_every_problem_in_one_message(self):
+        with pytest.raises(ValueError) as exc:
+            Config.from_dict({"include_privat": True, "union_style": "old", "line_length": -3, "strict": True})
+        text = str(exc.value)
+        assert text.startswith("3 invalid settings:")
+        assert "did you mean 'include_private'" in text and "union_style" in text and "line_length" in text
+
+    def test_one_problem_keeps_its_message_and_type(self):
+        with pytest.raises(TypeError, match="verbose must be a bool"):
+            Config.from_dict({"verbose": "yes"})
+
+    def test_docstring_has_no_repeated_sentence(self):
+        assert Config.__doc__.count("Pass one to") == 1
