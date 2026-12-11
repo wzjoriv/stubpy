@@ -857,3 +857,16 @@ def test_module_type_checking_declarations_reach_the_stub_outside_all(corpus, so
     for _, root in (corpus, source_only):
         stub = _stub(root, "components.pyi")
         assert "arc: int" in stub and "charts: _ChartGroup" in stub and "class _ChartGroup:" in stub
+
+
+def test_required_from_a_merged_private_typeddict_base_is_imported(corpus):
+    stub = _stub(corpus[1], "io/plain.pyi")
+    assert "    width: Required[int]" in _section(stub, "class LineOptions")
+    assert "import Required" in stub and "Incomplete" not in stub
+
+
+def test_a_function_that_redefines_its_own_import_is_not_imported(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "compat.pyi")
+        assert "def fnmatch(name: builtins.str, pattern: builtins.str) -> bool: ..." in stub
+        assert "import fnmatch" not in stub and "std_fnmatch = fnmatch" in stub
