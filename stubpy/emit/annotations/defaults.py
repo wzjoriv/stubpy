@@ -4,20 +4,19 @@ Rendering of default values: a valid literal, an in-scope name, or ``...``.
 from __future__ import annotations
 
 import ast
-import builtins
 import enum
 import inspect
 import math
-import sys
 import types
 from typing import Any
 
-from stubpy._constants import ENUM_BASE_NAMES, TARGET_MODULE_PREFIX
+from stubpy._constants import ENUM_BASE_NAMES
 from stubpy._names import is_private_name
 from stubpy.analysis.harvest.models import NonLiteralDefault
-from stubpy.analysis.origins import relative_module
 from stubpy.emit._constants import MAX_DEFAULT_CONTAINER_ITEMS, MAX_DEFAULT_INT_BITS, MAX_DEFAULT_LITERAL_LEN
 from stubpy.state.context import StubContext
+
+from ..typetext import Binder
 
 ELLIPSIS = "..."
 
@@ -57,19 +56,9 @@ def _literal(value: Any, depth: int, limit: bool) -> str | None:
 
 
 def builtin_type_name(obj: Any, ctx: StubContext | None) -> str | None:
-    """Return the stub name of a type defined in C: its builtin name, or ``types.X`` (importing :mod:`types`).
-
-    ``types.ModuleType`` reports ``builtins.module``, which is not a name in scope.
-    """
-    name = getattr(obj, "__name__", None)
-    if isinstance(name, str) and getattr(builtins, name, None) is obj:
-        return name
-    exported = next((n for n, v in list(vars(types).items()) if v is obj and not n.startswith("_")), None)
-    if exported is None:
-        return None
-    if ctx is not None:
-        ctx.extra_imports["types"] = "import types"
-    return f"types.{exported}"
+    """Return the stub name of a type defined in C: its builtin name, or ``types.X`` (importing :mod:`types`)."""
+    binder = Binder(ctx)
+    return binder.record(binder.bind_builtin(obj))
 
 
 def name_in_scope(obj: Any, ctx: StubContext | None) -> str | None:
@@ -79,111 +68,8 @@ def name_in_scope(obj: Any, ctx: StubContext | None) -> str | None:
     source's own import is reused, or an absolute import is added when the
     defining module is importable.
     """
-    qualname = _true_qualname(obj)
-    module = _public_home(getattr(obj, "__module__", None), qualname, obj)
-    if ctx is None:
-        return qualname if isinstance(qualname, str) and "<" not in qualname else getattr(obj, "__name__", None)
-    if not isinstance(qualname, str) or not isinstance(module, str) or "<" in qualname:
-        return None
-    if module == "builtins":
-        return builtin_type_name(obj, ctx)
-    head = qualname.split(".")[0]
-    if module == ctx.module_name or ctx.module_namespace.get(head) is obj and _defined_in_source(head, ctx):
-        return qualname
-    if _shadowed(head, obj, ctx) and all(part.isidentifier() for part in module.split(".")):
-        return _module_qualified(module, qualname, ctx)
-    stmt = ctx.import_map.get(head)
-    if stmt is not None and not stmt.endswith("*"):
-        ctx.extra_imports[head] = stmt
-        bound = ctx.module_namespace.get(head) if ctx.module_namespace else None
-        if isinstance(bound, types.ModuleType) and bound is not obj and getattr(bound, "__name__", None) == module:
-            return f"{head}.{qualname}"
-        return qualname
-    if module.startswith(TARGET_MODULE_PREFIX) or module == "__main__" or not all(
-        part.isidentifier() for part in module.split(".")
-    ):
-        return None
-    source = relative_module(module, ctx.module_name, "__path__" in ctx.module_namespace)
-    ctx.extra_imports[head] = f"from {source} import {head}"
-    return qualname
-
-
-def _true_qualname(obj: Any) -> Any:
-    """``__qualname__``, or ``__name__`` when a metaclass rewrote the former to something its module does not
-    resolve (celery's ``StepType`` sets it to ``"celery.bootsteps.Step"``)."""
-    qualname = getattr(obj, "__qualname__", None)
-    name = getattr(obj, "__name__", None)
-    module = sys.modules.get(getattr(obj, "__module__", None) or "")
-    if not isinstance(qualname, str) or not isinstance(name, str) or module is None or "<" in qualname:
-        return qualname
-    found: Any = module
-    for part in qualname.split("."):
-        found = getattr(found, part, None)
-    return name if found is not obj and getattr(module, name, None) is obj else qualname
-
-
-def _public_home(module: Any, qualname: Any, obj: Any) -> Any:
-    """*module*, or the public module it implements when that exposes *obj* too (``_pydatetime`` gives ``datetime``).
-
-    Examples
-    --------
-    >>> _public_home("_collections_abc", "Sized", __import__("collections.abc").abc.Sized)
-    '_collections_abc'
-    """
-    if not isinstance(module, str) or not module.startswith("_") or not isinstance(qualname, str):
-        return module
-    for public in (module[1:], module[3:] if module.startswith("_py") else None):
-        target = sys.modules.get(public) if public else None
-        if target is not None and getattr(target, qualname.split(".")[0], None) is obj:
-            return public
-    return module
-
-
-def _defined_in_source(name: str, ctx: StubContext) -> bool:
-    """True when the module's own source defines class *name* (its ``__module__`` may name a public package).
-
-    A ``Name = module.Class`` alias counts: the stub writes it, so *name* is bound there.
-    """
-    table = ctx.symbol_table
-    sym = table.get(name) if table is not None else None
-    if sym is None and table is not None:
-        hidden = table.get(name, hidden=True)
-        sym = hidden if type(hidden).__name__ == "VariableSymbol" else None
-    info = getattr(sym, "ast_info", None)
-    if sym is None or info is None:
-        return False
-    if type(sym).__name__ == "ClassSymbol":
-        return True
-    if type(sym).__name__ != "VariableSymbol":
-        return False
-    module = ctx.source_module
-    values = [v.value_repr for v in module.symbols.variables if v.name == name] if module is not None else []
-    return any(_dotted_name(v) for v in [getattr(info, "value_repr", None), *values])
-
-
-def _dotted_name(value: str | None) -> bool:
-    return bool(value) and "." in value and all(part.isidentifier() for part in value.split("."))
-
-
-def _shadowed(head: str, obj: Any, ctx: StubContext) -> bool:
-    """True when the current module defines its own *head*, so the imported class cannot keep that name."""
-    local = ctx.module_namespace.get(head)
-    return local is not None and local is not obj and getattr(local, "__module__", None) == ctx.module_name
-
-
-def _module_qualified(module: str, qualname: str, ctx: StubContext) -> str:
-    """Import *module* itself and return ``module_tail.Qualname`` (``from .. import _ext`` then ``_ext.Cls``).
-
-    The module is imported from its parent package, also when that module is the current
-    module's own package (``from dpk import parsers`` in ``dpk.parsers.null``).
-    """
-    parent, _, tail = module.rpartition(".")
-    if parent:
-        source = relative_module(parent, ctx.module_name, "__path__" in ctx.module_namespace)
-        ctx.extra_imports[tail] = f"from {source} import {tail}"
-    else:
-        ctx.extra_imports[tail] = f"import {tail}"
-    return f"{tail}.{qualname}"
+    binder = Binder(ctx)
+    return binder.record(binder.bind_object(obj))
 
 
 def _enum_member(value: enum.Enum, ctx: StubContext | None) -> str | None:

@@ -6,18 +6,24 @@ from __future__ import annotations
 import ast
 import builtins
 import inspect
-import sys
 import types
-import typing
 from typing import Any
 
 from stubpy._constants import TYPING_BACKPORTS, TYPING_CANDIDATES
-from stubpy.analysis.origins import is_named_type, origin_of, relative_module
+from stubpy.analysis.origins import is_named_type, origin_of
 from stubpy.resolve import function_info_of, get_hints_for_method
 from stubpy.state.context import StubContext
 
-from ..typetext import TypeText, accept, bind_written_in, staged
-from .defaults import name_in_scope
+from ..typetext import (
+    MISSING,
+    TYPEVARS,
+    Binder,
+    TypeText,
+    accept,
+    aliases_typing_form,
+    bind_written_in,
+    staged,
+)
 from .private_aliases import inline_private_aliases, is_hidden_alias
 from .registry import annotation_to_str
 from .style import restyle
@@ -60,50 +66,15 @@ def _roots(tree: ast.expr) -> list[tuple[str, ast.expr]] | None:
 def _lookup(name: str, namespace: dict[str, Any]) -> Any:
     if name in namespace:
         return namespace[name]
-    return getattr(builtins, name, _MISSING)
+    return getattr(builtins, name, MISSING)
 
 
-_MISSING = object()
-_TYPEVARS: tuple[type, ...] = tuple(t for t in (getattr(typing, n, None) for n in ("TypeVar", "ParamSpec", "TypeVarTuple"))
-                                    if isinstance(t, type))
 
 
 def _bind(name: str, obj: Any, owner_ns: dict[str, Any], ctx: StubContext) -> bool:
     """Make *name* (bound to *obj* where the annotation was written) available in the stub; ``False`` if impossible."""
-    if getattr(builtins, name, _MISSING) is obj:
-        return True
-    if (name in TYPING_CANDIDATES or name in TYPING_BACKPORTS) and getattr(obj, "__module__", "") in (
-        "typing", "typing_extensions", "collections.abc", "abc", "builtins",
-    ):
-        return True
-    here = ctx.module_namespace.get(name, _MISSING)
-    if here is not _MISSING and here is not obj:
-        return False
-    if owner_ns is ctx.module_namespace or here is obj:
-        stmt = ctx.import_map.get(name)
-        if stmt is not None and not stmt.endswith("*"):
-            ctx.extra_imports[name] = stmt
-        return stmt is not None or here is not _MISSING
-    if isinstance(obj, type) and not _aliases_typing_form(name, obj):
-        return name_in_scope(obj, ctx) == name
-    module_name = owner_ns.get("__name__")
-    origin = origin_of(module_name, name) if isinstance(module_name, str) else None
-    if origin is None or not _exported(*origin):
-        return False
-    target, there = origin
-    is_package = "__path__" in ctx.module_namespace
-    source = relative_module(target, ctx.module_name, is_package)
-    ctx.extra_imports[name] = f"from {source} import {there}" + (f" as {name}" if there != name else "")
-    return True
-
-
-def _exported(module_name: str, name: str) -> bool:
-    """Return ``True`` when the stub of *module_name* will define *name*: public and in ``__all__`` if any."""
-    if name.startswith("_"):
-        return False
-    module = sys.modules.get(module_name)
-    names = getattr(module, "__all__", None) if module is not None else None
-    return not isinstance(names, (list, tuple)) or name in names
+    binder = Binder(ctx)
+    return binder.record(binder.bind(name, obj, owner_ns)) is not None
 
 
 def _chain_objects(tree: ast.expr, namespace: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -122,9 +93,9 @@ def _chain_objects(tree: ast.expr, namespace: dict[str, Any]) -> list[tuple[str,
         obj = _lookup(cur.id, namespace)
         for part in reversed(parts):
             try:
-                obj = getattr(obj, part, _MISSING)
+                obj = getattr(obj, part, MISSING)
             except Exception:
-                obj = _MISSING
+                obj = MISSING
         found.append((".".join([cur.id, *reversed(parts)]), obj))
     return found
 
@@ -164,10 +135,10 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
         if not roots:
             return None
         objects = {name: _lookup(name, namespace) for name, _ in roots}
-        if any(obj is _MISSING for obj in objects.values()):
+        if any(obj is MISSING for obj in objects.values()):
             return None
         candidates = list(objects.items()) + _chain_objects(tree, namespace)
-        if not any((is_named_type(obj) and not _is_typing_form(name, obj)) or _aliases_typing_form(name, obj)
+        if not any((is_named_type(obj) and not _is_typing_form(name, obj)) or aliases_typing_form(name, obj)
                    or _renamed_typevar(name, obj) or _declared_alias(name, ctx) or _parameterized(name, obj, namespace)
                    for name, obj in candidates):
             return None
@@ -208,13 +179,7 @@ def _is_typing_form(name: str, obj: Any) -> bool:
 
 def _renamed_typevar(name: str, obj: Any) -> bool:
     """Return ``True`` for a TypeVar bound under another name (pandas ``NDFrameT = T`` outside ``TYPE_CHECKING``)."""
-    return isinstance(obj, _TYPEVARS) and "." not in name and getattr(obj, "__name__", name) != name
-
-
-def _aliases_typing_form(name: str, obj: Any) -> bool:
-    """Return ``True`` for a module name bound to a ``typing`` form under another name, such as ``Value = Any``."""
-    return (getattr(obj, "__module__", "") in ("typing", "typing_extensions") and "." not in name
-            and name not in TYPING_CANDIDATES and name not in TYPING_BACKPORTS and not isinstance(obj, _TYPEVARS))
+    return isinstance(obj, TYPEVARS) and "." not in name and getattr(obj, "__name__", name) != name
 
 
 def hint_text(fn: Any, key: str, ctx: StubContext) -> str:

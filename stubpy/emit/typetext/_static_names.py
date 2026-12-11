@@ -4,11 +4,9 @@ that make them valid in the stub being written.
 """
 from __future__ import annotations
 
-import builtins
 import sys
 from pathlib import Path
 
-from stubpy._constants import TYPING_BACKPORTS, TYPING_CANDIDATES
 from stubpy.analysis import vfs
 from stubpy.analysis.exports import static_all
 from stubpy.analysis.origins import relative_module
@@ -55,20 +53,16 @@ def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool
 def name_imports(names: list[str], there: SourceModule, ctx: StubContext, *,
                  listed: bool = False) -> dict[str, str] | None:
     """The imports (``{name: statement}``) binding *names*, written in *there*, in the caller's stub, or ``None``."""
-    local = _local_names(ctx.source_module)
+    from ._binder import Binder
+
+    binder = Binder(ctx)
     needed: dict[str, str] = {}
     for name in names:
-        if hasattr(builtins, name) or name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
-            continue
-        if name in local:
-            stmt = ctx.import_map.get(name)
-            if stmt is not None:
-                needed[name] = stmt
-            continue
-        stmt = _statement(name, there, ctx, listed=listed)
-        if stmt is None:
+        found = binder.bind(name, origin=there, listed=listed)
+        if found is None:
             return None
-        needed[name] = stmt
+        if found.statement is not None:
+            needed[name] = found.statement
     return needed
 
 
