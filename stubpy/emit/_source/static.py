@@ -21,7 +21,7 @@ from stubpy.resolve.static import (
 )
 from stubpy.state.context import StubContext
 
-from ..typetext import name_imports
+from ..typetext import name_bindings, name_imports, respelled
 
 _ELLIPSIS = NonLiteralDefault("...")
 
@@ -166,8 +166,14 @@ def bind_foreign(p: inspect.Parameter, h: dict, ctx: StubContext) -> ParamWithHi
         return p, h
     if isinstance(p.annotation, str):
         names = names_in(p.annotation)
-        if names is None or not bind_names(names, there, ctx):
+        found = name_bindings(names, there, ctx) if names is not None else None
+        if found is None:
             p = p.replace(annotation=inspect.Parameter.empty)
+        else:
+            binder = Binder(ctx)
+            for binding in found.values():
+                binder.record(binding)
+            p = p.replace(annotation=respelled(p.annotation, found))
     if isinstance(p.default, NonLiteralDefault) and repr(p.default) != "...":
         names = names_in(repr(p.default))
         if names is None or not bind_names(names, there, ctx, listed=True):

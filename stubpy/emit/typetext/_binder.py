@@ -236,7 +236,7 @@ class Binder:
         return Binding(name, f"from {source} import {there}" + (f" as {name}" if there != name else ""))
 
     def _bind_static(self, name: str, there: SourceModule, listed: bool) -> Binding | None:
-        from ._static_names import _local_names, _statement
+        from ._static_names import _home, _local_names, _statement
 
         ctx = self.ctx
         assert ctx is not None
@@ -245,19 +245,27 @@ class Binder:
                 return Binding(name)
             if name in TYPING_CANDIDATES or name in TYPING_BACKPORTS:
                 return Binding(name, self._written(name))
-        if name in _local_names(ctx.source_module):
-            return Binding(name, ctx.import_map.get(name))
+        here = ctx.source_module
+        if name in _local_names(here):
+            home = _home(name, there)
+            if there.name == here.name or home is None or home == _home(name, here) or not all(
+                part.isidentifier() for part in home.split(".")
+            ):
+                return Binding(name, ctx.import_map.get(name))
+            return self._module_qualified(home, name, here)  # shadowed here: ``_errors.TimeoutError``
         stmt = _statement(name, there, ctx, listed=listed)
         return Binding(name, stmt) if stmt is not None else None
 
-    def _module_qualified(self, module: str, qualname: str) -> Binding:
+    def _module_qualified(self, module: str, qualname: str, here: SourceModule | None = None) -> Binding:
         """Import *module* itself and spell ``module_tail.Qualname`` (``from .. import _ext`` then ``_ext.Cls``),
-        also when that module is the current module's own package."""
+        also when that module is the current module's own package; *here* is the harvested current module."""
         ctx = self.ctx
         assert ctx is not None
         parent, _, tail = module.rpartition(".")
         if parent:
-            source = relative_module(parent, ctx.module_name, "__path__" in ctx.module_namespace)
+            current, package = (here.name, here.is_package) if here is not None else (
+                ctx.module_name, "__path__" in ctx.module_namespace)
+            source = relative_module(parent, current, package)
             return Binding(f"{tail}.{qualname}", f"from {source} import {tail}")
         return Binding(f"{tail}.{qualname}", f"import {tail}")
 
