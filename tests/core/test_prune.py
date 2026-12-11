@@ -67,12 +67,15 @@ def test_git_unrunnable_outside_repository_still_prunes(tmp_path, monkeypatch):
     orphan = pkg / "shapes" / "_basic.pyi"
     orphan.write_text("x: int\n")
 
-    def no_processes(*args, **kwargs):
-        raise OSError(138, "processes unsupported")
-
-    monkeypatch.setattr("stubpy.core._writing.prune.subprocess.run", no_processes)
+    monkeypatch.setattr("stubpy.core._writing.prune.run_bounded", lambda *args, **kwargs: None)  # git cannot run
     monkeypatch.setattr("stubpy.core._writing.prune._inside_repository", lambda folder: False)
     assert generate(pkg, config=CFG).pruned == [orphan.resolve()]
     monkeypatch.setattr("stubpy.core._writing.prune._inside_repository", lambda folder: True)
     orphan.write_text("x: int\n")
     assert generate(pkg, config=CFG).pruned == [] and orphan.exists()
+
+
+def test_folder_that_vanished_mid_run_prunes_nothing(tmp_path):
+    from stubpy.core._writing.prune import _git_tracked
+
+    assert _git_tracked(tmp_path / "removed worktree") is None

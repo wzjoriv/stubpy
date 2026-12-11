@@ -34,3 +34,13 @@ def test_star_imports_leave_the_text_alone():
 def test_non_ascii_text_keeps_its_offsets():
     text, _ = bind_or_replace("def f(é: Gone = 'ü') -> None: ...\n")
     assert text == "def f(é: Incomplete = 'ü') -> None: ...\n"
+
+
+def test_member_a_closed_stub_class_lacks_is_replaced():
+    text, names = bind_or_replace("class Outer:\n    x: int\ndef f() -> Outer.Inner: ...\ndef g() -> Outer.x: ...\n")
+    assert "def f() -> Incomplete: ..." in text and "def g() -> Outer.x: ..." in text and names == ["Outer"]
+
+
+def test_member_of_a_class_with_bases_is_left_alone():
+    body = "class Base: ...\nclass Child(Base): ...\ndef h() -> Child.Inherited: ...\n"
+    assert bind_or_replace(body) == (body, [])

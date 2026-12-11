@@ -7,12 +7,12 @@ import importlib.util
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 from dataclasses import replace
 from pathlib import Path
 
+from stubpy._process import run_bounded
 from stubpy.config.options import Config
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
@@ -61,23 +61,23 @@ def typecheck(report: Report, config: Config) -> Report:
     return report
 
 
+_CHECK_TIMEOUT = 1800.0  # seconds; a checker past it is killed with its children and reported as unavailable
+
+
 def _run(paths: list[Path], version: str) -> tuple[str, list[tuple[Path, str, str, str | None]]] | None:
     """``(checker, [(stub, line, message, code)])`` from mypy or pyright; ``None`` when neither is available."""
     root = Path(os.path.commonpath([str(p.parent) for p in paths]))
     if importlib.util.find_spec("mypy") is not None:
         with tempfile.TemporaryDirectory() as cache:
-            out = subprocess.run(
+            done = run_bounded(
                 [sys.executable, "-m", "mypy", *map(str, paths), "--no-error-summary", "--hide-error-context",
                  "--show-error-codes", "--follow-imports", "silent", "--python-version", version,
-                 "--cache-dir", cache, "--no-color-output"],
-                cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            ).stdout
-        return "mypy", _parse(out, _MYPY_LINE, root)
+                 "--cache-dir", cache, "--no-color-output"], root, _CHECK_TIMEOUT)
+        return ("mypy", _parse(done.stdout, _MYPY_LINE, root)) if done is not None else None
     pyright = shutil.which("pyright")
     if pyright is not None:
-        out = subprocess.run([pyright, "--pythonversion", version, *map(str, paths)], cwd=root,
-                             capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
-        return "pyright", _parse(out, _PYRIGHT_LINE, root)
+        done = run_bounded([pyright, "--pythonversion", version, *map(str, paths)], root, _CHECK_TIMEOUT)
+        return ("pyright", _parse(done.stdout, _PYRIGHT_LINE, root)) if done is not None else None
     return None
 
 

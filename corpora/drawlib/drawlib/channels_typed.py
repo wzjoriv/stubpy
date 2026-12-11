@@ -13,5 +13,10 @@ class Channels:
 
         def checked(self) -> bool: ...
 
+        class Range:
+            low: int
+
+        def span(self) -> Channels.Range: ...
+
     def count(self) -> int:
         return 3
