@@ -6,13 +6,9 @@ Generate accurate `.pyi` stubs for your Python package, with `**kwargs` and `*ar
 [![Docs](https://github.com/wzjoriv/stubpy/actions/workflows/docs.yml/badge.svg)](https://github.com/wzjoriv/stubpy/actions/workflows/docs.yml)
 [![PyPI](https://img.shields.io/pypi/v/stubpy)](https://pypi.org/project/stubpy/)
 [![Python](https://img.shields.io/pypi/pyversions/stubpy)](https://pypi.org/project/stubpy/)
-[![CPython 3.10-3.15](https://img.shields.io/badge/CPython-3.10%E2%80%933.15-blue)](https://github.com/wzjoriv/stubpy/actions/workflows/ci.yml)
-[![PyPy](https://img.shields.io/badge/PyPy-3.11-blue)](https://github.com/wzjoriv/stubpy/actions/workflows/ci.yml)
-[![GraalPy](https://img.shields.io/badge/GraalPy-25-blue)](https://github.com/wzjoriv/stubpy/actions/workflows/ci.yml)
 [![Free-threaded](https://img.shields.io/badge/free--threaded-3.14t-blue)](https://github.com/wzjoriv/stubpy/actions/workflows/ci.yml)
 [![Pyodide](https://img.shields.io/badge/pyodide-supported-blue)](https://github.com/wzjoriv/stubpy/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/wzjoriv/stubpy/blob/main/LICENSE)
-[![Documentation](https://img.shields.io/badge/docs-wzjoriv.github.io%2Fstubpy-blue)](https://wzjoriv.github.io/stubpy)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
 ## Features
@@ -135,7 +131,8 @@ repos:
 
 - [Quickstart](https://wzjoriv.github.io/stubpy/stable/start/quickstart.html)
 - [Examples](https://wzjoriv.github.io/stubpy/stable/start/examples.html): a numbered learning path, each example also as a notebook ([on GitHub](https://github.com/wzjoriv/stubpy/tree/main/examples))
-- [Command line](https://wzjoriv.github.io/stubpy/stable/guides/cli.html) and [configuration](https://wzjoriv.github.io/stubpy/stable/guides/configuration.html)
+- [Generate stubs for your package](https://wzjoriv.github.io/stubpy/stable/guides/first-stubs.html) and the [other guides](https://wzjoriv.github.io/stubpy/stable/sections/guides.html)
+- [Command line](https://wzjoriv.github.io/stubpy/stable/reference/cli.html) and [configuration keys](https://wzjoriv.github.io/stubpy/stable/reference/config.html)
 - [`*args` / `**kwargs` back-tracing](https://wzjoriv.github.io/stubpy/stable/guides/forwarding.html)
 - [CI and pre-commit](https://wzjoriv.github.io/stubpy/stable/guides/ci.html)
 - [API reference](https://wzjoriv.github.io/stubpy/stable/reference/api/index.html)

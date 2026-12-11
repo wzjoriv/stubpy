@@ -1,9 +1,9 @@
-Stub-only packages
-==================
+Publish a stub-only package
+===========================
 
-A stub-only package ships a library's stubs on their own, the way typeshed publishes
-``types-*`` packages (:pep:`561`). Use it when you stub a library you do not maintain, or
-want the stubs released separately from the code.
+After this page you can release a library's stubs as their own ``<pkg>-stubs`` distribution,
+the way typeshed publishes ``types-*`` packages (:pep:`561`). Use it when you stub a library you
+do not maintain, or want the stubs released separately from the code.
 
 .. code-block:: console
 
@@ -32,3 +32,21 @@ checker still reads the package's own inline types for modules the stubs leave o
 
 stubpy rewrites both files on every run. ``stubpy check --stub-package`` reports them as
 stale when they are missing or differ, as it does for stubs.
+
+Stubs for a library you don't maintain
+--------------------------------------
+
+Install the library, then name it by module; stubpy finds its files through the import:
+
+.. code-block:: console
+
+   $ pip install somelib stubpy
+   $ stubpy somelib -o dist-stubs --stub-package
+   $ cd dist-stubs/somelib-stubs && pip wheel --no-deps .
+
+The version comes from the installed ``somelib``, so rebuild the stubs for each release you
+support. You cannot add :doc:`hints` to its source, so put corrections in
+:doc:`manual blocks <incremental>`, which regenerating keeps. If importing the library has side
+effects, use a narrower policy (:doc:`imports`).
+
+See also: :ref:`stub_package <config-stub_package>`, :doc:`first-stubs`.
