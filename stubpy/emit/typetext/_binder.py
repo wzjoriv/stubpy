@@ -231,12 +231,27 @@ class Binder:
             found = self.bind_object(obj)
             return found if found is not None and found.name == name else None
         module_name = owner_ns.get("__name__")
+        star = self._star_bound(name, module_name)
+        if star is not None:
+            return star
         origin = origin_of(module_name, name) if isinstance(module_name, str) else None
         if origin is None or not _exported(*origin, ctx):
             return None
         target, there = origin
         source = relative_module(target, ctx.module_name, "__path__" in ctx.module_namespace)
         return Binding(name, f"from {source} import {there}" + (f" as {name}" if there != name else ""))
+
+    def _star_bound(self, name: str, module_name: Any) -> Binding | None:
+        """Bind *name*, which module *module_name* of the run binds only by a star import, by name from its home."""
+        from ._static_names import _local_names, _star_statement
+
+        ctx = self.ctx
+        assert ctx is not None
+        there = _harvested(sys.modules.get(module_name), ctx) if isinstance(module_name, str) else None
+        if there is None or name in _local_names(there):
+            return None
+        stmt = _star_statement(name, there, ctx, {there.name})
+        return Binding(name, stmt) if stmt is not None else None
 
     def _shadowed_runtime(self, name: str, obj: Any, owner_ns: dict[str, Any]) -> Binding | None:
         """Bind *name*, which this module defines as something else, module-qualified (``_errors.Seconds``)."""

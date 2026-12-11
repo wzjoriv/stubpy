@@ -110,8 +110,10 @@ def _home(name: str, there: SourceModule) -> str | None:
     return there.name if name in _local_names(there) else None
 
 
-def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool = False) -> str | None:
-    """Return an import statement binding *name* as the module *there* binds it; *listed* limits its own names to ``__all__``."""
+def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool = False,
+               seen: set[str] | None = None) -> str | None:
+    """Return an import statement binding *name* as the module *there* binds it (through its star imports too);
+    *listed* limits its own names to ``__all__``."""
     here = ctx.source_module
     sym = there.symbols
     imp = next((i for i in reversed(sym.imports) if i.local == name and i.name != "*"), None)
@@ -123,6 +125,21 @@ def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool
         return f"from {source} import {imp.name}{alias}"
     if stub_defines(name, there, ctx, listed=listed):
         return f"from {relative_module(there.name, here.name, here.is_package)} import {name}"
+    return _star_statement(name, there, ctx, (seen or set()) | {there.name})
+
+
+def _star_statement(name: str, there: SourceModule, ctx: StubContext, seen: set[str]) -> str | None:
+    """The import of *name* when *there* binds it by ``from x import *``: by name, as ``x`` binds it."""
+    if ctx.source_index is None or name.startswith("_"):
+        return None
+    for imp in reversed(there.symbols.imports):
+        target = ctx.source_index.import_from(there, imp.module) if imp.name == "*" and imp.module else None
+        if target is None or target.name in seen or not _listed(name, target):
+            continue
+        seen.add(target.name)
+        stmt = _statement(name, target, ctx, listed=True, seen=seen)
+        if stmt is not None:
+            return stmt
     return None
 
 

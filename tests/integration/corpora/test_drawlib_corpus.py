@@ -500,6 +500,13 @@ def test_forwarded_alias_the_module_rebinds_is_module_qualified(corpus, source_o
         assert "def rest(*, delay: timing.Seconds = 0.0) -> None: ..." in stub
 
 
+def test_forwarded_star_imported_name_is_imported_by_name(corpus, source_only):
+    for _, root in (corpus, source_only):  # ``drowse`` binds ``Seconds`` by ``from .timing import *``
+        stub = _stub(root, "snooze.pyi")
+        assert "from .timing import Seconds" in stub
+        assert "def doze(*, delay: Seconds = 0.0) -> None: ..." in stub
+
+
 def test_class_in_a_module_of_the_same_name_and_acronym_aliases(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "runtime.pyi")
