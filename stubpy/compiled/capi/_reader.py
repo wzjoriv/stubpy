@@ -80,7 +80,7 @@ def read_c_source(text: str) -> CModule:
     reader = _Reader(code, funcs, module)
     for table, body in found["PyMethodDef"].items():
         prefix = owners.get(("methods", table), "")
-        for row in entries(body):
+        for row in entries(body) if "{" in body else [_single_row(body)]:
             reader.method(row, prefix)
     for table, body in found["PyGetSetDef"].items():
         reader.getsets(body, owners.get(("getset", table)))
@@ -92,6 +92,13 @@ def read_c_source(text: str) -> CModule:
     _clinic(text, funcs, module)
     _module_attributes(code, module)
     return module
+
+
+def _single_row(body: str) -> list[str]:
+    """The fields of a lone ``PyMethodDef`` (not an array), for a function made with ``PyCFunction_New``."""
+    named, positional = fields(body)
+    keys = ("ml_name", "ml_meth", "ml_flags", "ml_doc")
+    return [named[k] for k in keys if k in named] if named else positional
 
 
 def _last(matches: Iterator[re.Match[str]]) -> re.Match[str] | None:
