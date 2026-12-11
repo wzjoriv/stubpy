@@ -381,7 +381,30 @@ def _method_stubs(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubConte
         stub = generate_method_stub(cls, mn, ctx, class_info=info)
         if stub:
             stubs.append(stub)
+    done = set(method_names) | set(skip) | set(vars(cls))
+    for base in _unnameable_ancestors(cls, ctx):  # their members exist on cls but no stub can show the base
+        for mn in stub_method_names(base, None, False, ctx):
+            if mn in done or not declarable(mn):
+                continue
+            done.add(mn)
+            stub = generate_method_stub(base, mn, ctx)
+            if stub:
+                stubs.append(stub)
     return stubs
+
+
+def _unnameable_ancestors(cls: type, ctx: StubContext) -> list[type]:
+    """The bases the stub replaces by their ancestors (Django's ``BaseManager.from_queryset(QuerySet)``), nearest
+    first; each holds members that would otherwise vanish from the stub."""
+    found: list[type] = []
+    pending = list(cls.__bases__)
+    while pending:
+        base = pending.pop(0)
+        if base is object or base in found or not _unnameable_base(base, cls, ctx):
+            continue
+        found.append(base)
+        pending.extend(base.__bases__)
+    return found
 
 
 def generate_class_stub(cls: type, ctx: StubContext) -> str:

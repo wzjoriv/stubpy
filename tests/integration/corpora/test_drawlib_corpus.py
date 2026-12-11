@@ -706,6 +706,7 @@ def test_type_checking_import_used_only_by_a_property_is_imported(corpus, source
 def test_base_built_at_run_time_under_an_unbound_name_is_replaced_by_its_ancestors(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     assert "class TimedExport(Clock):" in stub and "WithHelpers" not in stub
+    assert "def helper(self)" in _section(stub, "class TimedExport")  # the replaced base's own member is kept
 
 
 def test_forward_reference_from_another_module_binds_through_that_module(corpus):
@@ -802,3 +803,8 @@ def test_class_members_declared_under_type_checking_are_kept(corpus, source_only
         assert "depth: int" in section and "gamma: float" in section
         assert "def checked(self) -> bool: ..." in section and "def count(self) -> int: ..." in section
         assert "class Range:" in section and "def span(self) -> Channels.Range: ..." in section
+
+
+def test_lazy_name_is_imported_from_a_module_that_binds_it(corpus):
+    stub = _stub(corpus[1], "ops.pyi")
+    assert "merge as merge" in stub and "_merge" not in stub and "from .. import" not in stub
