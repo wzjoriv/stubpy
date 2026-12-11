@@ -313,7 +313,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>stubpy [generate] [TARGET ...] [-m MODULE] [-o OUT] [--dry-run] [--diff] [OPTIONS]
 stubpy check [TARGET ...] [-m MODULE] [-o OUT] [--diff] [OPTIONS]
 stubpy render TARGET [OPTIONS]
-stubpy docstrings {list,sync,check,verify} [STUB ...] [-m MODULE] [--no-config] [-q]
+stubpy docstrings {list,sync,check,verify} [-m MODULE] [--no-config] [-q] [STUB ...]
 stubpy --version
 </pre></div>
 </div>
@@ -356,9 +356,11 @@ glob (<code class="docutils literal notranslate"><span class="pre">&quot;src/**/
 </section>
 <section id="options">
 <h2>Options<a class="headerlink" href="#options" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">generate</span></code>, <code class="docutils literal notranslate"><span class="pre">check</span></code> and <code class="docutils literal notranslate"><span class="pre">render</span></code> take these options. Each flag overrides the config key
-in its row. Flags marked <em>(no effect on render)</em> only matter for runs that write or compare
-files.</p>
+<p><code class="docutils literal notranslate"><span class="pre">generate</span></code>, <code class="docutils literal notranslate"><span class="pre">check</span></code> and <code class="docutils literal notranslate"><span class="pre">render</span></code> take these options, grouped in the help by what they
+control. Each flag overrides the config key in its row; a pair such as <code class="docutils literal notranslate"><span class="pre">--strict</span></code> /
+<code class="docutils literal notranslate"><span class="pre">--no-strict</span></code> sets a boolean key either way, so the command line can undo the config file.
+Flags marked <em>(no effect on render)</em> only matter for runs that write or compare files; render’s
+help does not list them.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -418,45 +420,45 @@ files.</p>
 <td><p><a class="reference internal" href="config.html#config-import-timeout"><span class="std std-ref">import_timeout</span></a></p></td>
 <td><p>Stop with exit code 2 when one module takes longer to import.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-isolate"><code class="docutils literal notranslate"><span class="pre">--isolate</span></code></p>
+<tr class="row-odd"><td><p id="cli-isolate"><code class="docutils literal notranslate"><span class="pre">--isolate</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-isolate</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-isolate"><span class="std std-ref">isolate</span></a></p></td>
 <td><p>Import each module in a child process first; one that exceeds the timeout is stubbed from source instead of stopping the run.</p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-include-private"><code class="docutils literal notranslate"><span class="pre">--include-private</span></code></p>
+<tr class="row-even"><td><p id="cli-include-private"><code class="docutils literal notranslate"><span class="pre">--include-private</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-include-private</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-include-private"><span class="std std-ref">include_private</span></a></p></td>
 <td><p>Stub names starting with <code class="docutils literal notranslate"><span class="pre">_</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-no-respect-all"><code class="docutils literal notranslate"><span class="pre">--no-respect-all</span></code></p>
+<tr class="row-odd"><td><p id="cli-no-respect-all"><code class="docutils literal notranslate"><span class="pre">--respect-all</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-respect-all</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-respect-all"><span class="std std-ref">respect_all</span></a></p></td>
-<td><p>Stub every public name even when <code class="docutils literal notranslate"><span class="pre">__all__</span></code> is defined.</p></td>
+<td><p>Stub only the names <code class="docutils literal notranslate"><span class="pre">__all__</span></code> lists, when it is defined (the default); <code class="docutils literal notranslate"><span class="pre">--no-respect-all</span></code> stubs every public name.</p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-include-docstrings"><code class="docutils literal notranslate"><span class="pre">--include-docstrings</span></code></p>
+<tr class="row-even"><td><p id="cli-include-docstrings"><code class="docutils literal notranslate"><span class="pre">--include-docstrings</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-include-docstrings</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-include-docstrings"><span class="std std-ref">include_docstrings</span></a></p></td>
 <td><p>Use docstrings as stub bodies.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-infer-types"><code class="docutils literal notranslate"><span class="pre">--infer-types</span></code></p>
+<tr class="row-odd"><td><p id="cli-infer-types"><code class="docutils literal notranslate"><span class="pre">--infer-types</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-infer-types</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-infer-types"><span class="std std-ref">infer_types</span></a></p></td>
 <td><p>Fill missing types from NumPy, Google or Sphinx docstrings.</p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-array-metadata"><code class="docutils literal notranslate"><span class="pre">--array-metadata</span></code></p>
+<tr class="row-even"><td><p id="cli-array-metadata"><code class="docutils literal notranslate"><span class="pre">--array-metadata</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-array-metadata</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-array-metadata"><span class="std std-ref">array_metadata</span></a></p></td>
 <td><p>Keep nanobind array shape, order and device.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-no-resolve-kwargs"><code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code></p>
+<tr class="row-odd"><td><p id="cli-no-resolve-kwargs"><code class="docutils literal notranslate"><span class="pre">--resolve-kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-resolve-kwargs"><span class="std std-ref">resolve_kwargs</span></a></p></td>
-<td><p>Keep <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> as written.</p></td>
+<td><p>Expand <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> into the parameters it forwards to (the default); <code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code> keeps it as written.</p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-no-resolve-args"><code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code></p>
+<tr class="row-even"><td><p id="cli-no-resolve-args"><code class="docutils literal notranslate"><span class="pre">--resolve-args</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-resolve-args"><span class="std std-ref">resolve_args</span></a></p></td>
-<td><p>Keep <code class="docutils literal notranslate"><span class="pre">*args</span></code> as written.</p></td>
+<td><p>Expand <code class="docutils literal notranslate"><span class="pre">*args</span></code> into the positional parameters it forwards to (the default); <code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code> keeps it as written.</p></td>
 </tr>
 <tr class="row-odd"><td><p id="cli-union-style"><code class="docutils literal notranslate"><span class="pre">--union-style</span> <span class="pre">{modern,legacy}</span></code></p>
 </td>
@@ -481,64 +483,74 @@ files.</p>
 <tr class="row-odd"><td><p id="cli-target-python"><code class="docutils literal notranslate"><span class="pre">--target-python</span> <span class="pre">X.Y</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-target-python"><span class="std std-ref">target_python</span></a></p></td>
-<td><p>Oldest Python the stubs must import on.</p></td>
+<td><p>Oldest Python the stubs must import on. A version older than 3.10 prints a warning.</p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-incremental"><code class="docutils literal notranslate"><span class="pre">--incremental</span></code></p>
+<tr class="row-even"><td><p id="cli-incremental"><code class="docutils literal notranslate"><span class="pre">--incremental</span></code>, <code class="docutils literal notranslate"><span class="pre">--incremental=auto</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-incremental"><span class="std std-ref">incremental</span></a></p></td>
-<td><p>Always merge into existing stubs. <em>(no effect on render)</em></p></td>
+<td><p>Always merge into existing stubs; <code class="docutils literal notranslate"><span class="pre">=auto</span></code> (the default) merges only into stubs with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers. <em>(no effect on render)</em></p></td>
 </tr>
 <tr class="row-odd"><td><p id="cli-no-incremental"><code class="docutils literal notranslate"><span class="pre">--no-incremental</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-incremental"><span class="std std-ref">incremental</span></a></p></td>
 <td><p>Overwrite existing stubs even when they have markers. <em>(no effect on render)</em></p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-prune"><code class="docutils literal notranslate"><span class="pre">--prune</span></code></p>
+<tr class="row-even"><td><p id="cli-prune"><code class="docutils literal notranslate"><span class="pre">--prune</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-prune</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-prune"><span class="std std-ref">prune</span></a></p></td>
 <td><p>Remove (<code class="docutils literal notranslate"><span class="pre">generate</span></code>) or report (<code class="docutils literal notranslate"><span class="pre">check</span></code>) stubs no module produced; git-tracked stubs are kept. <em>(no effect on render)</em></p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-typecheck"><code class="docutils literal notranslate"><span class="pre">--typecheck</span></code></p>
+<tr class="row-odd"><td><p id="cli-typecheck"><code class="docutils literal notranslate"><span class="pre">--typecheck</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-typecheck</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-typecheck"><span class="std std-ref">typecheck</span></a></p></td>
 <td><p>Type-check the stubs with mypy (or pyright); each error is a WARNING. <em>(no effect on render)</em></p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-cache"><code class="docutils literal notranslate"><span class="pre">--cache</span></code></p>
+<tr class="row-even"><td><p id="cli-cache"><code class="docutils literal notranslate"><span class="pre">--cache</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-cache</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-cache"><span class="std std-ref">cache</span></a></p></td>
 <td><p>Reuse the stubs of modules unchanged since the last run. <em>(no effect on render)</em></p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-stub-package"><code class="docutils literal notranslate"><span class="pre">--stub-package</span></code></p>
+<tr class="row-odd"><td><p id="cli-cache-dir"><code class="docutils literal notranslate"><span class="pre">--cache-dir</span> <span class="pre">PATH</span></code></p>
+</td>
+<td><p><a class="reference internal" href="config.html#config-cache-dir"><span class="std std-ref">cache_dir</span></a></p></td>
+<td><p>Folder of the run cache, relative to the working folder. <em>(no effect on render)</em></p></td>
+</tr>
+<tr class="row-even"><td><p id="cli-stub-package"><code class="docutils literal notranslate"><span class="pre">--stub-package</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-stub-package</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-stub-package"><span class="std std-ref">stub_package</span></a></p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">&lt;OUT&gt;/&lt;pkg&gt;-stubs/</span></code>, a stub-only distribution. Needs <code class="docutils literal notranslate"><span class="pre">-o</span></code>. <em>(no effect on render)</em></p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-exclude"><code class="docutils literal notranslate"><span class="pre">--exclude</span> <span class="pre">PATTERN</span></code></p>
+<tr class="row-odd"><td><p id="cli-exclude"><code class="docutils literal notranslate"><span class="pre">--exclude</span> <span class="pre">PATTERN</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-exclude"><span class="std std-ref">exclude</span></a></p></td>
 <td><p>Pattern of files or folders to skip, replacing the defaults. Repeatable. <em>(no effect on render)</em></p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-extend-exclude"><code class="docutils literal notranslate"><span class="pre">--extend-exclude</span> <span class="pre">PATTERN</span></code></p>
+<tr class="row-even"><td><p id="cli-extend-exclude"><code class="docutils literal notranslate"><span class="pre">--extend-exclude</span> <span class="pre">PATTERN</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-extend-exclude"><span class="std std-ref">extend_exclude</span></a></p></td>
 <td><p>Pattern to skip on top of the defaults. Repeatable. <em>(no effect on render)</em></p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-show-excluded"><code class="docutils literal notranslate"><span class="pre">--show-excluded</span></code></p>
+<tr class="row-odd"><td><p id="cli-show-excluded"><code class="docutils literal notranslate"><span class="pre">--show-excluded</span></code></p>
 </td>
 <td></td>
 <td><p>List every skipped file and the pattern that matched. <em>(no effect on render)</em></p></td>
+</tr>
+<tr class="row-even"><td><p id="cli-config"><code class="docutils literal notranslate"><span class="pre">--config</span> <span class="pre">PATH</span></code></p>
+</td>
+<td></td>
+<td><p>Read the options from this <code class="docutils literal notranslate"><span class="pre">stubpy.toml</span></code> or <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> instead of searching for one.</p></td>
 </tr>
 <tr class="row-odd"><td><p id="cli-no-config"><code class="docutils literal notranslate"><span class="pre">--no-config</span></code></p>
 </td>
 <td></td>
 <td><p>Ignore <code class="docutils literal notranslate"><span class="pre">stubpy.toml</span></code> and <code class="docutils literal notranslate"><span class="pre">[tool.stubpy]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-verbose"><code class="docutils literal notranslate"><span class="pre">--verbose</span></code></p>
+<tr class="row-even"><td><p id="cli-verbose"><code class="docutils literal notranslate"><span class="pre">-v</span></code>, <code class="docutils literal notranslate"><span class="pre">--verbose</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-verbose</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-verbose"><span class="std std-ref">verbose</span></a></p></td>
 <td><p>Print every diagnostic, INFO included.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-strict"><code class="docutils literal notranslate"><span class="pre">--strict</span></code></p>
+<tr class="row-odd"><td><p id="cli-strict"><code class="docutils literal notranslate"><span class="pre">--strict</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-strict</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-strict"><span class="std std-ref">strict</span></a></p></td>
 <td><p>Count warnings as failures.</p></td>
@@ -569,7 +581,7 @@ files.</p>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">list</span></code> / <code class="docutils literal notranslate"><span class="pre">sync</span></code> / <code class="docutils literal notranslate"><span class="pre">check</span></code> / <code class="docutils literal notranslate"><span class="pre">verify</span></code></p></td>
 <td><p>Print each module and its stub; write the docstrings; report stale stubs; report names
-and parameters that differ.</p></td>
+and parameters that differ. Each has its own help: <code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">docstrings</span> <span class="pre">sync</span> <span class="pre">--help</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">STUB</span> <span class="pre">...</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">.pyi</span></code> files or folders. Without STUB or <code class="docutils literal notranslate"><span class="pre">-m</span></code>, the <code class="docutils literal notranslate"><span class="pre">[tool.stubpy.docstrings]</span></code>
@@ -590,11 +602,23 @@ table is used.</p></td>
 </section>
 <section id="what-is-printed">
 <h2>What is printed<a class="headerlink" href="#what-is-printed" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">generate</span></code> prints <code class="docutils literal notranslate"><span class="pre">wrote</span> <span class="pre">&lt;path&gt;</span></code> per stub and a summary on stdout. <code class="docutils literal notranslate"><span class="pre">check</span></code> prints
-<code class="docutils literal notranslate"><span class="pre">stale</span> <span class="pre">&lt;path&gt;</span></code> per stale stub (plus the diff with <code class="docutils literal notranslate"><span class="pre">--diff</span></code>) and a summary. Diagnostics of
-failed modules go to stderr; <code class="docutils literal notranslate"><span class="pre">--verbose</span></code> prints all of them and <code class="docutils literal notranslate"><span class="pre">-q</span></code> errors only.</p>
+<p>Each line starts with a lower-case label: <code class="docutils literal notranslate"><span class="pre">wrote</span></code>, <code class="docutils literal notranslate"><span class="pre">would</span> <span class="pre">write</span></code> (<code class="docutils literal notranslate"><span class="pre">--dry-run</span></code>),
+<code class="docutils literal notranslate"><span class="pre">removed</span></code> and <code class="docutils literal notranslate"><span class="pre">orphan</span></code> (<code class="docutils literal notranslate"><span class="pre">--prune</span></code>), <code class="docutils literal notranslate"><span class="pre">stale</span></code> and <code class="docutils literal notranslate"><span class="pre">missing</span></code> (<code class="docutils literal notranslate"><span class="pre">check</span></code>) on stdout;
+<code class="docutils literal notranslate"><span class="pre">failed</span></code>, <code class="docutils literal notranslate"><span class="pre">failed</span> <span class="pre">(strict)</span></code> (a warning under <code class="docutils literal notranslate"><span class="pre">--strict</span></code>), <code class="docutils literal notranslate"><span class="pre">skipped</span></code> and <code class="docutils literal notranslate"><span class="pre">warning</span></code> on
+stderr, followed by the diagnostics. <code class="docutils literal notranslate"><span class="pre">--verbose</span></code> prints every diagnostic and <code class="docutils literal notranslate"><span class="pre">-q</span></code> errors
+only. The run ends with one summary line, the same shape for every command:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Generated 2 stubs, 0 failed, 1 skipped (# stubpy: ignore).
+Would write 1 stub, 0 failed.
+Checked 3 stubs: 1 stale, 1 missing, 0 failed.
+Run 'stubpy generate' with the same arguments to update them; add --diff to see the changes
+</pre></div>
+</div>
+<p>Modules that get no stub without failing are counted as skipped with the reason: a
+<code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">ignore</span></code> directive, syntax newer than the running Python, or an existing stub that
+was kept. A mistyped command (<code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">chek</span></code>) is reported with the closest command name,
+unless the word is an existing path or an importable module.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>render<span class="w"> </span>broken.py
-<span class="go">FAILED broken.py</span>
+<span class="go">failed broken.py</span>
 <span class="go">    [ERROR] (ast_pass) broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)</span>
 <span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
 <span class="go">1</span>
@@ -604,7 +628,8 @@ failed modules go to stderr; <code class="docutils literal notranslate"><span cl
 (see <a class="reference internal" href="../guides/imports.html"><span class="doc">Control what stubpy imports</span></a>). A file that does not parse is an ERROR. A file written with
 syntax newer than the running Python (a <code class="docutils literal notranslate"><span class="pre">type</span></code> statement or <code class="docutils literal notranslate"><span class="pre">def</span> <span class="pre">f[T]</span></code> on 3.11,
 <code class="docutils literal notranslate"><span class="pre">except*</span></code> on 3.10) is skipped with a WARNING instead, shown as <code class="docutils literal notranslate"><span class="pre">skipped</span> <span class="pre">&lt;path&gt;</span></code>; it is not
-written and does not fail the run. Exit codes are in <a class="reference internal" href="exit-codes.html"><span class="doc">Exit codes and diagnostics</span></a>.</p>
+written and does not fail the run. A stub whose <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers are malformed fails its
+module and is left untouched; fix the markers, or run with <code class="docutils literal notranslate"><span class="pre">--no-incremental</span></code> to overwrite it. Exit codes are in <a class="reference internal" href="exit-codes.html"><span class="doc">Exit codes and diagnostics</span></a>.</p>
 </section>
 <section id="examples">
 <h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">¶</a></h2>

@@ -468,8 +468,8 @@ WARNING; the other modules are unaffected.</p>
 </pre></div>
 </div>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>render<span class="w"> </span>broken.py
-<span class="go">note broken.py</span>
-<span class="go">    [WARNING] (load) broken.py: Import failed, falling back to source analysis: ModuleNotFoundError: No module named 'not_installed_pkg'</span>
+<span class="go">warning broken.py</span>
+<span class="go">    [WARNING] (load) broken.py: Import failed, falling back to source analysis: ModuleNotFoundError: No module named 'not_installed_pkg'; install what it needs, or skip imports with --no-import (imports = "none")</span>
 <span class="go">def f(x: int) -&gt; int: ...</span>
 </pre></div>
 </div>

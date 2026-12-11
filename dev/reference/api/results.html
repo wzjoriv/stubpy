@@ -505,6 +505,12 @@ Defaults to an empty list.</p></li>
 <dd><p><code class="docutils literal notranslate"><span class="pre">True</span></code> when nothing failed and nothing is stale.</p>
 </dd></dl>
 
+<dl class="py property">
+<dt class="sig sig-object py" id="stubpy.Report.skipped">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">skipped</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#stubpy.StubResult" title="stubpy.core.results.StubResult"><span class="pre">StubResult</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#stubpy.Report.skipped" title="Link to this definition">¶</a></dt>
+<dd><p>Modules that got no stub without failing, each with the reason (<code class="docutils literal notranslate"><span class="pre">&quot;#</span> <span class="pre">stubpy:</span> <span class="pre">ignore&quot;</span></code>, …).</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="stubpy.Report.summary">
 <span class="sig-name descname"><span class="pre">summary</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../_modules/stubpy/core/results.html#Report.summary"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stubpy.Report.summary" title="Link to this definition">¶</a></dt>
@@ -512,9 +518,11 @@ Defaults to an empty list.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><em>str</em> – For <code class="docutils literal notranslate"><span class="pre">generate</span></code>, the number of stubs written and failed; for
-<code class="docutils literal notranslate"><span class="pre">check</span></code>, the number checked, stale and failed.  Modules stubbed
-from source only because their import failed, or the import policy
-blocked it, are counted after.</p>
+<code class="docutils literal notranslate"><span class="pre">check</span></code>, the number checked, stale (and missing) and failed.
+Modules that got no stub (<code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">ignore</span></code> and other skips) are
+counted with their reasons; modules stubbed from source only because
+their import failed, or the import policy blocked it, are counted
+after.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -704,6 +712,7 @@ not <code class="docutils literal notranslate"><span class="pre">ok</span></code
 <li><a class="reference internal" href="#stubpy.Report.pruned"><code class="docutils literal notranslate"><span class="pre">Report.pruned</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.Report.failed"><code class="docutils literal notranslate"><span class="pre">Report.failed</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.Report.ok"><code class="docutils literal notranslate"><span class="pre">Report.ok</span></code></a></li>
+<li><a class="reference internal" href="#stubpy.Report.skipped"><code class="docutils literal notranslate"><span class="pre">Report.skipped</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.Report.summary"><code class="docutils literal notranslate"><span class="pre">Report.summary()</span></code></a></li>
 </ul>
 </li>

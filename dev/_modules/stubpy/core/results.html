@@ -307,7 +307,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.core._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">IMPORT_BLOCKED_PREFIX</span><span class="p">,</span> <span class="n">IMPORT_FAILED_PREFIX</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.core._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">IMPORT_BLOCKED_PREFIX</span><span class="p">,</span> <span class="n">IMPORT_FAILED_PREFIX</span><span class="p">,</span> <span class="n">SKIP_REASONS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.state.diagnostics</span><span class="w"> </span><span class="kn">import</span> <span class="n">Diagnostic</span><span class="p">,</span> <span class="n">Level</span><span class="p">,</span> <span class="n">Stage</span>
 
 
@@ -454,6 +454,19 @@
 <span class="w">        </span><span class="sd">"""``True`` when nothing failed and nothing is stale."""</span>
         <span class="k">return</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">stale</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">skipped</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">StubResult</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Modules that got no stub without failing, each with the reason (``"# stubpy: ignore"``, ...)."""</span>
+        <span class="n">failed</span> <span class="o">=</span> <span class="p">{</span><span class="nb">id</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">failed</span><span class="p">}</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">id</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="ow">in</span> <span class="n">failed</span> <span class="ow">or</span> <span class="n">r</span><span class="o">.</span><span class="n">text</span> <span class="ow">or</span> <span class="n">r</span><span class="o">.</span><span class="n">output</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">why</span> <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">why</span> <span class="ow">in</span> <span class="n">SKIP_REASONS</span>
+                           <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">diagnostics</span><span class="p">)),</span> <span class="s2">"no stub written"</span><span class="p">)</span>
+            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">r</span><span class="p">,</span> <span class="n">reason</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">out</span>
+
 <div class="viewcode-block" id="Report.summary">
 <a class="viewcode-back" href="../../../reference/api/results.html#stubpy.Report.summary">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -463,9 +476,11 @@
 <span class="sd">    -------</span>
 <span class="sd">    str</span>
 <span class="sd">        For ``generate``, the number of stubs written and failed; for</span>
-<span class="sd">        ``check``, the number checked, stale and failed.  Modules stubbed</span>
-<span class="sd">        from source only because their import failed, or the import policy</span>
-<span class="sd">        blocked it, are counted after.</span>
+<span class="sd">        ``check``, the number checked, stale (and missing) and failed.</span>
+<span class="sd">        Modules that got no stub (``# stubpy: ignore`` and other skips) are</span>
+<span class="sd">        counted with their reasons; modules stubbed from source only because</span>
+<span class="sd">        their import failed, or the import policy blocked it, are counted</span>
+<span class="sd">        after.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -476,11 +491,13 @@
 <span class="sd">    """</span>
         <span class="n">n_failed</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">failed</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">action</span> <span class="o">==</span> <span class="s2">"check"</span><span class="p">:</span>
-            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span>
-            <span class="n">line</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Checked </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_stubs</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stale</span><span class="p">)</span><span class="si">}</span><span class="s2"> stale, </span><span class="si">{</span><span class="n">n_failed</span><span class="si">}</span><span class="s2"> failed."</span>
+            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">skipped</span><span class="p">)</span>
+            <span class="n">missing</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">stale</span><span class="p">)</span>
+            <span class="n">counts</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stale</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">missing</span><span class="si">}</span><span class="s2"> stale, "</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> missing, "</span> <span class="k">if</span> <span class="n">missing</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Checked </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">stubs_word</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">counts</span><span class="si">}{</span><span class="n">n_failed</span><span class="si">}</span><span class="s2"> failed</span><span class="si">{</span><span class="n">counts_tail</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">written</span><span class="p">)</span>
-            <span class="n">line</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Generated </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_stubs</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">n_failed</span><span class="si">}</span><span class="s2"> failed."</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Generated </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">stubs_word</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">n_failed</span><span class="si">}</span><span class="s2"> failed</span><span class="si">{</span><span class="n">counts_tail</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
         <span class="n">line</span> <span class="o">+=</span> <span class="n">_source_only</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pruned</span><span class="p">:</span>
             <span class="n">verb</span> <span class="o">=</span> <span class="s2">"orphan"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">action</span> <span class="o">==</span> <span class="s2">"check"</span> <span class="k">else</span> <span class="s2">"removed"</span>
@@ -498,8 +515,21 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_stubs</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">stubs_word</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``"stub"`` or ``"stubs"`` for *n*."""</span>
     <span class="k">return</span> <span class="s2">"stub"</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"stubs"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">counts_tail</span><span class="p">(</span><span class="n">report</span><span class="p">:</span> <span class="n">Report</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The ``", 2 skipped (# stubpy: ignore)"`` part of a summary; empty when nothing was skipped."""</span>
+    <span class="n">skipped</span> <span class="o">=</span> <span class="n">report</span><span class="o">.</span><span class="n">skipped</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">skipped</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">""</span>
+    <span class="n">reasons</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">why</span> <span class="ow">in</span> <span class="n">skipped</span><span class="p">:</span>
+        <span class="n">reasons</span><span class="p">[</span><span class="n">why</span><span class="p">]</span> <span class="o">=</span> <span class="n">reasons</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">why</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">detail</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">reasons</span><span class="p">))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">reasons</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">why</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">reasons</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">", </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">skipped</span><span class="p">)</span><span class="si">}</span><span class="s2"> skipped (</span><span class="si">{</span><span class="n">detail</span><span class="si">}</span><span class="s2">)"</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_source_only</span><span class="p">(</span><span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">StubResult</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>

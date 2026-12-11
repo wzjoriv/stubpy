@@ -6,7 +6,7 @@ Command line
    stubpy [generate] [TARGET ...] [-m MODULE] [-o OUT] [--dry-run] [--diff] [OPTIONS]
    stubpy check [TARGET ...] [-m MODULE] [-o OUT] [--diff] [OPTIONS]
    stubpy render TARGET [OPTIONS]
-   stubpy docstrings {list,sync,check,verify} [STUB ...] [-m MODULE] [--no-config] [-q]
+   stubpy docstrings {list,sync,check,verify} [-m MODULE] [--no-config] [-q] [STUB ...]
    stubpy --version
 
 .. list-table::
@@ -41,9 +41,11 @@ glob (``"src/**/*.py"``) or a dotted module name (``mypkg.core``). With no targe
 Options
 -------
 
-``generate``, ``check`` and ``render`` take these options. Each flag overrides the config key
-in its row. Flags marked *(no effect on render)* only matter for runs that write or compare
-files.
+``generate``, ``check`` and ``render`` take these options, grouped in the help by what they
+control. Each flag overrides the config key in its row; a pair such as ``--strict`` /
+``--no-strict`` sets a boolean key either way, so the command line can undo the config file.
+Flags marked *(no effect on render)* only matter for runs that write or compare files; render's
+help does not list them.
 
 .. list-table::
    :header-rows: 1
@@ -109,51 +111,51 @@ files.
 
    * - .. _cli-isolate:
 
-       ``--isolate``
+       ``--isolate``, ``--no-isolate``
      - :ref:`isolate <config-isolate>`
      - Import each module in a child process first; one that exceeds the timeout is stubbed from source instead of stopping the run.
 
    * - .. _cli-include-private:
 
-       ``--include-private``
+       ``--include-private``, ``--no-include-private``
      - :ref:`include_private <config-include_private>`
      - Stub names starting with ``_``.
 
    * - .. _cli-no-respect-all:
 
-       ``--no-respect-all``
+       ``--respect-all``, ``--no-respect-all``
      - :ref:`respect_all <config-respect_all>`
-     - Stub every public name even when ``__all__`` is defined.
+     - Stub only the names ``__all__`` lists, when it is defined (the default); ``--no-respect-all`` stubs every public name.
 
    * - .. _cli-include-docstrings:
 
-       ``--include-docstrings``
+       ``--include-docstrings``, ``--no-include-docstrings``
      - :ref:`include_docstrings <config-include_docstrings>`
      - Use docstrings as stub bodies.
 
    * - .. _cli-infer-types:
 
-       ``--infer-types``
+       ``--infer-types``, ``--no-infer-types``
      - :ref:`infer_types <config-infer_types>`
      - Fill missing types from NumPy, Google or Sphinx docstrings.
 
    * - .. _cli-array-metadata:
 
-       ``--array-metadata``
+       ``--array-metadata``, ``--no-array-metadata``
      - :ref:`array_metadata <config-array_metadata>`
      - Keep nanobind array shape, order and device.
 
    * - .. _cli-no-resolve-kwargs:
 
-       ``--no-resolve-kwargs``
+       ``--resolve-kwargs``, ``--no-resolve-kwargs``
      - :ref:`resolve_kwargs <config-resolve_kwargs>`
-     - Keep ``**kwargs`` as written.
+     - Expand ``**kwargs`` into the parameters it forwards to (the default); ``--no-resolve-kwargs`` keeps it as written.
 
    * - .. _cli-no-resolve-args:
 
-       ``--no-resolve-args``
+       ``--resolve-args``, ``--no-resolve-args``
      - :ref:`resolve_args <config-resolve_args>`
-     - Keep ``*args`` as written.
+     - Expand ``*args`` into the positional parameters it forwards to (the default); ``--no-resolve-args`` keeps it as written.
 
    * - .. _cli-union-style:
 
@@ -183,13 +185,13 @@ files.
 
        ``--target-python X.Y``
      - :ref:`target_python <config-target_python>`
-     - Oldest Python the stubs must import on.
+     - Oldest Python the stubs must import on. A version older than 3.10 prints a warning.
 
    * - .. _cli-incremental:
 
-       ``--incremental``
+       ``--incremental``, ``--incremental=auto``
      - :ref:`incremental <config-incremental>`
-     - Always merge into existing stubs. *(no effect on render)*
+     - Always merge into existing stubs; ``=auto`` (the default) merges only into stubs with ``# stubpy:`` markers. *(no effect on render)*
 
    * - .. _cli-no-incremental:
 
@@ -199,25 +201,31 @@ files.
 
    * - .. _cli-prune:
 
-       ``--prune``
+       ``--prune``, ``--no-prune``
      - :ref:`prune <config-prune>`
      - Remove (``generate``) or report (``check``) stubs no module produced; git-tracked stubs are kept. *(no effect on render)*
 
    * - .. _cli-typecheck:
 
-       ``--typecheck``
+       ``--typecheck``, ``--no-typecheck``
      - :ref:`typecheck <config-typecheck>`
      - Type-check the stubs with mypy (or pyright); each error is a WARNING. *(no effect on render)*
 
    * - .. _cli-cache:
 
-       ``--cache``
+       ``--cache``, ``--no-cache``
      - :ref:`cache <config-cache>`
      - Reuse the stubs of modules unchanged since the last run. *(no effect on render)*
 
+   * - .. _cli-cache-dir:
+
+       ``--cache-dir PATH``
+     - :ref:`cache_dir <config-cache_dir>`
+     - Folder of the run cache, relative to the working folder. *(no effect on render)*
+
    * - .. _cli-stub-package:
 
-       ``--stub-package``
+       ``--stub-package``, ``--no-stub-package``
      - :ref:`stub_package <config-stub_package>`
      - Write ``<OUT>/<pkg>-stubs/``, a stub-only distribution. Needs ``-o``. *(no effect on render)*
 
@@ -239,6 +247,12 @@ files.
      - 
      - List every skipped file and the pattern that matched. *(no effect on render)*
 
+   * - .. _cli-config:
+
+       ``--config PATH``
+     - 
+     - Read the options from this ``stubpy.toml`` or ``pyproject.toml`` instead of searching for one.
+
    * - .. _cli-no-config:
 
        ``--no-config``
@@ -247,13 +261,13 @@ files.
 
    * - .. _cli-verbose:
 
-       ``--verbose``
+       ``-v``, ``--verbose``, ``--no-verbose``
      - :ref:`verbose <config-verbose>`
      - Print every diagnostic, INFO included.
 
    * - .. _cli-strict:
 
-       ``--strict``
+       ``--strict``, ``--no-strict``
      - :ref:`strict <config-strict>`
      - Count warnings as failures.
 
@@ -276,7 +290,7 @@ Defaults are listed with each key in :doc:`config`.
      - Effect
    * - ``list`` / ``sync`` / ``check`` / ``verify``
      - Print each module and its stub; write the docstrings; report stale stubs; report names
-       and parameters that differ.
+       and parameters that differ. Each has its own help: ``stubpy docstrings sync --help``.
    * - ``STUB ...``
      - ``.pyi`` files or folders. Without STUB or ``-m``, the ``[tool.stubpy.docstrings]``
        table is used.
@@ -290,14 +304,28 @@ Defaults are listed with each key in :doc:`config`.
 What is printed
 ---------------
 
-``generate`` prints ``wrote <path>`` per stub and a summary on stdout. ``check`` prints
-``stale <path>`` per stale stub (plus the diff with ``--diff``) and a summary. Diagnostics of
-failed modules go to stderr; ``--verbose`` prints all of them and ``-q`` errors only.
+Each line starts with a lower-case label: ``wrote``, ``would write`` (``--dry-run``),
+``removed`` and ``orphan`` (``--prune``), ``stale`` and ``missing`` (``check``) on stdout;
+``failed``, ``failed (strict)`` (a warning under ``--strict``), ``skipped`` and ``warning`` on
+stderr, followed by the diagnostics. ``--verbose`` prints every diagnostic and ``-q`` errors
+only. The run ends with one summary line, the same shape for every command:
+
+.. code-block:: text
+
+   Generated 2 stubs, 0 failed, 1 skipped (# stubpy: ignore).
+   Would write 1 stub, 0 failed.
+   Checked 3 stubs: 1 stale, 1 missing, 0 failed.
+   Run 'stubpy generate' with the same arguments to update them; add --diff to see the changes
+
+Modules that get no stub without failing are counted as skipped with the reason: a
+``# stubpy: ignore`` directive, syntax newer than the running Python, or an existing stub that
+was kept. A mistyped command (``stubpy chek``) is reported with the closest command name,
+unless the word is an existing path or an importable module.
 
 .. code-block:: console
 
    $ stubpy render broken.py
-   FAILED broken.py
+   failed broken.py
        [ERROR] (ast_pass) broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)
    $ echo $?
    1
@@ -306,7 +334,8 @@ A module that cannot be imported is not an error: it is stubbed from the source 
 (see :doc:`../guides/imports`). A file that does not parse is an ERROR. A file written with
 syntax newer than the running Python (a ``type`` statement or ``def f[T]`` on 3.11,
 ``except*`` on 3.10) is skipped with a WARNING instead, shown as ``skipped <path>``; it is not
-written and does not fail the run. Exit codes are in :doc:`exit-codes`.
+written and does not fail the run. A stub whose ``# stubpy:`` markers are malformed fails its
+module and is left untouched; fix the markers, or run with ``--no-incremental`` to overwrite it. Exit codes are in :doc:`exit-codes`.
 
 Examples
 --------

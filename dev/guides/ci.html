@@ -324,6 +324,7 @@ and sets the exit code. A stub that does not exist yet counts as stale.</p>
 <span class="go">     def get(self, path: str) -&gt; bytes: ...</span>
 <span class="go">+    def close(self) -&gt; None: ...</span>
 <span class="go">Checked 2 stubs: 1 stale, 0 failed.</span>
+<span class="go">Run 'stubpy generate' with the same arguments to update them</span>
 <span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
 <span class="go">1</span>
 </pre></div>
@@ -412,7 +413,7 @@ source.</p>
 </dd>
 </dl>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>check<span class="w"> </span>--typecheck<span class="w"> </span>--strict
-<span class="go">FAILED stubs/mypkg/core.pyi</span>
+<span class="go">failed (strict) stubs/mypkg/core.pyi</span>
 <span class="go">    [WARNING] (typecheck) core.pyi: mypy: line 4: Name "Session" is not defined [name-defined]</span>
 <span class="go">Checked 2 stubs: 0 stale, 1 failed. 1 type error in the stubs.</span>
 </pre></div>

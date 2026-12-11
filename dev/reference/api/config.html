@@ -319,8 +319,6 @@
 Instances are immutable; use <a class="reference internal" href="#stubpy.Config.replace" title="stubpy.Config.replace"><code class="xref py py-meth docutils literal notranslate"><span class="pre">replace()</span></code></a> to derive a changed copy.
 Enum fields also accept their string values (<code class="docutils literal notranslate"><span class="pre">union_style=&quot;legacy&quot;</span></code>).
 Pass one to <a class="reference internal" href="functions.html#stubpy.render" title="stubpy.render"><code class="xref py py-func docutils literal notranslate"><span class="pre">render()</span></code></a>, <a class="reference internal" href="functions.html#stubpy.generate" title="stubpy.generate"><code class="xref py py-func docutils literal notranslate"><span class="pre">generate()</span></code></a> or
-<a class="reference internal" href="functions.html#stubpy.check" title="stubpy.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a>, or read it from a file with <a class="reference internal" href="functions.html#stubpy.load_config" title="stubpy.load_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_config()</span></code></a>.
-Pass one to <a class="reference internal" href="functions.html#stubpy.render" title="stubpy.render"><code class="xref py py-func docutils literal notranslate"><span class="pre">render()</span></code></a>, <a class="reference internal" href="functions.html#stubpy.generate" title="stubpy.generate"><code class="xref py py-func docutils literal notranslate"><span class="pre">generate()</span></code></a> or
 <a class="reference internal" href="functions.html#stubpy.check" title="stubpy.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a>, or read it from a file with <a class="reference internal" href="functions.html#stubpy.load_config" title="stubpy.load_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_config()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -600,7 +598,11 @@ are imported from <code class="docutils literal notranslate"><span class="pre">t
 <dd class="field-even"><p><em>Config</em> – The options over the defaults.</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – On an unknown key (with the closest valid name) or an invalid value.</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – On an unknown key (with the closest valid name) or an invalid value;
+    every problem in <em>data</em> is listed in one message.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If the only problem is a value of the wrong type.</p></li>
+</ul>
 </dd>
 </dl>
 <div class="admonition seealso">
