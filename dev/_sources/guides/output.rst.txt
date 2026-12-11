@@ -87,6 +87,12 @@ The width is a target, not a guarantee: a single parameter longer than the width
 a line is only rewritten when the result still parses. A signature with a comment on one of its
 parameters keeps its layout.
 
+Stubs come out in ruff's ``.pyi`` format, the layout typeshed uses, so ``ruff format`` leaves them
+unchanged: double-quoted strings, an empty class on one line (``class Error(Exception): ...``), no blank
+line between consecutive functions or methods, one blank line around top-level classes, and long lines
+split at the line length (a long union wrapped in parentheses with one member per line, long lists and
+base classes one item per line).
+
 stubpy keeps the source's order of definitions and writes imports sorted (standard library,
 third-party, then relative). For a house style beyond that, run ruff on the stubs; it formats and
 checks ``.pyi`` files, including its ``PYI`` stub rules:
