@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import re
 
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, NonLiteralDefault
 from stubpy.resolve import ParamWithHints
@@ -109,7 +110,19 @@ def static_partial(value_repr: str, ctx: StubContext) -> tuple[list[ParamWithHin
         names = names_in(target.info.raw_return_annotation)
         if names is not None and (target.module is module or bind_names(names, target.module, ctx)):
             ret = target.info.raw_return_annotation
+    if ref.typevars:  # a bound method of an instance whose class binds the type variables (Registry[Format])
+        ret = _substitute(ret, ref.typevars)
+        params = [(p.replace(annotation=_substitute(p.annotation, ref.typevars))
+                   if isinstance(p.annotation, str) else p, h) for p, h in params]
     return [bind_foreign(p, h, ctx) for p, h in params], ret
+
+
+def _substitute(text: str, mapping: dict[str, str]) -> str:
+    """*text* with each whole-word name in *mapping* replaced by its value."""
+    if not text or not mapping:
+        return text
+    pattern = re.compile(r"\b(" + "|".join(re.escape(k) for k in mapping) + r")\b")
+    return pattern.sub(lambda m: mapping[m.group(1)], text)
 
 
 def names_in(text: str) -> list[str] | None:

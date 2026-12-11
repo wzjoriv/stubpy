@@ -88,7 +88,7 @@ def _built() -> bool:
 
 @pytest.mark.skipif(not _built(), reason="rasterlib._composite is not built for this interpreter")
 def test_corpus_composite(tmp_path):
-    meta = "Annotated[numpy.typing.NDArray[numpy.float32], dict(shape=(None, None, 4), order='C', device='cpu')]"
+    meta = "Annotated[numpy.typing.NDArray[numpy.float32], dict(shape=(None, None, 4), order=\"C\", device=\"cpu\")]"
     for keep in (False, True):
         out = tmp_path / str(keep)
         cfg = Config(array_metadata=keep)

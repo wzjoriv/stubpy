@@ -51,9 +51,16 @@ class PartialRef:
     target: Ref
     positional: int
     keywords: dict[str, str]
+    typevars: dict[str, str] = field(default_factory=dict)  # a bound method's type variables, as its class binds them
 
 
-Ref = ModuleRef | ClassRef | FuncRef | PartialRef
+@dataclass(eq=False)
+class InstanceRef:
+    """An instance of a harvested class, as a module-level ``_REG = Registry(...)`` binds one."""
+    cls: ClassRef
+
+
+Ref = ModuleRef | ClassRef | FuncRef | PartialRef | InstanceRef
 
 _MAX_DEPTH = 24
 
@@ -66,6 +73,15 @@ def _functions(infos: list[FunctionInfo], name: str) -> tuple[FunctionInfo | Non
     if impl:
         return impl[-1], overloads
     return (overloads[-1], overloads) if overloads else (None, [])
+
+
+def _generic_params(ref: ClassRef) -> list[str]:
+    """The type parameters a class declares: ``Generic[T, U]`` / ``Protocol[T]`` bases, or PEP 695 brackets."""
+    for base in ref.info.bases:
+        head, _, rest = base.partition("[")
+        if head.strip().rpartition(".")[2] in ("Generic", "Protocol") and rest:
+            return [p.strip().lstrip("*") for p in rest.rstrip("]").split(",")]
+    return [p.split(":")[0].split("=")[0].strip().lstrip("*") for p in ref.info.type_params]
 
 
 def method_ref(cref: ClassRef, name: str) -> FuncRef | None:
@@ -160,12 +176,37 @@ class Resolver:
                 return found
             sub = self.index.import_from(ref.module, f"{ref.module.name}.{part}")
             return ModuleRef(sub) if sub is not None else None
+        if isinstance(ref, InstanceRef):  # a bound method: an owned method, so its receiver is not a parameter
+            method = self.inherited_method(ref.cls, part)
+            if method is None:
+                return None
+            return PartialRef(method, 0, {}, self.typevar_bindings(ref.cls))  # receiver already dropped
         if isinstance(ref, ClassRef):
             nested = next((c for c in ref.info.classes if c.name == part), None)
             if nested is not None:
                 return ClassRef(ref.module, nested)
             return self.inherited_method(ref, part)
         return None
+
+    def typevar_bindings(self, cref: ClassRef, _depth: int = 0) -> dict[str, str]:
+        """``{T: "Format"}`` from the subscripted bases of *cref* and their ancestors (``class R(Registry[Format])``
+        with ``class Registry(Generic[T])``), chains resolved; written as the source writes the arguments."""
+        found: dict[str, str] = {}
+        if _depth > _MAX_DEPTH:
+            return found
+        for base in cref.info.bases:
+            head, _, rest = base.partition("[")
+            target = self.dotted(cref.module, head.strip()) if rest else None
+            if not isinstance(target, ClassRef):
+                continue
+            args = [a.strip() for a in rest.rstrip("]").split(",")]
+            params = _generic_params(target)
+            inner = self.typevar_bindings(target, _depth + 1)
+            for param, arg in zip(params, args, strict=False):
+                found[param] = arg
+            for name, value in inner.items():
+                found.setdefault(name, found.get(value, value))
+        return found
 
     def inherited_method(self, cref: ClassRef, name: str) -> FuncRef | None:
         """Return method *name* as looked up on *cref* (defined on it or a known ancestor), owned by *cref*."""
@@ -197,6 +238,10 @@ class Resolver:
         name = _dotted_text(node)
         if name is not None:
             return self.dotted(module, name, caller, _depth)
+        called = _dotted_text(node.func) if isinstance(node, ast.Call) else None
+        if called is not None and called not in PARTIAL_NAMES:
+            made = self.dotted(module, called, caller, _depth + 1)
+            return InstanceRef(made) if isinstance(made, ClassRef) else None
         if (
             isinstance(node, ast.Call) and _dotted_text(node.func) in PARTIAL_NAMES and node.args
             and not any(isinstance(a, ast.Starred) for a in node.args)
