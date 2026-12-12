@@ -25,7 +25,6 @@ from stubpy.emit import (
 )
 from stubpy.emit.branches import Unit, join_sections, weave
 from stubpy.emit.lowering import lower_symbol
-from stubpy.emit.modern import modernize
 from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -103,7 +102,7 @@ def emit_body(module: _builtin_types.ModuleType | None, module_name: str, ctx: S
         classes = collect_classes(module, module_name)
         if ctx.all_exports is not None and ctx.config.respect_all:
             classes = [c for c in classes if c.__name__ in ctx.all_exports]
-        return modernize("\n\n".join(generate_class_stub(cls, ctx) for cls in classes), ctx.import_map, Binder(ctx))
+        return "\n\n".join(generate_class_stub(cls, ctx) for cls in classes)
 
     overloaded_names = {(s.name, s.branch) for s in table if isinstance(s, OverloadGroup)}
     stubs: dict[int, tuple[object, str, bool]] = {}
@@ -135,7 +134,7 @@ def emit_body(module: _builtin_types.ModuleType | None, module_name: str, ctx: S
     entries.sort(key=lambda e: e[0])
     if any(unit.branch for _, unit in entries):
         Binder(ctx).record_import("sys", "import sys", overwrite=False)
-    return modernize(join_sections(weave([unit for _, unit in entries])), ctx.import_map, Binder(ctx))
+    return join_sections(weave([unit for _, unit in entries]))
 
 
 def _declare(stub: str, decls: list[str], branch: tuple, declared: dict[tuple, str]) -> tuple[str, list[str]]:

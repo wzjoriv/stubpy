@@ -5,6 +5,7 @@ import decimal
 import importlib
 import inspect
 import types
+import typing
 
 from collections import namedtuple
 from typing import TYPE_CHECKING, Any, Final, Generic, NamedTuple, Type, TypedDict, TypeVar, Union
@@ -557,3 +558,17 @@ def draw_legacy(scene: str) -> None:
     pass
 
 
+
+
+class Listing:
+    """A member named ``list`` (shadowing the builtin) beside ``typing`` spellings in types, a default and a
+    decorator argument (SQLAlchemy's ``Query.list``-style helpers)."""
+
+    items: typing.List[int]
+
+    def list(self) -> typing.List[str]:
+        return []
+
+    @_compat.deprecated("3.9", alternative=typing.Dict)
+    def table(self, kind=typing.Dict, rows: typing.Optional[typing.Dict[str, int]] = None) -> typing.Dict[str, int]:
+        return {}
