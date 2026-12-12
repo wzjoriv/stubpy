@@ -41,7 +41,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                 typer.echo(f"{name} skipped ({exc}); building with the files as they are")
         if clean:
             shutil.rmtree(Path(out).parent, ignore_errors=True)
-        code = subprocess.call([sys.executable, "-m", "sphinx", "-b", "html", "-q", source, out], cwd=ROOT)
+        code = subprocess.call([sys.executable, "-m", "sphinx", "-b", "html", "-q", "-E", source, out], cwd=ROOT)
         if code == 0 and open_:
             webbrowser.open(Path(out, "index.html").as_uri())
         raise typer.Exit(code)
