@@ -303,7 +303,6 @@
 <span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
@@ -311,7 +310,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.state.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">StubContext</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">..typetext</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemberKind</span><span class="p">,</span> <span class="n">MemberType</span><span class="p">,</span> <span class="n">accept</span><span class="p">,</span> <span class="n">render_type</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..typetext</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemberKind</span><span class="p">,</span> <span class="n">MemberType</span><span class="p">,</span> <span class="n">accept</span><span class="p">,</span> <span class="n">binds_in_stub</span><span class="p">,</span> <span class="n">render_type</span>
 
 <span class="n">_TYPING_PREFIX</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;![\w.])typing\."</span><span class="p">)</span>
 
@@ -411,7 +410,7 @@
             <span class="k">pass</span>
 
     <span class="n">text</span> <span class="o">=</span> <span class="n">_TYPING_PREFIX</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">annotation</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">text</span> <span class="k">if</span> <span class="n">_parses</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span>
+    <span class="k">return</span> <span class="n">text</span> <span class="k">if</span> <span class="n">binds_in_stub</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span>
 
 
 <span class="n">_SPECIAL_FUNCTIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"NamedTuple"</span><span class="p">,</span> <span class="s2">"TypedDict"</span><span class="p">)</span>
@@ -434,15 +433,6 @@
 <span class="sd">    ('', '', 'Callable[[], None]')</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">_HOLE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">else</span> <span class="n">text</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_parses</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""``True`` when *text* is a Python expression (not a ``&lt;function ...&gt;`` repr)."""</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"eval"</span><span class="p">)</span>
-    <span class="k">except</span> <span class="ne">SyntaxError</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">False</span>
-    <span class="k">return</span> <span class="kc">True</span>
 </pre></div>
         </article>
       </div>
