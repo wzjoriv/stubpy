@@ -11,7 +11,7 @@ from typing import Any
 
 from stubpy.state.context import StubContext
 
-from ..typetext import Binder, root_names
+from ..typetext import MemberKind, MemberType, accept, render_type
 
 _TYPING_PREFIX = re.compile(r"(?<![\w.])typing\.")
 
@@ -82,12 +82,11 @@ def annotation_to_str(annotation: Any, ctx: StubContext) -> str:
     >>> annotation_to_str(List[int], StubContext())
     'list[int]'
     """
-    text = _render(annotation, ctx)
-    Binder(ctx).record_written(root_names(text) or ())
-    return text
+    return accept(render_type(MemberType(MemberKind.PARAM, runtime=annotation), ctx, order=("runtime",)), ctx) or ""
 
 
-def _render(annotation: Any, ctx: StubContext) -> str:
+def render_annotation(annotation: Any, ctx: StubContext) -> str:
+    """:func:`annotation_to_str` without recording the imports its root names need."""
     if annotation is inspect.Parameter.empty or annotation is inspect.Signature.empty:
         return ""
 

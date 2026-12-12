@@ -8,6 +8,7 @@ import sys
 import types
 import typing
 from collections.abc import Iterable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,8 @@ from stubpy.state.context import StubContext
 from ._reexported import through_reexports
 
 MISSING: Any = object()
+STAGE_LOG: ContextVar[tuple[StubContext, list[tuple[str, Binding, bool]]] | None] = ContextVar(
+    "STAGE_LOG", default=None)
 _TYPING_HOMES = ("typing", "typing_extensions", "collections.abc", "abc", "builtins")
 _SUPPLIED_HOMES: dict[str, str] = {
     **dict.fromkeys(TYPING_CANDIDATES - MODERN_HOMES.keys(), "typing"), **MODERN_HOMES, **DECORATOR_MODULES,
@@ -135,6 +138,9 @@ class Binder:
 
     def _keep(self, root: str, binding: Binding, overwrite: bool) -> None:
         ctx = self.ctx
+        log = STAGE_LOG.get()
+        if log is not None and log[0] is ctx:
+            log[1].append((root, binding, overwrite))
         if ctx is not None and not overwrite and binding.statement is not None:
             source = self._source_statement(root)
             if source is not None:  # the source's own binding beats a fallback

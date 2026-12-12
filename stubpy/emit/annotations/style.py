@@ -7,7 +7,7 @@ import ast
 
 from stubpy.state.context import StubContext
 
-from ..typetext import bind_own_imports
+from ..typetext import MemberKind, MemberType, SourceText, accept, render_type
 
 _UNION_NAMES: frozenset[str] = frozenset({"Union", "Optional"})
 
@@ -112,6 +112,7 @@ def style_text(text: str | None, ctx: object) -> str:
     through :func:`~stubpy.emit.typetext.bind_own_imports`); ``""`` for ``None``."""
     if not text:
         return ""
-    config = getattr(ctx, "config", None)
-    styled = restyle(text, getattr(config, "union_style", "modern") == "modern")
-    return bind_own_imports(styled, ctx) if isinstance(ctx, StubContext) else styled
+    if isinstance(ctx, StubContext):
+        member = MemberType(MemberKind.VARIABLE, source=SourceText(text))
+        return accept(render_type(member, ctx, order=("source",), accept_unbound=True), ctx) or ""
+    return restyle(text, getattr(getattr(ctx, "config", None), "union_style", "modern") == "modern")
