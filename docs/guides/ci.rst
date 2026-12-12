@@ -132,7 +132,7 @@ Large projects
    Reuses the stub of every module unchanged since the last run, from ``.stubpy_cache/``. Cache
    that folder between CI runs; clear it after upgrading a dependency the stubs import.
 
-:ref:`--isolate <cli-isolate>`
+:ref:`--isolate-imports <cli-isolate-imports>`
    Imports each module in a child process first, so one that hangs is stubbed from source
    instead of stopping the run. Slower; use it when a module hangs on import.
 

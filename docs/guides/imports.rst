@@ -133,7 +133,7 @@ A module that blocks while it is imported would stop the run. Three things guard
   importing, the likely causes (waiting for input, the network or a lock, an endless loop) and
   the stack of every thread, then exits with code 2. Stubs already written stay on disk. Raise
   the limit for slow imports, set it to ``0`` to disable it, or use ``--no-import``.
-* :ref:`isolate <config-isolate>` keeps one stuck module from ending the run. Each module is
+* :ref:`isolate_imports <config-isolate_imports>` keeps one stuck module from ending the run. Each module is
   first imported in a child process with the same timeout; when the child does not finish in
   time it is killed, and that module is stubbed from its source with a WARNING. Every module is
   imported twice, so turn it on for packages with modules that hang, not by default. Pyodide
@@ -143,7 +143,7 @@ A module that blocks while it is imported would stop the run. Three things guard
 
    [tool.stubpy]
    import_timeout = 60
-   isolate = true
+   isolate_imports = true
 
 Failed imports
 --------------

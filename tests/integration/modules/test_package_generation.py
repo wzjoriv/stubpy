@@ -104,7 +104,7 @@ def pixelkit_stubs(tmp_path_factory):
     root = write_tree(tmp_path_factory.mktemp("pixelkit_root"), PIXELKIT)
     out = tmp_path_factory.mktemp("pixelkit_stubs")
     with on_sys_path(root, "pixelkit"):
-        result = stubpy.generate(str(root / "pixelkit"), output=str(out))
+        result = stubpy.generate(str(root / "pixelkit"), output_dir=str(out))
     return {p.name: p.read_text(encoding="utf-8") for p in result.written}, result
 
 

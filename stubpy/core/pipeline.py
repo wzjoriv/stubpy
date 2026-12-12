@@ -106,7 +106,7 @@ def render_module(path: str | Path, ctx: StubContext) -> str:
     if owns_loader:
         ctx.module_loader = ModuleLoader(
             policy=ctx.config.import_policy, import_timeout=ctx.config.import_timeout,
-            isolate=ctx.config.isolate,
+            isolate=ctx.config.isolate_imports,
         )
     try:
         with introspection_cache():

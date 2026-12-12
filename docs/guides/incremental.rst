@@ -1,5 +1,5 @@
-Keep manual edits
-=================
+Merge with existing stubs
+=========================
 
 A generated stub is often a starting point: you narrow a type, add an overload the source
 cannot express, or document a class by hand. Marker comments tell stubpy which parts are
@@ -12,7 +12,7 @@ yours, so regenerating never throws that work away. There are two kinds of marke
   hold what stubpy writes. Only the regions are refreshed; every byte outside them stays as
   you wrote it. Use them when most of the stub is yours and stubpy fills in a few parts.
 
-By default (``incremental = "auto"``) a stub with either kind of marker is merged into and any
+By default (``merge = "auto"``) a stub with either kind of marker is merged into and any
 other stub is overwritten as usual, so adding a marker is all it takes to opt in.
 
 Manual blocks
@@ -86,7 +86,7 @@ The rules:
 Generated regions
 -----------------
 
-With ``incremental = true`` (``--incremental``) the first run, with no stub on disk, writes the
+With ``merge = "always"`` (``--merge always``) the first run, with no stub on disk, writes the
 whole stub as one generated region:
 
 .. code-block:: python
@@ -184,15 +184,15 @@ Choosing when to merge
    :header-rows: 1
    :widths: 30 70
 
-   * - ``incremental``
+   * - ``merge``
      - Behavior
    * - ``"auto"`` (default)
      - Merge into an existing stub that has markers of either kind; write any other stub as
        usual (a new stub gets no markers).
-   * - ``true`` (``--incremental``)
+   * - ``"always"`` (``--merge always``)
      - Always merge. A new stub is written as one generated region; an existing stub without
        markers is treated as hand-written and left unchanged, with a WARNING.
-   * - ``false`` (``--no-incremental``)
+   * - ``"never"`` (``--merge never``)
      - Never merge: overwrite existing stubs, markers and all.
 
 ``stubpy check`` merges the same way before it compares, so your blocks and hand edits never
@@ -215,11 +215,11 @@ Python API
 
 .. code-block:: python
 
-   stubpy.generate("src/mypkg", "stubs", config=stubpy.Config(incremental=True))
+   stubpy.generate("src/mypkg", "stubs", config=stubpy.Config(merge="always"))
 
 :mod:`stubpy.merge` has the pieces: ``merge_stubs(existing, generated)`` returns a
 ``MergeResult`` (``text``, ``notes``, ``ok``) or raises ``MergeError``; ``read_and_merge(path,
 generated)`` does the same for a file and turns errors into notes; ``has_markers`` tells
 whether ``"auto"`` would merge into a stub; ``wrap_generated`` adds generated-region markers.
 
-See also: :ref:`incremental <config-incremental>`, :doc:`ci`.
+See also: :ref:`merge <config-merge>`, :doc:`ci`.

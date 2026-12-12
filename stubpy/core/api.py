@@ -8,6 +8,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from stubpy._deprecated import renamed_kwarg
 from stubpy.analysis.loader import ModuleLoader
 from stubpy.analysis.syntax import NewerSyntaxError
 from stubpy.config.options import Config
@@ -89,9 +90,10 @@ def render(target: TargetSpec, *, config: Config | None = None) -> StubResult:
 
 def generate(
     target: TargetSpec | Iterable[TargetSpec] | None = None,
-    output: str | os.PathLike[str] | None = None,
+    output_dir: str | os.PathLike[str] | None = None,
     *,
     config: Config | None = None,
+    output: str | os.PathLike[str] | None = None,
 ) -> Report:
     """Write ``.pyi`` stubs for files, folders, globs or modules.
 
@@ -104,19 +106,22 @@ def generate(
         the config's ``targets`` and ``modules``.  An extension module found
         in a folder that cannot be imported (not built for this
         interpreter) gets a WARNING and no stub; named directly, it fails.
-    output : str or os.PathLike, optional
+    output_dir : str or os.PathLike, optional
         Where stubs go.  A path ending in ``.pyi`` is the stub of a single
         file target.  Any other path is a stub root: each module lands at
         its import path beneath it (``src/mypkg/core.py`` becomes
-        ``<output>/mypkg/core.pyi``) and every package gets an
+        ``<output_dir>/mypkg/core.pyi``) and every package gets an
         ``__init__.pyi``.  Defaults to ``config.output_dir``, and without
         that each stub goes next to its source; there, an existing stub of
         an extension module is kept (it is often hand-written) unless it is
         merged into.
     config : Config, optional
         Run options; defaults to ``Config()``.  An existing stub with
-        ``# stubpy:`` markers is merged into (``incremental="auto"``);
-        ``incremental=True`` merges into every stub.
+        ``# stubpy:`` markers is merged into (``merge="auto"``);
+        ``merge="always"`` merges into every stub.
+
+    output : str or os.PathLike, optional
+        Deprecated spelling of *output_dir*; removed in 1.23.0.
 
     Returns
     -------
@@ -128,8 +133,10 @@ def generate(
     ------
     FileNotFoundError
         If a target names no existing file, folder or module.
+    TypeError
+        If both *output_dir* and the deprecated *output* are given.
     ValueError
-        If a target is not Python source, *output* ends in ``.pyi`` with
+        If a target is not Python source, *output_dir* ends in ``.pyi`` with
         several targets, or no target is given or configured.
 
     See Also
@@ -150,14 +157,15 @@ def generate(
     >>> written
     ['mod.pyi']
     """
-    return _run(target, output, config, "generate")
+    return _run(target, renamed_kwarg("output", output, "output_dir", output_dir), config, "generate")
 
 
 def check(
     target: TargetSpec | Iterable[TargetSpec] | None = None,
-    output: str | os.PathLike[str] | None = None,
+    output_dir: str | os.PathLike[str] | None = None,
     *,
     config: Config | None = None,
+    output: str | os.PathLike[str] | None = None,
 ) -> Report:
     """Compare the stubs on disk with what :func:`generate` would write.
 
@@ -167,10 +175,12 @@ def check(
     ----------
     target : str, os.PathLike, iterable of those, or None, optional
         What to check; as for :func:`generate`.
-    output : str or os.PathLike, optional
+    output_dir : str or os.PathLike, optional
         Where the stubs live; as for :func:`generate`.
     config : Config, optional
         Run options; defaults to ``Config()``.
+    output : str or os.PathLike, optional
+        Deprecated spelling of *output_dir*; removed in 1.23.0.
 
     Returns
     -------
@@ -180,7 +190,7 @@ def check(
 
     Raises
     ------
-    FileNotFoundError, ValueError
+    FileNotFoundError, TypeError, ValueError
         As for :func:`generate`.
 
     See Also
@@ -202,7 +212,7 @@ def check(
     >>> print(after.summary())
     Checked 1 stub: 0 stale, 0 failed.
     """
-    return _run(target, output, config, "check")
+    return _run(target, renamed_kwarg("output", output, "output_dir", output_dir), config, "check")
 
 
 def _run(
@@ -225,7 +235,7 @@ def _run(
         requested = requested_names((job.source for job in jobs), index)
         modules = {module_name_of(job.source): job.source for job in jobs if job.source.suffix == ".py"}
         with ModuleLoader(root, policy=cfg.import_policy, import_timeout=cfg.import_timeout,
-                          isolate=cfg.isolate) as loader, introspection_cache():
+                          isolate=cfg.isolate_imports) as loader, introspection_cache():
             queue = list(jobs)
             while queue:
                 job = queue.pop(0)

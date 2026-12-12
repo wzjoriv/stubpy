@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 
-from stubpy.config.options import AliasStyle, UnionStyle, VersionBranches
+from stubpy.config.options import AliasStyle, Merge, UnionStyle, VersionBranches
 
 from ._argparse import Parser
 from .docstrings import add_parser as add_docstrings_parser
@@ -130,14 +130,15 @@ def _add_targets(p: argparse.ArgumentParser) -> None:
 
 def _add_output(p: argparse.ArgumentParser) -> None:
     p.add_argument(
-        "-o", "--output", metavar="OUT",
+        "-o", "--output-dir", dest="output_dir", metavar="OUT",
         help="a .pyi file for a single file target, otherwise a stub root folder "
              "(default: output_dir from the config, else next to each source)",
     )
+    p.add_argument("--output", dest="output", metavar="OUT", help=argparse.SUPPRESS)
 
 
 class _IncrementalAction(argparse.Action):
-    """``--incremental`` sets ``True``; ``--incremental=auto`` sets ``"auto"``."""
+    """Deprecated ``--incremental`` sets ``True``; ``--incremental=auto`` sets ``"auto"``."""
 
     def __init__(self, option_strings: list[str], dest: str, **kwargs: object) -> None:
         super().__init__(option_strings, dest, nargs=0, default=None, **kwargs)  # type: ignore[arg-type]
@@ -177,9 +178,10 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
     imp.add_argument("--import-timeout", dest="import_timeout", metavar="SECONDS", type=float,
                      help="stop with exit code 2 when one module takes longer than SECONDS to import "
                           "(default: 300; 0 disables)")
-    _switch(imp, "--isolate", field="isolate",
+    _switch(imp, "--isolate-imports", field="isolate_imports",
             text="import each module in a child process first; one that exceeds --import-timeout is "
                  "stubbed from source instead of stopping the run (default: off)")
+    _switch(imp, "--isolate", field="isolate", text=argparse.SUPPRESS)
 
     content = p.add_argument_group("stub content")
     _switch(content, "--include-private", field="include_private", text="stub names starting with '_' (default: off)")
@@ -198,8 +200,9 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
     content.add_argument("--union-style", choices=[s.value for s in UnionStyle],
                          help="X | None (modern, default) or Optional[X]")
     content.add_argument(
-        "--alias-style", choices=[s.value for s in AliasStyle],
-        help="X: TypeAlias = ... (compatible, default), type X = ... (pep695), or auto",
+        "--alias-style", choices=[*(s.value for s in AliasStyle), "compatible"],
+        metavar="{" + ",".join(s.value for s in AliasStyle) + "}",
+        help="X: TypeAlias = ... (legacy, default), type X = ... (pep695), or auto",
     )
     content.add_argument(
         "--version-branches", choices=[s.value for s in VersionBranches],
@@ -216,12 +219,13 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
 
     out = p.add_argument_group("output")
     out.add_argument(
-        "--incremental", "--incremental=auto", action=_IncrementalAction,
-        help=files_only("always merge into existing stubs, keeping manual blocks and edits outside generated "
-                        "regions; =auto merges only into stubs with '# stubpy:' markers (the default)"),
+        "--merge", choices=[m.value for m in Merge],
+        help=files_only("merge into existing stubs, keeping manual blocks and edits outside generated regions: "
+                        "auto (default) only into stubs with '# stubpy:' markers, always into every stub, "
+                        "never overwrites them"),
     )
-    _flag(out, "--no-incremental", "incremental", False,
-          files_only("overwrite existing stubs even when they have markers"))
+    out.add_argument("--incremental", "--incremental=auto", action=_IncrementalAction, help=argparse.SUPPRESS)
+    _flag(out, "--no-incremental", "incremental", False, argparse.SUPPRESS)
     _switch(out, "--prune", field="prune",
             text=files_only("remove (generate) or report (check) stubs no module produced; git-tracked stubs "
                             "are kept (default: off)"))

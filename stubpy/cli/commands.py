@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import argparse
 import sys
+import warnings
 from pathlib import Path
 
+from stubpy._deprecated import StubpyDeprecationWarning, both, message
 from stubpy.cli._constants import EXIT_FAILED, EXIT_OK
 from stubpy.config import Config, load_config
 from stubpy.config.files import load_config_file
@@ -18,11 +20,63 @@ from ._report import Printer
 _OLDEST_TARGET = Config().target_version
 
 _OVERRIDES = (
-    "imports", "import_timeout", "isolate", "include_private", "include_docstrings", "infer_types", "incremental",
+    "imports", "import_timeout", "isolate_imports", "include_private", "include_docstrings", "infer_types", "merge",
     "resolve_kwargs", "resolve_args", "respect_all", "union_style", "alias_style", "version_branches",
     "verbose", "strict", "target_python", "line_length", "array_metadata", "cache", "cache_dir", "stub_package",
     "typecheck", "prune",
 )
+
+
+_INCREMENTAL_FLAGS = {True: "--incremental", "auto": "--incremental=auto", False: "--no-incremental"}
+_MERGE_VALUES = {True: "always", "auto": "auto", False: "never"}
+
+
+def use_current_flags(args: argparse.Namespace) -> None:
+    """Move the values of deprecated flags onto their replacements, warning on stderr for each.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        The parsed command line; changed in place.
+
+    Raises
+    ------
+    ValueError
+        If a deprecated flag is given together with its replacement.
+    """
+    isolate = getattr(args, "isolate", None)
+    incremental = getattr(args, "incremental", None)
+    moves = [
+        ("output", "--output", "output_dir", "--output-dir", getattr(args, "output", None)),
+        ("isolate", "--isolate" if isolate else "--no-isolate", "isolate_imports",
+         "--isolate-imports" if isolate else "--no-isolate-imports", isolate),
+        ("incremental", _INCREMENTAL_FLAGS.get(incremental, ""), "merge",
+         f"--merge {_MERGE_VALUES.get(incremental)}", _MERGE_VALUES.get(incremental)),
+    ]
+    for old, old_flag, new, new_flag, value in moves:
+        if getattr(args, old, None) is None:
+            continue
+        if getattr(args, new, None) is not None:
+            raise ValueError(both(old_flag, new_flag.split()[0]))
+        print(f"stubpy: warning: {message(old_flag, new_flag)}", file=sys.stderr)
+        setattr(args, new, value)
+        setattr(args, old, None)
+    if getattr(args, "alias_style", None) == "compatible":
+        print(f"stubpy: warning: {message('--alias-style compatible', '--alias-style legacy')}", file=sys.stderr)
+        args.alias_style = "legacy"
+
+
+def _load(load: object, *args: object) -> Config:
+    """Call a config loader, printing its deprecation warnings on stderr as one-line warnings."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        cfg: Config = load(*args)  # type: ignore[operator]
+    for item in caught:
+        if issubclass(item.category, StubpyDeprecationWarning):
+            print(f"stubpy: warning: {item.message}", file=sys.stderr)
+        else:
+            warnings.warn_explicit(item.message, item.category, item.filename, item.lineno)
+    return cfg
 
 
 def config_from_args(args: argparse.Namespace) -> Config:
@@ -56,13 +110,14 @@ def config_from_args(args: argparse.Namespace) -> Config:
     >>> config_from_args(ns).strict
     True
     """
+    use_current_flags(args)
     targets = getattr(args, "targets", None) or ([args.target] if getattr(args, "target", None) else [])
     if getattr(args, "config", None) and args.no_config:
         raise ValueError("--config and --no-config cannot be used together")
     if getattr(args, "config", None):
-        base = load_config_file(args.config)
+        base = _load(load_config_file, args.config)
     else:
-        base = Config() if args.no_config else load_config(_search_start(targets))
+        base = Config() if args.no_config else _load(load_config, _search_start(targets))
     changes = {name: getattr(args, name) for name in _OVERRIDES if getattr(args, name, None) is not None}
     if getattr(args, "exclude", None):
         changes["exclude"] = tuple(args.exclude)
@@ -119,7 +174,7 @@ def run_generate(args: argparse.Namespace, cfg: Config) -> int:
     """
     out = Printer(args.quiet, cfg.verbose)
     if args.dry_run or args.diff:
-        preview = check(_targets(args), args.output, config=cfg)
+        preview = check(_targets(args), args.output_dir, config=cfg)
         if args.dry_run:
             _show_excluded(args, cfg, preview, out)
         changing = set(preview.stale)
@@ -134,7 +189,7 @@ def run_generate(args: argparse.Namespace, cfg: Config) -> int:
             n = len(changing)
             out.line(f"Would write {n} {stubs_word(n)}, {len(preview.failed)} failed{counts_tail(preview)}.")
             return EXIT_OK if not preview.failed else EXIT_FAILED
-    report = generate(_targets(args), args.output, config=cfg)
+    report = generate(_targets(args), args.output_dir, config=cfg)
     _show_excluded(args, cfg, report, out)
     for path in report.written:
         out.line(f"wrote {out.rel(path)}")
@@ -165,7 +220,7 @@ def run_check(args: argparse.Namespace, cfg: Config) -> int:
     --------
     run_generate : Write the stubs instead.
     """
-    report = check(_targets(args), args.output, config=cfg)
+    report = check(_targets(args), args.output_dir, config=cfg)
     out = Printer(args.quiet, cfg.verbose)
     _show_excluded(args, cfg, report, out)
     stale = set(report.stale)

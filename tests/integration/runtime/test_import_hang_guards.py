@@ -103,7 +103,7 @@ def test_isolate_skips_stuck_module_and_goes_on(tmp_path):
     (pkg / "sleepy.py").write_text("import time\ntime.sleep(60)\n\ndef nap(n: int) -> None: ...\n")
     (pkg / "fine.py").write_text("def ok() -> int:\n    return 1\n")
     out = tmp_path / "out"
-    proc = _stubpy("generate", str(pkg), "-o", str(out), "--no-config", "--isolate", "--import-timeout", "2",
+    proc = _stubpy("generate", str(pkg), "-o", str(out), "--no-config", "--isolate-imports", "--import-timeout", "2",
                    timeout=60)
     assert proc.returncode == 0, proc.stderr
     stubs = {p.name: p.read_text(encoding="utf-8") for p in out.rglob("*.pyi")}
@@ -114,23 +114,23 @@ def test_isolate_skips_stuck_module_and_goes_on(tmp_path):
 
 class TestIsolateOption:
     def test_default(self):
-        assert Config().isolate is False
+        assert Config().isolate_imports is False
 
     @pytest.mark.parametrize("value", [1, "yes", None])
     def test_non_bool_rejected(self, value):
-        with pytest.raises(TypeError, match="isolate"):
-            Config(isolate=value)
+        with pytest.raises(TypeError, match="isolate_imports"):
+            Config(isolate_imports=value)
 
     def test_from_toml(self, tmp_path):
         from stubpy import load_config
 
-        (tmp_path / "pyproject.toml").write_text("[tool.stubpy]\nisolate = true\n")
-        assert load_config(tmp_path / "pyproject.toml").isolate is True
+        (tmp_path / "pyproject.toml").write_text("[tool.stubpy]\nisolate_imports = true\n")
+        assert load_config(tmp_path / "pyproject.toml").isolate_imports is True
 
     def test_cli_flag(self):
         from stubpy.cli.commands import config_from_args
         from stubpy.cli.parser import build_parser
 
         parser = build_parser()
-        assert config_from_args(parser.parse_args(["generate", "--no-config", "--isolate"])).isolate is True
-        assert config_from_args(parser.parse_args(["generate", "--no-config"])).isolate is False
+        assert config_from_args(parser.parse_args(["generate", "--no-config", "--isolate-imports"])).isolate_imports is True
+        assert config_from_args(parser.parse_args(["generate", "--no-config"])).isolate_imports is False
