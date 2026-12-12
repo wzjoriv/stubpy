@@ -35,6 +35,7 @@ from ..typetext import (
     written_in,
 )
 from .private_aliases import inline_private_aliases, is_hidden_alias
+from .registry import annotation_to_str
 from .style import restyle
 
 
@@ -294,3 +295,41 @@ def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubConte
     if written and owner is not None and runtime is not MISSING:
         bind_written_in(written, owner, ctx)
     return written
+
+
+def written_annotation(info: Any, name: str) -> str | None:
+    """Return the annotation text the class body in *info* (a ``ClassInfo`` or ``None``) writes for *name*."""
+    return next((a.annotation_str for a in info.attributes if a.name == name), None) if info is not None else None
+
+
+def member_text(kind: MemberKind, cls: type, raw: str | None, runtime: Any, ctx: StubContext, *,
+                owner: Any = None) -> str:
+    """Render one type of a member of *cls* by :func:`signature_text`, its source text *raw* read in *cls*'s module.
+
+    Parameters
+    ----------
+    kind : MemberKind
+        ``ATTRIBUTE`` or ``FIELD``.
+    cls : type
+        The class that declares the member.
+    raw : str or None
+        The annotation as written (see :func:`written_annotation`).
+    runtime : object
+        Its evaluated annotation; ``MISSING`` when there is none.
+    ctx : StubContext
+        The stub being written.
+    owner : object, optional
+        Passed to :func:`signature_text`.
+
+    Returns
+    -------
+    str
+        The type text; ``""`` when there is none.
+    """
+    if cls.__module__ == ctx.module_name:
+        namespace = ctx.module_namespace
+    else:
+        namespace = getattr(sys.modules.get(cls.__module__), "__dict__", None)
+    home = namespace if isinstance(namespace, dict) and ctx.module_namespace else None
+    written = signature_text(kind, raw, home, ctx, runtime=runtime, owner=owner)
+    return written or (annotation_to_str(runtime, ctx) if runtime is not MISSING else "")
