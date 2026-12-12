@@ -7,7 +7,7 @@ from typing import Any
 
 from stubpy._names import hidden
 from stubpy.emit.annotations.source import member_text, written_annotation
-from stubpy.emit.typetext import MemberKind, bind_own_imports
+from stubpy.emit.typetext import MemberKind, written_type
 from stubpy.state.context import StubContext
 
 
@@ -24,5 +24,5 @@ def attrs_field_lines(cls: type, declared: set[str], ctx: StubContext, indent: s
             continue
         text = member_text(MemberKind.FIELD, cls, written_annotation(info, name), field.type, ctx) \
             if field.type is not None else ""
-        lines.append(f"{indent}{name}: {bind_own_imports(text or 'Any', ctx)}")
+        lines.append(f"{indent}{name}: {text or written_type(MemberKind.FIELD, 'Any', ctx)}")
     return lines

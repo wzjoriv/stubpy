@@ -13,8 +13,7 @@ from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
 from ..annotations.source import signature_text
-from ..annotations.style import style_text
-from ..typetext import MemberKind
+from ..typetext import MemberKind, written_type
 
 _ACCESSOR_RE = re.compile(r"^([\w.]+)\.(\w+)\.(setter|deleter)$")
 
@@ -52,4 +51,4 @@ def _getter_return(owner: str, name: str, ctx: StubContext) -> str:
     names = names_in(text)
     if names is None or (ref.module is not ctx.source_module and not bind_names(names, ref.module, ctx)):
         return ""
-    return style_text(text, ctx) or text
+    return written_type(MemberKind.RETURN, text, ctx)

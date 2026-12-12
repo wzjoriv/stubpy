@@ -14,7 +14,7 @@ from .attributes.values import DEFAULT_PRECISION, format_number
 
 __all__ = [
     "IDENTITY", "Matrix", "Point", "Transform", "TransformLike", "TransformOp", "as_transform", "centroid",
-    "parse_transform", "rotation",
+    "offset", "parse_transform", "rotation",
 ]
 
 _FUNCTION_RE: Final = re.compile(r"(matrix|translate|scale|rotate)\s*\(([^)]*)\)")
@@ -220,6 +220,25 @@ def centroid(points, scale=1.0):
     """
     pts = list(points)
     return Point(scale * sum(p.x for p in pts) / len(pts), scale * sum(p.y for p in pts) / len(pts))
+
+
+def offset(point, by=0.0):
+    """*point* moved; its default implies ``float`` but the docstring documents a type the stub can write.
+
+    Parameters
+    ----------
+    point : Point
+        The point to move.
+    by : Point | float
+        The offset: the documented type wins over the default's.
+
+    Returns
+    -------
+    Point
+        The moved point.
+    """
+    dx, dy = (by.x, by.y) if isinstance(by, Point) else (by, by)
+    return Point(point.x + dx, point.y + dy)
 
 
 class _Unit:

@@ -20,8 +20,6 @@ from stubpy.emit.typetext import (
 )
 from stubpy.state.context import StubContext
 
-from .annotations.style import style_text
-
 
 def resolve_alias_style(ctx: StubContext) -> str:
     """Return the effective alias style, ``"pep695"`` or ``"compatible"``.
@@ -127,7 +125,7 @@ def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
     if isinstance(runtime, str) or getattr(runtime, "__value__", MISSING) is not MISSING:
         runtime = MISSING  # a string alias value or a ``type`` statement: its text is the value
     member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home), runtime=runtime,
-                        fallback=SourceText(style_text(text, ctx)))
+                        fallback=SourceText(text))
     return accept(render_type(member, ctx, incomplete=True), ctx) or ""
 
 
