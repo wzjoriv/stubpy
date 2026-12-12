@@ -30,7 +30,7 @@ from ._members.names import bare_final_default, declarable
 from ._presets.assignments import preset_assignment_lines
 from ._presets.methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
-from .annotations.source import aliased_text, member_text, written_annotation
+from .annotations.source import aliased_text, declared_type, member_text, written_annotation
 from .annotations.style import style_text
 from .ast_only import emit_class_from_ast, emit_method_from_ast
 from .decorators import decorator_base_name, stub_decorators
@@ -460,7 +460,7 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
                 attr_name.startswith("_") and not attr_name.startswith("__") and not ctx.config.include_private
             ):
                 continue
-            text = member_text(MemberKind.ATTRIBUTE, cls, written_annotation(info, attr_name), ann, ctx)
+            text = declared_type(member_text(MemberKind.ATTRIBUTE, cls, written_annotation(info, attr_name), ann, ctx), ctx)
             value = next((a.value_repr for a in info.attributes if a.name == attr_name), None) if info else None
             field_lines.append(f"    {attr_name}: {text}{bare_final_default(text, value)}")
     if is_attrs(cls):

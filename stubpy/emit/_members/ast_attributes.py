@@ -12,7 +12,7 @@ from stubpy.resolve.static import literal_default
 from stubpy.state.context import StubContext
 
 from ..annotations.defaults import ELLIPSIS, render_default
-from ..annotations.source import return_text, signature_text
+from ..annotations.source import declared_type, return_text, signature_text
 from ..decorators import decorator_base_name
 from ..typetext import MemberKind, bind_own_imports
 from .names import bare_final_default
@@ -61,7 +61,8 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
         if is_enum and attr.annotation_str is None:
             lines.append(_enum_member_line(attr, members, indent))
         elif attr.annotation_str is not None:
-            text = signature_text(MemberKind.ATTRIBUTE, attr.annotation_str, ctx.module_namespace or None, ctx)
+            text = declared_type(signature_text(MemberKind.ATTRIBUTE, attr.annotation_str, ctx.module_namespace or None, ctx),
+                            ctx)
             default = " = ..." if keeps_defaults and attr.value_repr is not None else bare_final_default(text, attr.value_repr)
             lines.append(f"{indent}{name}: {text}{default}")
         elif (prop := _property_lines(attr, ci, ctx, indent)) is not None:

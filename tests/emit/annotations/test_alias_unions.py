@@ -257,7 +257,7 @@ class TestUnionAliasViaASTPrePass:
         ctx = empty_ctx
         color = typing.Union[str, typing.Tuple[float, float, float]]
         ctx.alias_registry.append(AliasEntry(color, "types.Color"))
-        ctx.type_module_imports["types"] = "from drawkit import types"
+        ctx.type_module_imports["types"] = ctx.import_map["types"] = "from drawkit import types"
 
         p = inspect.Parameter("x", inspect.Parameter.POSITIONAL_OR_KEYWORD)
         result = format_param(p, {}, ctx, raw_ann_override="Union[types.Color, int]")

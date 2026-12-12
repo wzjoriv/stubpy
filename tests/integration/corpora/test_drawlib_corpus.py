@@ -976,3 +976,28 @@ def test_typing_spellings_are_modern_in_types_only(corpus, source_only):
         assert "items: builtins.list[int]" in listing and "def list(self) -> builtins.list[str]" in listing
         assert "kind=typing.Dict, rows: dict[str, int] | None = None) -> dict[str, int]" in listing
         assert "builtins.builtins" not in stub and "Type," not in stub.split("from typing import ")[1].split("\n")[0]
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_docstring_types_are_written_only_when_their_names_bind(imports):
+    config = Config(infer_types=True, imports=imports)
+    backend = stubpy.render(CORPUS / "_gpu_backend.py", config=config).text  # from source: its import raises
+    assert "from pathlib import Path\n" in backend
+    assert "def load(\n    source: Path,\n    shader=None,  # type: GpuShader\n) -> Path: ..." in backend
+    transform = stubpy.render(CORPUS / "transform.py", config=config).text
+    assert ("def centroid(\n    points: Iterable[Point],\n    scale=1.0,  # type: Ratio\n) -> Point: ..." if imports == "all"
+            else "def centroid(points: Iterable[Point], scale: float = 1.0) -> Point: ...") in transform
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_unbound_written_text_is_dropped_before_the_last_gate(imports):
+    result = stubpy.render(CORPUS / "_gpu_backend.py", config=Config(imports=imports))
+    assert "def upload(scene): ..." in result.text
+    assert "Incomplete" not in result.text and "GpuScene" not in result.text and "GpuHandle" not in result.text
+    assert not any("cannot bind" in d.message for d in result.diagnostics)
+
+
+def test_runtime_annotation_printing_as_an_unbound_name_is_dropped():
+    result = stubpy.render(CORPUS / "transform.py")
+    assert "def rotation(angle): ..." in result.text
+    assert "deg" not in result.text and not any("cannot bind" in d.message for d in result.diagnostics)

@@ -81,7 +81,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
         elif (target := _module_class(sym, ctx)) is not None:
             Binder(ctx).record_import("TypeAlias", "from typing import TypeAlias", overwrite=False)
             return f"{sym.name}: TypeAlias = {bind_own_imports(target, ctx)}"
-        elif sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ()):
+        elif raw or sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ()):
             type_str = "Incomplete"
             Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
         else:

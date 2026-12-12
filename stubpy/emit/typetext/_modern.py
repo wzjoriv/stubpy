@@ -40,8 +40,9 @@ def rewrite_typing_names(text: str, from_typing: Callable[[str], bool]) -> tuple
 
     Examples
     --------
-    >>> rewrite_typing_names("typing.Callable[[List[int]], 'Dict']", lambda name: True)
-    ("Callable[[list[int]], 'Dict']", {'Callable', 'list'})
+    >>> text, written = rewrite_typing_names("typing.Callable[[List[int]], 'Dict']", lambda name: True)
+    >>> text, sorted(written)
+    ("Callable[[list[int]], 'Dict']", ['Callable', 'list'])
     >>> rewrite_typing_names("List[int]", lambda name: False)
     ('List[int]', set())
     """

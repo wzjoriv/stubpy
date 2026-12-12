@@ -4,10 +4,12 @@ Binding the names of annotation text written in the module being stubbed to that
 from __future__ import annotations
 
 import ast
+import builtins
+from collections.abc import Iterable
 
 from stubpy.state.context import StubContext
 
-from ._binder import Binder
+from ._binder import OUTER_IMPORTS, Binder
 
 
 def root_names(text: str) -> set[str] | None:
@@ -35,3 +37,29 @@ def bind_own_imports(text: str, ctx: StubContext | None) -> str:
     if ctx is not None:
         Binder(ctx).record_written(root_names(text.strip().lstrip("@")) or ())
     return text
+
+
+def binds_in_stub(text: str, ctx: StubContext, scope: Iterable[str] = ()) -> bool:
+    """True when every root name of *text* is reachable in the stub *ctx* writes; nothing is recorded.
+
+    A name is reachable when it is a builtin, in *scope* (class members), defined by the stub, already imported,
+    or bound by the source's own imports or stubpy's supplied homes (see :meth:`Binder.record_written`). A star
+    import makes every name count; text that does not parse never binds.
+
+    Examples
+    --------
+    >>> ctx = StubContext()
+    >>> binds_in_stub("list[Callable[..., int]] | None", ctx), binds_in_stub("Gone | int", ctx)
+    (True, False)
+    """
+    names = root_names(text)
+    if names is None:
+        return False
+    if any(statement.endswith("*") for statement in ctx.import_map.values()):
+        return True
+    table, binder = ctx.symbol_table, Binder(ctx)
+    imported = [ctx.extra_imports, *(imports for c, imports in OUTER_IMPORTS.get() if c is ctx)]
+    known = set(scope) | {root.split(".")[0] for imports in imported for root in imports}  # ``numpy.typing`` binds ``numpy``
+    return all(hasattr(builtins, name) or name in known
+               or (table is not None and table.get(name, hidden=True) is not None) or binder._written(name) is not None
+               for name in names)

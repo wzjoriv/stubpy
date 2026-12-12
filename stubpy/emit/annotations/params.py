@@ -14,7 +14,7 @@ from stubpy._constants import TYPING_CANDIDATES
 from stubpy.resolve import function_info_of
 from stubpy.state.context import StubContext
 
-from ..typetext import MemberKind, bind_own_imports
+from ..typetext import MemberKind, MemberType, SourceText, TypeText, accept, render_type
 from .defaults import NonLiteralDefault, default_to_str, module_attribute_default
 from .source import raw_text, signature_text
 
@@ -83,7 +83,7 @@ def literal_strings(text: str) -> str:
 def is_plain_annotation(text: str) -> bool:
     """Return ``True`` when *text* is an annotation built only from builtins, ``typing`` names and ``None``.
 
-    Docstring types that pass are written as real annotations; others stay comments.
+    Docstring types of other callables are taken only when they pass.
 
     Examples
     --------
@@ -92,20 +92,36 @@ def is_plain_annotation(text: str) -> bool:
     >>> is_plain_annotation("dict[str, int]"), is_plain_annotation("None | (int, int)")
     (True, False)
     """
+    tree = _annotation_tree(text)
+    return tree is not None and all(hasattr(builtins, node.id) or node.id in TYPING_CANDIDATES
+                                    for node in ast.walk(tree) if isinstance(node, ast.Name))
+
+
+def _annotation_tree(text: str) -> ast.Expression | None:
+    """*text* parsed, when it is shaped like an annotation: names, dotted names, subscripts, ``|`` and constants."""
     try:
         tree = ast.parse(text, mode="eval")
     except SyntaxError:
-        return False
+        return None
     if any(isinstance(n, (ast.Tuple, ast.List)) for n in _outside_subscripts(tree.body)):
-        return False
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Name):
-            if not (hasattr(builtins, node.id) or node.id in TYPING_CANDIDATES):
-                return False
-        elif not isinstance(node, (ast.Expression, ast.Subscript, ast.BinOp, ast.BitOr, ast.Tuple, ast.List,
-                                   ast.Load, ast.Constant)):
-            return False
-    return True
+        return None
+    allowed = (ast.Expression, ast.Name, ast.Attribute, ast.Subscript, ast.BinOp, ast.BitOr, ast.Tuple, ast.List,
+               ast.Load, ast.Constant)
+    return tree if all(isinstance(node, allowed) for node in ast.walk(tree)) else None
+
+
+def documented_type(text: str, ctx: StubContext) -> TypeText | None:
+    """A docstring type as a stub annotation: kept only when it is shaped like one and every name in it binds in
+    the stub (see :func:`~stubpy.emit.typetext.render_type`); ``None`` otherwise, for a ``# type:`` comment.
+
+    Examples
+    --------
+    >>> documented_type("list[int] | None", StubContext()).text, documented_type("Gone", StubContext())
+    ('list[int] | None', None)
+    """
+    if _annotation_tree(text) is None:
+        return None
+    return render_type(MemberType(MemberKind.PARAM, fallback=SourceText(text)), ctx, order=("fallback",))
 
 
 def _source_default_text(param: inspect.Parameter, owner: Any, ctx: StubContext) -> str | None:
@@ -130,8 +146,8 @@ def format_param(
     The annotation is the source text (the owner's, else *raw_ann_override*)
     when every name in it binds, else the evaluated one from *hints* or
     ``param.annotation`` (see :func:`~.source.signature_text`).  Without one,
-    *inferred_type* is used as a real annotation, and so is a *docstring_type* made only of
-    builtins and ``typing`` names; any other docstring type is appended as a
+    *inferred_type* is used as a real annotation when its names bind, and so is a *docstring_type*
+    (see :func:`documented_type`); any other docstring type is appended as a
     ``# type:`` comment (the signature is then laid out one parameter per
     line, so the comment never swallows code).
 
@@ -156,12 +172,12 @@ def format_param(
                              fallback=inferred_type, owner=owner)
 
     doc_comment = ""
-    if not ann_str:
-        if docstring_type and is_plain_annotation(docstring_type := literal_strings(docstring_type)):
-            ann_str = bind_own_imports(docstring_type, ctx)
-            if param.default is None and "None" not in ann_str:
-                ann_str += " | None"
-        elif docstring_type:
+    if not ann_str and docstring_type:
+        docstring_type = literal_strings(docstring_type)
+        ann_str = accept(documented_type(docstring_type, ctx), ctx) or ""
+        if ann_str and param.default is None and "None" not in ann_str:
+            ann_str += " | None"
+        elif not ann_str:
             doc_comment = f"  # type: {docstring_type}"
 
     if param.kind == inspect.Parameter.VAR_POSITIONAL:

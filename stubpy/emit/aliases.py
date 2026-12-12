@@ -127,8 +127,19 @@ def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
     if isinstance(runtime, str) or getattr(runtime, "__value__", MISSING) is not MISSING:
         runtime = MISSING  # a string alias value or a ``type`` statement: its text is the value
     member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home), runtime=runtime,
-                        fallback=SourceText(style_text(text, ctx)))
+                        fallback=SourceText(style_text(text, ctx)), scope=type_param_names(sym.ast_info.type_params))
     return accept(render_type(member, ctx), ctx) or ""
+
+
+def type_param_names(params: list[str]) -> frozenset[str]:
+    """The names PEP 695 type parameters (as source text) bind.
+
+    Examples
+    --------
+    >>> sorted(type_param_names(["T: int", "*Ts", "**P"]))
+    ['P', 'T', 'Ts']
+    """
+    return frozenset(p.lstrip("*").split(":")[0].split("=")[0].strip() for p in params)
 
 
 def _literal_call(call: str | None) -> bool:
