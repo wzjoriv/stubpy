@@ -990,14 +990,14 @@ def test_docstring_types_are_written_only_when_their_names_bind(imports):
 
 
 @pytest.mark.parametrize("imports", ["all", "none"])
-def test_unbound_written_text_is_dropped_before_the_last_gate(imports):
+def test_unbound_written_annotation_is_incomplete_before_the_last_gate(imports):
     result = stubpy.render(CORPUS / "_gpu_backend.py", config=Config(imports=imports))
-    assert "def upload(scene): ..." in result.text
-    assert "Incomplete" not in result.text and "GpuScene" not in result.text and "GpuHandle" not in result.text
+    assert "from _typeshed import Incomplete\n" in result.text
+    assert "def upload(scene: Incomplete) -> Incomplete: ..." in result.text and "Gpu" not in result.text
     assert not any("cannot bind" in d.message for d in result.diagnostics)
 
 
-def test_runtime_annotation_printing_as_an_unbound_name_is_dropped():
+def test_runtime_annotation_printing_as_an_unbound_name_is_incomplete():
     result = stubpy.render(CORPUS / "transform.py")
-    assert "def rotation(angle): ..." in result.text
-    assert "deg" not in result.text and not any("cannot bind" in d.message for d in result.diagnostics)
+    assert "def rotation(angle: Incomplete) -> Incomplete: ..." in result.text and "deg" not in result.text
+    assert not any("cannot bind" in d.message for d in result.diagnostics)

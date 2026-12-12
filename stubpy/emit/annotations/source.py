@@ -257,7 +257,8 @@ def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubConte
     """Render one parameter or return type, recording its imports in *ctx*.
 
     The source *text* is kept when every name in it binds where it was written, else the *runtime* annotation
-    (by default, *text* evaluated in *home*) is rendered, else *fallback*; ``""`` when none applies.
+    (by default, *text* evaluated in *home*) is rendered, else *fallback*; ``Incomplete`` when an annotation was
+    written but none applies, else ``""``.
 
     Parameters
     ----------
@@ -298,7 +299,7 @@ def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubConte
     member = MemberType(kind, source=SourceText(text, home) if text else None, runtime=runtime,
                         fallback=SourceText(fallback) if fallback else None)
     order = ("runtime", "source", "fallback") if home is None else ("source", "runtime", "fallback")
-    written = accept(render_type(member, ctx, order=order), ctx) or ""
+    written = accept(render_type(member, ctx, order=order, incomplete=True), ctx) or ""
     if written and owner is not None and runtime is not MISSING:
         bind_written_in(written, owner, ctx)
     return written

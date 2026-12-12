@@ -59,7 +59,8 @@ class MemberType:
 
 
 def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] = ("source", "runtime", "fallback"),
-                accept_unbound: bool = False, alias_only: bool = False) -> TypeText | None:
+                accept_unbound: bool = False, alias_only: bool = False,
+                incomplete: bool = False) -> TypeText | None:
     """Render *member*'s type, trying each step of *order* in turn; *ctx* is left untouched.
 
     The source step keeps a parameter's, return's, attribute's, field's, variable's or alias value's text only when every name in it
@@ -82,6 +83,9 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
         Keep source text whose names may not bind (today's bare-text behaviour).
     alias_only : bool, optional
         Keep source text only when it names an alias.
+    incomplete : bool, optional
+        When the member has a written or runtime annotation and no step gives text, give ``Incomplete``
+        (typeshed's "annotated, type unknown") instead of ``None``.
 
     Returns
     -------
@@ -113,6 +117,10 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
         if found is not None and found.text:
             return found
         empty = empty or found
+    if incomplete and (member.source or member.runtime is not MISSING):
+        with staged(ctx) as stage:
+            Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
+        return stage.result("Incomplete")
     return empty
 
 

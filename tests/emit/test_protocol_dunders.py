@@ -72,7 +72,7 @@ def test_written_types_are_kept(imports):
     stub, _ = make_stub_ctx(SOURCE, imports=imports)
     typed = stub[stub.index("class Typed"):]
     assert "other: Typed" in typed and "-> Typed" in typed
-    assert "def __len__(self) -> int: ..." in typed  # "Size" is never defined: the protocol type replaces it
+    assert "def __len__(self) -> Incomplete: ..." in typed  # "Size" is never defined: annotated, type unknown
     assert "spec: int) -> bytes" in typed
 
 
