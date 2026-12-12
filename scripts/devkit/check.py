@@ -48,7 +48,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         if tests is not None:
             steps.append(("tests", [sys.executable, "-m", "pytest", *tests]))
         if docs and docs_too:
-            steps.append(("docs", [sys.executable, "-m", "sphinx", "-b", "html", "-q", "-W", root_path(docs),
+            steps.append(("docs", [sys.executable, "-m", "sphinx", "-b", "html", "-q", "-W", "-E", root_path(docs),
                                    root_path(docs_out)]))
         failed = []
         for name, cmd in steps:
