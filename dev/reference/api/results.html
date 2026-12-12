@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -322,7 +322,7 @@
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>text</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The stub text.  For <a class="reference internal" href="functions.html#stubpy.generate" title="stubpy.generate"><code class="xref py py-func docutils literal notranslate"><span class="pre">generate()</span></code></a> and <a class="reference internal" href="functions.html#stubpy.check" title="stubpy.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a>
 this is the full file content, merged into the existing stub when
-<code class="docutils literal notranslate"><span class="pre">incremental</span></code> is on; empty when generation failed.</p></li>
+<code class="docutils literal notranslate"><span class="pre">merge</span></code> is on; empty when generation failed.</p></li>
 <li><p><strong>diagnostics</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference internal" href="#stubpy.Diagnostic" title="stubpy.Diagnostic"><em>Diagnostic</em></a><em>, </em><em>optional</em>) – Everything recorded while building the stub, in order.  Defaults to <code class="docutils literal notranslate"><span class="pre">()</span></code>.</p></li>
 <li><p><strong>source</strong> (<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>pathlib.Path</em></a><em> or </em><em>None</em><em>, </em><em>optional</em>) – The <code class="docutils literal notranslate"><span class="pre">.py</span></code> file (or package folder, for a placeholder
 <code class="docutils literal notranslate"><span class="pre">__init__.pyi</span></code>) the stub was built from.  Defaults to <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>

@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -341,7 +341,7 @@ step touches the disk. That is why <code class="docutils literal notranslate"><s
     HD --&gt; RES[(&quot;StubResult&lt;br/&gt;text + diagnostics&quot;)]
     RES --&gt; OUT{&quot;core.pipeline&quot;}
     OUT --&gt;|generate| W[&quot;write .pyi&quot;]
-    OUT --&gt;|incremental| M[&quot;merge into existing .pyi&quot;]
+    OUT --&gt;|merge| M[&quot;merge into existing .pyi&quot;]
     OUT --&gt;|check| C[&quot;stale-stub report&quot;]
     OUT --&gt;|render| P[&quot;return text&quot;]
     CFG[&quot;config&lt;br/&gt;Config / pyproject&quot;] -.-&gt; LOAD &amp; RS &amp; EM &amp; OUT
@@ -378,7 +378,7 @@ overloads.</p></li>
 <li><p><strong>Header.</strong> The <code class="docutils literal notranslate"><span class="pre">typing</span></code> and cross-module imports the text needs are added at the top.</p></li>
 <li><p><strong>Result.</strong> Text and diagnostics are returned as a <a class="reference internal" href="../reference/api/results.html#stubpy.StubResult" title="stubpy.StubResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">StubResult</span></code></a>.</p></li>
 <li><p><strong>Write, merge or compare.</strong> <code class="docutils literal notranslate"><span class="pre">generate</span></code> writes the file. When the existing stub has markers
-(or <code class="docutils literal notranslate"><span class="pre">incremental</span></code> is on) the text is first merged into it. <code class="docutils literal notranslate"><span class="pre">check</span></code> compares it with the file on disk.</p></li>
+(or <code class="docutils literal notranslate"><span class="pre">merge</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code>) the text is first merged into it. <code class="docutils literal notranslate"><span class="pre">check</span></code> compares it with the file on disk.</p></li>
 </ol>
 </section>
 <section id="sub-package-map">
@@ -396,7 +396,7 @@ overloads.</p></li>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stubpy.config</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Config</span></code> (<code class="docutils literal notranslate"><span class="pre">options</span></code>) and its choices <code class="docutils literal notranslate"><span class="pre">UnionStyle</span></code>, <code class="docutils literal notranslate"><span class="pre">AliasStyle</span></code>,
+<td><p><code class="docutils literal notranslate"><span class="pre">Config</span></code> (<code class="docutils literal notranslate"><span class="pre">options</span></code>) and its choices <code class="docutils literal notranslate"><span class="pre">Merge</span></code>, <code class="docutils literal notranslate"><span class="pre">UnionStyle</span></code>, <code class="docutils literal notranslate"><span class="pre">AliasStyle</span></code>,
 <code class="docutils literal notranslate"><span class="pre">VersionBranches</span></code> (<code class="docutils literal notranslate"><span class="pre">_choices</span></code>); finding and loading <code class="docutils literal notranslate"><span class="pre">stubpy.toml</span></code> /
 <code class="docutils literal notranslate"><span class="pre">[tool.stubpy]</span></code> (<code class="docutils literal notranslate"><span class="pre">files</span></code>).</p></td>
 </tr>

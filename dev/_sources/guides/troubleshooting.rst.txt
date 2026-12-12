@@ -60,7 +60,7 @@ generated block opened on line 1; the existing stub was left untouched``.
 **Cause.** The stub's ``# stubpy:`` markers do not pair up, so stubpy cannot merge safely and
 writes nothing.
 
-**Fix.** Fix the markers (see :doc:`incremental`), or run with ``--no-incremental`` to
+**Fix.** Fix the markers (see :doc:`incremental`), or run with ``--merge never`` to
 overwrite the stub.
 
 ``Incomplete`` in the stub
@@ -114,7 +114,7 @@ which file it was importing and the stack of every thread.
 loop.
 
 **Fix.** Lower :ref:`import_timeout <config-import_timeout>` so it fails sooner, turn on
-:ref:`isolate <config-isolate>` so that module is stubbed from source and the run goes on, or
+:ref:`isolate_imports <config-isolate_imports>` so that module is stubbed from source and the run goes on, or
 leave it out of the import policy with ``--deny-import``. See :doc:`imports`.
 
 A merge error from markers

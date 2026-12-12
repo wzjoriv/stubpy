@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -334,7 +334,7 @@ from its C sources (see <a class="reference internal" href="#reading-the-sources
 directly without either, it is an ERROR.</p></li>
 <li><p>When a <code class="docutils literal notranslate"><span class="pre">.py</span></code> and an extension share a name, the <code class="docutils literal notranslate"><span class="pre">.py</span></code> wins.</p></li>
 <li><p>A hand-written <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> next to an extension is kept when generating in place (INFO
-note). Writing to an output folder replaces it; <code class="docutils literal notranslate"><span class="pre">--incremental</span></code>, or markers in the stub, merge into it.</p></li>
+note). Writing to an output folder replaces it; <code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">always</span></code>, or markers in the stub, merge into it.</p></li>
 </ul>
 <section id="submodules-inside-one-extension">
 <h3>Submodules inside one extension<a class="headerlink" href="#submodules-inside-one-extension" title="Link to this heading">¶</a></h3>
@@ -697,7 +697,7 @@ return type.</p></li>
 stays <code class="docutils literal notranslate"><span class="pre">...</span></code>.</p></li>
 <li><p>Built-in modules with no file on disk cannot be targets.</p></li>
 </ul>
-<p>See also: <a class="reference internal" href="hints.html"><span class="doc">Fill in missing signatures and types</span></a>, <a class="reference internal" href="incremental.html"><span class="doc">Keep manual edits</span></a>, <a class="reference internal" href="../explanation/source-and-runtime.html#protocol-dunders"><span class="std std-ref">Protocol dunders</span></a>.</p>
+<p>See also: <a class="reference internal" href="hints.html"><span class="doc">Fill in missing signatures and types</span></a>, <a class="reference internal" href="incremental.html"><span class="doc">Merge with existing stubs</span></a>, <a class="reference internal" href="../explanation/source-and-runtime.html#protocol-dunders"><span class="std std-ref">Protocol dunders</span></a>.</p>
 </section>
 </section>
 

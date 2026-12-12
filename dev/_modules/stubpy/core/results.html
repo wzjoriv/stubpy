@@ -228,7 +228,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -325,7 +325,7 @@
 <span class="sd">    text : str</span>
 <span class="sd">        The stub text.  For :func:`~stubpy.generate` and :func:`~stubpy.check`</span>
 <span class="sd">        this is the full file content, merged into the existing stub when</span>
-<span class="sd">        ``incremental`` is on; empty when generation failed.</span>
+<span class="sd">        ``merge`` is on; empty when generation failed.</span>
 <span class="sd">    diagnostics : tuple of Diagnostic, optional</span>
 <span class="sd">        Everything recorded while building the stub, in order.  Defaults to ``()``.</span>
 <span class="sd">    source : pathlib.Path or None, optional</span>

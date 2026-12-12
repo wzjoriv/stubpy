@@ -30,7 +30,7 @@ A compiled module can be named three ways:
   directly without either, it is an ERROR.
 * When a ``.py`` and an extension share a name, the ``.py`` wins.
 * A hand-written ``.pyi`` next to an extension is kept when generating in place (INFO
-  note). Writing to an output folder replaces it; ``--incremental``, or markers in the stub, merge into it.
+  note). Writing to an output folder replaces it; ``--merge always``, or markers in the stub, merge into it.
 
 Submodules inside one extension
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

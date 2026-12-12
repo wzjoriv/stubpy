@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -427,7 +427,7 @@ source.</p>
 </pre></div>
 </div>
 <p>If the diff is not what you expect, the stub on disk may have been edited by hand: wrap your
-edits in markers (<a class="reference internal" href="incremental.html"><span class="doc">Keep manual edits</span></a>) so regenerating keeps them. A check that passes locally
+edits in markers (<a class="reference internal" href="incremental.html"><span class="doc">Merge with existing stubs</span></a>) so regenerating keeps them. A check that passes locally
 and fails in CI usually means CI cannot import something; see <a class="reference internal" href="troubleshooting.html"><span class="doc">Troubleshooting</span></a>.</p>
 </section>
 <section id="large-projects">
@@ -436,7 +436,7 @@ and fails in CI usually means CI cannot import something; see <a class="referenc
 <dt><a class="reference internal" href="../reference/cli.html#cli-cache"><span class="std std-ref">–cache</span></a></dt><dd><p>Reuses the stub of every module unchanged since the last run, from <code class="docutils literal notranslate"><span class="pre">.stubpy_cache/</span></code>. Cache
 that folder between CI runs; clear it after upgrading a dependency the stubs import.</p>
 </dd>
-<dt><a class="reference internal" href="../reference/cli.html#cli-isolate"><span class="std std-ref">–isolate</span></a></dt><dd><p>Imports each module in a child process first, so one that hangs is stubbed from source
+<dt><a class="reference internal" href="../reference/cli.html#cli-isolate-imports"><span class="std std-ref">–isolate-imports</span></a></dt><dd><p>Imports each module in a child process first, so one that hangs is stubbed from source
 instead of stopping the run. Slower; use it when a module hangs on import.</p>
 </dd>
 <dt><a class="reference internal" href="../reference/cli.html#cli-exclude"><span class="std std-ref">–exclude / –extend-exclude</span></a></dt><dd><p>Skip folders you do not want stubbed, such as tests or vendored code.</p>
@@ -459,7 +459,7 @@ instead of stopping the run. Slower; use it when a module hangs on import.</p>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">report.ok</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code> when nothing is stale and nothing failed. With <code class="docutils literal notranslate"><span class="pre">strict</span></code> a module
 that raised warnings counts as failed.</p>
-<p>See also: <a class="reference internal" href="../reference/exit-codes.html"><span class="doc">Exit codes and diagnostics</span></a>, <a class="reference internal" href="incremental.html"><span class="doc">Keep manual edits</span></a>, <a class="reference internal" href="troubleshooting.html"><span class="doc">Troubleshooting</span></a>.</p>
+<p>See also: <a class="reference internal" href="../reference/exit-codes.html"><span class="doc">Exit codes and diagnostics</span></a>, <a class="reference internal" href="incremental.html"><span class="doc">Merge with existing stubs</span></a>, <a class="reference internal" href="troubleshooting.html"><span class="doc">Troubleshooting</span></a>.</p>
 </section>
 </section>
 

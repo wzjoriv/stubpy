@@ -57,9 +57,12 @@ help does not list them.
 
    * - .. _cli-output:
 
-       ``-o OUT``, ``--output OUT``
+       ``-o OUT``, ``--output-dir OUT``
      - :ref:`output_dir <config-output_dir>`
      - A ``.pyi`` file for a single file target, otherwise a stub root folder; without it, ``output_dir``, else next to each source. ``generate`` and ``check`` only. See :doc:`../guides/first-stubs`.
+
+       .. deprecated:: 1.21.0
+          ``--output`` still works, with a warning; use ``--output-dir``. It is removed in 1.23.0.
 
    * - .. _cli-module:
 
@@ -109,11 +112,15 @@ help does not list them.
      - :ref:`import_timeout <config-import_timeout>`
      - Stop with exit code 2 when one module takes longer to import.
 
-   * - .. _cli-isolate:
+   * - .. _cli-isolate-imports:
 
-       ``--isolate``, ``--no-isolate``
-     - :ref:`isolate <config-isolate>`
+       ``--isolate-imports``, ``--no-isolate-imports``
+     - :ref:`isolate_imports <config-isolate_imports>`
      - Import each module in a child process first; one that exceeds the timeout is stubbed from source instead of stopping the run.
+
+       .. deprecated:: 1.21.0
+          ``--isolate`` and ``--no-isolate`` still work, with a warning; use ``--isolate-imports``
+          and ``--no-isolate-imports``. They are removed in 1.23.0.
 
    * - .. _cli-include-private:
 
@@ -165,9 +172,12 @@ help does not list them.
 
    * - .. _cli-alias-style:
 
-       ``--alias-style {compatible,pep695,auto}``
+       ``--alias-style {legacy,pep695,auto}``
      - :ref:`alias_style <config-alias_style>`
      - ``X: TypeAlias = ...``, ``type X = ...`` or automatic.
+
+       .. deprecated:: 1.21.0
+          The value ``compatible`` still works, with a warning; use ``legacy``. It is removed in 1.23.0.
 
    * - .. _cli-version-branches:
 
@@ -187,17 +197,15 @@ help does not list them.
      - :ref:`target_python <config-target_python>`
      - Oldest Python the stubs must import on. A version older than 3.10 prints a warning.
 
-   * - .. _cli-incremental:
+   * - .. _cli-merge:
 
-       ``--incremental``, ``--incremental=auto``
-     - :ref:`incremental <config-incremental>`
-     - Always merge into existing stubs; ``=auto`` (the default) merges only into stubs with ``# stubpy:`` markers. *(no effect on render)*
+       ``--merge {auto,always,never}``
+     - :ref:`merge <config-merge>`
+     - Merge into existing stubs: ``auto`` (the default) only into stubs with ``# stubpy:`` markers, ``always`` into every stub, ``never`` overwrites them even when they have markers. *(no effect on render)*
 
-   * - .. _cli-no-incremental:
-
-       ``--no-incremental``
-     - :ref:`incremental <config-incremental>`
-     - Overwrite existing stubs even when they have markers. *(no effect on render)*
+       .. deprecated:: 1.21.0
+          ``--incremental`` (now ``--merge always``), ``--incremental=auto`` (``--merge auto``) and
+          ``--no-incremental`` (``--merge never``) still work, with a warning. They are removed in 1.23.0.
 
    * - .. _cli-prune:
 
@@ -335,7 +343,7 @@ A module that cannot be imported is not an error: it is stubbed from the source 
 syntax newer than the running Python (a ``type`` statement or ``def f[T]`` on 3.11,
 ``except*`` on 3.10) is skipped with a WARNING instead, shown as ``skipped <path>``; it is not
 written and does not fail the run. A stub whose ``# stubpy:`` markers are malformed fails its
-module and is left untouched; fix the markers, or run with ``--no-incremental`` to overwrite it. Exit codes are in :doc:`exit-codes`.
+module and is left untouched; fix the markers, or run with ``--merge never`` to overwrite it. Exit codes are in :doc:`exit-codes`.
 
 Examples
 --------
@@ -348,4 +356,4 @@ Examples
    $ stubpy mypkg.core -o stubs                 # by module name
    $ stubpy check src/mypkg -o stubs --diff
    $ stubpy render mypkg.core --imports none
-   $ stubpy --incremental                       # targets from [tool.stubpy]
+   $ stubpy --merge always                      # targets from [tool.stubpy]

@@ -228,7 +228,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -308,6 +308,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._deprecated</span><span class="w"> </span><span class="kn">import</span> <span class="n">renamed_kwarg</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.analysis.loader</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleLoader</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.analysis.syntax</span><span class="w"> </span><span class="kn">import</span> <span class="n">NewerSyntaxError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.config.options</span><span class="w"> </span><span class="kn">import</span> <span class="n">Config</span>
@@ -394,9 +395,10 @@
 <a class="viewcode-back" href="../../../reference/api/functions.html#stubpy.generate">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span>
     <span class="n">target</span><span class="p">:</span> <span class="n">TargetSpec</span> <span class="o">|</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">TargetSpec</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">config</span><span class="p">:</span> <span class="n">Config</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Report</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Write ``.pyi`` stubs for files, folders, globs or modules.</span>
 
@@ -409,19 +411,22 @@
 <span class="sd">        the config's ``targets`` and ``modules``.  An extension module found</span>
 <span class="sd">        in a folder that cannot be imported (not built for this</span>
 <span class="sd">        interpreter) gets a WARNING and no stub; named directly, it fails.</span>
-<span class="sd">    output : str or os.PathLike, optional</span>
+<span class="sd">    output_dir : str or os.PathLike, optional</span>
 <span class="sd">        Where stubs go.  A path ending in ``.pyi`` is the stub of a single</span>
 <span class="sd">        file target.  Any other path is a stub root: each module lands at</span>
 <span class="sd">        its import path beneath it (``src/mypkg/core.py`` becomes</span>
-<span class="sd">        ``&lt;output&gt;/mypkg/core.pyi``) and every package gets an</span>
+<span class="sd">        ``&lt;output_dir&gt;/mypkg/core.pyi``) and every package gets an</span>
 <span class="sd">        ``__init__.pyi``.  Defaults to ``config.output_dir``, and without</span>
 <span class="sd">        that each stub goes next to its source; there, an existing stub of</span>
 <span class="sd">        an extension module is kept (it is often hand-written) unless it is</span>
 <span class="sd">        merged into.</span>
 <span class="sd">    config : Config, optional</span>
 <span class="sd">        Run options; defaults to ``Config()``.  An existing stub with</span>
-<span class="sd">        ``# stubpy:`` markers is merged into (``incremental="auto"``);</span>
-<span class="sd">        ``incremental=True`` merges into every stub.</span>
+<span class="sd">        ``# stubpy:`` markers is merged into (``merge="auto"``);</span>
+<span class="sd">        ``merge="always"`` merges into every stub.</span>
+
+<span class="sd">    output : str or os.PathLike, optional</span>
+<span class="sd">        Deprecated spelling of *output_dir*; removed in 1.23.0.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -433,8 +438,10 @@
 <span class="sd">    ------</span>
 <span class="sd">    FileNotFoundError</span>
 <span class="sd">        If a target names no existing file, folder or module.</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If both *output_dir* and the deprecated *output* are given.</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a target is not Python source, *output* ends in ``.pyi`` with</span>
+<span class="sd">        If a target is not Python source, *output_dir* ends in ``.pyi`` with</span>
 <span class="sd">        several targets, or no target is given or configured.</span>
 
 <span class="sd">    See Also</span>
@@ -455,7 +462,7 @@
 <span class="sd">    &gt;&gt;&gt; written</span>
 <span class="sd">    ['mod.pyi']</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">_run</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="s2">"generate"</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">_run</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">renamed_kwarg</span><span class="p">(</span><span class="s2">"output"</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="s2">"output_dir"</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">),</span> <span class="n">config</span><span class="p">,</span> <span class="s2">"generate"</span><span class="p">)</span></div>
 
 
 
@@ -463,9 +470,10 @@
 <a class="viewcode-back" href="../../../reference/api/functions.html#stubpy.check">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span>
     <span class="n">target</span><span class="p">:</span> <span class="n">TargetSpec</span> <span class="o">|</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">TargetSpec</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">config</span><span class="p">:</span> <span class="n">Config</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Report</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Compare the stubs on disk with what :func:`generate` would write.</span>
 
@@ -475,10 +483,12 @@
 <span class="sd">    ----------</span>
 <span class="sd">    target : str, os.PathLike, iterable of those, or None, optional</span>
 <span class="sd">        What to check; as for :func:`generate`.</span>
-<span class="sd">    output : str or os.PathLike, optional</span>
+<span class="sd">    output_dir : str or os.PathLike, optional</span>
 <span class="sd">        Where the stubs live; as for :func:`generate`.</span>
 <span class="sd">    config : Config, optional</span>
 <span class="sd">        Run options; defaults to ``Config()``.</span>
+<span class="sd">    output : str or os.PathLike, optional</span>
+<span class="sd">        Deprecated spelling of *output_dir*; removed in 1.23.0.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -488,7 +498,7 @@
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
-<span class="sd">    FileNotFoundError, ValueError</span>
+<span class="sd">    FileNotFoundError, TypeError, ValueError</span>
 <span class="sd">        As for :func:`generate`.</span>
 
 <span class="sd">    See Also</span>
@@ -510,7 +520,7 @@
 <span class="sd">    &gt;&gt;&gt; print(after.summary())</span>
 <span class="sd">    Checked 1 stub: 0 stale, 0 failed.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">_run</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="s2">"check"</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">_run</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">renamed_kwarg</span><span class="p">(</span><span class="s2">"output"</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="s2">"output_dir"</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">),</span> <span class="n">config</span><span class="p">,</span> <span class="s2">"check"</span><span class="p">)</span></div>
 
 
 
@@ -534,7 +544,7 @@
         <span class="n">requested</span> <span class="o">=</span> <span class="n">requested_names</span><span class="p">((</span><span class="n">job</span><span class="o">.</span><span class="n">source</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">),</span> <span class="n">index</span><span class="p">)</span>
         <span class="n">modules</span> <span class="o">=</span> <span class="p">{</span><span class="n">module_name_of</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">source</span><span class="p">):</span> <span class="n">job</span><span class="o">.</span><span class="n">source</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span> <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".py"</span><span class="p">}</span>
         <span class="k">with</span> <span class="n">ModuleLoader</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">import_policy</span><span class="p">,</span> <span class="n">import_timeout</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">import_timeout</span><span class="p">,</span>
-                          <span class="n">isolate</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">isolate</span><span class="p">)</span> <span class="k">as</span> <span class="n">loader</span><span class="p">,</span> <span class="n">introspection_cache</span><span class="p">():</span>
+                          <span class="n">isolate</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">isolate_imports</span><span class="p">)</span> <span class="k">as</span> <span class="n">loader</span><span class="p">,</span> <span class="n">introspection_cache</span><span class="p">():</span>
             <span class="n">queue</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">jobs</span><span class="p">)</span>
             <span class="k">while</span> <span class="n">queue</span><span class="p">:</span>
                 <span class="n">job</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>

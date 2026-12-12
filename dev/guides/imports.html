@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -445,7 +445,7 @@ import cannot be interrupted safely, so when the limit passes stubpy prints whic
 importing, the likely causes (waiting for input, the network or a lock, an endless loop) and
 the stack of every thread, then exits with code 2. Stubs already written stay on disk. Raise
 the limit for slow imports, set it to <code class="docutils literal notranslate"><span class="pre">0</span></code> to disable it, or use <code class="docutils literal notranslate"><span class="pre">--no-import</span></code>.</p></li>
-<li><p><a class="reference internal" href="../reference/config.html#config-isolate"><span class="std std-ref">isolate</span></a> keeps one stuck module from ending the run. Each module is
+<li><p><a class="reference internal" href="../reference/config.html#config-isolate-imports"><span class="std std-ref">isolate_imports</span></a> keeps one stuck module from ending the run. Each module is
 first imported in a child process with the same timeout; when the child does not finish in
 time it is killed, and that module is stubbed from its source with a WARNING. Every module is
 imported twice, so turn it on for packages with modules that hang, not by default. Pyodide
@@ -453,7 +453,7 @@ cannot start processes, so there it does nothing.</p></li>
 </ul>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.stubpy]</span>
 <span class="n">import_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">60</span>
-<span class="n">isolate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="n">isolate_imports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 </pre></div>
 </div>
 </section>

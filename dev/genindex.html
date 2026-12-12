@@ -227,7 +227,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="guides/incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -299,7 +299,7 @@
           
 <section class="genindex-section">
   <h1 id="index">Index</h1>
-  <div class="genindex-jumpbox"><a href="#A"><strong>A</strong></a> | <a href="#B"><strong>B</strong></a> | <a href="#C"><strong>C</strong></a> | <a href="#D"><strong>D</strong></a> | <a href="#E"><strong>E</strong></a> | <a href="#F"><strong>F</strong></a> | <a href="#G"><strong>G</strong></a> | <a href="#H"><strong>H</strong></a> | <a href="#I"><strong>I</strong></a> | <a href="#L"><strong>L</strong></a> | <a href="#M"><strong>M</strong></a> | <a href="#O"><strong>O</strong></a> | <a href="#P"><strong>P</strong></a> | <a href="#R"><strong>R</strong></a> | <a href="#S"><strong>S</strong></a> | <a href="#T"><strong>T</strong></a> | <a href="#U"><strong>U</strong></a> | <a href="#V"><strong>V</strong></a> | <a href="#W"><strong>W</strong></a></div>
+  <div class="genindex-jumpbox"><a href="#A"><strong>A</strong></a> | <a href="#B"><strong>B</strong></a> | <a href="#C"><strong>C</strong></a> | <a href="#D"><strong>D</strong></a> | <a href="#E"><strong>E</strong></a> | <a href="#F"><strong>F</strong></a> | <a href="#G"><strong>G</strong></a> | <a href="#H"><strong>H</strong></a> | <a href="#I"><strong>I</strong></a> | <a href="#L"><strong>L</strong></a> | <a href="#M"><strong>M</strong></a> | <a href="#N"><strong>N</strong></a> | <a href="#O"><strong>O</strong></a> | <a href="#P"><strong>P</strong></a> | <a href="#R"><strong>R</strong></a> | <a href="#S"><strong>S</strong></a> | <a href="#T"><strong>T</strong></a> | <a href="#U"><strong>U</strong></a> | <a href="#V"><strong>V</strong></a> | <a href="#W"><strong>W</strong></a></div>
 </section>
 <section id="A" class="genindex-section">
   <h2>A</h2>
@@ -355,6 +355,8 @@
 </li>
         <li><a href="reference/api/config.html#stubpy.config.ImportPolicy.allows">allows() (ImportPolicy method)</a>
 </li>
+        <li><a href="reference/api/config.html#stubpy.config.Merge.ALWAYS">ALWAYS (Merge attribute)</a>
+</li>
         <li><a href="reference/api/extend.html#stubpy.extend.AliasEntry.annotation">annotation (AliasEntry attribute)</a>
 </li>
         <li><a href="reference/api/extend.html#stubpy.extend.VariableSymbol.annotation_str">annotation_str (VariableSymbol attribute)</a>
@@ -380,7 +382,11 @@
         <li><a href="reference/api/extend.html#stubpy.extend.ASTSymbols">ASTSymbols (class in stubpy.extend)</a>
 </li>
         <li><a href="reference/api/config.html#stubpy.config.AliasStyle.AUTO">AUTO (AliasStyle attribute)</a>
+
+        <ul>
+          <li><a href="reference/api/config.html#stubpy.config.Merge.AUTO">(Merge attribute)</a>
 </li>
+        </ul></li>
     </ul></td>
   </tr></table>
 </section>
@@ -609,7 +615,7 @@
 </li>
         <li><a href="reference/api/config.html#stubpy.Config.include_private">include_private (Config attribute)</a>
 </li>
-        <li><a href="reference/api/config.html#stubpy.Config.incremental">incremental (Config attribute)</a>
+        <li><a href="reference/api/config.html#stubpy.Config.incremental">incremental (Config property)</a>
 </li>
         <li><a href="reference/api/config.html#stubpy.Config.infer_types">infer_types (Config attribute)</a>
 </li>
@@ -625,7 +631,9 @@
 </li>
         <li><a href="reference/api/extend.html#stubpy.extend.FunctionSymbol.is_async">is_async (FunctionSymbol attribute)</a>
 </li>
-        <li><a href="reference/api/config.html#stubpy.Config.isolate">isolate (Config attribute)</a>
+        <li><a href="reference/api/config.html#stubpy.Config.isolate">isolate (Config property)</a>
+</li>
+        <li><a href="reference/api/config.html#stubpy.Config.isolate_imports">isolate_imports (Config attribute)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -635,8 +643,12 @@
   <h2>L</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
-        <li><a href="reference/api/config.html#stubpy.config.UnionStyle.LEGACY">LEGACY (UnionStyle attribute)</a>
+        <li><a href="reference/api/config.html#stubpy.config.AliasStyle.LEGACY">LEGACY (AliasStyle attribute)</a>
+
+        <ul>
+          <li><a href="reference/api/config.html#stubpy.config.UnionStyle.LEGACY">(UnionStyle attribute)</a>
 </li>
+        </ul></li>
         <li><a href="reference/api/results.html#stubpy.Level">Level (class in stubpy)</a>
 </li>
         <li><a href="reference/api/results.html#stubpy.Diagnostic.level">level (Diagnostic attribute)</a>
@@ -673,6 +685,10 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="reference/api/config.html#stubpy.Config.may_import">may_import (Config property)</a>
 </li>
+        <li><a href="reference/api/config.html#stubpy.config.Merge">Merge (class in stubpy.config)</a>
+</li>
+        <li><a href="reference/api/config.html#stubpy.Config.merge">merge (Config attribute)</a>
+</li>
         <li><a href="reference/api/results.html#stubpy.Diagnostic.message">message (Diagnostic attribute)</a>
 </li>
         <li><a href="reference/api/config.html#stubpy.config.UnionStyle.MODERN">MODERN (UnionStyle attribute)</a>
@@ -697,6 +713,16 @@
         <li><a href="reference/api/extend.html#stubpy.extend.StubContext.module_namespace">module_namespace (StubContext attribute)</a>
 </li>
         <li><a href="reference/api/config.html#stubpy.Config.modules">modules (Config attribute)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="N" class="genindex-section">
+  <h2>N</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="reference/api/config.html#stubpy.config.Merge.NEVER">NEVER (Merge attribute)</a>
 </li>
     </ul></td>
   </tr></table>

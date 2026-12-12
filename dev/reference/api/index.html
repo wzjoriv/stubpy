@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -362,11 +362,14 @@ underscore and the modules behind them are internal and may change without notic
 <tr class="row-odd"><td><p><a class="reference internal" href="config.html#stubpy.config.ImportPolicy" title="stubpy.config.ImportPolicy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImportPolicy</span></code></a></p></td>
 <td><p>Which modules may be imported: <code class="docutils literal notranslate"><span class="pre">Config.imports</span></code> and <code class="docutils literal notranslate"><span class="pre">Config.deny_imports</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="config.html#stubpy.config.UnionStyle" title="stubpy.config.UnionStyle"><code class="xref py py-class docutils literal notranslate"><span class="pre">UnionStyle</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="config.html#stubpy.config.Merge" title="stubpy.config.Merge"><code class="xref py py-class docutils literal notranslate"><span class="pre">Merge</span></code></a></p></td>
+<td><p>Field type of <code class="docutils literal notranslate"><span class="pre">Config.merge</span></code>: <code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">always</span></code> or <code class="docutils literal notranslate"><span class="pre">never</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="config.html#stubpy.config.UnionStyle" title="stubpy.config.UnionStyle"><code class="xref py py-class docutils literal notranslate"><span class="pre">UnionStyle</span></code></a></p></td>
 <td><p>Field type of <code class="docutils literal notranslate"><span class="pre">Config.union_style</span></code>: <code class="docutils literal notranslate"><span class="pre">modern</span></code> or <code class="docutils literal notranslate"><span class="pre">legacy</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="config.html#stubpy.config.AliasStyle" title="stubpy.config.AliasStyle"><code class="xref py py-class docutils literal notranslate"><span class="pre">AliasStyle</span></code></a></p></td>
-<td><p>Field type of <code class="docutils literal notranslate"><span class="pre">Config.alias_style</span></code>: <code class="docutils literal notranslate"><span class="pre">compatible</span></code>, <code class="docutils literal notranslate"><span class="pre">pep695</span></code> or <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="config.html#stubpy.config.AliasStyle" title="stubpy.config.AliasStyle"><code class="xref py py-class docutils literal notranslate"><span class="pre">AliasStyle</span></code></a></p></td>
+<td><p>Field type of <code class="docutils literal notranslate"><span class="pre">Config.alias_style</span></code>: <code class="docutils literal notranslate"><span class="pre">legacy</span></code>, <code class="docutils literal notranslate"><span class="pre">pep695</span></code> or <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
