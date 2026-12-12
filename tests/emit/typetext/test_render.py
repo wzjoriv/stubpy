@@ -25,9 +25,22 @@ def test_unbound_source_is_styled_and_bound_on_accept():
 
 def test_source_without_an_alias_falls_through_to_runtime():
     ctx = _ctx()
-    member = MemberType(MemberKind.RETURN, source=SourceText("Optional[int]", {"Optional": Optional}),
+    member = MemberType(MemberKind.ATTRIBUTE, source=SourceText("Optional[int]", {"Optional": Optional}),
                         runtime=Optional[int])
     assert render_type(member, ctx).text == "int | None"
+
+
+def test_a_return_keeps_source_whose_names_bind_else_takes_runtime():
+    from decimal import Decimal
+
+    ctx = _ctx()
+    ctx.module_namespace = home = {"__name__": "m", "Optional": Optional}
+    ctx.import_map["Optional"] = "from typing import Optional"
+    kept = MemberType(MemberKind.RETURN, source=SourceText("Optional[int]", home), runtime=Optional[int])
+    assert render_type(kept, ctx).text == "int | None"
+    unbound = MemberType(MemberKind.RETURN, source=SourceText("Retired", home), runtime=Decimal)
+    found = render_type(unbound, ctx)
+    assert found.text == "Decimal" and dict(found.imports) == {"Decimal": "from decimal import Decimal"}
 
 
 def test_order_is_followed():

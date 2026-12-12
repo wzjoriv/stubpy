@@ -29,7 +29,7 @@ from ._source.ast_branches import branch_groups, branch_lines, unbranched
 from ._source.static import static_params
 from .annotations import format_param
 from .annotations.params import raw_key
-from .annotations.style import style_text
+from .annotations.source import return_text
 from .branches import Unit
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import docstring_block
@@ -100,7 +100,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
 
     raw_anns = minfo.raw_arg_annotations or {}
     inferred = getattr(minfo, "raw_arg_inferred_types", {}) or {}
-    ret_str = minfo.hint_returns or style_text(minfo.raw_return_annotation, ctx) or (
+    ret_str = minfo.hint_returns or return_text(minfo.raw_return_annotation, ctx) or (
         structural_return(minfo) or (ASYNC_ITERATOR_RETURN if minfo.is_async_generator else "")
     ) or (dunder_return(minfo.name) if owner is not None else "") or inferred_return_text(
         minfo, ctx, owner.name if owner is not None else None)

@@ -31,8 +31,7 @@ from ._defs.variadic_notes import forwarding_callees, note_compiled_overloads, w
 from ._source.static import refine_live, static_params
 from .annotations import format_param
 from .annotations.params import raw_key
-from .annotations.source import hint_text
-from .annotations.style import style_text
+from .annotations.source import hint_text, return_text
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import docstring_block, make_docstring_body
 from .methods import function_ast_infos
@@ -155,7 +154,7 @@ def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
         params_with_hints = resolved if resolved is not None else build_ast_only_params(sym.ast_info, skip_receiver=False)
 
     if not ret_str and sym.ast_info and sym.ast_info.raw_return_annotation:
-        ret_str = style_text(sym.ast_info.raw_return_annotation, ctx)
+        ret_str = return_text(sym.ast_info.raw_return_annotation, ctx)
     ret_str = returns_hint(live_fn, sym.ast_info) or ret_str or structural_return(sym.ast_info) or (
         ASYNC_ITERATOR_RETURN if is_agen else inferred_return_text(sym.ast_info, ctx)
     )

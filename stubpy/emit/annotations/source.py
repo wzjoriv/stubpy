@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import builtins
 import inspect
+import sys
 import types
 from typing import Any
 
@@ -26,16 +27,18 @@ from ..typetext import (
     accept,
     aliases_typing_form,
     bind_written_in,
+    evaluated,
+    harvested_source,
     render_type,
     respelled,
     staged,
+    written_in,
 )
 from .private_aliases import inline_private_aliases, is_hidden_alias
-from .registry import annotation_to_str
 from .style import restyle
 
 
-def _raw_text(owner: Any, key: str) -> str | None:
+def raw_text(owner: Any, key: str) -> str | None:
     """Return the source text of *owner*'s annotation for *key* (a param key or ``"return"``)."""
     name = key.lstrip("*")
     try:
@@ -83,6 +86,31 @@ def _bind(name: str, obj: Any, owner_ns: dict[str, Any], ctx: StubContext) -> Bi
     return found
 
 
+def _written_by_stub(found: Binding, obj: Any, ctx: StubContext) -> bool:
+    """False for a bare name only the module's run time binds: one the stub neither writes nor star-imports
+    (set through ``globals()``), or one that is not a type (a module object)."""
+    if found.statement is not None or "." in found.name or obj is MISSING or hasattr(builtins, found.name):
+        return True
+    if isinstance(obj, types.ModuleType):
+        return False
+    table = ctx.symbol_table
+    return (table is None or table.get(found.name, hidden=True) is not None or found.name in ctx.import_map
+            or found.name in TYPING_CANDIDATES or any(s.endswith("*") for s in ctx.import_map.values()))
+
+
+def _bind_unevaluated(name: str, owner_ns: dict[str, Any], ctx: StubContext) -> Binding | None:
+    """Bind *name*, which the module that wrote it does not bind at run time (a ``TYPE_CHECKING`` import)."""
+    binder = Binder(ctx)
+    found = binder.bind(name, MISSING, owner_ns)
+    if found is None:
+        module = owner_ns.get("__name__")
+        there = ctx.source_module if owner_ns is ctx.module_namespace else harvested_source(
+            sys.modules.get(module) if isinstance(module, str) else None, ctx)
+        found = binder.bind(name, origin=there) if there is not None else None
+    binder.record(found)
+    return found
+
+
 def _chain_objects(tree: ast.expr, namespace: dict[str, Any]) -> list[tuple[str, Any]]:
     """Return ``(dotted_name, object)`` for each attribute chain rooted at a name, such as ``types.Length``."""
     found: list[tuple[str, Any]] = []
@@ -119,22 +147,29 @@ def source_annotation(owner: Any, key: str, ctx: StubContext) -> str | None:
     namespace = getattr(owner, "__globals__", None)
     if not isinstance(namespace, dict) or not ctx.module_namespace:
         return None
-    return aliased_text(_raw_text(owner, key), namespace, ctx)
+    return aliased_text(raw_text(owner, key), namespace, ctx)
 
 
 def aliased_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) -> str | None:
     """Return the annotation *text*, written in *namespace*, when it names an alias that the stub can bind."""
     if not text:
         return None
-    member = MemberType(MemberKind.PARAM, source=SourceText(text, namespace))
+    member = MemberType(MemberKind.ATTRIBUTE, source=SourceText(text, namespace))
     return accept(render_type(member, ctx, order=("source",)), ctx)
 
 
-def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) -> TypeText | None:
-    """:func:`aliased_text` as a :class:`TypeText`: *ctx* is left untouched."""
+def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubContext, *,
+                      require_alias: bool = True) -> TypeText | None:
+    """:func:`aliased_text` as a :class:`TypeText`: *ctx* is left untouched.
+
+    Without *require_alias*, any text whose names all bind is kept (styled first, so that the names
+    ``union_style`` writes are bound too).
+    """
     if not text:
         return None
     with staged(ctx) as stage:
+        if not require_alias:
+            text = restyle(text, getattr(ctx.config, "union_style", "modern") == "modern")
         text = inline_private_aliases(text, namespace, ctx)
         try:
             tree = ast.parse(text, mode="eval").body
@@ -144,17 +179,17 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
         if not roots:
             return None
         objects = {name: _lookup(name, namespace) for name, _ in roots}
-        if any(obj is MISSING for obj in objects.values()):
+        if require_alias and any(obj is MISSING for obj in objects.values()):
             return None
         candidates = list(objects.items()) + _chain_objects(tree, namespace)
-        if not any((is_named_type(obj) and not _is_typing_form(name, obj)) or aliases_typing_form(name, obj)
+        if require_alias and not any((is_named_type(obj) and not _is_typing_form(name, obj)) or aliases_typing_form(name, obj)
                    or _renamed_typevar(name, obj) or _declared_alias(name, ctx) or _parameterized(name, obj, namespace)
                    for name, obj in candidates):
             return None
         bindings: dict[str, Binding] = {}
         for name, obj in objects.items():
-            found = _bind(name, obj, namespace, ctx)
-            if found is None:
+            found = _bind(name, obj, namespace, ctx) if obj is not MISSING else _bind_unevaluated(name, namespace, ctx)
+            if found is None or (not require_alias and not _written_by_stub(found, obj, ctx)):
                 return None
             bindings[name] = found
         text = respelled(text, bindings)
@@ -197,13 +232,65 @@ def _renamed_typevar(name: str, obj: Any) -> bool:
 
 
 def hint_text(fn: Any, key: str, ctx: StubContext) -> str:
-    """Render *fn*'s annotation for *key* (``"return"`` or a parameter name), keeping alias names from the source."""
+    """Render *fn*'s annotation for *key* (``"return"`` or a parameter name): see :func:`signature_text`."""
     hints = get_hints_for_method(fn)
     owner = getattr(hints, "owner", None)
-    text = source_annotation(owner, key, ctx) if owner is not None else None
-    if text is not None:
-        return text
-    text = annotation_to_str(hints.get(key.lstrip("*"), inspect.Parameter.empty), ctx)
-    if text and owner is not None:
-        bind_written_in(text, owner, ctx)
-    return text
+    kind = MemberKind.RETURN if key == "return" else MemberKind.PARAM
+    source = raw_text(owner, key) if owner is not None else None
+    return signature_text(kind, source, getattr(owner, "__globals__", None), ctx,
+                          runtime=hints.get(key.lstrip("*"), MISSING), owner=owner)
+
+
+def return_text(text: str | None, ctx: StubContext) -> str:
+    """Render a return annotation written in the module being stubbed: see :func:`signature_text`."""
+    return signature_text(MemberKind.RETURN, text, ctx.module_namespace, ctx)
+
+
+def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubContext, *, runtime: Any = MISSING,
+                   fallback: str | None = None, owner: Any = None) -> str:
+    """Render one parameter or return type, recording its imports in *ctx*.
+
+    The source *text* is kept when every name in it binds where it was written, else the *runtime* annotation
+    (by default, *text* evaluated in *home*) is rendered, else *fallback*; ``""`` when none applies.
+
+    Parameters
+    ----------
+    kind : MemberKind
+        ``PARAM`` or ``RETURN``.
+    text : str or None
+        The annotation as written.
+    home : dict or None
+        The namespace of the module *text* was written in; ``None`` when unknown (the runtime annotation then
+        comes first, and the text is kept unchecked).
+    ctx : StubContext
+        The stub being written.
+    runtime : object, optional
+        The evaluated annotation; a string (one left unevaluated) is treated as written text.
+    fallback : str, optional
+        An inferred or documented type; when nothing evaluates *text* (and it was written in the module being
+        stubbed), *text* itself is the fallback.
+    owner : object, optional
+        The function the annotation belongs to: a runtime annotation imports names as its module does.
+
+    Returns
+    -------
+    str
+        The type text.
+    """
+    if runtime is inspect.Parameter.empty or runtime is inspect.Signature.empty:
+        runtime = MISSING
+    if isinstance(runtime, str):
+        text, runtime = text or runtime, MISSING
+    if not isinstance(home, dict) or (not home and not ctx.module_namespace):
+        home = None
+    if runtime is MISSING:
+        runtime = evaluated(text, home)
+    if runtime is MISSING and text and (owner is None or written_in(owner, ctx) is None):
+        fallback = text  # nothing evaluates it: kept as written, the last gate checks each name
+    member = MemberType(kind, source=SourceText(text, home) if text else None, runtime=runtime,
+                        fallback=SourceText(fallback) if fallback else None)
+    order = ("runtime", "source", "fallback") if home is None else ("source", "runtime", "fallback")
+    written = accept(render_type(member, ctx, order=order), ctx) or ""
+    if written and owner is not None:
+        bind_written_in(written, owner, ctx)
+    return written

@@ -18,3 +18,13 @@ def test_accepted_imports_are_kept_as_bindings():
     assert accept(TypeText("Any", {"Any": "from typing import Any"}), ctx) == "Any"
     Binder(ctx).record_import("Any", "from typing_extensions import Any", overwrite=False)
     assert ctx.bindings == {"Any": Binding("Any", "from typing import Any")}
+
+
+def test_a_staged_block_sees_the_imports_of_the_stub_it_is_accepted_into():
+    from stubpy.emit.typetext._binder import is_imported
+
+    ctx = StubContext()
+    ctx.extra_imports["Sink"] = "from .sinks import Sink"
+    with staged(ctx):
+        assert is_imported("Sink", ctx) and not is_imported("Other", ctx)
+    assert not is_imported("Other", ctx)

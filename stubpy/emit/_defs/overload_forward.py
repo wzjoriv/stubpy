@@ -11,6 +11,7 @@ from stubpy.state.diagnostics import Stage
 
 from .._source.static import bind_foreign, bind_names, names_in, resolver_of
 from ..annotations import format_param
+from ..annotations.source import return_text
 from ..annotations.style import style_text
 from ..signature import receiver_text, render_params, with_separators
 from .layout import format_def
@@ -85,7 +86,8 @@ def forwarded_python_overloads(info: FunctionInfo | None, ctx: StubContext, inde
             names = names_in(ret)
             ret = ret if names is not None and bind_names(names, callee.module, ctx) else ""
         prefix = [receiver_text(receiver, "")] if owner is not None else []
-        ret_part = f" -> {style_text(ret, ctx)}" if ret else ""
+        ret = (return_text(ret, ctx) if ret is info.raw_return_annotation else style_text(ret, ctx)) if ret else ""
+        ret_part = f" -> {ret}" if ret else ""
         lines.append(f"{indent}@overload")
         lines += format_def(indent, keyword, info.name, prefix + strs, ret_part, len(strs))
     Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)

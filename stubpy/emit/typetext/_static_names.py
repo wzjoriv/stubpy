@@ -15,7 +15,7 @@ from stubpy.analysis.origins import relative_module
 from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
 
-from ._binder import Binder, Binding
+from ._binder import Binder, Binding, is_imported
 
 _WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 
@@ -216,7 +216,7 @@ def bind_written_in(text: str, owner: object, ctx: StubContext) -> None:
     from ._source_names import root_names
 
     for name in sorted(root_names(text) or ()):
-        if name in ctx.extra_imports:
+        if is_imported(name, ctx):
             continue
         found = name_imports([name], there, ctx)
         if found:

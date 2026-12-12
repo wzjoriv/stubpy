@@ -21,8 +21,7 @@ from ._defs.layout import format_def
 from ._source.static import static_partial
 from .annotations import format_param
 from .annotations.defaults import name_in_scope
-from .annotations.source import hint_text
-from .annotations.style import style_text
+from .annotations.source import hint_text, return_text
 from .signature import render_params, with_separators
 
 
@@ -102,7 +101,8 @@ def generate_static_partial_stub(name: str, value_repr: str, ctx: StubContext) -
         return None
     params, ret = found
     param_strs = render_params(with_separators(params), lambda p, h: format_param(p, h, ctx))
-    ret_part = f" -> {style_text(ret, ctx)}" if ret else ""
+    ret_text = return_text(ret, ctx)
+    ret_part = f" -> {ret_text}" if ret_text else ""
     return "\n".join(format_def("", "def", name, param_strs, ret_part, len(param_strs)))
 
 
