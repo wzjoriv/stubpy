@@ -242,8 +242,8 @@ def test_c_types_and_lowercase_attribute_types_are_importable():
         OVERLOAD = "overload"
         def load(module: _t.ModuleType, fn: functools.partial) -> None: ...
     """)
-    assert "def load(module: types.ModuleType, fn: partial) -> None: ..." in stub
-    assert "import types\nfrom functools import partial" in stub
+    assert "def load(module: _t.ModuleType, fn: functools.partial) -> None: ..." in stub
+    assert "import functools\nimport types as _t" in stub
     assert "overload" not in stub.split("\n\n")[0]
 
 

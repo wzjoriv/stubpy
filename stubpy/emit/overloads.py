@@ -14,7 +14,7 @@ from ._defs.ast_params import build_ast_only_params
 from ._defs.layout import format_def
 from .annotations import annotation_to_str, format_param
 from .annotations.params import raw_key
-from .annotations.style import style_text
+from .annotations.source import return_text
 from .decorators import decorator_base_name, stub_decorator
 from .docstrings import docstring_block
 from .signature import generic_name, render_params, with_separators
@@ -86,7 +86,7 @@ def _generate_overload_variant(sym: FunctionSymbol, group: OverloadGroup, ctx: S
 
     ret_str = ""
     if sym.ast_info and sym.ast_info.raw_return_annotation:
-        ret_str = style_text(sym.ast_info.raw_return_annotation, ctx)
+        ret_str = return_text(sym.ast_info.raw_return_annotation, ctx)
     elif hints:
         ret_str = annotation_to_str(hints.get("return", inspect.Parameter.empty), ctx)
     ret_part = f" -> {ret_str}" if ret_str else ""

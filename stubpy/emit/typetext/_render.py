@@ -31,6 +31,9 @@ class MemberKind(enum.Enum):
     TYPEVAR_BOUND = "typevar_bound"
 
 
+_BOUND_KINDS = frozenset({MemberKind.PARAM, MemberKind.RETURN})
+
+
 @dataclass(frozen=True)
 class SourceText:
     """Annotation text as written, and the namespace of the module it was written in (``None`` when unknown)."""
@@ -57,8 +60,9 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
                 accept_unbound: bool = False) -> TypeText | None:
     """Render *member*'s type, trying each step of *order* in turn; *ctx* is left untouched.
 
-    The source step keeps the text only when it names an alias the stub can bind (see
-    :func:`~stubpy.emit.annotations.source.aliased_type_text`), or, with *accept_unbound*, always, binding
+    The source step keeps a parameter's or return's text only when every name in it binds where it was
+    written (text of an unknown home is taken unbound); for other kinds, only when it also names an alias (see
+    :func:`~stubpy.emit.annotations.source.aliased_type_text`). With *accept_unbound* it is always kept, binding
     each name through the module's own imports. The fallback is taken like an unbound source text. The
     first non-empty text wins; an empty one is kept only when no later step gives text.
 
@@ -94,19 +98,38 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
             text = member.source if step == "source" else member.fallback
             if text is None:
                 continue
-            found = _unbound(text, ctx) if step == "fallback" or accept_unbound else _aliased(text, ctx)
+            if step == "fallback" or accept_unbound or (member.kind in _BOUND_KINDS and text.home is None):
+                found = _unbound(text, ctx)
+            else:
+                found = _aliased(text, ctx, require_alias=member.kind not in _BOUND_KINDS)
         if found is not None and found.text:
             return found
         empty = empty or found
     return empty
 
 
-def _aliased(source: SourceText, ctx: StubContext) -> TypeText | None:
+def _aliased(source: SourceText, ctx: StubContext, *, require_alias: bool) -> TypeText | None:
     from ..annotations.source import aliased_type_text
 
     if not isinstance(source.home, dict):
         return None
-    return aliased_type_text(source.text, source.home, ctx)
+    return aliased_type_text(source.text, source.home, ctx, require_alias=require_alias)
+
+
+def evaluated(text: str | None, home: Mapping[str, Any] | None) -> Any:
+    """The value of annotation *text* evaluated in *home* (the module it was written in), else ``MISSING``.
+
+    Examples
+    --------
+    >>> evaluated("int | None", {}), evaluated("Missing", {}) is MISSING
+    (int | None, True)
+    """
+    if not text or not isinstance(home, dict):
+        return MISSING
+    try:
+        return eval(text, dict(home))  # noqa: S307 - annotation text from the module's own source
+    except Exception:
+        return MISSING
 
 
 def _unbound(source: SourceText, ctx: StubContext) -> TypeText | None:

@@ -90,14 +90,14 @@ class Moment:
 '''
 
 
-def test_imported_types_shadowed_by_a_member_are_module_qualified(tmp_path):
+def test_imported_types_shadowed_by_a_member_keep_their_import_alias(tmp_path):
     src = tmp_path / "moments.py"
     src.write_text(IMPORTED_SHADOW)
     generate(src, tmp_path / "out")
     stub = (tmp_path / "out" / "moments.pyi").read_text()
-    assert "import datetime as _datetime" in stub
-    assert "def datetime(self) -> _datetime.datetime" in stub and "def time(self) -> _datetime.time" in stub
-    assert "when: _datetime.datetime" in stub
+    assert "from datetime import datetime as dt_datetime, time as dt_time" in stub
+    assert "def datetime(self) -> dt_datetime" in stub and "def time(self) -> dt_time" in stub
+    assert "when: dt_datetime" in stub
 
 
 @pytest.mark.skipif(__import__("sys").version_info < (3, 11), reason="generic NamedTuple needs Python 3.11")

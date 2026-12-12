@@ -10,7 +10,7 @@ from types import MappingProxyType
 
 from stubpy.state.context import StubContext
 
-from ._binder import STAGE_LOG, Binder, Binding
+from ._binder import OUTER_IMPORTS, STAGE_LOG, Binder, Binding
 
 
 @dataclass(frozen=True)
@@ -62,9 +62,11 @@ def staged(ctx: StubContext) -> Iterator[Staged]:
     result = Staged()
     ctx.extra_imports, ctx.bindings = result.imports, result.bindings
     token = STAGE_LOG.set((ctx, result.log))
+    outer = OUTER_IMPORTS.set((*OUTER_IMPORTS.get(), (ctx, saved[0])))
     try:
         yield result
     finally:
+        OUTER_IMPORTS.reset(outer)
         STAGE_LOG.reset(token)
         ctx.extra_imports, ctx.bindings = saved
 

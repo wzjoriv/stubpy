@@ -29,6 +29,12 @@ from ._reexported import through_reexports
 MISSING: Any = object()
 STAGE_LOG: ContextVar[tuple[StubContext, list[tuple[str, Binding, bool]]] | None] = ContextVar(
     "STAGE_LOG", default=None)
+OUTER_IMPORTS: ContextVar[tuple[tuple[StubContext, dict[str, str]], ...]] = ContextVar("OUTER_IMPORTS", default=())
+
+
+def is_imported(name: str, ctx: StubContext) -> bool:
+    """True when *ctx* records an import of *name*, staged or in the stub a staged block will be accepted into."""
+    return name in ctx.extra_imports or any(c is ctx and name in imports for c, imports in OUTER_IMPORTS.get())
 _TYPING_HOMES = ("typing", "typing_extensions", "collections.abc", "abc", "builtins")
 _SUPPLIED_HOMES: dict[str, str] = {
     **dict.fromkeys(TYPING_CANDIDATES - MODERN_HOMES.keys(), "typing"), **MODERN_HOMES, **DECORATOR_MODULES,
@@ -205,7 +211,7 @@ class Binder:
 
         ctx = self.ctx
         assert ctx is not None
-        there = _harvested(sys.modules.get(module_name), ctx) if isinstance(module_name, str) else None
+        there = harvested_source(sys.modules.get(module_name), ctx) if isinstance(module_name, str) else None
         if there is None or name in _local_names(there):
             return None
         stmt = _star_statement(name, there, ctx, {there.name})
@@ -264,13 +270,13 @@ def _exported(module_name: str, name: str, ctx: StubContext) -> bool:
     if name.startswith("_"):
         from ._static_names import stub_defines
 
-        there = _harvested(module, ctx)
+        there = harvested_source(module, ctx)
         return there is not None and stub_defines(name, there, ctx)
     names = getattr(module, "__all__", None) if module is not None else None
     return not isinstance(names, (list, tuple)) or name in names
 
 
-def _harvested(module: types.ModuleType | None, ctx: StubContext) -> SourceModule | None:
+def harvested_source(module: types.ModuleType | None, ctx: StubContext) -> SourceModule | None:
     """The harvested source of *module*, when it is a module of the run (other modules have no stub)."""
     file = getattr(module, "__file__", None)
     index = ctx.source_index

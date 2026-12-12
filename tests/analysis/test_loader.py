@@ -132,3 +132,17 @@ class TestModuleLoader:
                 loader.load(pkg / "__init__.py")
             with pytest.raises(ModuleLoadError, match="ldpkg_bad failed to import: ValueError: nope"):
                 loader.load(pkg / "m.py")
+
+
+def test_a_rewrite_with_the_same_size_and_mtime_is_read_afresh(tmp_path):
+    import os
+
+    import stubpy
+
+    src = tmp_path / "m.py"
+    src.write_text("def f(x: int) -> int: ...\n")
+    old = os.stat(src)
+    assert "x: int" in stubpy.render(str(src)).text
+    src.write_text("def f(x: str) -> int: ...\n")
+    os.utime(src, ns=(old.st_atime_ns, old.st_mtime_ns))
+    assert "x: str" in stubpy.render(str(src)).text

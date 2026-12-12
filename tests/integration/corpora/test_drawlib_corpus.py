@@ -463,9 +463,10 @@ def test_class_relabelled_to_a_public_module(corpus):
     assert "import DrawError" not in stub
 
 
-def test_class_of_a_private_module_is_imported_from_its_public_package(corpus):
-    stub = _stub(corpus[1], "theme.pyi")
-    assert "from .palette import Spectrum" in stub and "_spectrum" not in stub
+def test_class_of_a_private_module_is_written_through_its_public_package(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "theme.pyi")
+        assert "from . import palette" in stub and "-> palette.Spectrum: ..." in stub and "_spectrum" not in stub
 
 
 def test_forwarded_class_named_like_a_builtin_keeps_its_import_without_importing(source_only):
@@ -921,3 +922,17 @@ def test_a_function_that_redefines_its_own_import_is_not_imported(corpus, source
         stub = _stub(root, "compat.pyi")
         assert "def fnmatch(name: builtins.str, pattern: builtins.str) -> bool: ..." in stub
         assert "import fnmatch" not in stub and "std_fnmatch = fnmatch" in stub
+
+
+def test_a_return_naming_an_unbindable_alias_is_written_from_its_value(corpus):
+    stub = _stub(corpus[1], "retired.pyi")
+    assert "def get(self, key: int) -> Decimal: ..." in stub and "def get(self, key: str) -> OrderedDict: ..." in stub
+    assert "def pick(key: int) -> Decimal: ..." in stub and "def pick(key: str) -> OrderedDict: ..." in stub
+    assert "def total(self, scale: Decimal) -> Decimal: ..." in stub and "def ordered(size: int) -> OrderedDict: ..." in stub
+    assert "from decimal import Decimal" in stub and "Incomplete" not in stub and "_Exact" not in stub
+
+
+def test_a_private_parameterized_alias_is_written_as_its_value(corpus):
+    stub = _stub(corpus[1], "windows.pyi")
+    assert "def window(span: tuple[int, int] | None = None) -> tuple[int, int]: ..." in stub
+    assert "_spans" not in stub and "Span" not in stub

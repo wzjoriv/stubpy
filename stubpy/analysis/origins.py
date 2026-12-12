@@ -44,6 +44,8 @@ def is_named_type(obj: Any) -> bool:
     >>> is_named_type(Union[int, str]), is_named_type(int | None), is_named_type(int)
     (True, True, False)
     """
+    if isinstance(obj, _builtin_types.GenericAlias):  # Python 3.10 reports ``tuple[int, int]`` as a type
+        return True
     if obj is None or isinstance(obj, (_builtin_types.ModuleType, type)) or isinstance(obj, _TYPEVAR_LIKE):
         return False
     if _TYPE_ALIAS_TYPE is not None and isinstance(obj, _TYPE_ALIAS_TYPE):

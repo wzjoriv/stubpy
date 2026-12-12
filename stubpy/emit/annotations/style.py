@@ -40,6 +40,10 @@ class _ToModern(ast.NodeTransformer):
         args = list(node.slice.elts) if isinstance(node.slice, ast.Tuple) else [node.slice]
         if kind == "Optional":
             args = args + [ast.Constant(None)]
+        flat: dict[str, ast.expr] = {}
+        for member in (m for arg in args for m in _members(arg)):
+            flat.setdefault(ast.dump(member), member)
+        args = list(flat.values())
         result = args[0]
         for arg in args[1:]:
             result = ast.BinOp(left=result, op=ast.BitOr(), right=arg)
@@ -94,6 +98,8 @@ def restyle(text: str, modern: bool) -> str:
     'Optional[int]'
     >>> restyle("Union['Element', str]", modern=True)
     'Element | str'
+    >>> restyle("Union[int, Optional[str]]", modern=True)
+    'int | str | None'
     """
     if not text or not any(c in text for c in ("Union", "Optional", "|", "'", '"')):
         return text

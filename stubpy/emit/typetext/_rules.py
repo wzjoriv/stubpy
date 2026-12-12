@@ -21,8 +21,8 @@ from ._binder import (
     MISSING,
     Binding,
     _exported,
-    _harvested,
     aliases_typing_form,
+    harvested_source,
 )
 
 if TYPE_CHECKING:
@@ -75,13 +75,18 @@ def _builtin(b: Binder, k: Known) -> Any:
         return b.bind_builtin(k.obj) if k.home == "builtins" else NEXT
     if k.static:
         return Binding(k.name) if not k.rebound and hasattr(builtins, k.name) else NEXT
-    return Binding(k.name) if getattr(builtins, k.name, MISSING) is k.obj else NEXT
+    return Binding(k.name) if k.obj is not MISSING and getattr(builtins, k.name, MISSING) is k.obj else NEXT
 
 
 def _typing_name(b: Binder, k: Known) -> Any:
     if k.qualname is not None or (k.name not in TYPING_CANDIDATES and k.name not in TYPING_BACKPORTS):
         return NEXT
-    meant = not k.rebound if k.static else getattr(k.obj, "__module__", "") in _TYPING_HOMES
+    if k.static:
+        meant = not k.rebound
+    elif k.obj is MISSING:
+        meant = isinstance(k.origin, dict) and k.name not in k.origin
+    else:
+        meant = getattr(k.obj, "__module__", "") in _TYPING_HOMES
     return Binding(k.name, b._written(k.name)) if meant else NEXT
 
 
@@ -94,7 +99,8 @@ def _defined_here(b: Binder, k: Known) -> Any:
     if isinstance(k.origin, SourceModule):
         return Binding(k.name, ctx.import_map.get(k.name)) if _static_here(k.name, k.origin, ctx) is True else NEXT
     here = ctx.module_namespace.get(k.name, MISSING)
-    if (here is MISSING or here is k.obj) and (k.origin is ctx.module_namespace or here is k.obj):
+    same = here is k.obj and here is not MISSING
+    if (here is MISSING or same) and (k.origin is ctx.module_namespace or same):
         stmt = ctx.import_map.get(k.name)
         if stmt is None and here is MISSING:
             return None
@@ -105,7 +111,7 @@ def _defined_here(b: Binder, k: Known) -> Any:
 def _dropped_private(b: Binder, k: Known) -> Any:
     if k.qualname is None or k.home is None or not k.name.startswith("_"):
         return NEXT
-    there = _harvested(sys.modules.get(k.home), _ctx(b))
+    there = harvested_source(sys.modules.get(k.home), _ctx(b))
     if there is None:
         return NEXT
     from ._static_names import stub_defines

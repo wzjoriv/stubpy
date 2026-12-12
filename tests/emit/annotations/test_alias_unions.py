@@ -274,16 +274,3 @@ class TestUnionAliasViaASTPrePass:
         )
         result = format_param(p, {"x": int}, ctx, raw_ann_override="Union[int, str]")
         assert result == "x: int"
-
-    def test_raw_preserves_aliases_helper(self, empty_ctx):
-        """_raw_preserves_aliases returns True iff alias prefix is in the string."""
-        from stubpy.emit.annotations.params import _raw_preserves_aliases
-
-        ctx = empty_ctx
-        ctx.type_module_imports["types"] = "from drawkit import types"
-
-        assert _raw_preserves_aliases("Union[types.Color, int]", ctx) is True
-        assert _raw_preserves_aliases("types.Length", ctx) is True
-        assert _raw_preserves_aliases("Union[int, str]", ctx) is False
-        assert _raw_preserves_aliases("int", ctx) is False
-        assert _raw_preserves_aliases("", ctx) is False

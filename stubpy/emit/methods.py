@@ -22,7 +22,7 @@ from stubpy.emit._constants import (
     METHOD_OUTER_DECORATORS,
     POS_SEP_NAME,
 )
-from stubpy.emit.typetext import Binder, bind_own_imports
+from stubpy.emit.typetext import Binder, MemberKind, bind_own_imports
 from stubpy.resolve import (
     get_hints_for_method,
     get_raw_params,
@@ -48,10 +48,9 @@ from ._members.descriptors import find_property_mro, is_abstract_method, is_asyn
 from ._members.dunders import dunder_param_types, dunder_return, protocol_params
 from ._members.method_lookup import class_info_of, descriptor_function, function_ast_infos, method_ast_info
 from ._source.static import refine_live
-from .annotations import annotation_to_str, format_param
+from .annotations import format_param
 from .annotations.params import raw_key
-from .annotations.source import hint_text
-from .annotations.style import style_text
+from .annotations.source import hint_text, return_text, signature_text
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import make_docstring_body
 from .signature import (
@@ -204,10 +203,12 @@ def _receiver(raw: Any, method_info: FunctionInfo | None, default: str, ctx: Stu
     if not params or params[0].kind not in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD):
         return default
     first = params[0]
-    text = (method_info.raw_arg_annotations.get(first.name) if method_info is not None else None) or ""
-    if not text and first.annotation is not inspect.Parameter.empty:
-        text = annotation_to_str(get_hints_for_method(raw).get(first.name, first.annotation), ctx)
-    return receiver_text(default, bind_own_imports(text, ctx))
+    text = method_info.raw_arg_annotations.get(first.name) if method_info is not None else None
+    hints = get_hints_for_method(raw)
+    owner = getattr(hints, "owner", None)
+    home = getattr(owner, "__globals__", None) if owner is not None else ctx.module_namespace
+    return receiver_text(default, signature_text(
+        MemberKind.PARAM, text, home, ctx, runtime=hints.get(first.name, first.annotation), owner=owner))
 
 
 def generate_method_stub(
@@ -291,7 +292,8 @@ def _built_method_stub(name: str, fn: Any, ctx: StubContext, indent: str) -> str
         _import_from_home([*texts, sig.return_annotation], home, ctx)
     param_strs = ["self", *render_params(with_separators(params), lambda p, h: format_param(p, h, ctx))]
     ret = sig.return_annotation
-    ret_str = "" if ret is inspect.Signature.empty else f" -> {annotation_to_str(ret, ctx)}"
+    ret_text = signature_text(MemberKind.RETURN, None, vars(home) if home is not None else None, ctx, runtime=ret)
+    ret_str = f" -> {ret_text}" if ret_text else ""
     return "\n".join(format_def(indent, "def", name, param_strs, ret_str, len(param_strs) - 1))
 
 
@@ -397,7 +399,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
 
     ret_str = hint_text(raw, "return", ctx)
     if not ret_str and method_info is not None and method_info.raw_return_annotation:
-        ret_str = style_text(method_info.raw_return_annotation, ctx)
+        ret_str = return_text(method_info.raw_return_annotation, ctx)
     ret_str = returns_hint(raw, method_info) or ret_str or structural_return(method_info) or (
         ASYNC_ITERATOR_RETURN if is_agen else dunder_return(method_name)
     ) or inferred_return_text(method_info, ctx, cls.__name__)

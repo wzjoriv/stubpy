@@ -11,15 +11,12 @@ import re
 from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
-from stubpy.emit.typetext import Binder
 from stubpy.resolve import function_info_of
 from stubpy.state.context import StubContext
 
-from ..typetext import bind_own_imports, bind_written_in, name_imports, written_in
+from ..typetext import MemberKind, bind_own_imports
 from .defaults import NonLiteralDefault, default_to_str, module_attribute_default
-from .registry import annotation_to_str
-from .source import source_annotation
-from .style import style_text
+from .source import raw_text, signature_text
 
 _INITVAR_RE = re.compile(r"^(?:dataclasses\.)?InitVar\[(.*)\]$")
 
@@ -31,14 +28,6 @@ def raw_key(param: inspect.Parameter) -> str:
     if param.kind == inspect.Parameter.VAR_KEYWORD:
         return f"**{param.name}"
     return param.name
-
-
-def _raw_preserves_aliases(raw: str, ctx: StubContext) -> bool:
-    """Return ``True`` if *raw* references a registered alias module (e.g. ``types.Color``)."""
-    for module_alias in ctx.type_module_imports:
-        if f"{module_alias}." in raw:
-            return True
-    return False
 
 
 def unwrap_initvar(annotation: Any) -> Any:
@@ -128,20 +117,6 @@ def _source_default_text(param: inspect.Parameter, owner: Any, ctx: StubContext)
     return module_attribute_default(raw, getattr(owner, "__globals__", None), ctx)
 
 
-def _bound_from_source(text: str, owner: Any, ctx: StubContext) -> bool:
-    """Bind the names of an unevaluated annotation written in another module (a ``TYPE_CHECKING`` import)."""
-    from .._source.static import names_in
-
-    there = written_in(owner, ctx)
-    names = names_in(text)
-    if there is None or names is None:
-        return True
-    found = name_imports(names, there, ctx)
-    if found is not None:
-        Binder(ctx).record_imports(found)
-    return found is not None
-
-
 def format_param(
     param: inspect.Parameter,
     hints: dict[str, Any],
@@ -152,10 +127,10 @@ def format_param(
 ) -> str:
     """Format *param* as ``name: Type = default`` (or ``*name`` / ``**name``).
 
-    The annotation comes from the source text when that keeps an alias
-    name, from *raw_ann_override* when it names an alias module, else from
-    *hints*, else from ``param.annotation``.  Without one, *inferred_type*
-    is used as a real annotation, and so is a *docstring_type* made only of
+    The annotation is the source text (the owner's, else *raw_ann_override*)
+    when every name in it binds, else the evaluated one from *hints* or
+    ``param.annotation`` (see :func:`~.source.signature_text`).  Without one,
+    *inferred_type* is used as a real annotation, and so is a *docstring_type* made only of
     builtins and ``typing`` names; any other docstring type is appended as a
     ``# type:`` comment (the signature is then laid out one parameter per
     line, so the comment never swallows code).
@@ -171,26 +146,18 @@ def format_param(
     owner = getattr(hints, "owner", None)
     default_str = _source_default_text(param, owner, ctx) or default_to_str(param.default, ctx)
 
-    key = raw_key(param)
-    key = getattr(hints, "source_names", {}).get(key, key)
-    source_text = source_annotation(owner, key, ctx) if owner is not None else None
-    if source_text is not None:
-        ann_str = source_text
-    elif raw_ann_override is not None and _raw_preserves_aliases(raw_ann_override, ctx):
-        ann_str = bind_own_imports(style_text(raw_ann_override, ctx), ctx)
-    else:
-        value = unwrap_initvar(hints.get(name, param.annotation))
-        ann_str = annotation_to_str(value, ctx)
-        if isinstance(value, str) and ann_str and not _bound_from_source(ann_str, owner, ctx):
-            ann_str = ""
-        elif ann_str:
-            bind_written_in(ann_str, owner, ctx)
+    key = getattr(hints, "source_names", {}).get(raw_key(param), raw_key(param))
+    text = raw_text(owner, key) if owner is not None else None
+    home = getattr(owner, "__globals__", None) if owner is not None else ctx.module_namespace
+    runtime = unwrap_initvar(hints.get(name, param.annotation))
+    if text is None and not isinstance(runtime, str):
+        text = raw_ann_override
+    ann_str = signature_text(MemberKind.PARAM, unwrap_initvar(text) if text else None, home, ctx, runtime=runtime,
+                             fallback=inferred_type, owner=owner)
 
     doc_comment = ""
     if not ann_str:
-        if inferred_type:
-            ann_str = bind_own_imports(inferred_type, ctx)
-        elif docstring_type and is_plain_annotation(docstring_type := literal_strings(docstring_type)):
+        if docstring_type and is_plain_annotation(docstring_type := literal_strings(docstring_type)):
             ann_str = bind_own_imports(docstring_type, ctx)
             if param.default is None and "None" not in ann_str:
                 ann_str += " | None"
