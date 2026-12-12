@@ -11,7 +11,7 @@ from stubpy.resolve.static import ClassRef, SourceModule, static_mro
 from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
-from ..annotations.source import signature_text
+from ..annotations.source import declared_type, signature_text
 from ..annotations.style import style_text
 from ..typetext import MemberKind, bind_own_imports
 from .names import bare_final_default, declarable
@@ -145,7 +145,7 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
             return
         seen.add(name)
         if written:
-            text = signature_text(MemberKind.ATTRIBUTE, text, ctx.module_namespace or None, ctx) or text
+            text = declared_type(signature_text(MemberKind.ATTRIBUTE, text, ctx.module_namespace or None, ctx), ctx)
         else:
             text = bind_own_imports(style_text(text, ctx) or text, ctx)
         lines.append(f"{indent}{name}: {text}{bare_final_default(text)}")  # self.x: Final = v needs its = ...

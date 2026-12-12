@@ -12,7 +12,7 @@ from stubpy.state.context import StubContext
 
 from ._binder import MISSING, Binder
 from ._modern import modern_type_text
-from ._source_names import bind_own_imports, root_names
+from ._source_names import bind_own_imports, binds_in_stub, root_names
 from ._text import TypeText, staged
 
 Step = Literal["source", "runtime", "fallback"]
@@ -59,13 +59,15 @@ class MemberType:
 
 
 def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] = ("source", "runtime", "fallback"),
-                accept_unbound: bool = False, alias_only: bool = False) -> TypeText | None:
+                accept_unbound: bool = False, alias_only: bool = False,
+                incomplete: bool = False) -> TypeText | None:
     """Render *member*'s type, trying each step of *order* in turn; *ctx* is left untouched.
 
     The source step keeps a parameter's, return's, attribute's, field's, variable's or alias value's text only when every name in it
     binds where it was written (text of an unknown home is taken unbound); for other kinds, or with
     *alias_only*, only when it also names an alias (see :func:`~stubpy.emit.annotations.source.aliased_type_text`). With *accept_unbound* it is always kept, binding
-    each name through the module's own imports. The fallback is taken like an unbound source text. The
+    each name through the module's own imports. The fallback, like source text of an unknown home, is bound the
+    same way but kept only when every name in it binds in the stub (see :func:`~._source_names.binds_in_stub`). The
     first non-empty text wins; an empty one is kept only when no later step gives text.
 
     Parameters
@@ -81,6 +83,9 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
         Keep source text whose names may not bind (today's bare-text behaviour).
     alias_only : bool, optional
         Keep source text only when it names an alias.
+    incomplete : bool, optional
+        When the member has a written or runtime annotation and no step gives text, give ``Incomplete``
+        (typeshed's "annotated, type unknown") instead of ``None``.
 
     Returns
     -------
@@ -104,7 +109,7 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
             if text is None:
                 continue
             if step == "fallback" or accept_unbound or (bound and text.home is None):
-                found = _unbound(text, ctx)
+                found = _unbound(text, ctx, None if accept_unbound else member.scope)
             else:
                 found = _aliased(text, ctx, require_alias=not bound)
         if found is not None:
@@ -112,6 +117,10 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
         if found is not None and found.text:
             return found
         empty = empty or found
+    if incomplete and (member.source or member.runtime is not MISSING):
+        with staged(ctx) as stage:
+            Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
+        return stage.result("Incomplete")
     return empty
 
 
@@ -139,13 +148,18 @@ def evaluated(text: str | None, home: Mapping[str, Any] | None) -> Any:
         return MISSING
 
 
-def _unbound(source: SourceText, ctx: StubContext) -> TypeText | None:
+def _unbound(source: SourceText, ctx: StubContext, scope: frozenset[str] | None) -> TypeText | None:
+    """*source* bound through the module's own imports; ``None`` when a name in it does not bind, unless
+    *scope* is ``None`` (unchecked)."""
     from ..annotations.style import restyle
 
     if not source.text:
         return None
+    text = restyle(source.text, getattr(ctx.config, "union_style", "modern") == "modern")
+    if scope is not None and not binds_in_stub(text, ctx, scope):
+        return None
     with staged(ctx) as stage:
-        text = bind_own_imports(restyle(source.text, getattr(ctx.config, "union_style", "modern") == "modern"), ctx)
+        bind_own_imports(text, ctx)
     return stage.result(text)
 
 

@@ -4,10 +4,12 @@ Binding the names of annotation text written in the module being stubbed to that
 from __future__ import annotations
 
 import ast
+import builtins
+from collections.abc import Iterable
 
 from stubpy.state.context import StubContext
 
-from ._binder import Binder
+from ._binder import OUTER_IMPORTS, Binder
 
 
 def root_names(text: str) -> set[str] | None:
@@ -35,3 +37,66 @@ def bind_own_imports(text: str, ctx: StubContext | None) -> str:
     if ctx is not None:
         Binder(ctx).record_written(root_names(text.strip().lstrip("@")) or ())
     return text
+
+
+def type_param_names(params: Iterable[str]) -> frozenset[str]:
+    """The names PEP 695 type parameters (as source text) bind.
+
+    Examples
+    --------
+    >>> sorted(type_param_names(["T: int", "*Ts", "**P"]))
+    ['P', 'T', 'Ts']
+    """
+    return frozenset(p.lstrip("*").split(":")[0].split("=")[0].strip() for p in params)
+
+
+def module_type_params(ctx: StubContext) -> frozenset[str]:
+    """The PEP 695 type parameter names of every ``def``, ``class`` and ``type`` statement of the module being
+    stubbed: the stub writes each where it is declared, or lowers it to a ``TypeVar`` it declares."""
+    symbols = getattr(ctx.source_module, "symbols", None)
+    if symbols is None:
+        return frozenset()
+    found: list[str] = []
+    classes = list(symbols.classes)
+    found += (p for f in symbols.functions for p in f.type_params)
+    found += (p for d in symbols.typevar_decls for p in d.type_params)
+    while classes:
+        cls = classes.pop()
+        found += cls.type_params
+        found += (p for m in cls.methods for p in m.type_params)
+        classes += cls.classes
+    return type_param_names(found)
+
+
+def binds_in_stub(text: str, ctx: StubContext, scope: Iterable[str] = ()) -> bool:
+    """True when every root name of *text* is reachable in the stub *ctx* writes; nothing is recorded.
+
+    A name is reachable when it is a builtin, in *scope* (class members), defined by the stub, already imported,
+    or bound by the source's own imports or stubpy's supplied homes (see :meth:`Binder.record_written`). A star
+    import makes every name count; text that does not parse never binds.
+
+    Examples
+    --------
+    >>> ctx = StubContext()
+    >>> binds_in_stub("list[Callable[..., int]] | None", ctx), binds_in_stub("Gone | int", ctx)
+    (True, False)
+    """
+    names = root_names(text)
+    if names is None:
+        return False
+    if any(statement.endswith("*") for statement in ctx.import_map.values()):
+        return True
+    table, binder = ctx.symbol_table, Binder(ctx)
+    imported = [ctx.extra_imports, *(imports for c, imports in OUTER_IMPORTS.get() if c is ctx)]
+    known = set(scope) | {root.split(".")[0] for imports in imported for root in imports}  # ``numpy.typing`` binds ``numpy``
+    params: frozenset[str] | None = None
+
+    def type_param(name: str) -> bool:
+        nonlocal params
+        if params is None:
+            params = module_type_params(ctx)
+        return name in params
+
+    return all(hasattr(builtins, name) or name in known or type_param(name)
+               or (table is not None and table.get(name, hidden=True) is not None) or binder._written(name) is not None
+               for name in names)

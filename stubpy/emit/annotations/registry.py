@@ -3,7 +3,6 @@ The annotation handler table and the :func:`annotation_to_str` dispatcher.
 """
 from __future__ import annotations
 
-import ast
 import inspect
 import re
 from collections.abc import Callable
@@ -11,7 +10,7 @@ from typing import Any
 
 from stubpy.state.context import StubContext
 
-from ..typetext import MemberKind, MemberType, accept, render_type
+from ..typetext import MemberKind, MemberType, accept, binds_in_stub, render_type
 
 _TYPING_PREFIX = re.compile(r"(?<![\w.])typing\.")
 
@@ -105,7 +104,7 @@ def render_annotation(annotation: Any, ctx: StubContext) -> str:
             pass
 
     text = _TYPING_PREFIX.sub("", str(annotation))
-    return text if _parses(text) else ""
+    return text if binds_in_stub(text, ctx) else ""
 
 
 _SPECIAL_FUNCTIONS = ("NamedTuple", "TypedDict")
@@ -128,12 +127,3 @@ def _complete(text: str) -> str:
     ('', '', 'Callable[[], None]')
     """
     return "" if _HOLE.search(text) else text
-
-
-def _parses(text: str) -> bool:
-    """``True`` when *text* is a Python expression (not a ``<function ...>`` repr)."""
-    try:
-        ast.parse(text, mode="eval")
-    except SyntaxError:
-        return False
-    return True

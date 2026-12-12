@@ -12,7 +12,10 @@ from ._internal._helpers import hybridmethod
 from ._internal._typing import Matrix6
 from .attributes.values import DEFAULT_PRECISION, format_number
 
-__all__ = ["IDENTITY", "Matrix", "Point", "Transform", "TransformLike", "TransformOp", "as_transform", "parse_transform"]
+__all__ = [
+    "IDENTITY", "Matrix", "Point", "Transform", "TransformLike", "TransformOp", "as_transform", "centroid",
+    "parse_transform", "rotation",
+]
 
 _FUNCTION_RE: Final = re.compile(r"(matrix|translate|scale|rotate)\s*\(([^)]*)\)")
 _NUMBER_RE: Final = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
@@ -198,3 +201,43 @@ def as_transform(value: TransformLike) -> Transform:
     if isinstance(value, Matrix):
         return Transform([TransformOp("matrix", value.as_tuple())])
     return parse_transform(value)
+
+
+def centroid(points, scale=1.0):
+    """The mean of *points*, scaled; documented with NumPy-style types only.
+
+    Parameters
+    ----------
+    points : Iterable[Point]
+        The points to average.
+    scale : Ratio
+        A type no statement in this module binds.
+
+    Returns
+    -------
+    Point
+        The centroid.
+    """
+    pts = list(points)
+    return Point(scale * sum(p.x for p in pts) / len(pts), scale * sum(p.y for p in pts) / len(pts))
+
+
+class _Unit:
+    """A unit marker used as an annotation value; it prints as its bare symbol."""
+
+    def __init__(self, symbol: str) -> None:
+        self.symbol = symbol
+
+    def __str__(self) -> str:
+        return self.symbol
+
+
+DEGREES = _Unit("deg")
+
+
+def rotation(angle):
+    """The rotation by *angle*; its annotations are unit markers set at run time."""
+    return Matrix.rotate(angle)
+
+
+rotation.__annotations__ = {"angle": DEGREES, "return": DEGREES}

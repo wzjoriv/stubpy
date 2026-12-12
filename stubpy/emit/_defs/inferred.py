@@ -14,7 +14,7 @@ from stubpy.resolve import ParamWithHints, unwrap_callable
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ..annotations.params import is_plain_annotation
+from ..annotations.params import documented_type, is_plain_annotation, literal_strings
 
 _SELF_SINCE = (3, 11)
 
@@ -39,7 +39,7 @@ def inferred_return_text(info: FunctionInfo | None, ctx: StubContext, class_name
 def documented_types(fn: Any, info: FunctionInfo | None, ctx: StubContext, report: bool = True) -> DocstringTypes:
     """The docstring types of *fn* (or, without a live object, of its source *info*) under ``infer_types``.
 
-    The return type is kept only when it is a plain annotation (builtins and ``typing`` names).
+    The return type is kept only when it is a stub annotation whose names bind (see :func:`documented_type`).
     """
     if not ctx.config.infer_types:
         return DocstringTypes()
@@ -47,16 +47,18 @@ def documented_types(fn: Any, info: FunctionInfo | None, ctx: StubContext, repor
     if not isinstance(doc, str) or not doc.strip():
         doc = info.docstring if info is not None else None
     parsed = parse_docstring_types(doc)
-    loose = [f"{k}: {v}" for k, v in parsed.params.items() if not is_plain_annotation(v)]
-    if parsed.returns and not is_plain_annotation(parsed.returns):
-        loose.append(f"return: {parsed.returns}")
-        parsed = DocstringTypes(parsed.params, None)
+    loose = [f"{k}: {v}" for k, v in parsed.params.items() if documented_type(literal_strings(v), ctx) is None]
+    if parsed.returns:
+        returns = documented_type(parsed.returns, ctx)
+        if returns is None:
+            loose.append(f"return: {parsed.returns}")
+        parsed = DocstringTypes(parsed.params, returns.text if returns is not None else None)
     filled = len(parsed.params) - sum(not t.startswith("return: ") for t in loose) + (parsed.returns is not None)
     if report and (filled or loose):
         name = info.name if info is not None else getattr(fn, "__qualname__", "?")
         note = f"Docstring types: {filled} filled"
         if loose:
-            note += f"; kept as comments (not plain annotations): {', '.join(loose)}"
+            note += f"; kept as comments (names that do not bind): {', '.join(loose)}"
         ctx.diagnostics.info(Stage.EMIT, name, note)
     return parsed
 

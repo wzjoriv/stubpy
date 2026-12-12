@@ -90,7 +90,7 @@ def _bind(name: str, obj: Any, owner_ns: dict[str, Any], ctx: StubContext) -> Bi
 def _written_by_stub(found: Binding, obj: Any, ctx: StubContext) -> bool:
     """False for a bare name only the module's run time binds: one the stub neither writes nor star-imports
     (set through ``globals()``), or one that is not a type (a module object)."""
-    if found.statement is not None or "." in found.name or obj is MISSING or hasattr(builtins, found.name):
+    if found.statement is not None or "." in found.name or hasattr(builtins, found.name):
         return True
     if isinstance(obj, types.ModuleType):
         return False
@@ -257,7 +257,8 @@ def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubConte
     """Render one parameter or return type, recording its imports in *ctx*.
 
     The source *text* is kept when every name in it binds where it was written, else the *runtime* annotation
-    (by default, *text* evaluated in *home*) is rendered, else *fallback*; ``""`` when none applies.
+    (by default, *text* evaluated in *home*) is rendered, else *fallback*; ``Incomplete`` when an annotation was
+    written but none applies, else ``""``.
 
     Parameters
     ----------
@@ -291,12 +292,14 @@ def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubConte
         home = None
     if runtime is MISSING:
         runtime = evaluated(text, home)
+        if isinstance(runtime, str) and text.lstrip()[:1] in ("'", '"'):  # quoted: checked like written text
+            text, runtime = runtime, evaluated(runtime, home)
     if runtime is MISSING and text and (owner is None or written_in(owner, ctx) is None):
-        fallback = text  # nothing evaluates it: kept as written, the last gate checks each name
+        fallback = text  # nothing evaluates it: kept as written when its names bind
     member = MemberType(kind, source=SourceText(text, home) if text else None, runtime=runtime,
                         fallback=SourceText(fallback) if fallback else None)
     order = ("runtime", "source", "fallback") if home is None else ("source", "runtime", "fallback")
-    written = accept(render_type(member, ctx, order=order), ctx) or ""
+    written = accept(render_type(member, ctx, order=order, incomplete=True), ctx) or ""
     if written and owner is not None and runtime is not MISSING:
         bind_written_in(written, owner, ctx)
     return written
@@ -338,3 +341,11 @@ def member_text(kind: MemberKind, cls: type, raw: str | None, runtime: Any, ctx:
     home = namespace if isinstance(namespace, dict) and ctx.module_namespace else None
     written = signature_text(kind, raw, home, ctx, runtime=runtime, owner=owner)
     return written or (annotation_to_str(runtime, ctx) if runtime is not MISSING else "")
+
+
+def declared_type(text: str, ctx: StubContext) -> str:
+    """*text*, or ``Incomplete`` (imported) for a declaration whose type names nothing the stub can bind."""
+    if text:
+        return text
+    Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
+    return "Incomplete"

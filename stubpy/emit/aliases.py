@@ -118,7 +118,7 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
 
 def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
     """The value of type alias *sym*: its source text when every name in it binds, else its runtime value, else
-    the source text as written (styled, names bound through the module's imports)."""
+    the source text as written when its names bind (styled), else ``Incomplete``."""
     text = sym.ast_info.source_str if sym.ast_info is not None else None
     if not text:
         return ""
@@ -128,7 +128,7 @@ def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
         runtime = MISSING  # a string alias value or a ``type`` statement: its text is the value
     member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home), runtime=runtime,
                         fallback=SourceText(style_text(text, ctx)))
-    return accept(render_type(member, ctx), ctx) or ""
+    return accept(render_type(member, ctx, incomplete=True), ctx) or ""
 
 
 def _literal_call(call: str | None) -> bool:

@@ -215,6 +215,16 @@ def test_pep695_generics(corpus):
 
 
 @pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
+def test_pep695_parameters_bind_where_they_are_declared(corpus, source_only):
+    for _, root in (corpus, source_only):
+        text = _stub(root, f"_internal/{PEP695_MODULE}.pyi")
+        assert "type Table[K] = dict[K, list[K]]" in text
+        assert "class Slot[V]:\n    value: V\n\n    def __init__(self, value: V) -> None: ...\n    def get(self) -> V: ..." in text
+        assert "def zipped[A, B](keys: list[A], values: list[B]) -> dict[A, B]: ..." in text
+        assert "Incomplete" not in text
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
 def test_pep695_in_a_version_branch_is_lowered_with_its_typevar_import(corpus):
     text = _stub(corpus[1], f"_internal/{PEP695_MODULE}.pyi")
     assert '    T = TypeVar("T")\n\n    def last(items: list[T]) -> T: ...' in text
@@ -976,3 +986,28 @@ def test_typing_spellings_are_modern_in_types_only(corpus, source_only):
         assert "items: builtins.list[int]" in listing and "def list(self) -> builtins.list[str]" in listing
         assert "kind=typing.Dict, rows: dict[str, int] | None = None) -> dict[str, int]" in listing
         assert "builtins.builtins" not in stub and "Type," not in stub.split("from typing import ")[1].split("\n")[0]
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_docstring_types_are_written_only_when_their_names_bind(imports):
+    config = Config(infer_types=True, imports=imports)
+    backend = stubpy.render(CORPUS / "_gpu_backend.py", config=config).text  # from source: its import raises
+    assert "from pathlib import Path\n" in backend
+    assert "def load(\n    source: Path,\n    shader=None,  # type: GpuShader\n) -> Path: ..." in backend
+    transform = stubpy.render(CORPUS / "transform.py", config=config).text
+    assert ("def centroid(\n    points: Iterable[Point],\n    scale=1.0,  # type: Ratio\n) -> Point: ..." if imports == "all"
+            else "def centroid(points: Iterable[Point], scale: float = 1.0) -> Point: ...") in transform
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_unbound_written_annotation_is_incomplete_before_the_last_gate(imports):
+    result = stubpy.render(CORPUS / "_gpu_backend.py", config=Config(imports=imports))
+    assert "from _typeshed import Incomplete\n" in result.text
+    assert "def upload(scene: Incomplete) -> Incomplete: ..." in result.text and "Gpu" not in result.text
+    assert not any("cannot bind" in d.message for d in result.diagnostics)
+
+
+def test_runtime_annotation_printing_as_an_unbound_name_is_incomplete():
+    result = stubpy.render(CORPUS / "transform.py")
+    assert "def rotation(angle: Incomplete) -> Incomplete: ..." in result.text and "deg" not in result.text
+    assert not any("cannot bind" in d.message for d in result.diagnostics)
