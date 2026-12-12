@@ -185,3 +185,24 @@ def test_two_runs_in_one_process_keep_the_extension_modules_loaded(tmp_path):
     assert "rasterlib._composite" in sys.modules
     assert (tmp_path / "0" / "rasterlib" / "_composite.pyi").read_text() == (
         tmp_path / "1" / "rasterlib" / "_composite.pyi").read_text()
+
+
+def _tile_members(text: str) -> str:
+    return text[text.index("class PatternTile"):]
+
+
+def test_pyx_source_class_member_named_like_a_builtin_qualifies_the_builtin(tmp_path):
+    pkg = tmp_path / "rasterlib"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    shutil.copy(PACKAGE / "_pattern.pyx", pkg / "_pattern.pyx")
+    text = stubpy.render(pkg / "_pattern.pyx").text
+    tile = _tile_members(text)
+    assert "def bytes(self) -> builtins.bytes: ..." in tile and "def raw(self) -> builtins.bytes: ..." in tile
+    assert "import builtins" in text
+
+
+def test_built_class_member_named_like_a_builtin_qualifies_the_builtin(multi_platform):
+    pkg, built, _ = multi_platform
+    text = stubpy.render(pkg / built.name).text
+    assert "def raw(self) -> builtins.bytes: ..." in _tile_members(text) and "import builtins" in text
