@@ -8,7 +8,16 @@ import builtins
 import sys
 
 from stubpy.analysis.symbols.models import AliasSymbol
-from stubpy.emit.typetext import Binder, bind_own_imports
+from stubpy.emit.typetext import (
+    MISSING,
+    Binder,
+    MemberKind,
+    MemberType,
+    SourceText,
+    accept,
+    bind_own_imports,
+    render_type,
+)
 from stubpy.state.context import StubContext
 
 from .annotations.style import style_text
@@ -83,7 +92,7 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
         return ""
 
     if ai.kind == "TypeAlias":
-        rhs = bind_own_imports(style_text(ai.source_str, ctx), ctx)
+        rhs = _value_text(sym, ctx)
         if rhs and rhs.strip() == sym.name and isinstance(getattr(builtins, sym.name, None), type):
             Binder(ctx).record_import("builtins", "import builtins", overwrite=False)
             rhs = f"builtins.{sym.name}"  # str = str (a compat module) would otherwise alias itself
@@ -105,6 +114,21 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
     if ai.source_str:
         return f"{sym.name} = {bind_own_imports(_unquoted_type_args(ai.source_str), ctx)}"
     return ""
+
+
+def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
+    """The value of type alias *sym*: its source text when every name in it binds, else its runtime value, else
+    the source text as written (styled, names bound through the module's imports)."""
+    text = sym.ast_info.source_str if sym.ast_info is not None else None
+    if not text:
+        return ""
+    home = ctx.module_namespace or None
+    runtime = sym.live_obj if home is not None and sym.live_obj is not None else MISSING
+    if isinstance(runtime, str) or getattr(runtime, "__value__", MISSING) is not MISSING:
+        runtime = MISSING  # a string alias value or a ``type`` statement: its text is the value
+    member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home), runtime=runtime,
+                        fallback=SourceText(style_text(text, ctx)))
+    return accept(render_type(member, ctx), ctx) or ""
 
 
 def _literal_call(call: str | None) -> bool:

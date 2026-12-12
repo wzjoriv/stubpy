@@ -172,6 +172,8 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
         if not require_alias:
             text = restyle(text, getattr(ctx.config, "union_style", "modern") == "modern")
         text = inline_private_aliases(text, namespace, ctx)
+        if text is None:
+            return None
         try:
             tree = ast.parse(text, mode="eval").body
         except SyntaxError:
@@ -189,6 +191,9 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
             return None
         bindings: dict[str, Binding] = {}
         for name, obj in objects.items():
+            if obj is MISSING and name in ctx.bindings:  # written by an inlined private alias, bound in its home
+                bindings[name] = ctx.bindings[name]
+                continue
             found = _bind(name, obj, namespace, ctx) if obj is not MISSING else _bind_unevaluated(name, namespace, ctx)
             if found is None or (not require_alias and not _written_by_stub(found, obj, ctx)):
                 return None

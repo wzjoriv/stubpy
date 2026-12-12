@@ -18,8 +18,18 @@ from stubpy.emit._constants import TYPING_RENAMES
 from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 
-from ..typetext import bind_own_imports
+from ..typetext import (
+    MISSING,
+    MemberKind,
+    MemberType,
+    SourceText,
+    accept,
+    bind_own_imports,
+    evaluated,
+    render_type,
+)
 from .defaults import builtin_type_name, literal_arg, name_in_scope
+from .private_aliases import alias_home, inlining, unresolved
 from .registry import annotation_to_str, builtin_handler
 from .style import style_text
 
@@ -67,8 +77,18 @@ def _handle_str_forward_ref(annotation: Any, ctx: StubContext) -> str:
 
 @builtin_handler(lambda a: isinstance(a, typing.ForwardRef))
 def _handle_forward_ref(annotation: Any, ctx: StubContext) -> str:
-    """:class:`typing.ForwardRef` objects."""
-    return bind_own_imports(annotation.__forward_arg__, ctx)
+    """:class:`typing.ForwardRef` objects; one inside an inlined private alias binds in that alias's module."""
+    home = alias_home()
+    if home is None:
+        return bind_own_imports(annotation.__forward_arg__, ctx)
+    text = annotation.__forward_arg__
+    runtime = evaluated(text, home)
+    member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home),
+                        runtime=MISSING if inlining(runtime) else runtime)
+    written = accept(render_type(member, ctx), ctx)
+    if not written:
+        unresolved()
+    return written or ""
 
 
 @builtin_handler(lambda a: a is type(None))

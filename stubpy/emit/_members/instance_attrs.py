@@ -11,7 +11,6 @@ from stubpy.resolve.static import ClassRef, SourceModule, static_mro
 from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
-from ..annotations.private_aliases import inline_private_aliases
 from ..annotations.source import signature_text
 from ..annotations.style import style_text
 from ..typetext import MemberKind, bind_own_imports
@@ -145,7 +144,6 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
         if name in seen or not declarable(name) or hidden(name, ctx.config):
             return
         seen.add(name)
-        text = inline_private_aliases(text, ctx.module_namespace, ctx)
         if written:
             text = signature_text(MemberKind.ATTRIBUTE, text, ctx.module_namespace or None, ctx) or text
         else:
