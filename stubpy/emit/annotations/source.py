@@ -291,6 +291,6 @@ def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubConte
                         fallback=SourceText(fallback) if fallback else None)
     order = ("runtime", "source", "fallback") if home is None else ("source", "runtime", "fallback")
     written = accept(render_type(member, ctx, order=order), ctx) or ""
-    if written and owner is not None:
+    if written and owner is not None and runtime is not MISSING:
         bind_written_in(written, owner, ctx)
     return written

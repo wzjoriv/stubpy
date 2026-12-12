@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib
 import importlib.machinery
 import importlib.util
+import linecache
 import os
 import re
 import sys
@@ -158,6 +159,8 @@ class ModuleLoader:
         cached = self._loaded.get(path)
         if cached is not None:
             return cached
+        for key in {str(path), str(filepath)}:  # a rewrite of the same size and mtime would keep its old lines
+            linecache.cache.pop(key, None)
         extension = is_extension_file(path)
         if extension and not is_current_abi(path):
             raise ModuleLoadError(

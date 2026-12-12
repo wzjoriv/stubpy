@@ -930,3 +930,9 @@ def test_a_return_naming_an_unbindable_alias_is_written_from_its_value(corpus):
     assert "def pick(key: int) -> Decimal: ..." in stub and "def pick(key: str) -> OrderedDict: ..." in stub
     assert "def total(self, scale: Decimal) -> Decimal: ..." in stub and "def ordered(size: int) -> OrderedDict: ..." in stub
     assert "from decimal import Decimal" in stub and "Incomplete" not in stub and "_Exact" not in stub
+
+
+def test_a_private_parameterized_alias_is_written_as_its_value(corpus):
+    stub = _stub(corpus[1], "windows.pyi")
+    assert "def window(span: tuple[int, int] | None = None) -> tuple[int, int]: ..." in stub
+    assert "_spans" not in stub and "Span" not in stub

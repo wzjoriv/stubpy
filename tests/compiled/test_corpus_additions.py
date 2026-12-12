@@ -67,7 +67,7 @@ def _levels(stubs: Path, name: str) -> str:
 @pytest.mark.skipif(not IMPORTS, reason="rasterlib does not import on this interpreter")
 def test_numpy_clip_wrapper_expands_to_the_third_party_signature(stubs):
     clamp = _levels(stubs, "clamp")
-    assert "coverage: ndarray" in clamp and "lo: float = 0.0" in clamp and "hi: float = 1.0" in clamp
+    assert "coverage: np.ndarray" in clamp and "lo: float = 0.0" in clamp and "hi: float = 1.0" in clamp
     assert "out=None" in clamp and "min=..." in clamp and "max=..." in clamp
     assert clamp.count("**kwargs") == 1
 
