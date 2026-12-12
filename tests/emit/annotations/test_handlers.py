@@ -47,9 +47,16 @@ class TestAnnotationPlainTypes:
     def test_none_type(self, ctx):
         assert annotation_to_str(type(None), ctx) == "None"
 
-    def test_user_class(self, ctx):
+    def test_user_class_the_stub_defines(self, ctx):
+        from stubpy.analysis.symbols import ClassSymbol, SymbolTable
         class MyWidget: pass
+        ctx.symbol_table = SymbolTable()
+        ctx.symbol_table.add(ClassSymbol(name="MyWidget", lineno=1))
         assert annotation_to_str(MyWidget, ctx) == "MyWidget"
+
+    def test_user_class_the_stub_cannot_name_is_incomplete(self, ctx):
+        class MyWidget: pass
+        assert annotation_to_str(MyWidget, ctx) == "Incomplete"
 
 
 class TestAnnotationForwardRefs:

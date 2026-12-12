@@ -13,6 +13,15 @@ from tests.conftest import (
 )
 
 
+def _define(ctx, *names: str) -> None:
+    """Make the stub *ctx* writes define *names* (the test's local classes)."""
+    from stubpy.analysis.symbols import ClassSymbol, SymbolTable
+
+    ctx.symbol_table = ctx.symbol_table or SymbolTable()
+    for name in names:
+        ctx.symbol_table.add(ClassSymbol(name=name, lineno=1))
+
+
 class TestGenerateClassStub:
     def test_class_line(self, ctx):
         class MyClass: pass
@@ -22,6 +31,7 @@ class TestGenerateClassStub:
     def test_base_class_in_signature(self, ctx):
         class Parent: pass
         class Child(Parent): pass
+        _define(ctx, "Parent")
         stub = generate_class_stub(Child, ctx)
         assert "class Child(Parent):" in stub
 
@@ -29,6 +39,7 @@ class TestGenerateClassStub:
         class A: pass
         class B: pass
         class C(A, B): pass
+        _define(ctx, "A", "B")
         stub = generate_class_stub(C, ctx)
         assert "class C(A, B):" in stub
 

@@ -990,13 +990,14 @@ def test_typing_spellings_are_modern_in_types_only(corpus, source_only):
 
 @pytest.mark.parametrize("imports", ["all", "none"])
 def test_docstring_types_are_written_only_when_their_names_bind(imports):
+    """A documented type outranks the default's in both modes: written when its names bind, else a comment."""
     config = Config(infer_types=True, imports=imports)
     backend = stubpy.render(CORPUS / "_gpu_backend.py", config=config).text  # from source: its import raises
     assert "from pathlib import Path\n" in backend
     assert "def load(\n    source: Path,\n    shader=None,  # type: GpuShader\n) -> Path: ..." in backend
     transform = stubpy.render(CORPUS / "transform.py", config=config).text
-    assert ("def centroid(\n    points: Iterable[Point],\n    scale=1.0,  # type: Ratio\n) -> Point: ..." if imports == "all"
-            else "def centroid(points: Iterable[Point], scale: float = 1.0) -> Point: ...") in transform
+    assert "def centroid(\n    points: Iterable[Point],\n    scale=1.0,  # type: Ratio\n) -> Point: ..." in transform
+    assert "def offset(point: Point, by: Point | float = 0.0) -> Point: ..." in transform
 
 
 @pytest.mark.parametrize("imports", ["all", "none"])
@@ -1011,3 +1012,22 @@ def test_runtime_annotation_printing_as_an_unbound_name_is_incomplete():
     result = stubpy.render(CORPUS / "transform.py")
     assert "def rotation(angle: Incomplete) -> Incomplete: ..." in result.text and "deg" not in result.text
     assert not any("cannot bind" in d.message for d in result.diagnostics)
+
+
+def test_forwarded_private_class_the_stub_cannot_name_is_incomplete_before_the_last_gate(corpus):
+    report, root = corpus  # ``wait(**options)`` expands ``_errors._wait``'s ``slot: _Slot | None``
+    assert "def wait(*, slot: Incomplete | None = None) -> None: ..." in _stub(root, "standby.pyi")
+    assert not [d for r in report.results for d in r.diagnostics if "standby" in str(d) and "were replaced" in str(d)]
+
+
+def test_untyped_alias_the_stub_leaves_out_does_not_bind(source_only):
+    report, root = source_only  # without imports ``Moment`` is not written, so ``at`` cannot name it
+    stub = _stub(root, "runtime.pyi")
+    assert "def at(when: Incomplete) -> None: ..." in stub and "Moment" not in stub
+    assert not [d for r in report.results for d in r.diagnostics if "runtime" in str(d) and "were replaced" in str(d)]
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_the_last_gate_replaces_nothing(corpus, source_only, imports):
+    report = (corpus if imports == "all" else source_only)[0]
+    assert not [str(d) for r in report.results for d in r.diagnostics if "cannot bind were replaced" in str(d)]

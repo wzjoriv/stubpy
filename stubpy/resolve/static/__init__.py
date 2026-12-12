@@ -4,7 +4,7 @@ Static ``**kwargs`` / ``*args`` back-tracing: classes, functions and imports rea
 from ._attrs import AttrsField, attrs_fields
 from ._lookup import ClassRef, FuncRef, PartialRef
 from ._mro import static_mro
-from ._raw import SourceHints, literal_default, own_params
+from ._raw import InferredType, SourceHints, literal_default, own_params
 from ._special import kind_of
 from .index import SourceIndex, SourceModule, dotted_name
 from .params import StaticResolver
@@ -14,6 +14,7 @@ __all__ = [
     "AttrsField",
     "ClassRef",
     "FuncRef",
+    "InferredType",
     "PartialRef",
     "SourceHints",
     "SourceIndex",

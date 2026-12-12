@@ -13,7 +13,7 @@ from stubpy.state.context import StubContext
 from ._binder import MISSING, Binder
 from ._modern import modern_type_text
 from ._source_names import bind_own_imports, binds_in_stub, root_names
-from ._text import TypeText, staged
+from ._text import TypeText, accept, staged
 
 Step = Literal["source", "runtime", "fallback"]
 
@@ -59,14 +59,12 @@ class MemberType:
 
 
 def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] = ("source", "runtime", "fallback"),
-                accept_unbound: bool = False, alias_only: bool = False,
-                incomplete: bool = False) -> TypeText | None:
+                alias_only: bool = False, incomplete: bool = False) -> TypeText | None:
     """Render *member*'s type, trying each step of *order* in turn; *ctx* is left untouched.
 
     The source step keeps a parameter's, return's, attribute's, field's, variable's or alias value's text only when every name in it
     binds where it was written (text of an unknown home is taken unbound); for other kinds, or with
-    *alias_only*, only when it also names an alias (see :func:`~stubpy.emit.annotations.source.aliased_type_text`). With *accept_unbound* it is always kept, binding
-    each name through the module's own imports. The fallback, like source text of an unknown home, is bound the
+    *alias_only*, only when it also names an alias (see :func:`~stubpy.emit.annotations.source.aliased_type_text`). The fallback, like source text of an unknown home, is bound the
     same way but kept only when every name in it binds in the stub (see :func:`~._source_names.binds_in_stub`). The
     first non-empty text wins; an empty one is kept only when no later step gives text.
 
@@ -79,8 +77,6 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
         :func:`~stubpy.emit.typetext.accept` to record its imports.
     order : sequence of {"source", "runtime", "fallback"}, optional
         The steps to try, in order.
-    accept_unbound : bool, optional
-        Keep source text whose names may not bind (today's bare-text behaviour).
     alias_only : bool, optional
         Keep source text only when it names an alias.
     incomplete : bool, optional
@@ -96,7 +92,7 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
     --------
     >>> ctx = StubContext()
     >>> member = MemberType(MemberKind.PARAM, source=SourceText("Union[int, str]"))
-    >>> render_type(member, ctx, accept_unbound=True).text
+    >>> render_type(member, ctx).text
     'int | str'
     """
     bound = member.kind in _BOUND_KINDS and not alias_only
@@ -108,8 +104,8 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
             text = member.source if step == "source" else member.fallback
             if text is None:
                 continue
-            if step == "fallback" or accept_unbound or (bound and text.home is None):
-                found = _unbound(text, ctx, None if accept_unbound else member.scope)
+            if step == "fallback" or (bound and text.home is None):
+                found = _unbound(text, ctx, member.scope)
             else:
                 found = _aliased(text, ctx, require_alias=not bound)
         if found is not None:
@@ -122,6 +118,22 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
             Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
         return stage.result("Incomplete")
     return empty
+
+
+def written_type(kind: MemberKind, text: str | None, ctx: StubContext, scope: frozenset[str] = frozenset()) -> str:
+    """Type *text* stubpy wrote itself or already checked, written into the stub with its imports recorded;
+    ``""`` when a name in it does not bind in the stub.
+
+    Examples
+    --------
+    >>> ctx = StubContext()
+    >>> written_type(MemberKind.BASE, "Optional[int]", ctx), written_type(MemberKind.BASE, "Gone", ctx)
+    ('int | None', '')
+    """
+    if not text:
+        return ""
+    member = MemberType(kind, fallback=SourceText(text), scope=scope)
+    return accept(render_type(member, ctx, order=("fallback",)), ctx) or ""
 
 
 def _aliased(source: SourceText, ctx: StubContext, *, require_alias: bool) -> TypeText | None:
@@ -148,15 +160,14 @@ def evaluated(text: str | None, home: Mapping[str, Any] | None) -> Any:
         return MISSING
 
 
-def _unbound(source: SourceText, ctx: StubContext, scope: frozenset[str] | None) -> TypeText | None:
-    """*source* bound through the module's own imports; ``None`` when a name in it does not bind, unless
-    *scope* is ``None`` (unchecked)."""
-    from ..annotations.style import restyle
+def _unbound(source: SourceText, ctx: StubContext, scope: frozenset[str]) -> TypeText | None:
+    """*source* bound through the module's own imports; ``None`` when a name in it does not bind."""
+    from ..annotations.style import style_text
 
     if not source.text:
         return None
-    text = restyle(source.text, getattr(ctx.config, "union_style", "modern") == "modern")
-    if scope is not None and not binds_in_stub(text, ctx, scope):
+    text = style_text(source.text, ctx)
+    if not binds_in_stub(text, ctx, scope):
         return None
     with staged(ctx) as stage:
         bind_own_imports(text, ctx)

@@ -4,7 +4,7 @@ A function that only forwards ``*args`` (and ``**kwargs``) to an ``@overload``-e
 from __future__ import annotations
 
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, MemberKind, written_type
 from stubpy.resolve.static import ClassRef, FuncRef, SourceHints, own_params, static_mro
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -12,7 +12,6 @@ from stubpy.state.diagnostics import Stage
 from .._source.static import bind_foreign, bind_names, names_in, resolver_of
 from ..annotations import format_param
 from ..annotations.source import return_text
-from ..annotations.style import style_text
 from ..signature import receiver_text, render_params, with_separators
 from .layout import format_def
 
@@ -86,7 +85,8 @@ def forwarded_python_overloads(info: FunctionInfo | None, ctx: StubContext, inde
             names = names_in(ret)
             ret = ret if names is not None and bind_names(names, callee.module, ctx) else ""
         prefix = [receiver_text(receiver, "")] if owner is not None else []
-        ret = (return_text(ret, ctx) if ret is info.raw_return_annotation else style_text(ret, ctx)) if ret else ""
+        if ret:
+            ret = return_text(ret, ctx) if ret is info.raw_return_annotation else written_type(MemberKind.RETURN, ret, ctx)
         ret_part = f" -> {ret}" if ret else ""
         lines.append(f"{indent}@overload")
         lines += format_def(indent, keyword, info.name, prefix + strs, ret_part, len(strs))

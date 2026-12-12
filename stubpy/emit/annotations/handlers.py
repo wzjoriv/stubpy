@@ -25,13 +25,14 @@ from ..typetext import (
     SourceText,
     accept,
     bind_own_imports,
+    binds_in_stub,
     evaluated,
     render_type,
 )
 from .defaults import builtin_type_name, literal_arg, name_in_scope
 from .private_aliases import alias_home, inlining, unresolved
 from .registry import annotation_to_str, builtin_handler
-from .style import style_text
+from .style import restyle
 
 _UnionType = getattr(_builtin_types, "UnionType", None)
 
@@ -62,6 +63,10 @@ def _optional_alias(non_none: list[Any], ctx: StubContext, modern: bool) -> str 
 _QUOTED = re.compile(r"""(['"])([\w.\[\], |]*)\1""")
 
 
+def _modern(ctx: StubContext) -> bool:
+    return getattr(ctx.config, "union_style", "modern") == "modern"
+
+
 @builtin_handler(lambda a: isinstance(a, str))
 def _handle_str_forward_ref(annotation: Any, ctx: StubContext) -> str:
     """String annotations (forward references, PEP 563 text), with ``union_style`` applied.
@@ -70,9 +75,9 @@ def _handle_str_forward_ref(annotation: Any, ctx: StubContext) -> str:
     """
     whole = _QUOTED.fullmatch(annotation)
     if whole:
-        return bind_own_imports(style_text(whole.group(2), ctx), ctx)
+        return bind_own_imports(restyle(whole.group(2), _modern(ctx)), ctx)
     holds_values = "Literal" in annotation or "(" in annotation  # Literal['a'], Annotated[..., dict(order='C')]
-    return bind_own_imports(style_text(annotation if holds_values else _QUOTED.sub(r"\2", annotation), ctx), ctx)
+    return bind_own_imports(restyle(annotation if holds_values else _QUOTED.sub(r"\2", annotation), _modern(ctx)), ctx)
 
 
 @builtin_handler(lambda a: isinstance(a, typing.ForwardRef))
@@ -291,16 +296,19 @@ def _class_reference(cls: Any, ctx: StubContext) -> str | None:
 
 @builtin_handler(lambda a: isinstance(a, type))
 def _handle_plain_type(annotation: Any, ctx: StubContext) -> str:
-    """Plain classes render as ``__qualname__`` (``Outer.Inner``), importing them when needed."""
+    """Plain classes render as ``__qualname__`` (``Outer.Inner``), importing them when needed; ``Incomplete``
+    when the stub cannot name them (a private class of another module)."""
     ref = _class_reference(annotation, ctx)
     if ref:
         return ref
     if getattr(annotation, "__module__", None) == "builtins":
         return builtin_type_name(annotation, ctx) or annotation.__name__
     qualname = getattr(annotation, "__qualname__", "")
-    if isinstance(qualname, str) and qualname and "<" not in qualname:
-        return qualname
-    return annotation.__name__
+    name = qualname if isinstance(qualname, str) and qualname and "<" not in qualname else annotation.__name__
+    if binds_in_stub(name, ctx):
+        return name
+    Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
+    return "Incomplete"
 
 
 @builtin_handler(lambda a: isinstance(typing.NewType, type) and isinstance(a, typing.NewType))

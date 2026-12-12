@@ -5,10 +5,6 @@ from __future__ import annotations
 
 import ast
 
-from stubpy.state.context import StubContext
-
-from ..typetext import MemberKind, MemberType, SourceText, accept, render_type
-
 _UNION_NAMES: frozenset[str] = frozenset({"Union", "Optional"})
 
 
@@ -114,11 +110,14 @@ def restyle(text: str, modern: bool) -> str:
 
 
 def style_text(text: str | None, ctx: object) -> str:
-    """Apply the run's ``union_style`` to annotation source *text*, written into the stub (its names are bound
-    through :func:`~stubpy.emit.typetext.bind_own_imports`); ``""`` for ``None``."""
+    """Apply the run's ``union_style`` to annotation *text*; ``""`` for ``None``. Pure formatting: nothing is
+    bound or recorded (:func:`~stubpy.emit.typetext.render_type` does that).
+
+    Examples
+    --------
+    >>> style_text("Optional[int]", None)
+    'int | None'
+    """
     if not text:
         return ""
-    if isinstance(ctx, StubContext):
-        member = MemberType(MemberKind.VARIABLE, source=SourceText(text))
-        return accept(render_type(member, ctx, order=("source",), accept_unbound=True), ctx) or ""
     return restyle(text, getattr(getattr(ctx, "config", None), "union_style", "modern") == "modern")

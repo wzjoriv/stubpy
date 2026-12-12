@@ -11,8 +11,9 @@ from stubpy.state.context import StubContext
 from .._defs.layout import format_def
 from .._source.static import bind_foreign, resolver_of
 from ..annotations import format_param
+from ..annotations.source import declared_type
 from ..signature import render_params, with_separators
-from ..typetext import bind_own_imports
+from ..typetext import MemberKind, written_type
 
 
 def _ref(ci: ClassInfo, ctx: StubContext) -> ClassRef | None:
@@ -31,7 +32,9 @@ def attrs_field_lines(ci: ClassInfo, ctx: StubContext, indent: str, declared: se
     for f in attrs_fields(cref):
         if f.name in declared or hidden(f.name, ctx.config):
             continue
-        lines.append(f"{indent}{f.name}: {bind_own_imports(f.type or 'Any', ctx)}")
+        text = declared_type(written_type(MemberKind.FIELD, f.type, ctx), ctx) if f.type else \
+            written_type(MemberKind.FIELD, "Any", ctx)
+        lines.append(f"{indent}{f.name}: {text}")
     return lines
 
 

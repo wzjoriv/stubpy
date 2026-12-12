@@ -16,7 +16,7 @@ from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
-from stubpy.emit.typetext import Binder, MemberKind, bind_own_imports
+from stubpy.emit.typetext import Binder, MemberKind, bind_own_imports, written_type
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -31,7 +31,6 @@ from ._presets.assignments import preset_assignment_lines
 from ._presets.methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
 from .annotations.source import aliased_text, declared_type, member_text, written_annotation
-from .annotations.style import style_text
 from .ast_only import emit_class_from_ast, emit_method_from_ast
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import make_docstring_body
@@ -103,11 +102,11 @@ def _with_source_subscripts(bases: list[str], info: ClassInfo | None, ctx: StubC
         source = written.get(head) if "[" not in base else None
         if source is None and head in ("Generic", "Protocol") and head in written and ctx.module_namespace:
             source = aliased_text(written[head], ctx.module_namespace, ctx)
-        out.append(style_text(source, ctx) or source if source else base)
+        out.append(written_type(MemberKind.BASE, source, ctx) or base if source else base)
     heads = {b.partition("[")[0].rpartition(".")[2] for b in out}
     for head, text in written.items():
         if head in ("Generic", "Protocol") and head not in heads:
-            out.append(style_text(text, ctx) or text)
+            out.append(written_type(MemberKind.BASE, text, ctx) or text)
     return out
 
 

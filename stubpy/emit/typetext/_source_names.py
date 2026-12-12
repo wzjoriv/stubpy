@@ -71,7 +71,8 @@ def module_type_params(ctx: StubContext) -> frozenset[str]:
 def binds_in_stub(text: str, ctx: StubContext, scope: Iterable[str] = ()) -> bool:
     """True when every root name of *text* is reachable in the stub *ctx* writes; nothing is recorded.
 
-    A name is reachable when it is a builtin, in *scope* (class members), defined by the stub, already imported,
+    A name is reachable when it is a builtin, in *scope* (class members), defined by the stub (a module variable the
+    stub leaves out is not), already imported,
     or bound by the source's own imports or stubpy's supplied homes (see :meth:`Binder.record_written`). A star
     import makes every name count; text that does not parse never binds.
 
@@ -97,6 +98,11 @@ def binds_in_stub(text: str, ctx: StubContext, scope: Iterable[str] = ()) -> boo
             params = module_type_params(ctx)
         return name in params
 
-    return all(hasattr(builtins, name) or name in known or type_param(name)
-               or (table is not None and table.get(name, hidden=True) is not None) or binder._written(name) is not None
-               for name in names)
+    from ..variables import omitted_variable
+
+    def defined(name: str) -> bool:
+        found = table.get(name, hidden=True) if table is not None else None
+        return found is not None and not omitted_variable(found, ctx)
+
+    return all(hasattr(builtins, name) or name in known or type_param(name) or defined(name)
+               or binder._written(name) is not None for name in names)
