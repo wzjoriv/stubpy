@@ -12,7 +12,6 @@ from stubpy.emit.typetext import Binder, bind_own_imports
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from .annotations.private_aliases import inline_private_aliases
 from .annotations.source import signature_text
 from .partials import generate_partial_stub, generate_static_partial_stub, partial_annotation
 from .typetext import MemberKind, MemberType, SourceText, accept, render_type
@@ -52,7 +51,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     """
     if isinstance(sym.live_value, functools.partial):
         return generate_partial_stub(sym.name, sym.live_value, ctx)
-    raw = inline_private_aliases(sym.annotation_str, ctx.module_namespace, ctx) if sym.annotation_str else None
+    raw = sym.annotation_str or None
     type_str = signature_text(MemberKind.VARIABLE, raw, ctx.module_namespace or None, ctx) or None
     if type_str is not None and type_str.rpartition(".")[2] == "Final":
         return f"{sym.name}: {type_str} = ..."

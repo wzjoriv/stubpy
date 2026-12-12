@@ -32,7 +32,7 @@ class MemberKind(enum.Enum):
 
 
 _BOUND_KINDS = frozenset({MemberKind.PARAM, MemberKind.RETURN, MemberKind.ATTRIBUTE, MemberKind.FIELD,
-                          MemberKind.VARIABLE})
+                          MemberKind.VARIABLE, MemberKind.ALIAS_VALUE})
 
 
 @dataclass(frozen=True)
@@ -61,7 +61,7 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
                 accept_unbound: bool = False, alias_only: bool = False) -> TypeText | None:
     """Render *member*'s type, trying each step of *order* in turn; *ctx* is left untouched.
 
-    The source step keeps a parameter's, return's, attribute's, field's or variable's text only when every name in it
+    The source step keeps a parameter's, return's, attribute's, field's, variable's or alias value's text only when every name in it
     binds where it was written (text of an unknown home is taken unbound); for other kinds, or with
     *alias_only*, only when it also names an alias (see :func:`~stubpy.emit.annotations.source.aliased_type_text`). With *accept_unbound* it is always kept, binding
     each name through the module's own imports. The fallback is taken like an unbound source text. The

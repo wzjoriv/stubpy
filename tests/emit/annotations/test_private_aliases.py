@@ -51,3 +51,13 @@ def test_helpers():
     assert is_private_module("pkg._hidden") and is_private_module("_pkg.mod")
     assert not is_private_module("pkg.kinds") and not is_private_module("__main__")
     assert inline_private_aliases("int | None", {}, StubContext()) == "int | None"
+
+
+def test_an_alias_whose_value_names_itself_is_not_inlined_forever(tmp_path):
+    write_tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/_loop.py": "from typing import Union\nLoop = Union['Loop', int]\n",
+        "pkg/walk.py": "from ._loop import Loop\n\n\ndef walk(node: Loop) -> None:\n    pass\n",
+    })
+    stub = stubpy.render(str(tmp_path / "pkg" / "walk.py")).text
+    assert "def walk(node: Loop | int) -> None: ..." in stub and "from ._loop import Loop" in stub
