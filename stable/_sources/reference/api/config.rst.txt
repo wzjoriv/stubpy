@@ -7,8 +7,12 @@ Configuration
    :members: from_dict, replace, may_import, import_policy
    :member-order: bysource
 
-The style enums are the types of the ``union_style`` and ``alias_style`` fields. They are not
+The choice enums are the types of the ``merge``, ``union_style``, ``alias_style`` and ``version_branches`` fields. They are not
 exported at the top level; import them from ``stubpy.config``, or pass the plain strings.
+
+.. autoclass:: stubpy.config.Merge
+   :members:
+   :undoc-members:
 
 .. autoclass:: stubpy.config.UnionStyle
    :members:

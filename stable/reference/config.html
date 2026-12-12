@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Exit codes and diagnostics" href="exit-codes.html"><link rel="prev" title="Command line" href="cli.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Configuration keys - stubpy 1.20.0</title>
+        <title>Configuration keys - stubpy 1.21.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -170,7 +170,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">stubpy 1.20.0</div></a>
+      <a href="../index.html"><div class="brand">stubpy 1.21.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -191,10 +191,10 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">stubpy 1.20.0</span>
+  <span class="sidebar-brand-text">stubpy 1.21.0</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.20.0</span>
+  <span class="sidebar-versions-label">1.21.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -225,7 +225,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -354,12 +354,17 @@ at once. Where the file is found and how values are read is in
 <td><p><code class="docutils literal notranslate"><span class="pre">--import-timeout</span></code></p></td>
 <td><p>Seconds one module may take to import; a longer import stops the run with exit code 2. <code class="docutils literal notranslate"><span class="pre">0</span></code> disables the limit.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-isolate"><code class="docutils literal notranslate"><span class="pre">isolate</span></code></p>
+<tr class="row-odd"><td><p id="config-isolate-imports"><code class="docutils literal notranslate"><span class="pre">isolate_imports</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--isolate</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-isolate</span></code></p></td>
-<td><p>Import each module in a child process first; one that does not finish within <code class="docutils literal notranslate"><span class="pre">import_timeout</span></code> is stubbed from source with a WARNING. Every module is imported twice.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--isolate-imports</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-isolate-imports</span></code></p></td>
+<td><p>Import each module in a child process first; one that does not finish within <code class="docutils literal notranslate"><span class="pre">import_timeout</span></code> is stubbed from source with a WARNING. Every module is imported twice.</p>
+<div class="deprecated">
+<p><span class="versionmodified deprecated">Deprecated since version 1.21.0: </span>The key <code class="docutils literal notranslate"><span class="pre">isolate</span></code> and the flags <code class="docutils literal notranslate"><span class="pre">--isolate</span></code> / <code class="docutils literal notranslate"><span class="pre">--no-isolate</span></code> still work, with a
+warning; use <code class="docutils literal notranslate"><span class="pre">isolate_imports</span></code>. They are removed in 1.23.0.</p>
+</div>
+</td>
 </tr>
 </tbody>
 </table>
@@ -457,8 +462,13 @@ at once. Where the file is found and how values are read is in
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">str</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">-o</span></code>, <code class="docutils literal notranslate"><span class="pre">--output</span></code></p></td>
-<td><p>Stub root used when no output is given. Without it each stub is written next to its source.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-o</span></code>, <code class="docutils literal notranslate"><span class="pre">--output-dir</span></code></p></td>
+<td><p>Stub root used when no output folder is given. Without it each stub is written next to its source. The keyword of <a class="reference internal" href="api/functions.html#stubpy.generate" title="stubpy.generate"><code class="xref py py-func docutils literal notranslate"><span class="pre">generate()</span></code></a> and <a class="reference internal" href="api/functions.html#stubpy.check" title="stubpy.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a> is <code class="docutils literal notranslate"><span class="pre">output_dir</span></code> too.</p>
+<div class="deprecated">
+<p><span class="versionmodified deprecated">Deprecated since version 1.21.0: </span>The flag <code class="docutils literal notranslate"><span class="pre">--output</span></code> and the keyword <code class="docutils literal notranslate"><span class="pre">output=</span></code> still work, with a warning; use
+<code class="docutils literal notranslate"><span class="pre">--output-dir</span></code> and <code class="docutils literal notranslate"><span class="pre">output_dir=</span></code>. They are removed in 1.23.0.</p>
+</div>
+</td>
 </tr>
 <tr class="row-odd"><td><p id="config-stub-package"><code class="docutils literal notranslate"><span class="pre">stub_package</span></code></p>
 </td>
@@ -490,10 +500,14 @@ at once. Where the file is found and how values are read is in
 </tr>
 <tr class="row-odd"><td><p id="config-alias-style"><code class="docutils literal notranslate"><span class="pre">alias_style</span></code></p>
 </td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;compatible&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pep695&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;compatible&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pep695&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--alias-style</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">compatible</span></code> writes <code class="docutils literal notranslate"><span class="pre">X:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">...</span></code>; <code class="docutils literal notranslate"><span class="pre">pep695</span></code> writes <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X</span> <span class="pre">=</span> <span class="pre">...</span></code>; <code class="docutils literal notranslate"><span class="pre">auto</span></code> picks <code class="docutils literal notranslate"><span class="pre">pep695</span></code> on Python 3.12+.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">legacy</span></code> writes <code class="docutils literal notranslate"><span class="pre">X:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">...</span></code>; <code class="docutils literal notranslate"><span class="pre">pep695</span></code> writes <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X</span> <span class="pre">=</span> <span class="pre">...</span></code>; <code class="docutils literal notranslate"><span class="pre">auto</span></code> picks <code class="docutils literal notranslate"><span class="pre">pep695</span></code> on Python 3.12+.</p>
+<div class="deprecated">
+<p><span class="versionmodified deprecated">Deprecated since version 1.21.0: </span>The value <code class="docutils literal notranslate"><span class="pre">&quot;compatible&quot;</span></code> still works, with a warning; use <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code>. It is removed in 1.23.0.</p>
+</div>
+</td>
 </tr>
 <tr class="row-even"><td><p id="config-version-branches"><code class="docutils literal notranslate"><span class="pre">version_branches</span></code></p>
 </td>
@@ -541,9 +555,9 @@ at once. Where the file is found and how values are read is in
 </table>
 </div>
 </section>
-<section id="merge-and-incremental">
-<h2>Merge and incremental<a class="headerlink" href="#merge-and-incremental" title="Link to this heading">¶</a></h2>
-<p>See <a class="reference internal" href="../guides/incremental.html"><span class="doc">Keep manual edits</span></a>.</p>
+<section id="merge">
+<h2>Merge<a class="headerlink" href="#merge" title="Link to this heading">¶</a></h2>
+<p>See <a class="reference internal" href="../guides/incremental.html"><span class="doc">Merge with existing stubs</span></a>.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -562,12 +576,19 @@ at once. Where the file is found and how values are read is in
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p id="config-incremental"><code class="docutils literal notranslate"><span class="pre">incremental</span></code></p>
+<tr class="row-even"><td><p id="config-merge"><code class="docutils literal notranslate"><span class="pre">merge</span></code></p>
 </td>
-<td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;never&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--incremental</span></code>, <code class="docutils literal notranslate"><span class="pre">--incremental=auto</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-incremental</span></code></p></td>
-<td><p>Merge into an existing <code class="docutils literal notranslate"><span class="pre">.pyi</span></code>. <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> merges only into stubs with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers; <code class="docutils literal notranslate"><span class="pre">true</span></code> always merges; <code class="docutils literal notranslate"><span class="pre">false</span></code> never does.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--merge</span></code></p></td>
+<td><p>Merge into an existing <code class="docutils literal notranslate"><span class="pre">.pyi</span></code>. <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> merges only into stubs with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers; <code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code> always merges; <code class="docutils literal notranslate"><span class="pre">&quot;never&quot;</span></code> overwrites.</p>
+<div class="deprecated">
+<p><span class="versionmodified deprecated">Deprecated since version 1.21.0: </span>The key <code class="docutils literal notranslate"><span class="pre">incremental</span></code> (<code class="docutils literal notranslate"><span class="pre">true</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">false</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;never&quot;</span></code>) and the
+flags <code class="docutils literal notranslate"><span class="pre">--incremental</span></code>, <code class="docutils literal notranslate"><span class="pre">--incremental=auto</span></code> and <code class="docutils literal notranslate"><span class="pre">--no-incremental</span></code> still work, with a
+warning; use <code class="docutils literal notranslate"><span class="pre">merge</span></code> and <code class="docutils literal notranslate"><span class="pre">--merge</span></code>. The attributes <code class="docutils literal notranslate"><span class="pre">Config.isolate</span></code> and <code class="docutils literal notranslate"><span class="pre">Config.incremental</span></code>
+warn the same way; <code class="docutils literal notranslate"><span class="pre">AliasStyle.COMPATIBLE</span></code> is a plain alias of <code class="docutils literal notranslate"><span class="pre">AliasStyle.LEGACY</span></code>. All are removed in 1.23.0.</p>
+</div>
+</td>
 </tr>
 <tr class="row-odd"><td><p id="config-prune"><code class="docutils literal notranslate"><span class="pre">prune</span></code></p>
 </td>
@@ -758,7 +779,7 @@ at once. Where the file is found and how values are read is in
 <li><a class="reference internal" href="#imports">Imports</a></li>
 <li><a class="reference internal" href="#selection-and-exclusion">Selection and exclusion</a></li>
 <li><a class="reference internal" href="#output">Output</a></li>
-<li><a class="reference internal" href="#merge-and-incremental">Merge and incremental</a></li>
+<li><a class="reference internal" href="#merge">Merge</a></li>
 <li><a class="reference internal" href="#cache">Cache</a></li>
 <li><a class="reference internal" href="#docstrings">Docstrings</a></li>
 <li><a class="reference internal" href="#checks-and-reporting">Checks and reporting</a></li>
@@ -773,7 +794,7 @@ at once. Where the file is found and how values are read is in
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=115b2fc2"></script>
+</div><script src="../_static/documentation_options.js?v=7594ff86"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

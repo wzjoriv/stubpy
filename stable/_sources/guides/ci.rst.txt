@@ -75,7 +75,7 @@ configured targets; set ``args`` to name targets instead.
    # .pre-commit-config.yaml
    repos:
      - repo: https://github.com/wzjoriv/stubpy
-       rev: 1.20.0
+       rev: 1.21.0
        hooks:
          - id: stubpy-check
 
@@ -132,7 +132,7 @@ Large projects
    Reuses the stub of every module unchanged since the last run, from ``.stubpy_cache/``. Cache
    that folder between CI runs; clear it after upgrading a dependency the stubs import.
 
-:ref:`--isolate <cli-isolate>`
+:ref:`--isolate-imports <cli-isolate-imports>`
    Imports each module in a child process first, so one that hangs is stubbed from source
    instead of stopping the run. Slower; use it when a module hangs on import.
 

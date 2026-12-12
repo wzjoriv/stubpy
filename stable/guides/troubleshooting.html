@@ -3,10 +3,10 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Workflows" href="../sections/workflows.html"><link rel="prev" title="Keep manual edits" href="incremental.html">
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Workflows" href="../sections/workflows.html"><link rel="prev" title="Merge with existing stubs" href="incremental.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Troubleshooting - stubpy 1.20.0</title>
+        <title>Troubleshooting - stubpy 1.21.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -170,7 +170,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">stubpy 1.20.0</div></a>
+      <a href="../index.html"><div class="brand">stubpy 1.21.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -191,10 +191,10 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">stubpy 1.20.0</span>
+  <span class="sidebar-brand-text">stubpy 1.21.0</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.20.0</span>
+  <span class="sidebar-versions-label">1.21.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -225,7 +225,7 @@
 </li>
 <li class="toctree-l1 current has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="incremental.html">Keep manual edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="incremental.html">Merge with existing stubs</a></li>
 <li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Troubleshooting</a></li>
 </ul>
 </li>
@@ -353,7 +353,7 @@ the changes first.</p>
 <span class="pre">generated</span> <span class="pre">block</span> <span class="pre">opened</span> <span class="pre">on</span> <span class="pre">line</span> <span class="pre">1;</span> <span class="pre">the</span> <span class="pre">existing</span> <span class="pre">stub</span> <span class="pre">was</span> <span class="pre">left</span> <span class="pre">untouched</span></code>.</p>
 <p><strong>Cause.</strong> The stub’s <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers do not pair up, so stubpy cannot merge safely and
 writes nothing.</p>
-<p><strong>Fix.</strong> Fix the markers (see <a class="reference internal" href="incremental.html"><span class="doc">Keep manual edits</span></a>), or run with <code class="docutils literal notranslate"><span class="pre">--no-incremental</span></code> to
+<p><strong>Fix.</strong> Fix the markers (see <a class="reference internal" href="incremental.html"><span class="doc">Merge with existing stubs</span></a>), or run with <code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">never</span></code> to
 overwrite the stub.</p>
 </section>
 <section id="incomplete-in-the-stub">
@@ -366,7 +366,7 @@ Rather than write a stub that does not type-check, stubpy replaces each such nam
 lists them.</p>
 <p><strong>Fix.</strong> Make the name importable from a public module, give the function a
 <a class="reference internal" href="../reference/api/hint.html#stubpy.hint.signature" title="stubpy.hint.signature"><code class="xref py py-func docutils literal notranslate"><span class="pre">signature()</span></code></a>, or override the definition in a manual block
-(<a class="reference internal" href="incremental.html"><span class="doc">Keep manual edits</span></a>).</p>
+(<a class="reference internal" href="incremental.html"><span class="doc">Merge with existing stubs</span></a>).</p>
 </section>
 <section id="the-stub-is-stale-in-ci-but-not-locally">
 <h2>The stub is stale in CI but not locally<a class="headerlink" href="#the-stub-is-stale-in-ci-but-not-locally" title="Link to this heading">¶</a></h2>
@@ -395,7 +395,7 @@ which file it was importing and the stack of every thread.</p>
 <p><strong>Cause.</strong> The module waits at import time: for input, the network, a lock, or an endless
 loop.</p>
 <p><strong>Fix.</strong> Lower <a class="reference internal" href="../reference/config.html#config-import-timeout"><span class="std std-ref">import_timeout</span></a> so it fails sooner, turn on
-<a class="reference internal" href="../reference/config.html#config-isolate"><span class="std std-ref">isolate</span></a> so that module is stubbed from source and the run goes on, or
+<a class="reference internal" href="../reference/config.html#config-isolate-imports"><span class="std std-ref">isolate_imports</span></a> so that module is stubbed from source and the run goes on, or
 leave it out of the import policy with <code class="docutils literal notranslate"><span class="pre">--deny-import</span></code>. See <a class="reference internal" href="imports.html"><span class="doc">Control what stubpy imports</span></a>.</p>
 </section>
 <section id="a-merge-error-from-markers">
@@ -405,9 +405,9 @@ leave it out of the import policy with <code class="docutils literal notranslate
 nothing open, a block indented differently from its begin marker, a manual block that does not
 parse on its own, or a manual block that defines only some of the names one generated statement
 binds.</p>
-<p><strong>Fix.</strong> Correct the line the error names; the rules are in <a class="reference internal" href="incremental.html"><span class="doc">Keep manual edits</span></a>. The file is
+<p><strong>Fix.</strong> Correct the line the error names; the rules are in <a class="reference internal" href="incremental.html"><span class="doc">Merge with existing stubs</span></a>. The file is
 left exactly as it was until the merge succeeds.</p>
-<p>See also: <a class="reference internal" href="../reference/exit-codes.html"><span class="doc">Exit codes and diagnostics</span></a>, <a class="reference internal" href="imports.html"><span class="doc">Control what stubpy imports</span></a>, <a class="reference internal" href="incremental.html"><span class="doc">Keep manual edits</span></a>.</p>
+<p>See also: <a class="reference internal" href="../reference/exit-codes.html"><span class="doc">Exit codes and diagnostics</span></a>, <a class="reference internal" href="imports.html"><span class="doc">Control what stubpy imports</span></a>, <a class="reference internal" href="incremental.html"><span class="doc">Merge with existing stubs</span></a>.</p>
 </section>
 </section>
 
@@ -432,7 +432,7 @@ left exactly as it was until the merge succeeds.</p>
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Keep manual edits</div>
+                <div class="title">Merge with existing stubs</div>
                 
               </div>
             </a>
@@ -487,7 +487,7 @@ left exactly as it was until the merge succeeds.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=115b2fc2"></script>
+</div><script src="../_static/documentation_options.js?v=7594ff86"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

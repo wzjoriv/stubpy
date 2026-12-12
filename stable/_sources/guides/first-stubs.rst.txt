@@ -29,7 +29,7 @@ With no target, stubpy uses ``targets`` and ``modules`` from the config file (se
 Where the stubs go
 ------------------
 
-:ref:`-o / --output <cli-output>` decides:
+:ref:`-o / --output-dir <cli-output>` decides:
 
 .. list-table::
    :header-rows: 1

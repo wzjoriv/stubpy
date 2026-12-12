@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Troubleshooting" href="troubleshooting.html"><link rel="prev" title="Fill in missing signatures and types" href="hints.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Keep manual edits - stubpy 1.20.0</title>
+        <title>Merge with existing stubs - stubpy 1.21.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -170,7 +170,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">stubpy 1.20.0</div></a>
+      <a href="../index.html"><div class="brand">stubpy 1.21.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -191,10 +191,10 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">stubpy 1.20.0</span>
+  <span class="sidebar-brand-text">stubpy 1.21.0</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.20.0</span>
+  <span class="sidebar-versions-label">1.21.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -225,7 +225,7 @@
 </li>
 <li class="toctree-l1 current has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Keep manual edits</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -304,8 +304,8 @@
           </label>
         </div>
         <article role="main" id="furo-main-content">
-          <section id="keep-manual-edits">
-<h1>Keep manual edits<a class="headerlink" href="#keep-manual-edits" title="Link to this heading">¶</a></h1>
+          <section id="merge-with-existing-stubs">
+<h1>Merge with existing stubs<a class="headerlink" href="#merge-with-existing-stubs" title="Link to this heading">¶</a></h1>
 <p>A generated stub is often a starting point: you narrow a type, add an overload the source
 cannot express, or document a class by hand. Marker comments tell stubpy which parts are
 yours, so regenerating never throws that work away. There are two kinds of markers:</p>
@@ -317,7 +317,7 @@ Use them when most of the stub is generated and you own a few definitions.</p></
 hold what stubpy writes. Only the regions are refreshed; every byte outside them stays as
 you wrote it. Use them when most of the stub is yours and stubpy fills in a few parts.</p></li>
 </ul>
-<p>By default (<code class="docutils literal notranslate"><span class="pre">incremental</span> <span class="pre">=</span> <span class="pre">&quot;auto&quot;</span></code>) a stub with either kind of marker is merged into and any
+<p>By default (<code class="docutils literal notranslate"><span class="pre">merge</span> <span class="pre">=</span> <span class="pre">&quot;auto&quot;</span></code>) a stub with either kind of marker is merged into and any
 other stub is overwritten as usual, so adding a marker is all it takes to opt in.</p>
 <section id="manual-blocks">
 <h2>Manual blocks<a class="headerlink" href="#manual-blocks" title="Link to this heading">¶</a></h2>
@@ -384,7 +384,7 @@ ERROR asking you to move all of them into the block.</p></li>
 </section>
 <section id="generated-regions">
 <h2>Generated regions<a class="headerlink" href="#generated-regions" title="Link to this heading">¶</a></h2>
-<p>With <code class="docutils literal notranslate"><span class="pre">incremental</span> <span class="pre">=</span> <span class="pre">true</span></code> (<code class="docutils literal notranslate"><span class="pre">--incremental</span></code>) the first run, with no stub on disk, writes the
+<p>With <code class="docutils literal notranslate"><span class="pre">merge</span> <span class="pre">=</span> <span class="pre">&quot;always&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">always</span></code>) the first run, with no stub on disk, writes the
 whole stub as one generated region:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># stubpy: auto-generated begin</span>
 <span class="n">VERSION</span><span class="p">:</span> <span class="nb">str</span>
@@ -479,7 +479,7 @@ as much; anything else is an ERROR naming the line.</p></li>
 <col style="width: 70.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">incremental</span></code></p></th>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">merge</span></code></p></th>
 <th class="head"><p>Behavior</p></th>
 </tr>
 </thead>
@@ -488,11 +488,11 @@ as much; anything else is an ERROR naming the line.</p></li>
 <td><p>Merge into an existing stub that has markers of either kind; write any other stub as
 usual (a new stub gets no markers).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">true</span></code> (<code class="docutils literal notranslate"><span class="pre">--incremental</span></code>)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">always</span></code>)</p></td>
 <td><p>Always merge. A new stub is written as one generated region; an existing stub without
 markers is treated as hand-written and left unchanged, with a WARNING.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-incremental</span></code>)</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;never&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">never</span></code>)</p></td>
 <td><p>Never merge: overwrite existing stubs, markers and all.</p></td>
 </tr>
 </tbody>
@@ -516,14 +516,14 @@ whole stub gets the existing file’s line ending.</p></li>
 </section>
 <section id="python-api">
 <h2>Python API<a class="headerlink" href="#python-api" title="Link to this heading">¶</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">stubpy</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s2">"src/mypkg"</span><span class="p">,</span> <span class="s2">"stubs"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">stubpy</span><span class="o">.</span><span class="n">Config</span><span class="p">(</span><span class="n">incremental</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">stubpy</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s2">"src/mypkg"</span><span class="p">,</span> <span class="s2">"stubs"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">stubpy</span><span class="o">.</span><span class="n">Config</span><span class="p">(</span><span class="n">merge</span><span class="o">=</span><span class="s2">"always"</span><span class="p">))</span>
 </pre></div>
 </div>
 <p><code class="xref py py-mod docutils literal notranslate"><span class="pre">stubpy.merge</span></code> has the pieces: <code class="docutils literal notranslate"><span class="pre">merge_stubs(existing,</span> <span class="pre">generated)</span></code> returns a
 <code class="docutils literal notranslate"><span class="pre">MergeResult</span></code> (<code class="docutils literal notranslate"><span class="pre">text</span></code>, <code class="docutils literal notranslate"><span class="pre">notes</span></code>, <code class="docutils literal notranslate"><span class="pre">ok</span></code>) or raises <code class="docutils literal notranslate"><span class="pre">MergeError</span></code>; <code class="docutils literal notranslate"><span class="pre">read_and_merge(path,</span>
 <span class="pre">generated)</span></code> does the same for a file and turns errors into notes; <code class="docutils literal notranslate"><span class="pre">has_markers</span></code> tells
 whether <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> would merge into a stub; <code class="docutils literal notranslate"><span class="pre">wrap_generated</span></code> adds generated-region markers.</p>
-<p>See also: <a class="reference internal" href="../reference/config.html#config-incremental"><span class="std std-ref">incremental</span></a>, <a class="reference internal" href="ci.html"><span class="doc">Check stubs in CI and pre-commit</span></a>.</p>
+<p>See also: <a class="reference internal" href="../reference/config.html#config-merge"><span class="std std-ref">merge</span></a>, <a class="reference internal" href="ci.html"><span class="doc">Check stubs in CI and pre-commit</span></a>.</p>
 </section>
 </section>
 
@@ -582,7 +582,7 @@ whether <code class="docutils literal notranslate"><span class="pre">&quot;auto&
         <div class="toc-tree-container">
           <div class="toc-tree">
             <ul>
-<li><a class="reference internal" href="#">Keep manual edits</a><ul>
+<li><a class="reference internal" href="#">Merge with existing stubs</a><ul>
 <li><a class="reference internal" href="#manual-blocks">Manual blocks</a></li>
 <li><a class="reference internal" href="#generated-regions">Generated regions</a></li>
 <li><a class="reference internal" href="#markers">Markers</a></li>
@@ -600,7 +600,7 @@ whether <code class="docutils literal notranslate"><span class="pre">&quot;auto&
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=115b2fc2"></script>
+</div><script src="../_static/documentation_options.js?v=7594ff86"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -49,10 +49,12 @@ See :doc:`config`.
      - Field type of ``Config.docstrings``: the stubs ``stubpy docstrings`` acts on.
    * - :class:`~stubpy.config.ImportPolicy`
      - Which modules may be imported: ``Config.imports`` and ``Config.deny_imports``.
+   * - :class:`~stubpy.config.Merge`
+     - Field type of ``Config.merge``: ``auto``, ``always`` or ``never``.
    * - :class:`~stubpy.config.UnionStyle`
      - Field type of ``Config.union_style``: ``modern`` or ``legacy``.
    * - :class:`~stubpy.config.AliasStyle`
-     - Field type of ``Config.alias_style``: ``compatible``, ``pep695`` or ``auto``.
+     - Field type of ``Config.alias_style``: ``legacy``, ``pep695`` or ``auto``.
 
 Results
 -------
