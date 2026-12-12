@@ -58,7 +58,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     if type_str is None and sym.live_value is None and sym.ast_info is not None:
         type_str = partial_annotation(sym.ast_info.value_repr)
         value = sym.ast_info.value_repr or ""
-        bound_method = type_str is None and "." in value and all(p.isidentifier() for p in value.split("."))
+        bound_method = type_str is None and _dotted(value)
         if type_str is not None or bound_method:  # ``partial(f, ...)``, or ``get = _REG.get`` (self bound)
             stub = generate_static_partial_stub(sym.name, value, ctx)
             if stub is not None:
@@ -101,10 +101,7 @@ def _implicit_alias(sym: VariableSymbol, ctx: StubContext) -> str | None:
     The source text is kept when every name in it binds in the stub; otherwise the runtime value is rendered.
     """
     value = sym.live_value
-    parameterized = isinstance(value, (_builtin_types.GenericAlias, _builtin_types.UnionType)) or (
-        type(value).__module__ in ("typing", "typing_extensions")
-        and all(inspect.getattr_static(value, a, None) is not None for a in ("__origin__", "__args__")))
-    if not parameterized:
+    if not _parameterized(value):
         return None
     source = sym.ast_info.value_repr if sym.ast_info is not None else None
     home = ctx.module_namespace or None
@@ -113,6 +110,37 @@ def _implicit_alias(sym: VariableSymbol, ctx: StubContext) -> str | None:
     if found is None or not found.text or "<" in found.text:
         return None
     return accept(found, ctx)
+
+
+def _dotted(value: str) -> bool:
+    return "." in value and all(p.isidentifier() for p in value.split("."))
+
+
+def _parameterized(value: object) -> bool:
+    return isinstance(value, (_builtin_types.GenericAlias, _builtin_types.UnionType)) or (
+        type(value).__module__ in ("typing", "typing_extensions")
+        and all(inspect.getattr_static(value, a, None) is not None for a in ("__origin__", "__args__")))
+
+
+def omitted_variable(sym: object, ctx: StubContext) -> bool:
+    """True when *sym* is a module variable :func:`generate_variable_stub` leaves out: untyped, not asked for, and
+    with a value the stub cannot name.
+
+    Examples
+    --------
+    >>> from stubpy.analysis.harvest.models import VariableInfo
+    >>> omitted_variable(VariableSymbol("X", 1, ast_info=VariableInfo("X", 1, value_repr="a | b")), StubContext())
+    True
+    """
+    if not isinstance(sym, VariableSymbol) or sym.annotation_str or sym.inferred_type_str:
+        return False
+    if sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ()):
+        return False
+    value = sym.ast_info.value_repr if sym.ast_info is not None else None
+    if isinstance(sym.live_value, functools.partial) or _parameterized(sym.live_value) or (
+            sym.live_value is None and value and (partial_annotation(value) is not None or _dotted(value))):
+        return False
+    return _rebound_function(sym, ctx) is None and _module_class(sym, ctx) is None
 
 
 def _rebound_function(sym: VariableSymbol, ctx: StubContext) -> str | None:

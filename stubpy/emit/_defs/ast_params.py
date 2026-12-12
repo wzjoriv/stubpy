@@ -8,7 +8,7 @@ from typing import Any
 
 from stubpy.analysis.harvest.models import RawParam
 from stubpy.resolve import ParamWithHints
-from stubpy.resolve.static import literal_default
+from stubpy.resolve.static import InferredType, literal_default
 
 _KINDS = {
     "POSITIONAL_ONLY": inspect.Parameter.POSITIONAL_ONLY,
@@ -62,7 +62,7 @@ def params_from_raw(raw_params: list[RawParam], skip_receiver_names: bool = True
         if rp.annotation_str:
             annotation = rp.annotation_str
         elif rp.inferred_type_str:
-            annotation = rp.inferred_type_str
+            annotation = InferredType(rp.inferred_type_str)
         result.append((inspect.Parameter(rp.name, kind, default=default, annotation=annotation), {}))
     return result
 

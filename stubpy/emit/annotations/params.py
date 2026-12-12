@@ -12,6 +12,7 @@ from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
 from stubpy.resolve import function_info_of
+from stubpy.resolve.static import InferredType
 from stubpy.state.context import StubContext
 
 from ..typetext import MemberKind, MemberType, SourceText, TypeText, accept, render_type
@@ -146,10 +147,11 @@ def format_param(
     The annotation is the source text (the owner's, else *raw_ann_override*)
     when every name in it binds, else the evaluated one from *hints* or
     ``param.annotation`` (see :func:`~.source.signature_text`).  Without one,
-    *inferred_type* is used as a real annotation when its names bind, and so is a *docstring_type*
-    (see :func:`documented_type`); any other docstring type is appended as a
-    ``# type:`` comment (the signature is then laid out one parameter per
-    line, so the comment never swallows code).
+    a *docstring_type* is used as a real annotation when its names bind (see
+    :func:`documented_type`), else appended as a ``# type:`` comment; only
+    without a docstring type is *inferred_type* (the default's type) used.
+    With a comment the signature is laid out one parameter per line, so the
+    comment never swallows code.
 
     Examples
     --------
@@ -166,10 +168,12 @@ def format_param(
     text = raw_text(owner, key) if owner is not None else None
     home = getattr(owner, "__globals__", None) if owner is not None else ctx.module_namespace
     runtime = unwrap_initvar(hints.get(name, param.annotation))
+    if isinstance(runtime, InferredType):
+        inferred_type, runtime = inferred_type or str(runtime), inspect.Parameter.empty
     if text is None and not isinstance(runtime, str):
         text = raw_ann_override
     ann_str = signature_text(MemberKind.PARAM, unwrap_initvar(text) if text else None, home, ctx, runtime=runtime,
-                             fallback=inferred_type, owner=owner)
+                             fallback=None if docstring_type else inferred_type, owner=owner)
 
     doc_comment = ""
     if not ann_str and docstring_type:

@@ -12,8 +12,7 @@ from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
 from ..annotations.source import declared_type, signature_text
-from ..annotations.style import style_text
-from ..typetext import MemberKind, bind_own_imports
+from ..typetext import MemberKind, written_type
 from .names import bare_final_default, declarable
 
 _GENERIC_BASES: frozenset[str] = frozenset({"Generic", "Protocol", "typing.Generic", "typing.Protocol"})
@@ -147,7 +146,7 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
         if written:
             text = declared_type(signature_text(MemberKind.ATTRIBUTE, text, ctx.module_namespace or None, ctx), ctx)
         else:
-            text = bind_own_imports(style_text(text, ctx) or text, ctx)
+            text = declared_type(written_type(MemberKind.ATTRIBUTE, text, ctx), ctx)
         lines.append(f"{indent}{name}: {text}{bare_final_default(text)}")  # self.x: Final = v needs its = ...
 
     for name, text in descriptor_types(info, ctx).items():

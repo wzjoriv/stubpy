@@ -20,6 +20,10 @@ _KINDS = {
 }
 
 
+class InferredType(str):
+    """A parameter type inferred from its literal default, not written: a documented type outranks it."""
+
+
 class SourceHints(dict):
     """Empty hints marking parameters whose annotation and default are source text written in *module*."""
 
@@ -39,7 +43,8 @@ def literal_default(text: str) -> Any:
 def parameter(rp: RawParam) -> inspect.Parameter:
     """Return the :class:`inspect.Parameter` of one harvested parameter."""
     default: Any = inspect.Parameter.empty if rp.default_repr is None else literal_default(rp.default_repr)
-    annotation: Any = rp.annotation_str or rp.inferred_type_str or inspect.Parameter.empty
+    annotation: Any = rp.annotation_str or (InferredType(rp.inferred_type_str) if rp.inferred_type_str
+                                            else inspect.Parameter.empty)
     kind = _KINDS.get(rp.kind, inspect.Parameter.POSITIONAL_OR_KEYWORD)
     return inspect.Parameter(rp.name, kind, default=default, annotation=annotation)
 
