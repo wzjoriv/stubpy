@@ -9,7 +9,7 @@ import functools
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from stubpy._constants import DEFAULT_EXCLUDE, DEFAULT_IMPORT_TIMEOUT
 from stubpy._deprecated import both, warn
@@ -289,6 +289,18 @@ class Config:
             listed = "".join(f"\n  {exc}" for exc in problems)
             raise ValueError(f"{len(problems)} invalid settings:{listed}")
         return cls(**kwargs)
+
+    @property
+    def isolate(self) -> bool:
+        """Deprecated spelling of ``isolate_imports``; removed in 1.23.0."""
+        warn("Config.isolate", "Config.isolate_imports")
+        return self.isolate_imports
+
+    @property
+    def incremental(self) -> bool | Literal["auto"]:
+        """Deprecated spelling of ``merge`` (``"always"`` is ``True``, ``"never"`` is ``False``); removed in 1.23.0."""
+        warn("Config.incremental", "Config.merge")
+        return {Merge.ALWAYS: True, Merge.NEVER: False}.get(self.merge, "auto")
 
     @property
     def exclude_patterns(self) -> tuple[str, ...]:

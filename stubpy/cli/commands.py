@@ -50,7 +50,7 @@ def use_current_flags(args: argparse.Namespace) -> None:
         ("output", "--output", "output_dir", "--output-dir", getattr(args, "output", None)),
         ("isolate", "--isolate" if isolate else "--no-isolate", "isolate_imports",
          "--isolate-imports" if isolate else "--no-isolate-imports", isolate),
-        ("incremental", _INCREMENTAL_FLAGS.get(incremental), "merge",
+        ("incremental", _INCREMENTAL_FLAGS.get(incremental, ""), "merge",
          f"--merge {_MERGE_VALUES.get(incremental)}", _MERGE_VALUES.get(incremental)),
     ]
     for old, old_flag, new, new_flag, value in moves:

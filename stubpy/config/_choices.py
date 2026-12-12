@@ -89,6 +89,9 @@ class AliasStyle(_Choice):
     ----------
     LEGACY
         ``Name: TypeAlias = rhs``.  The default.  Called ``"compatible"`` before 1.21.0.
+    COMPATIBLE
+        Deprecated alias of ``LEGACY``, removed in 1.23.0; unlike the string
+        ``"compatible"`` it does not warn.
     PEP695
         ``type Name = rhs`` (readable by Python 3.12+ tools).
     AUTO
@@ -104,6 +107,7 @@ class AliasStyle(_Choice):
     LEGACY = "legacy"
     PEP695 = "pep695"
     AUTO = "auto"
+    COMPATIBLE = "legacy"
 
 
 class VersionBranches(_Choice):

@@ -1,5 +1,5 @@
-Keep manual edits
-=================
+Merge with existing stubs
+=========================
 
 A generated stub is often a starting point: you narrow a type, add an overload the source
 cannot express, or document a class by hand. Marker comments tell stubpy which parts are

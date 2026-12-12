@@ -88,3 +88,19 @@ class TestAliasStyleLegacy:
         (tmp_path / "stubpy.toml").write_text('alias_style = "compatible"\n')
         with pytest.warns(DeprecationWarning, match="alias_style 'compatible' is deprecated"):
             assert load_config(tmp_path).alias_style == "legacy"
+
+
+class TestDeprecatedReads:
+    def test_isolate(self):
+        with pytest.warns(DeprecationWarning, match=f"Config.isolate is deprecated and {REMOVED}; use Config.isolate_imports"):
+            assert Config(isolate_imports=True).isolate is True
+
+    @pytest.mark.parametrize("merge, old", [("always", True), ("never", False), ("auto", "auto")])
+    def test_incremental(self, merge, old):
+        with pytest.warns(DeprecationWarning, match=f"Config.incremental is deprecated and {REMOVED}; use Config.merge"):
+            assert Config(merge=merge).incremental == old
+
+    def test_compatible_member_is_an_alias(self):
+        from stubpy.config import AliasStyle
+
+        assert AliasStyle.COMPATIBLE is AliasStyle.LEGACY

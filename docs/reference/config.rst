@@ -266,7 +266,8 @@ See :doc:`../guides/incremental`.
        .. deprecated:: 1.21.0
           The key ``incremental`` (``true`` is ``"always"``, ``false`` is ``"never"``) and the
           flags ``--incremental``, ``--incremental=auto`` and ``--no-incremental`` still work, with a
-          warning; use ``merge`` and ``--merge``. They are removed in 1.23.0.
+          warning; use ``merge`` and ``--merge``. The attributes ``Config.isolate`` and ``Config.incremental``
+          warn the same way; ``AliasStyle.COMPATIBLE`` is a plain alias of ``AliasStyle.LEGACY``. All are removed in 1.23.0.
 
    * - .. _config-prune:
 
