@@ -19,10 +19,14 @@ from ..typetext import (
     TYPEVARS,
     Binder,
     Binding,
+    MemberKind,
+    MemberType,
+    SourceText,
     TypeText,
     accept,
     aliases_typing_form,
     bind_written_in,
+    render_type,
     respelled,
     staged,
 )
@@ -120,7 +124,10 @@ def source_annotation(owner: Any, key: str, ctx: StubContext) -> str | None:
 
 def aliased_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) -> str | None:
     """Return the annotation *text*, written in *namespace*, when it names an alias that the stub can bind."""
-    return accept(aliased_type_text(text, namespace, ctx), ctx)
+    if not text:
+        return None
+    member = MemberType(MemberKind.PARAM, source=SourceText(text, namespace))
+    return accept(render_type(member, ctx, order=("source",)), ctx)
 
 
 def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) -> TypeText | None:

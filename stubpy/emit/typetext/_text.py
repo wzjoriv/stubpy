@@ -10,15 +10,20 @@ from types import MappingProxyType
 
 from stubpy.state.context import StubContext
 
-from ._binder import Binder, Binding
+from ._binder import STAGE_LOG, Binder, Binding
 
 
 @dataclass(frozen=True)
 class TypeText:
-    """A type expression for a stub and the imports (``{bound_name: statement}``) its names need."""
+    """A type expression for a stub and the imports (``{bound_name: statement}``) its names need.
+
+    ``replay``, when set, is the ordered record of each import as it was made (root, binding, overwrite);
+    accepting replays it so ``overwrite=False`` choices are made against the receiving stub, not the stage.
+    """
 
     text: str
     imports: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    replay: tuple[tuple[str, Binding, bool], ...] = ()
 
 
 class Staged:
@@ -27,9 +32,16 @@ class Staged:
     imports: dict[str, str]
     bindings: dict[str, Binding]
 
+    log: list[tuple[str, Binding, bool]]
+
     def __init__(self) -> None:
         self.imports = {}
         self.bindings = {}
+        self.log = []
+
+    def result(self, text: str) -> TypeText:
+        """*text* with the imports recorded here, replayable in order."""
+        return TypeText(text, MappingProxyType(dict(self.imports)), tuple(self.log))
 
 
 @contextmanager
@@ -49,9 +61,11 @@ def staged(ctx: StubContext) -> Iterator[Staged]:
     saved = ctx.extra_imports, ctx.bindings
     result = Staged()
     ctx.extra_imports, ctx.bindings = result.imports, result.bindings
+    token = STAGE_LOG.set((ctx, result.log))
     try:
         yield result
     finally:
+        STAGE_LOG.reset(token)
         ctx.extra_imports, ctx.bindings = saved
 
 
@@ -59,5 +73,10 @@ def accept(result: TypeText | None, ctx: StubContext) -> str | None:
     """Record *result*'s imports in *ctx* and return its text; ``None`` passes through."""
     if result is None:
         return None
-    Binder(ctx).record_imports(result.imports)
+    binder = Binder(ctx)
+    if result.replay:
+        for root, binding, overwrite in result.replay:
+            binder._keep(root, binding, overwrite)
+    else:
+        binder.record_imports(result.imports)
     return result.text
