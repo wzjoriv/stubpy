@@ -215,6 +215,16 @@ def test_pep695_generics(corpus):
 
 
 @pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
+def test_pep695_parameters_bind_where_they_are_declared(corpus, source_only):
+    for _, root in (corpus, source_only):
+        text = _stub(root, f"_internal/{PEP695_MODULE}.pyi")
+        assert "type Table[K] = dict[K, list[K]]" in text
+        assert "class Slot[V]:\n    value: V\n\n    def __init__(self, value: V) -> None: ...\n    def get(self) -> V: ..." in text
+        assert "def zipped[A, B](keys: list[A], values: list[B]) -> dict[A, B]: ..." in text
+        assert "Incomplete" not in text
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
 def test_pep695_in_a_version_branch_is_lowered_with_its_typevar_import(corpus):
     text = _stub(corpus[1], f"_internal/{PEP695_MODULE}.pyi")
     assert '    T = TypeVar("T")\n\n    def last(items: list[T]) -> T: ...' in text

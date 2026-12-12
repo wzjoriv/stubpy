@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Iterator
 
-__all__ = ["Matrix6", "Pair", "Stack", "first", "last"]
+__all__ = ["Matrix6", "Pair", "Slot", "Stack", "Table", "first", "last", "zipped"]
 
 type Pair[T] = tuple[T, T]
 type Matrix6 = tuple[float, float, float, float, float, float]
@@ -41,6 +41,24 @@ def first[T](items: Iterable[T], default: T) -> T:
     for item in items:
         return item
     return default
+
+
+type Table[K] = dict[K, list[K]]
+
+
+class Slot[V]:
+    """A generic class whose parameter name no other declaration in this module uses."""
+
+    def __init__(self, value: V) -> None:
+        self.value = value
+
+    def get(self) -> V:
+        return self.value
+
+
+def zipped[A, B](keys: list[A], values: list[B]) -> dict[A, B]:
+    """A generic function whose parameter names no other declaration in this module uses."""
+    return dict(zip(keys, values))
 
 
 import sys  # noqa: E402
