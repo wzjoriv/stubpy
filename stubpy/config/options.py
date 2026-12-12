@@ -1,30 +1,32 @@
 """
-Run options: :class:`Config` and its :class:`UnionStyle`, :class:`AliasStyle` and :class:`VersionBranches` enums.
+Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle` and :class:`VersionBranches` enums.
 """
 from __future__ import annotations
 
 import dataclasses
 import difflib
+import functools
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any
 
 from stubpy._constants import DEFAULT_EXCLUDE, DEFAULT_IMPORT_TIMEOUT
+from stubpy._deprecated import both, warn
 from stubpy.config._constants import DEFAULT_TARGET_PYTHON
 
-from ._choices import AliasStyle, UnionStyle, VersionBranches, _Choice
+from ._choices import AliasStyle, Merge, UnionStyle, VersionBranches, _Choice
 from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy, coerce_imports, coerce_patterns
 
 _BOOL_FIELDS = (
     "include_private", "respect_all", "include_docstrings", "infer_types",
     "resolve_kwargs", "resolve_args", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
-    "isolate",
+    "isolate_imports",
 )
 _LIST_FIELDS = ("exclude", "extend_exclude", "targets", "modules")
 _CHOICE_FIELDS: dict[str, type[_Choice]] = {
-    "union_style": UnionStyle, "alias_style": AliasStyle, "version_branches": VersionBranches,
+    "merge": Merge, "union_style": UnionStyle, "alias_style": AliasStyle, "version_branches": VersionBranches,
 }
 
 
@@ -56,11 +58,12 @@ class Config:
         waiting for input, the network or a lock, or looping forever) stops
         the run with exit code 2 and the stack of every thread.  ``0``
         disables the limit.  Defaults to ``300.0``.
-    isolate : bool
+    isolate_imports : bool
         Import each module in a child process first; a module whose child
         does not finish within *import_timeout* is stubbed from its source
         with a WARNING and the run goes on.  Each module is imported twice,
         so runs are slower.  No effect on Pyodide.  Defaults to ``False``.
+        Deprecated spelling: ``isolate`` (removed in 1.23.0).
     include_private : bool
         Stub names that start with ``_``.  Defaults to ``False``.
     respect_all : bool
@@ -73,14 +76,16 @@ class Config:
         Fill in missing parameter and return types from NumPy, Google or
         Sphinx docstrings.  Defaults to ``False``.  Safe return types and the
         docstring types of forwarded keywords are inferred either way.
-    incremental : bool or "auto"
+    merge : Merge or str
         Merge the generated stub into an existing ``.pyi``, keeping what
         the user wrote: edits outside ``# stubpy: generated begin/end``
         regions and ``# stubpy: manual begin/end`` blocks.  ``"auto"``
         merges only into a stub that has such markers and otherwise
-        overwrites as usual; ``True`` always merges (a new stub is wrapped
-        in generated markers, one without markers is left alone);
-        ``False`` never merges.  Defaults to ``"auto"``.
+        overwrites as usual; ``"always"`` merges into every stub (a new stub
+        is wrapped in generated markers, one without markers is left alone);
+        ``"never"`` overwrites.  Defaults to ``"auto"``.  Deprecated
+        spelling: ``incremental`` (removed in 1.23.0), where ``True`` is
+        ``"always"``, ``False`` is ``"never"`` and ``"auto"`` is ``"auto"``.
     resolve_kwargs : bool
         Expand ``**kwargs`` into the parameters it is forwarded to.
         Defaults to ``True``.
@@ -91,8 +96,10 @@ class Config:
         ``"modern"`` (``X | None``) or ``"legacy"`` (``Optional[X]``).
         Defaults to ``"modern"``.
     alias_style : AliasStyle or str
-        ``"compatible"`` (``X: TypeAlias = ...``), ``"pep695"``
-        (``type X = ...``) or ``"auto"``.  Defaults to ``"compatible"``.
+        ``"legacy"`` (``X: TypeAlias = ...``), ``"pep695"``
+        (``type X = ...``) or ``"auto"``.  Defaults to ``"legacy"``.
+        ``"compatible"`` is the deprecated spelling of ``"legacy"`` (removed
+        in 1.23.0).
     version_branches : VersionBranches or str
         ``"emit"`` copies ``if sys.version_info ...`` / ``if sys.platform ...``
         blocks into the stub with every branch; ``"resolve"`` keeps only the
@@ -108,7 +115,7 @@ class Config:
     extend_exclude : sequence of str
         More patterns, added to *exclude*.
     output_dir : str or None
-        Stub root used when :func:`~stubpy.generate` gets no ``output``;
+        Stub root used when :func:`~stubpy.generate` gets no ``output_dir``;
         ``None`` writes each stub next to its source.
     prune : bool
         After a run over a folder, remove (``generate``) or report as stale
@@ -162,7 +169,8 @@ class Config:
     ValueError
         If an enum field gets an unknown value.
     TypeError
-        If a flag is not a ``bool`` or a list field is not a list of strings.
+        If a flag is not a ``bool`` or a list field is not a list of strings,
+        or a deprecated option is given together with its replacement.
 
     See Also
     --------
@@ -180,16 +188,16 @@ class Config:
     imports: str | tuple[str, ...] = "all"
     deny_imports: tuple[str, ...] = ()
     import_timeout: float = DEFAULT_IMPORT_TIMEOUT
-    isolate: bool = False
+    isolate_imports: bool = False
     include_private: bool = False
     respect_all: bool = True
     include_docstrings: bool = False
     infer_types: bool = False
-    incremental: bool | Literal["auto"] = "auto"
+    merge: Merge = Merge.AUTO
     resolve_kwargs: bool = True
     resolve_args: bool = True
     union_style: UnionStyle = UnionStyle.MODERN
-    alias_style: AliasStyle = AliasStyle.COMPATIBLE
+    alias_style: AliasStyle = AliasStyle.LEGACY
     version_branches: VersionBranches = VersionBranches.EMIT
     exclude: tuple[str, ...] = DEFAULT_EXCLUDE
     extend_exclude: tuple[str, ...] = field(default_factory=tuple)
@@ -212,7 +220,6 @@ class Config:
         object.__setattr__(self, "target_python", _version_text(self.target_python))
         for name, enum in _CHOICE_FIELDS.items():
             object.__setattr__(self, name, enum.coerce(getattr(self, name), name))
-        object.__setattr__(self, "incremental", _incremental(self.incremental))
         for name in _BOOL_FIELDS:
             if not isinstance(getattr(self, name), bool):
                 raise TypeError(f"{name} must be a bool, not {type(getattr(self, name)).__name__}")
@@ -262,6 +269,7 @@ class Config:
         names = [f.name for f in dataclasses.fields(cls)]
         kwargs: dict[str, Any] = {}
         problems: list[Exception] = []
+        data = _current_keys(data, problems)
         for key, value in data.items():
             name = str(key).replace("-", "_")
             if name not in names:
@@ -332,7 +340,7 @@ class Config:
         >>> Config().replace(include_private=True).include_private
         True
         """
-        return dataclasses.replace(self, **changes)
+        return dataclasses.replace(self, **_current_names(changes, stacklevel=4))
 
 
 def _timeout(value: Any) -> float:
@@ -374,9 +382,59 @@ def _line_length(value: object) -> int:
     return value
 
 
-def _incremental(value: Any) -> bool | Literal["auto"]:
+def _merge_of(value: Any) -> str:
+    """The ``merge`` value of an ``incremental`` one: ``True`` is ``"always"``, ``False`` ``"never"``."""
     if isinstance(value, bool):
-        return value
+        return "always" if value else "never"
     if isinstance(value, str) and value.strip().lower() == "auto":
         return "auto"
     raise TypeError(f'incremental must be a bool or "auto", not {value!r}')
+
+
+_RENAMED_OPTIONS: dict[str, tuple[str, Any, str]] = {
+    "isolate": ("isolate_imports", lambda value: value, ""),
+    "incremental": ("merge", _merge_of, ' (true is "always", false is "never")'),
+}
+
+
+def _current_names(changes: Mapping[str, Any], stacklevel: int) -> dict[str, Any]:
+    """*changes* with the deprecated option names replaced by their current ones, each with a warning."""
+    out = dict(changes)
+    for old, (new, convert, note) in _RENAMED_OPTIONS.items():
+        if old in out:
+            if new in out:
+                raise TypeError(both(repr(old), repr(new)))
+            warn(repr(old), repr(new), note, stacklevel=stacklevel)
+            out[new] = convert(out.pop(old))
+    return out
+
+
+def _current_keys(data: Mapping[str, Any], problems: list[Exception]) -> dict[Any, Any]:
+    """*data* with deprecated keys (dashes read as underscores) replaced by their current names, warning once each."""
+    out = dict(data)
+    for key in list(out):
+        name = str(key).replace("-", "_")
+        if name not in _RENAMED_OPTIONS:
+            continue
+        new, convert, note = _RENAMED_OPTIONS[name]
+        value = out.pop(key)
+        if any(str(k).replace("-", "_") == new for k in out):
+            problems.append(ValueError(both(repr(name), repr(new))))
+            continue
+        warn(repr(name), repr(new), note, stacklevel=4)
+        try:
+            out[new] = convert(value)
+        except TypeError as exc:
+            problems.append(exc)
+    return out
+
+
+def _accept_deprecated_names(init: Any) -> Any:
+    @functools.wraps(init)
+    def __init__(self: Config, *args: Any, **kwargs: Any) -> None:
+        init(self, *args, **_current_names(kwargs, stacklevel=4))
+
+    return __init__
+
+
+Config.__init__ = _accept_deprecated_names(Config.__init__)  # type: ignore[method-assign]

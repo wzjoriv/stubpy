@@ -47,13 +47,17 @@ See :doc:`../guides/imports`.
      - ``--import-timeout``
      - Seconds one module may take to import; a longer import stops the run with exit code 2. ``0`` disables the limit.
 
-   * - .. _config-isolate:
+   * - .. _config-isolate_imports:
 
-       ``isolate``
+       ``isolate_imports``
      - ``bool``
      - ``false``
-     - ``--isolate``, ``--no-isolate``
+     - ``--isolate-imports``, ``--no-isolate-imports``
      - Import each module in a child process first; one that does not finish within ``import_timeout`` is stubbed from source with a WARNING. Every module is imported twice.
+
+       .. deprecated:: 1.21.0
+          The key ``isolate`` and the flags ``--isolate`` / ``--no-isolate`` still work, with a
+          warning; use ``isolate_imports``. They are removed in 1.23.0.
 
 Selection and exclusion
 -----------------------
@@ -138,8 +142,12 @@ See :doc:`../guides/output`.
        ``output_dir``
      - ``str`` or ``None``
      - ``None``
-     - ``-o``, ``--output``
-     - Stub root used when no output is given. Without it each stub is written next to its source.
+     - ``-o``, ``--output-dir``
+     - Stub root used when no output folder is given. Without it each stub is written next to its source. The keyword of :func:`~stubpy.generate` and :func:`~stubpy.check` is ``output_dir`` too.
+
+       .. deprecated:: 1.21.0
+          The flag ``--output`` and the keyword ``output=`` still work, with a warning; use
+          ``--output-dir`` and ``output_dir=``. They are removed in 1.23.0.
 
    * - .. _config-stub_package:
 
@@ -176,10 +184,13 @@ See :doc:`../guides/output`.
    * - .. _config-alias_style:
 
        ``alias_style``
-     - ``"compatible"``, ``"pep695"`` or ``"auto"``
-     - ``"compatible"``
+     - ``"legacy"``, ``"pep695"`` or ``"auto"``
+     - ``"legacy"``
      - ``--alias-style``
-     - ``compatible`` writes ``X: TypeAlias = ...``; ``pep695`` writes ``type X = ...``; ``auto`` picks ``pep695`` on Python 3.12+.
+     - ``legacy`` writes ``X: TypeAlias = ...``; ``pep695`` writes ``type X = ...``; ``auto`` picks ``pep695`` on Python 3.12+.
+
+       .. deprecated:: 1.21.0
+          The value ``"compatible"`` still works, with a warning; use ``"legacy"``. It is removed in 1.23.0.
 
    * - .. _config-version_branches:
 
@@ -229,8 +240,8 @@ See :doc:`../guides/output`.
      - ``--array-metadata``, ``--no-array-metadata``
      - Keep nanobind array shape, order and device as ``Annotated[NDArray[...], dict(...)]``. See :doc:`../guides/compiled`.
 
-Merge and incremental
----------------------
+Merge
+-----
 
 See :doc:`../guides/incremental`.
 
@@ -244,13 +255,18 @@ See :doc:`../guides/incremental`.
      - Flag
      - Description
 
-   * - .. _config-incremental:
+   * - .. _config-merge:
 
-       ``incremental``
-     - ``bool`` or ``"auto"``
+       ``merge``
+     - ``"auto"``, ``"always"`` or ``"never"``
      - ``"auto"``
-     - ``--incremental``, ``--incremental=auto``, ``--no-incremental``
-     - Merge into an existing ``.pyi``. ``"auto"`` merges only into stubs with ``# stubpy:`` markers; ``true`` always merges; ``false`` never does.
+     - ``--merge``
+     - Merge into an existing ``.pyi``. ``"auto"`` merges only into stubs with ``# stubpy:`` markers; ``"always"`` always merges; ``"never"`` overwrites.
+
+       .. deprecated:: 1.21.0
+          The key ``incremental`` (``true`` is ``"always"``, ``false`` is ``"never"``) and the
+          flags ``--incremental``, ``--incremental=auto`` and ``--no-incremental`` still work, with a
+          warning; use ``merge`` and ``--merge``. They are removed in 1.23.0.
 
    * - .. _config-prune:
 

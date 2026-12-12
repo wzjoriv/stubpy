@@ -24,10 +24,10 @@ from .annotations.style import style_text
 
 
 def resolve_alias_style(ctx: StubContext) -> str:
-    """Return the effective alias style, ``"pep695"`` or ``"compatible"``.
+    """Return the effective alias style, ``"pep695"`` or ``"legacy"``.
 
     Reads ``alias_style`` from the config; ``"auto"`` picks ``"pep695"`` on
-    Python 3.12 and later, and unknown values fall back to ``"compatible"``.
+    Python 3.12 and later, and unknown values fall back to ``"legacy"``.
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def resolve_alias_style(ctx: StubContext) -> str:
     Returns
     -------
     str
-        ``"pep695"`` or ``"compatible"``.
+        ``"pep695"`` or ``"legacy"``.
 
     See Also
     --------
@@ -45,22 +45,22 @@ def resolve_alias_style(ctx: StubContext) -> str:
 
     Examples
     --------
-    >>> resolve_alias_style(StubContext()) == "compatible"
+    >>> resolve_alias_style(StubContext()) == "legacy"
     True
     """
-    style = getattr(ctx.config, "alias_style", "compatible")
+    style = getattr(ctx.config, "alias_style", "legacy")
     if style == "auto":
-        return "pep695" if sys.version_info >= (3, 12) else "compatible"
-    return style if style in ("pep695", "compatible") else "compatible"
+        return "pep695" if sys.version_info >= (3, 12) else "legacy"
+    return style if style in ("pep695", "legacy") else "legacy"
 
 
 def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
     """Re-emit a type alias or TypeVar-style declaration from its source text.
 
     Type aliases follow ``alias_style``: ``Name: TypeAlias = rhs``
-    (compatible) or ``type Name = rhs`` (pep695); a generic PEP 695 alias
+    (legacy) or ``type Name = rhs`` (pep695); a generic PEP 695 alias
     (``type Pair[T] = ...``) keeps its own syntax, which its source already needs.
-    Inside a version branch the compatible form is always used, so the stub
+    Inside a version branch the legacy form is always used, so the stub
     parses on older Pythons. TypeVar, ParamSpec, TypeVarTuple and NewType
     always emit ``Name = Kind(...)``.
 

@@ -8,7 +8,7 @@ Usage::
     print(stubpy.render("mod.py").text)                # one module, nothing written
     report = stubpy.check("src/mypkg", "stubs")        # stale stubs, for CI
     stubpy.generate("mypkg.core", config=stubpy.Config(imports="none", include_private=True))
-    stubpy.generate("mypkg._native", output="stubs")   # compiled extension (.pyd / .so) by name
+    stubpy.generate("mypkg._native", output_dir="stubs")   # compiled extension (.pyd / .so) by name
     stubpy.generate(config=stubpy.load_config())       # targets from [tool.stubpy]
     stubpy.sync_docstrings("mypkg/_native.pyi")        # runtime docstrings into a hand-written stub
 

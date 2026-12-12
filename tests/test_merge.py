@@ -153,7 +153,7 @@ class TestRegions:
 
 class TestIncrementalRuns:
     def _gen(self, src, *args, **cfg):
-        return stubpy.generate(str(src), *args, config=Config(incremental=True, **cfg))
+        return stubpy.generate(str(src), *args, config=Config(merge="always", **cfg))
 
     def test_first_run_creates_a_marked_stub_and_reruns_are_stable(self, tmp_path):
         src = tmp_path / "m.py"
@@ -162,7 +162,7 @@ class TestIncrementalRuns:
         text = (tmp_path / "m.pyi").read_text()
         assert text == f"{B}\ndef f(x: int) -> int: ...\n{E}\n"
         assert self._gen(src).ok and (tmp_path / "m.pyi").read_text() == text
-        assert stubpy.check(str(src), config=Config(incremental=True)).ok
+        assert stubpy.check(str(src), config=Config(merge="always")).ok
 
     def test_check_compares_only_the_regions(self, tmp_path):
         src = tmp_path / "m.py"
@@ -170,9 +170,9 @@ class TestIncrementalRuns:
         self._gen(src)
         stub = tmp_path / "m.pyi"
         stub.write_bytes(b"# my notes\r\n" + stub.read_bytes() + b"\r\nEXTRA: int\r\n")
-        assert stubpy.check(str(src), config=Config(incremental=True)).ok
+        assert stubpy.check(str(src), config=Config(merge="always")).ok
         src.write_text("def f(x: str) -> int: ...\n")
-        assert stubpy.check(str(src), config=Config(incremental=True)).stale == [stub]
+        assert stubpy.check(str(src), config=Config(merge="always")).stale == [stub]
 
     def test_unsafe_stub_is_an_error_and_untouched(self, tmp_path):
         src = tmp_path / "m.py"
@@ -205,7 +205,7 @@ def test_hand_edits_outside_markers_survive_any_number_of_regenerations(tmp_path
     for run in range(6):
         names = rng.sample(["alpha", "beta", "gamma", "delta"], rng.randint(1, 4))
         src.write_text("".join(f"def {n}(x: int = {run}) -> int: ...\n" for n in names))
-        report = stubpy.generate(str(src), config=Config(incremental=True))
+        report = stubpy.generate(str(src), config=Config(merge="always"))
         assert report.ok, report.summary()
         raw = stub.read_bytes().decode()
         begin, end = raw.index(B), raw.index(E) + len(E)
@@ -215,6 +215,6 @@ def test_hand_edits_outside_markers_survive_any_number_of_regenerations(tmp_path
         tail += "".join(rng.choice(_HAND).format(n=f"{run}t").replace("\n", newline) for _ in range(rng.randint(0, 3)))
         stub.write_bytes((head + region + tail).encode())
         expected_head, expected_tail = head, tail
-        assert stubpy.generate(str(src), config=Config(incremental=True)).ok
+        assert stubpy.generate(str(src), config=Config(merge="always")).ok
         again = stub.read_bytes().decode()
         assert again.startswith(expected_head) and again.endswith(expected_tail)

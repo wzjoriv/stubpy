@@ -26,15 +26,15 @@ def test_diff_shows_the_change_and_writes(tmp_path, capsys):
     assert "x: str" in (tmp_path / "m.pyi").read_text()
 
 
-def test_incremental_dry_run_diff_shows_only_the_region(tmp_path, capsys):
+def test_merge_always_dry_run_diff_shows_only_the_region(tmp_path, capsys):
     src = tmp_path / "m.py"
     src.write_text("a: int = 1\n")
-    assert main([str(src), "--no-config", "--incremental"]) == 0
+    assert main([str(src), "--no-config", "--merge", "always"]) == 0
     stub = tmp_path / "m.pyi"
     stub.write_text("# mine\n" + stub.read_text())
     src.write_text("a: str = ''\n")
     capsys.readouterr()
-    assert main([str(src), "--no-config", "--incremental", "--dry-run", "--diff"]) == 0
+    assert main([str(src), "--no-config", "--merge", "always", "--dry-run", "--diff"]) == 0
     out = capsys.readouterr().out
     assert "-a: int" in out and "+a: str" in out and "# mine" not in out.replace(" # mine", "")
     assert stub.read_text().startswith(f"# mine\n{BEGIN_MARKER}\na: int")

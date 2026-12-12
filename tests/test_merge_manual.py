@@ -196,7 +196,7 @@ class TestIncrementalModes:
         return stub.read_text()
 
     def test_auto_is_the_default(self):
-        assert Config().incremental == "auto"
+        assert Config().merge == "auto"
 
     def test_auto_merges_into_a_stub_with_manual_blocks(self, tmp_path):
         text = self._run(tmp_path, _manual("def f(x: int) -> str: ...\n"))
@@ -207,20 +207,20 @@ class TestIncrementalModes:
         (tmp_path / "m.pyi").unlink()
         assert BEGIN_MARKER not in self._run(tmp_path, None)
 
-    def test_false_overwrites_even_a_marked_stub(self, tmp_path):
-        assert MB not in self._run(tmp_path, _manual("x: int\n"), incremental=False)
+    def test_never_overwrites_even_a_marked_stub(self, tmp_path):
+        assert MB not in self._run(tmp_path, _manual("x: int\n"), merge="never")
 
-    def test_true_leaves_an_unmarked_stub_alone(self, tmp_path):
-        assert self._run(tmp_path, "OLD: int\n", incremental=True) == "OLD: int\n"
+    def test_always_leaves_an_unmarked_stub_alone(self, tmp_path):
+        assert self._run(tmp_path, "OLD: int\n", merge="always") == "OLD: int\n"
 
     def test_cli_flags(self, tmp_path):
-        assert MB not in self._run(tmp_path, _manual("x: int\n"), "--no-incremental")
-        assert self._run(tmp_path, "OLD: int\n", "--incremental") == "OLD: int\n"
+        assert MB not in self._run(tmp_path, _manual("x: int\n"), "--merge", "never")
+        assert self._run(tmp_path, "OLD: int\n", "--merge", "always") == "OLD: int\n"
 
-    @pytest.mark.parametrize("value, expected", [("auto", "auto"), ("AUTO", "auto"), (True, True), (False, False)])
+    @pytest.mark.parametrize("value, expected", [("auto", "auto"), ("AUTO", "auto"), ("always", "always"), ("never", "never")])
     def test_config_values(self, value, expected):
-        assert Config.from_dict({"incremental": value}).incremental == expected
+        assert Config.from_dict({"merge": value}).merge == expected
 
     def test_bad_config_value(self):
-        with pytest.raises(TypeError, match='incremental must be a bool or "auto"'):
-            Config(incremental="yes")
+        with pytest.raises(ValueError, match="Invalid merge"):
+            Config(merge="yes")

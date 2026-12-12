@@ -1,4 +1,4 @@
-"""The ``stubpy`` parser: option groups, ``--x/--no-x`` pairs, ``--incremental=auto``, short errors and typos."""
+"""The ``stubpy`` parser: option groups, ``--x/--no-x`` pairs, ``--merge``, short errors and typos."""
 from __future__ import annotations
 
 import pytest
@@ -9,7 +9,7 @@ from stubpy.cli.commands import config_from_args
 from stubpy.cli.parser import COMMANDS, build_parser
 
 PAIRS = {
-    "include-private": "include_private", "isolate": "isolate", "cache": "cache", "typecheck": "typecheck",
+    "include-private": "include_private", "isolate-imports": "isolate_imports", "cache": "cache", "typecheck": "typecheck",
     "prune": "prune", "strict": "strict", "include-docstrings": "include_docstrings", "infer-types": "infer_types",
     "verbose": "verbose", "array-metadata": "array_metadata", "stub-package": "stub_package",
     "respect-all": "respect_all", "resolve-kwargs": "resolve_kwargs", "resolve-args": "resolve_args",
@@ -38,15 +38,15 @@ def test_short_verbose():
 
 
 @pytest.mark.parametrize("argv, expected", [
-    (["--incremental"], True), (["--incremental=auto"], "auto"), (["--no-incremental"], False), ([], "auto"),
+    (["--merge", "always"], "always"), (["--merge", "auto"], "auto"), (["--merge", "never"], "never"), ([], "auto"),
 ])
-def test_incremental(argv, expected):
-    assert _cfg(*argv).incremental == expected
+def test_merge(argv, expected):
+    assert _cfg(*argv).merge == expected
 
 
-def test_incremental_does_not_take_the_next_target():
-    args = build_parser().parse_args(["generate", "--incremental", "mod.py"])
-    assert args.incremental is True and args.targets == ["mod.py"]
+def test_merge_does_not_take_the_next_target():
+    args = build_parser().parse_args(["generate", "--merge=always", "mod.py"])
+    assert args.merge == "always" and args.targets == ["mod.py"]
 
 
 def test_cache_dir():
@@ -97,7 +97,7 @@ def test_render_help_hides_file_only_flags(capsys):
     with pytest.raises(SystemExit):
         build_parser().parse_args(["render", "--help"])
     out = capsys.readouterr().out
-    for flag in ("--prune", "--stub-package", "--cache", "--incremental", "--show-excluded", "--typecheck"):
+    for flag in ("--prune", "--stub-package", "--cache", "--merge", "--show-excluded", "--typecheck"):
         assert flag not in out
     assert "--include-private" in out
 

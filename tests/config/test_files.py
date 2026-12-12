@@ -159,9 +159,9 @@ class TestLoadConfig:
 class TestTypeAliasStyleConfig:
     """alias_style key is parsed correctly from config files."""
 
-    def test_compatible_value(self):
-        cfg = Config.from_dict({"alias_style": "compatible"})
-        assert cfg.alias_style == "compatible"
+    def test_legacy_value(self):
+        cfg = Config.from_dict({"alias_style": "legacy"})
+        assert cfg.alias_style == "legacy"
 
     def test_pep695_value(self):
         cfg = Config.from_dict({"alias_style": "pep695"})
@@ -175,8 +175,8 @@ class TestTypeAliasStyleConfig:
         with pytest.raises(ValueError, match="alias_style"):
             Config.from_dict({"alias_style": "unknown"})
 
-    def test_default_is_compatible(self):
-        assert Config().alias_style == "compatible"
+    def test_default_is_legacy(self):
+        assert Config().alias_style == "legacy"
 
     def test_load_from_file(self, tmp_path):
         (tmp_path / "stubpy.toml").write_text(

@@ -180,14 +180,14 @@ class TestIncrementalMode:
         from stubpy.config import Config
         from stubpy.merge import BEGIN_MARKER
 
-        stubpy.generate(src, config=Config(incremental=True))
+        stubpy.generate(src, config=Config(merge="always"))
         content1 = pyi.read_text()
         assert BEGIN_MARKER in content1
 
         pyi.write_text(f"# MyCustomClass = ...  # manual\n{content1}")
 
         src.write_text("z: float = 3.14\n")
-        stubpy.generate(src, config=Config(incremental=True))
+        stubpy.generate(src, config=Config(merge="always"))
         content2 = pyi.read_text()
         assert "# MyCustomClass" in content2
         assert "z: float" in content2

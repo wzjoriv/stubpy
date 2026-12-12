@@ -243,10 +243,10 @@ class TestGenerate:
         assert report.ok
         assert not stubpy.generate(src, config=Config(strict=True)).ok
 
-    def test_incremental_merge_keeps_manual_edits(self, tmp_path):
+    def test_merge_always_keeps_keeps_manual_edits(self, tmp_path):
         src = tmp_path / "mod.py"
         src.write_text("x: int = 1\n")
-        cfg = Config(incremental=True)
+        cfg = Config(merge="always")
         stubpy.generate(src, config=cfg)
         pyi = tmp_path / "mod.pyi"
         pyi.write_text(pyi.read_text() + "\n# manual\nextra: str\n")
@@ -310,10 +310,10 @@ class TestCheck:
         stubpy.generate(pkg, out)
         assert (out / "chkpkg" / "a.pyi").read_text() == result.text
 
-    def test_incremental_check_respects_manual_edits(self, tmp_path):
+    def test_merge_always_check_respects_manual_edits(self, tmp_path):
         src = tmp_path / "mod.py"
         src.write_text("x: int = 1\n")
-        cfg = Config(incremental=True)
+        cfg = Config(merge="always")
         stubpy.generate(src, config=cfg)
         pyi = tmp_path / "mod.pyi"
         pyi.write_text(pyi.read_text() + "\n# manual\n")

@@ -62,8 +62,8 @@ class TestTypeAliasStyle:
         tv = TypeVarInfo(name=name, lineno=1, kind="TypeAlias", source_str=rhs)
         return AliasSymbol(name, lineno=1, ast_info=tv)
 
-    def test_compatible_emits_typealias(self):
-        ctx = StubContext(config=Config(alias_style="compatible"))
+    def test_legacy_emits_typealias(self):
+        ctx = StubContext(config=Config(alias_style="legacy"))
         sym = self._alias_sym("Color", "str | tuple[float, ...]")
         result = generate_alias_stub(sym, ctx)
         assert result == "Color: TypeAlias = str | tuple[float, ...]"
@@ -85,7 +85,7 @@ class TestTypeAliasStyle:
         else:
             assert ": TypeAlias" in result
 
-    def test_default_is_compatible(self):
+    def test_default_is_legacy(self):
         ctx = StubContext()
         sym = self._alias_sym("Length", "str | float | int")
         result = generate_alias_stub(sym, ctx)
@@ -95,7 +95,7 @@ class TestTypeAliasStyle:
         from stubpy.analysis.harvest import TypeVarInfo
         tv = TypeVarInfo(name="T", lineno=1, kind="TypeVar", source_str="TypeVar('T')")
         sym = AliasSymbol("T", lineno=1, ast_info=tv)
-        for style in ("compatible", "pep695", "auto"):
+        for style in ("legacy", "pep695", "auto"):
             ctx = StubContext(config=Config(alias_style=style))
             result = generate_alias_stub(sym, ctx)
             assert result == "T = TypeVar('T')"

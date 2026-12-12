@@ -39,7 +39,7 @@ Check each tool's current documentation before relying on a detail here.
      - Supported
      - Overloads and enums from the binding
    * - Hand edits survive regeneration
-     - ``--incremental`` markers
+     - ``--merge`` markers
      - No
      - No
      - No
