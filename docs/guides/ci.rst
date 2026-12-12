@@ -75,7 +75,7 @@ configured targets; set ``args`` to name targets instead.
    # .pre-commit-config.yaml
    repos:
      - repo: https://github.com/wzjoriv/stubpy
-       rev: 1.15.0
+       rev: 1.16.0
        hooks:
          - id: stubpy-check
 
