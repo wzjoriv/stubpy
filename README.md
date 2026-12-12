@@ -117,7 +117,7 @@ With this, `stubpy` and `stubpy check` need no arguments.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/wzjoriv/stubpy
-    rev: 1.17.0
+    rev: 1.18.0
     hooks:
       - id: stubpy-check
 ```
