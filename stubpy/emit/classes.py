@@ -30,7 +30,7 @@ from ._members.names import bare_final_default, declarable
 from ._presets.assignments import preset_assignment_lines
 from ._presets.methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
-from .annotations.source import aliased_text, signature_text
+from .annotations.source import aliased_text, member_text, written_annotation
 from .annotations.style import style_text
 from .ast_only import emit_class_from_ast, emit_method_from_ast
 from .decorators import decorator_base_name, stub_decorators
@@ -236,17 +236,6 @@ def _class_decorators(cls: type, info: ClassInfo | None, ctx: StubContext) -> li
 
 def _annotated_in_bases(cls: type, name: str) -> bool:
     return any(name in get_own_annotations(base) for base in cls.__mro__[1:])
-
-
-def _attribute_annotation(cls: type, name: str, ann: Any, info: ClassInfo | None, ctx: StubContext) -> str:
-    """Render a class attribute's annotation: the source text when its names bind, else the runtime *ann*."""
-    raw = next((a.annotation_str for a in info.attributes if a.name == name), None) if info is not None else None
-    if cls.__module__ == ctx.module_name:
-        namespace = ctx.module_namespace
-    else:
-        namespace = getattr(sys.modules.get(cls.__module__), "__dict__", None)
-    home = namespace if isinstance(namespace, dict) and ctx.module_namespace else None
-    return signature_text(MemberKind.ATTRIBUTE, raw, home, ctx, runtime=ann) or annotation_to_str(ann, ctx)
 
 
 def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: ClassInfo | None,
@@ -463,7 +452,7 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
         field_lines.extend(_enum_member_lines(cls, ctx))
         field_lines.extend(_mixin_enum_new(cls, ctx))
     if is_dc:
-        emit_dataclass_annotations(own_annotations, ctx, field_lines, cls=cls)
+        emit_dataclass_annotations(own_annotations, ctx, field_lines, cls=cls, info=info)
     else:
         members = set(getattr(cls, "__members__", {})) if is_enum(cls) else set()  # already written as NAME = value
         for attr_name, ann in own_annotations.items():
@@ -471,11 +460,11 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
                 attr_name.startswith("_") and not attr_name.startswith("__") and not ctx.config.include_private
             ):
                 continue
-            text = _attribute_annotation(cls, attr_name, ann, info, ctx)
+            text = member_text(MemberKind.ATTRIBUTE, cls, written_annotation(info, attr_name), ann, ctx)
             value = next((a.value_repr for a in info.attributes if a.name == attr_name), None) if info else None
             field_lines.append(f"    {attr_name}: {text}{bare_final_default(text, value)}")
     if is_attrs(cls):
-        field_lines.extend(_typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx), info, ctx))
+        field_lines.extend(_typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx, info=info), info, ctx))
     presets: dict[str, list[str]] = {}
     if not is_enum(cls):
         field_lines.extend(_attribute_lines(cls, own_annotations, ctx, info, skip))

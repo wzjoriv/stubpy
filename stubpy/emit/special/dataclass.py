@@ -5,28 +5,37 @@ from __future__ import annotations
 
 import dataclasses as _dc
 import inspect
+from typing import Any
 
 from stubpy._constants import KW_ONLY, VAR_KW, VAR_POS
 from stubpy.emit.annotations import annotation_to_str, render_default
 from stubpy.emit.annotations.params import unwrap_initvar
-from stubpy.emit.typetext import Binder
+from stubpy.emit.annotations.source import member_text, written_annotation
+from stubpy.emit.typetext import MISSING, Binder, MemberKind
 from stubpy.resolve import class_hints_of, get_own_annotations, signature_of
 from stubpy.state.context import StubContext
 
 
-def _field_annotation(cls: type, fname: str) -> object:
-    """Return the annotation of field *fname*, searching *cls*'s MRO; ``InitVar[T]`` gives ``T``."""
-    ann: object = None
+def _field_annotation(cls: type, fname: str) -> tuple[type, object]:
+    """Return the class of *cls*'s MRO that declares field *fname*, and its annotation; ``InitVar[T]`` gives ``T``."""
     for klass in cls.__mro__:
-        hints = class_hints_of(klass)
-        if hints and fname in hints:
-            ann = hints[fname]
-            break
         own = get_own_annotations(klass)
         if own and fname in own:
-            ann = own[fname]
-            break
-    return unwrap_initvar(ann)
+            hints = class_hints_of(klass)
+            return klass, unwrap_initvar(hints[fname] if hints and fname in hints else own[fname])
+    return cls, None
+
+
+def _field_text(cls: type, name: str, ann: object, ctx: StubContext, info: Any = MISSING) -> str:
+    """Render field *name* of *cls* by the source, runtime, fallback rule; as an ``__init__`` parameter (*info*
+    not given), ``InitVar[T]`` gives ``T``."""
+    unwrap = info is MISSING
+    if info is MISSING:
+        from ..classes import class_ast_info
+
+        info = class_ast_info(cls, ctx) if cls.__module__ == ctx.module_name else None
+    raw = written_annotation(info, name)
+    return member_text(MemberKind.FIELD, cls, unwrap_initvar(raw) if raw and unwrap else raw, ann, ctx)
 
 
 def _init_params(cls: type) -> list[inspect.Parameter]:
@@ -60,8 +69,8 @@ def synthesize_dataclass_init(cls: type, ctx: StubContext, indent: str = "    ")
         if p.kind == KW_ONLY and not star_added:
             params.append("*")
             star_added = True
-        type_ann = _field_annotation(cls, p.name)
-        type_str = annotation_to_str(type_ann, ctx) if type_ann is not None else ""
+        owner, type_ann = _field_annotation(cls, p.name)
+        type_str = _field_text(owner, p.name, type_ann, ctx) if type_ann is not None else ""
         text = f"{p.name}: {type_str}" if type_str else p.name
         if p.default is not inspect.Parameter.empty:
             text += f" = {render_default(p.default, ctx)}"
@@ -100,7 +109,9 @@ def emit_dataclass_annotations(
     lines: list[str],
     indent: str = "    ",
     cls: type | None = None,
+    info: Any = None,
 ) -> None:
     """Append one ``name: Type`` line per field to *lines*, with ``= default`` when the field has one."""
     for attr_name, ann in own_annotations.items():
-        lines.append(f"{indent}{attr_name}: {annotation_to_str(ann, ctx)}{_field_default(cls, attr_name, ctx)}")
+        text = _field_text(cls, attr_name, ann, ctx, info) if cls is not None else annotation_to_str(ann, ctx)
+        lines.append(f"{indent}{attr_name}: {text}{_field_default(cls, attr_name, ctx)}")

@@ -944,3 +944,17 @@ def test_annotation_naming_a_runtime_only_binding_is_written_as_its_value(corpus
     assert "    smoothing: float" in stub and "    bias: float" in stub
     assert "Spline" not in stub
 
+
+def test_special_class_fields_keep_their_aliases(corpus):
+    stub = _stub(corpus[1], "fields.pyi")
+    marker = _section(stub, "class Marker")
+    assert "    at: Point\n    size: Scalar = 1\n    scale: InitVar[Scalar] = 1" in marker
+    assert "def __init__(self, at: Point, size: Scalar = 1, scale: Scalar = 1) -> None: ..." in marker
+    polyline = one_line(_section(stub, "class Polyline"))
+    assert "points: Sequence[Point] = ()" in polyline
+    assert "__init__(self, at: Point, size: Scalar = 1, scale: Scalar = 1, points: Sequence[Point] = ())" in polyline
+    assert "    start: Point\n    width: Scalar = 0" in _section(stub, "class Span")
+    assert "    anchor: Point\n    weight: Scalar" in _section(stub, "class Hints")
+    assert "tuple[float, float]" not in stub.split("Point: TypeAlias = tuple[float, float]", 1)[1]
+    assert "    endpoint: Endpoint | None" in _section(_stub(corpus[1], "sinks.pyi"), "class _SinkOptions")
+

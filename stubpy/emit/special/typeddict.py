@@ -8,14 +8,12 @@ import sys
 import typing
 from typing import Any
 
-from stubpy.emit.annotations import annotation_to_str
-from stubpy.emit.annotations.source import aliased_text
-from stubpy.emit.typetext import Binder, bind_own_imports
+from stubpy.emit.annotations.source import member_text, written_annotation
+from stubpy.emit.typetext import Binder, MemberKind, bind_own_imports
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
 from .._members.names import declarable
-from ..typetext import bind_written_in
 
 _QUALIFIERS = ("Required", "NotRequired", "ReadOnly")
 _TEXT_RE = re.compile(r"^\s*(?:typing(?:_extensions)?\.)?(Required|NotRequired|ReadOnly)\s*\[(.*)\]\s*$", re.S)
@@ -61,24 +59,6 @@ def _qualified(text: str, qualifiers: list[str]) -> str:
         if name not in present:
             text = f"{name}[{text}]"
     return text
-
-
-_QUALIFIED = re.compile(r"(?:typing(?:_extensions)?\.)?(?:Required|NotRequired|ReadOnly)\[")
-
-
-def _written(cls: type, name: str, info: Any, ctx: StubContext) -> str | None:
-    """The field's annotation as the source wrote it, alias names kept (``schema: Required[CoreSchema]``), when
-    those names resolve; ``None`` otherwise.
-
-    Rendering the evaluated type expands a union alias into every field, which bloats the stub and makes type
-    checkers slow on large recursive schemas (pydantic-core's ``CoreSchema``).
-    """
-    raw = next((a.annotation_str for a in info.attributes if a.name == name), None) if info is not None else None
-    if not raw or not ctx.module_namespace:
-        return None
-    module = sys.modules.get(cls.__module__)
-    namespace = ctx.module_namespace if cls.__module__ == ctx.module_name else getattr(module, "__dict__", None)
-    return aliased_text(raw, namespace, ctx) if isinstance(namespace, dict) else None
 
 
 def _generic_base(cls: type, ctx: StubContext) -> str:
@@ -158,17 +138,13 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
             qualifiers.append("Required")
         if "ReadOnly" in explicit or field_name in readonly:
             qualifiers.append("ReadOnly")
-        written = _written(cls, field_name, info, ctx)
-        if written is not None and (explicit or not qualifiers or _QUALIFIED.match(written)):
-            text = written
-        else:
-            text = _qualified(written or annotation_to_str(_strip_qualifiers(field_type), ctx), qualifiers)
-        Binder(ctx).record_written(qualifiers)
         declaring = _declaring(cls, field_name, info)
-        if text and declaring is not cls:  # an inherited field: its names were written in the base's module
-            bind_written_in(text, declaring, ctx)
-        elif text:
-            bind_own_imports(text, ctx)
+        written = info if declaring is cls else class_ast_info(declaring, ctx) if declaring.__module__ == ctx.module_name \
+            else None
+        text = member_text(MemberKind.FIELD, declaring, written_annotation(written, field_name),
+                           _strip_qualifiers(field_type), ctx, owner=None if declaring is cls else declaring)
+        text = _qualified(text, qualifiers) if text else text
+        Binder(ctx).record_written(qualifiers)
         fields.append((field_name, text or bind_own_imports("Any", ctx)))
 
     if all(declarable(name) for name, _ in fields):
