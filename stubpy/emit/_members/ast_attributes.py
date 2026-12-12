@@ -12,9 +12,9 @@ from stubpy.resolve.static import literal_default
 from stubpy.state.context import StubContext
 
 from ..annotations.defaults import ELLIPSIS, render_default
-from ..annotations.style import style_text
+from ..annotations.source import return_text, signature_text
 from ..decorators import decorator_base_name
-from ..typetext import bind_own_imports
+from ..typetext import MemberKind, bind_own_imports
 from .names import bare_final_default
 
 _FIELD_DEFAULT_BASES: frozenset[str] = frozenset({"NamedTuple"})
@@ -61,7 +61,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
         if is_enum and attr.annotation_str is None:
             lines.append(_enum_member_line(attr, members, indent))
         elif attr.annotation_str is not None:
-            text = bind_own_imports(style_text(attr.annotation_str, ctx), ctx)
+            text = signature_text(MemberKind.ATTRIBUTE, attr.annotation_str, ctx.module_namespace or None, ctx)
             default = " = ..." if keeps_defaults and attr.value_repr is not None else bare_final_default(text, attr.value_repr)
             lines.append(f"{indent}{name}: {text}{default}")
         elif (prop := _property_lines(attr, ci, ctx, indent)) is not None:
@@ -108,4 +108,4 @@ def getter_type(fget: ast.expr | None, ci: ClassInfo, ctx: StubContext) -> str:
     else:
         return ""
     method = next((m for m in ci.methods if m.name == target and not m.is_overload), None)
-    return style_text(method.raw_return_annotation, ctx) if method is not None else ""
+    return return_text(method.raw_return_annotation, ctx) if method is not None else ""

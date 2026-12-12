@@ -12,8 +12,9 @@ from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
 from ..annotations.private_aliases import inline_private_aliases
+from ..annotations.source import signature_text
 from ..annotations.style import style_text
-from ..typetext import bind_own_imports
+from ..typetext import MemberKind, bind_own_imports
 from .names import bare_final_default, declarable
 
 _GENERIC_BASES: frozenset[str] = frozenset({"Generic", "Protocol", "typing.Generic", "typing.Protocol"})
@@ -140,11 +141,15 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
     lines: list[str] = []
     seen = set(declared)
 
-    def add(name: str, text: str) -> None:
+    def add(name: str, text: str, *, written: bool = False) -> None:
         if name in seen or not declarable(name) or hidden(name, ctx.config):
             return
         seen.add(name)
-        text = bind_own_imports(style_text(inline_private_aliases(text, ctx.module_namespace, ctx), ctx) or text, ctx)
+        text = inline_private_aliases(text, ctx.module_namespace, ctx)
+        if written:
+            text = signature_text(MemberKind.ATTRIBUTE, text, ctx.module_namespace or None, ctx) or text
+        else:
+            text = bind_own_imports(style_text(text, ctx) or text, ctx)
         lines.append(f"{indent}{name}: {text}{bare_final_default(text)}")  # self.x: Final = v needs its = ...
 
     for name, text in descriptor_types(info, ctx).items():
@@ -153,7 +158,7 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
     inherited = (_inherited_names(info, ctx) | {a.name for a in info.attributes}) if untyped else set()
     for attr in info.instance_attributes:
         if attr.annotation_str is not None or attr.name not in inherited:
-            add(attr.name, attr.annotation_str or "Any")
+            add(attr.name, attr.annotation_str or "Any", written=attr.annotation_str is not None)
     for name in info.slots:
         add(name, "Any")
     return lines

@@ -779,8 +779,8 @@ def test_base_built_inside_a_function_is_replaced_by_its_named_ancestor(corpus):
 
 def test_untyped_union_alias_is_defined(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
-    assert "Moment: TypeAlias = datetime | date" in stub and "def at(when: Moment) -> None: ..." in stub
-    assert "from datetime import date, datetime" in stub
+    assert "Moment: TypeAlias = _dt.datetime | _dt.date" in stub and "def at(when: Moment) -> None: ..." in stub
+    assert "import datetime as _dt" in stub
 
 
 def test_type_checking_import_used_only_by_a_property_is_imported(corpus, source_only):
@@ -936,3 +936,11 @@ def test_a_private_parameterized_alias_is_written_as_its_value(corpus):
     stub = _stub(corpus[1], "windows.pyi")
     assert "def window(span: tuple[int, int] | None = None) -> tuple[int, int]: ..." in stub
     assert "_spans" not in stub and "Span" not in stub
+
+
+def test_annotation_naming_a_runtime_only_binding_is_written_as_its_value(corpus):
+    stub = _stub(corpus[1], "tension.pyi")
+    assert "tension: float" in stub
+    assert "    smoothing: float" in stub and "    bias: float" in stub
+    assert "Spline" not in stub
+

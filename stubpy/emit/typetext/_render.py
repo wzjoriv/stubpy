@@ -31,7 +31,7 @@ class MemberKind(enum.Enum):
     TYPEVAR_BOUND = "typevar_bound"
 
 
-_BOUND_KINDS = frozenset({MemberKind.PARAM, MemberKind.RETURN})
+_BOUND_KINDS = frozenset({MemberKind.PARAM, MemberKind.RETURN, MemberKind.ATTRIBUTE, MemberKind.VARIABLE})
 
 
 @dataclass(frozen=True)
@@ -57,12 +57,12 @@ class MemberType:
 
 
 def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] = ("source", "runtime", "fallback"),
-                accept_unbound: bool = False) -> TypeText | None:
+                accept_unbound: bool = False, alias_only: bool = False) -> TypeText | None:
     """Render *member*'s type, trying each step of *order* in turn; *ctx* is left untouched.
 
-    The source step keeps a parameter's or return's text only when every name in it binds where it was
-    written (text of an unknown home is taken unbound); for other kinds, only when it also names an alias (see
-    :func:`~stubpy.emit.annotations.source.aliased_type_text`). With *accept_unbound* it is always kept, binding
+    The source step keeps a parameter's, return's, attribute's or variable's text only when every name in it
+    binds where it was written (text of an unknown home is taken unbound); for other kinds, or with
+    *alias_only*, only when it also names an alias (see :func:`~stubpy.emit.annotations.source.aliased_type_text`). With *accept_unbound* it is always kept, binding
     each name through the module's own imports. The fallback is taken like an unbound source text. The
     first non-empty text wins; an empty one is kept only when no later step gives text.
 
@@ -77,6 +77,8 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
         The steps to try, in order.
     accept_unbound : bool, optional
         Keep source text whose names may not bind (today's bare-text behaviour).
+    alias_only : bool, optional
+        Keep source text only when it names an alias.
 
     Returns
     -------
@@ -90,6 +92,7 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
     >>> render_type(member, ctx, accept_unbound=True).text
     'int | str'
     """
+    bound = member.kind in _BOUND_KINDS and not alias_only
     empty: TypeText | None = None
     for step in order:
         if step == "runtime":
@@ -98,10 +101,10 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
             text = member.source if step == "source" else member.fallback
             if text is None:
                 continue
-            if step == "fallback" or accept_unbound or (member.kind in _BOUND_KINDS and text.home is None):
+            if step == "fallback" or accept_unbound or (bound and text.home is None):
                 found = _unbound(text, ctx)
             else:
-                found = _aliased(text, ctx, require_alias=member.kind not in _BOUND_KINDS)
+                found = _aliased(text, ctx, require_alias=not bound)
         if found is not None and found.text:
             return found
         empty = empty or found

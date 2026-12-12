@@ -16,7 +16,7 @@ from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
-from stubpy.emit.typetext import Binder, bind_own_imports
+from stubpy.emit.typetext import Binder, MemberKind, bind_own_imports
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -30,7 +30,7 @@ from ._members.names import bare_final_default, declarable
 from ._presets.assignments import preset_assignment_lines
 from ._presets.methods import preset_method_lines
 from .annotations import annotation_to_str, render_default
-from .annotations.source import aliased_text
+from .annotations.source import aliased_text, signature_text
 from .annotations.style import style_text
 from .ast_only import emit_class_from_ast, emit_method_from_ast
 from .decorators import decorator_base_name, stub_decorators
@@ -239,14 +239,14 @@ def _annotated_in_bases(cls: type, name: str) -> bool:
 
 
 def _attribute_annotation(cls: type, name: str, ann: Any, info: ClassInfo | None, ctx: StubContext) -> str:
-    """Render a class attribute's annotation, keeping the alias names the source wrote."""
+    """Render a class attribute's annotation: the source text when its names bind, else the runtime *ann*."""
     raw = next((a.annotation_str for a in info.attributes if a.name == name), None) if info is not None else None
     if cls.__module__ == ctx.module_name:
         namespace = ctx.module_namespace
     else:
         namespace = getattr(sys.modules.get(cls.__module__), "__dict__", None)
-    text = aliased_text(raw, namespace, ctx) if isinstance(namespace, dict) and ctx.module_namespace else None
-    return text or annotation_to_str(ann, ctx)
+    home = namespace if isinstance(namespace, dict) and ctx.module_namespace else None
+    return signature_text(MemberKind.ATTRIBUTE, raw, home, ctx, runtime=ann) or annotation_to_str(ann, ctx)
 
 
 def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: ClassInfo | None,
