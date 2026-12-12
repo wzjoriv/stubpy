@@ -1,5 +1,5 @@
 """Annotations naming a private alias whose value forward-references a class the module never imports."""
-from ._internal._meta import MetaLike
+from .meta._meta import MetaLike
 
 EMPTY: MetaLike = ()
 

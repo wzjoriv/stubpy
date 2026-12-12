@@ -961,7 +961,7 @@ def test_special_class_fields_keep_their_aliases(corpus):
 
 def test_forward_reference_in_an_inlined_private_alias_binds_in_the_alias_module(corpus):
     stub = _stub(corpus[1], "headers.pyi")
-    assert "from ._internal._meta import Meta\n" in stub
+    assert "from .meta import Meta\n" in stub and "_meta" not in stub
     assert "EMPTY: Meta | tuple[tuple[str, str], ...]" in stub
     assert ("def send(meta: Meta | tuple[tuple[str, str], ...] | None = None) -> Meta | tuple[tuple[str, str], ...]: ..."
             in one_line(stub))
