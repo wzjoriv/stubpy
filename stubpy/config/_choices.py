@@ -1,14 +1,18 @@
 """
-The string choices a :class:`Config` option takes: union, alias and version-branch styles.
+The string choices a :class:`Config` option takes: merge mode, union, alias and version-branch styles.
 """
 from __future__ import annotations
 
 from enum import Enum
 from typing import Any
 
+from stubpy._deprecated import warn
+
+_RENAMED = {"alias_style": {"compatible": "legacy"}}
+
 
 class _Choice(str, Enum):
-    """A string-valued enum that also accepts its value, case-insensitively."""
+    """A string-valued enum that also accepts its value, case-insensitively, and its deprecated values."""
 
     def __str__(self) -> str:
         return self.value
@@ -22,8 +26,39 @@ class _Choice(str, Enum):
             for member in cls:
                 if member.value == value.strip().lower():
                     return member
+            old = value.strip().lower()
+            new = _RENAMED.get(option, {}).get(old)
+            if new is not None:
+                warn(f"{option} {old!r}", repr(new), stacklevel=6)
+                return cls(new)
         allowed = ", ".join(repr(m.value) for m in cls)
         raise ValueError(f"Invalid {option}: {value!r}; expected one of {allowed}")
+
+
+class Merge(_Choice):
+    """Whether the generated stub is merged into an existing ``.pyi``.
+
+    Attributes
+    ----------
+    AUTO
+        Merge only into a stub that has ``# stubpy:`` markers, otherwise
+        overwrite it.  The default.
+    ALWAYS
+        Merge into every stub: a new stub is wrapped in generated markers and
+        one without markers is left alone.
+    NEVER
+        Overwrite the stub, markers or not.
+
+    Examples
+    --------
+    >>> Merge("never") is Merge.NEVER
+    True
+    >>> str(Merge.AUTO)
+    'auto'
+    """
+    AUTO = "auto"
+    ALWAYS = "always"
+    NEVER = "never"
 
 
 class UnionStyle(_Choice):
@@ -52,23 +87,27 @@ class AliasStyle(_Choice):
 
     Attributes
     ----------
+    LEGACY
+        ``Name: TypeAlias = rhs``.  The default.  Called ``"compatible"`` before 1.21.0.
     COMPATIBLE
-        ``Name: TypeAlias = rhs``.  The default.
+        Deprecated alias of ``LEGACY``, removed in 1.23.0; unlike the string
+        ``"compatible"`` it does not warn.
     PEP695
         ``type Name = rhs`` (readable by Python 3.12+ tools).
     AUTO
-        ``PEP695`` when stubpy runs on Python 3.12+, else ``COMPATIBLE``.
+        ``PEP695`` when stubpy runs on Python 3.12+, else ``LEGACY``.
 
     Examples
     --------
     >>> AliasStyle("pep695") is AliasStyle.PEP695
     True
-    >>> str(AliasStyle.COMPATIBLE)
-    'compatible'
+    >>> str(AliasStyle.LEGACY)
+    'legacy'
     """
-    COMPATIBLE = "compatible"
+    LEGACY = "legacy"
     PEP695 = "pep695"
     AUTO = "auto"
+    COMPATIBLE = "legacy"
 
 
 class VersionBranches(_Choice):

@@ -23,7 +23,7 @@ class StubResult:
     text : str
         The stub text.  For :func:`~stubpy.generate` and :func:`~stubpy.check`
         this is the full file content, merged into the existing stub when
-        ``incremental`` is on; empty when generation failed.
+        ``merge`` is on; empty when generation failed.
     diagnostics : tuple of Diagnostic, optional
         Everything recorded while building the stub, in order.  Defaults to ``()``.
     source : pathlib.Path or None, optional

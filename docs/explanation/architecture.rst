@@ -35,7 +35,7 @@ Data flow
        HD --> RES[("StubResult<br/>text + diagnostics")]
        RES --> OUT{"core.pipeline"}
        OUT -->|generate| W["write .pyi"]
-       OUT -->|incremental| M["merge into existing .pyi"]
+       OUT -->|merge| M["merge into existing .pyi"]
        OUT -->|check| C["stale-stub report"]
        OUT -->|render| P["return text"]
        CFG["config<br/>Config / pyproject"] -.-> LOAD & RS & EM & OUT
@@ -73,7 +73,7 @@ How a stub is built
 #. **Header.** The ``typing`` and cross-module imports the text needs are added at the top.
 #. **Result.** Text and diagnostics are returned as a :class:`~stubpy.StubResult`.
 #. **Write, merge or compare.** ``generate`` writes the file. When the existing stub has markers
-   (or ``incremental`` is on) the text is first merged into it. ``check`` compares it with the file on disk.
+   (or ``merge`` is ``"always"``) the text is first merged into it. ``check`` compares it with the file on disk.
 
 Sub-package map
 ---------------
@@ -85,7 +85,7 @@ Sub-package map
    * - Package
      - Contents
    * - ``stubpy.config``
-     - ``Config`` (``options``) and its choices ``UnionStyle``, ``AliasStyle``,
+     - ``Config`` (``options``) and its choices ``Merge``, ``UnionStyle``, ``AliasStyle``,
        ``VersionBranches`` (``_choices``); finding and loading ``stubpy.toml`` /
        ``[tool.stubpy]`` (``files``).
    * - ``stubpy.state``

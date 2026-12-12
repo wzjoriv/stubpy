@@ -122,7 +122,7 @@ def wrap_generated(content: str) -> str:
 def has_markers(text: str) -> bool:
     """Whether *text* has a generated-region or manual-block marker.
 
-    This is how ``incremental = "auto"`` decides to merge into an existing stub.
+    This is how ``merge = "auto"`` decides to merge into an existing stub.
 
     Parameters
     ----------
@@ -257,7 +257,7 @@ def _parsed(text: str) -> str:
     return text
 
 
-_UNTOUCHED = ("the existing stub was left untouched: fix its '# stubpy:' markers, or run with --no-incremental "
+_UNTOUCHED = ("the existing stub was left untouched: fix its '# stubpy:' markers, or run with --merge never "
               "to overwrite it")
 
 
@@ -267,13 +267,13 @@ def _capital(text: str) -> str:
 
 _UNMARKED = ("has no '# stubpy: generated begin/end' or '# stubpy: manual begin/end' markers, so it is treated as "
              "hand-written and left unchanged.  Mark the generated part or your own blocks, or delete the file, "
-             "to let --incremental update it.")
+             "to let --merge always update it.")
 
 
 def read_and_merge(output_path: Path, generated: str) -> MergeResult:
     """Merge *generated* into the stub at *output_path*.
 
-    A missing file gets the wrapped *generated* (the first incremental run).
+    A missing file gets the wrapped *generated* (the first merge run).
     A file without markers is left alone with a WARNING; one that cannot be
     merged safely is left alone with an ERROR.
 

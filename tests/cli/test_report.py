@@ -70,5 +70,5 @@ def test_merge_error_says_the_stub_was_left_untouched(tmp_path, capsys):
     stub.write_text("# stubpy: generated begin\nX: int\n# stubpy: manual end\n")
     assert main(["--no-config", str(src)]) == 1
     err = capsys.readouterr().err
-    assert "left untouched" in err and "--no-incremental" in err and "mrg.pyi:" not in err
+    assert "left untouched" in err and "--merge never" in err and "mrg.pyi:" not in err
     assert stub.read_text() == "# stubpy: generated begin\nX: int\n# stubpy: manual end\n"

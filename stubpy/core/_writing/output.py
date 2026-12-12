@@ -11,7 +11,7 @@ from pathlib import Path
 
 from stubpy.analysis.loader import find_import_target
 from stubpy.compiled.detect import is_extension_file
-from stubpy.config.options import Config
+from stubpy.config.options import Config, Merge
 from stubpy.core._constants import INIT_PYI_PLACEHOLDER, KEPT_STUB_PREFIX, STUB_EOL_PROBE
 from stubpy.merge import has_markers, read_and_merge
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
@@ -27,9 +27,9 @@ def keeps_handwritten(job: Job, output: str | os.PathLike[str] | None, cfg: Conf
 
 
 def merges_into(path: Path, cfg: Config) -> bool:
-    """Whether the stub at *path* is merged into: ``incremental`` is on, or ``"auto"`` and the stub has markers."""
-    if cfg.incremental != "auto":
-        return cfg.incremental
+    """Whether the stub at *path* is merged into: ``merge`` is ``"always"``, or ``"auto"`` and the stub has markers."""
+    if cfg.merge != Merge.AUTO:
+        return cfg.merge == Merge.ALWAYS
     try:
         return has_markers(path.read_bytes().decode("utf-8", "replace"))
     except OSError:
@@ -39,7 +39,7 @@ def merges_into(path: Path, cfg: Config) -> bool:
 def kept_result(job: Job) -> StubResult:
     """The result for an existing stub left untouched: no output, so it is neither written nor compared."""
     note = Diagnostic(Level.INFO, Stage.GENERATOR, job.source.name,
-                      f"{KEPT_STUB_PREFIX} {job.output.name}; use an output folder or --incremental to regenerate it, "
+                      f"{KEPT_STUB_PREFIX} {job.output.name}; use an output folder or --merge never to regenerate it, "
                       "or 'stubpy docstrings sync' to refresh its docstrings")
     return StubResult("", (note,), job.source, module_name_of(job.source), None)
 
@@ -71,7 +71,7 @@ def placeholder_result(job: Job) -> StubResult:
 def finish_result(result: StubResult, report: Report, raw: bool = False) -> None:
     """Record *result* and write its stub (``generate``) or compare it with the file on disk (``check``).
 
-    *raw* text (an incremental merge) keeps its own line endings; other text
+    *raw* text (a merge) keeps its own line endings; other text
     is written with the platform's.
     """
     report.results.append(result)
