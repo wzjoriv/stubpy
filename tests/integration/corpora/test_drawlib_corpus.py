@@ -967,3 +967,12 @@ def test_forward_reference_in_an_inlined_private_alias_binds_in_the_alias_module
             in one_line(stub))
     assert "Incomplete" not in stub and "MetaLike" not in stub
 
+
+
+def test_typing_spellings_are_modern_in_types_only(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "runtime.pyi")
+        listing = one_line(_section(stub, "class Listing"))
+        assert "items: builtins.list[int]" in listing and "def list(self) -> builtins.list[str]" in listing
+        assert "kind=typing.Dict, rows: dict[str, int] | None = None) -> dict[str, int]" in listing
+        assert "builtins.builtins" not in stub and "Type," not in stub.split("from typing import ")[1].split("\n")[0]

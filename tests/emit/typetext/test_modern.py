@@ -1,24 +1,37 @@
 """Deprecated ``typing`` aliases are written in their modern forms."""
 import textwrap
 
-from stubpy.emit.modern import modernize
+from stubpy.emit.typetext._modern import rewrite_typing_names
 from tests.conftest import make_stub_ctx
 
 
-class TestModernize:
+class TestRewriteTypingNames:
     def test_renames_and_prefixes(self):
-        text = "def f(a: List[Dict[str, typing.Tuple[int]]], cm: ContextManager[str]) -> typing.Callable[[], None]: ..."
-        assert modernize(text) == (
-            "def f(a: list[dict[str, tuple[int]]], cm: AbstractContextManager[str]) -> Callable[[], None]: ..."
+        text = "Callable[[List[Dict[str, typing.Tuple[int]]], ContextManager[str]], typing.Callable[[], None]]"
+        assert rewrite_typing_names(text, lambda name: True)[0] == (
+            "Callable[[list[dict[str, tuple[int]]], AbstractContextManager[str]], Callable[[], None]]"
         )
 
-    def test_strings_attributes_and_local_names_untouched(self):
-        text = "class List: ...\ndef f(a: List, b: 'Dict', c: mod.Dict) -> other.Type: ...\n"
-        assert modernize(text) == text
+    def test_strings_and_attributes_untouched(self):
+        text = "tuple['Dict', mod.Dict, other.Type]"
+        assert rewrite_typing_names(text, lambda name: True) == (text, set())
 
-    def test_names_imported_from_elsewhere_untouched(self):
-        text = "def f(a: Dict) -> Iterator: ..."
-        assert modernize(text, {"Dict": "from mylib import Dict"}) == "def f(a: Dict) -> Iterator: ..."
+    def test_names_not_from_typing_untouched(self):
+        assert rewrite_typing_names("List[int] | typing.List[str]", lambda name: False) == ("List[int] | list[str]", {"list"})
+
+
+def test_local_list_class_and_type_named_parameter():
+    stub, _ = make_stub_ctx("""
+        from typing import Type
+
+        class List: ...
+        class Box:
+            def list(self) -> "list[int]": ...
+        def f(a: List) -> List: ...
+        def g(Type=None) -> Type[int]: ...
+    """)
+    assert "def f(a: List) -> List: ..." in stub and "def g(Type=None) -> type[int]: ..." in stub
+    assert "import Type" not in stub and "builtins.builtins" not in stub
 
 
 def test_stub_uses_modern_forms():

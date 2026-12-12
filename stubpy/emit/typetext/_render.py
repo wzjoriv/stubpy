@@ -11,6 +11,7 @@ from typing import Any, Literal
 from stubpy.state.context import StubContext
 
 from ._binder import MISSING, Binder
+from ._modern import modern_type_text
 from ._source_names import bind_own_imports, root_names
 from ._text import TypeText, staged
 
@@ -106,6 +107,8 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
                 found = _unbound(text, ctx)
             else:
                 found = _aliased(text, ctx, require_alias=not bound)
+        if found is not None:
+            found = modern_type_text(found, member.scope, ctx)
         if found is not None and found.text:
             return found
         empty = empty or found
