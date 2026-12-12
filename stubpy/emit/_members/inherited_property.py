@@ -5,13 +5,16 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import sys
 
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.resolve.static import FuncRef
 from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
+from ..annotations.source import signature_text
 from ..annotations.style import style_text
+from ..typetext import MemberKind
 
 _ACCESSOR_RE = re.compile(r"^([\w.]+)\.(\w+)\.(setter|deleter)$")
 
@@ -34,13 +37,18 @@ def inherited_accessor(minfo: FunctionInfo, ci: ClassInfo, ctx: StubContext,
 
 
 def _getter_return(owner: str, name: str, ctx: StubContext) -> str:
-    """Return the annotated return of ``owner.name``'s getter, as source, when its names can be written here."""
+    """Return the annotated return of ``owner.name``'s getter: see
+    :func:`~stubpy.emit.annotations.source.signature_text`; without its live module, the source text only when
+    its names can be written here."""
     if ctx.source_module is None or ctx.source_index is None:
         return ""
     ref = resolver_of(ctx.source_index).names.dotted(ctx.source_module, f"{owner}.{name}")
     if not isinstance(ref, FuncRef) or not ref.info.raw_return_annotation:
         return ""
     text = ref.info.raw_return_annotation
+    home = ctx.module_namespace if ref.module is ctx.source_module else getattr(sys.modules.get(ref.module.name), "__dict__", None)
+    if home and ctx.module_namespace:
+        return signature_text(MemberKind.RETURN, text, home, ctx)
     names = names_in(text)
     if names is None or (ref.module is not ctx.source_module and not bind_names(names, ref.module, ctx)):
         return ""

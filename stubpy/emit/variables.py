@@ -13,11 +13,9 @@ from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
 from .annotations.private_aliases import inline_private_aliases
-from .annotations.registry import annotation_to_str
-from .annotations.source import aliased_text
-from .annotations.style import style_text
+from .annotations.source import signature_text
 from .partials import generate_partial_stub, generate_static_partial_stub, partial_annotation
-from .typetext import staged
+from .typetext import MemberKind, MemberType, SourceText, accept, render_type
 
 
 def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
@@ -55,7 +53,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     if isinstance(sym.live_value, functools.partial):
         return generate_partial_stub(sym.name, sym.live_value, ctx)
     raw = inline_private_aliases(sym.annotation_str, ctx.module_namespace, ctx) if sym.annotation_str else None
-    type_str = style_text(raw, ctx) or None
+    type_str = signature_text(MemberKind.VARIABLE, raw, ctx.module_namespace or None, ctx) or None
     if type_str is not None and type_str.rpartition(".")[2] == "Final":
         return f"{sym.name}: {type_str} = ..."
     if type_str is None and sym.live_value is None and sym.ast_info is not None:
@@ -110,14 +108,12 @@ def _implicit_alias(sym: VariableSymbol, ctx: StubContext) -> str | None:
     if not parameterized:
         return None
     source = sym.ast_info.value_repr if sym.ast_info is not None else None
-    with staged(ctx) as stage:
-        text = aliased_text(source, ctx.module_namespace, ctx) if source else None
-        if text is None:
-            text = annotation_to_str(value, ctx)
-    if not text or "<" in text:
+    home = ctx.module_namespace or None
+    member = MemberType(MemberKind.VARIABLE, source=SourceText(source, home) if source else None, runtime=value)
+    found = render_type(member, ctx)
+    if found is None or not found.text or "<" in found.text:
         return None
-    Binder(ctx).record_imports(stage.imports)
-    return text
+    return accept(found, ctx)
 
 
 def _rebound_function(sym: VariableSymbol, ctx: StubContext) -> str | None:

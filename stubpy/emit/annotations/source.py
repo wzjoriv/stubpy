@@ -155,7 +155,7 @@ def aliased_text(text: str | None, namespace: dict[str, Any], ctx: StubContext) 
     if not text:
         return None
     member = MemberType(MemberKind.ATTRIBUTE, source=SourceText(text, namespace))
-    return accept(render_type(member, ctx, order=("source",)), ctx)
+    return accept(render_type(member, ctx, order=("source",), alias_only=True), ctx)
 
 
 def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubContext, *,
