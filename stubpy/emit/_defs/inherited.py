@@ -11,8 +11,7 @@ from typing import Any
 
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.resolve import hints_of, signature_of, unwrap_callable, unwrap_descriptor
-from stubpy.resolve.static import ClassRef, SourceModule, static_mro
-from stubpy.resolve.static._lookup import method_ref
+from stubpy.resolve.static import ClassRef, SourceModule, generic_params, method_ref, static_mro
 from stubpy.state.context import StubContext
 
 from ..annotations.params import documented_type, is_plain_annotation, literal_strings, raw_key
@@ -250,9 +249,7 @@ def _static_argument(resolver: Any, cref: ClassRef, klass: ClassRef, var: str) -
 
 
 def _declared(klass: ClassRef) -> list[str]:
-    from stubpy.resolve.static._lookup import _generic_params
-
-    return _generic_params(klass)
+    return generic_params(klass)
 
 
 def _names(text: str) -> list[str] | None:

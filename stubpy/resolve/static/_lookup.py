@@ -75,7 +75,7 @@ def _functions(infos: list[FunctionInfo], name: str) -> tuple[FunctionInfo | Non
     return (overloads[-1], overloads) if overloads else (None, [])
 
 
-def _generic_params(ref: ClassRef) -> list[str]:
+def generic_params(ref: ClassRef) -> list[str]:
     """The type parameters a class declares: ``Generic[T, U]`` / ``Protocol[T]`` bases, or PEP 695 brackets."""
     for base in ref.info.bases:
         head, _, rest = base.partition("[")
@@ -200,7 +200,7 @@ class Resolver:
             if not isinstance(target, ClassRef):
                 continue
             args = [a.strip() for a in rest.rstrip("]").split(",")]
-            params = _generic_params(target)
+            params = generic_params(target)
             inner = self.typevar_bindings(target, _depth + 1)
             for param, arg in zip(params, args, strict=False):
                 found[param] = arg
