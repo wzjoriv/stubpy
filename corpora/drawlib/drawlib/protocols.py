@@ -1,4 +1,4 @@
-"""Overloads with no implementation in a Protocol, and a decorator on an overload variant (svgwriter components)."""
+"""Overloads with no implementation in a Protocol, and a decorator on an overload variant."""
 from __future__ import annotations
 
 from typing import Any, Protocol, overload

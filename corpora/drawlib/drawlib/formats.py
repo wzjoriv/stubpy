@@ -1,4 +1,4 @@
-"""A registry instance whose bound methods the module re-exports as functions (svgwriter's formats)."""
+"""A registry instance whose bound methods the module re-exports as functions."""
 from ._internal._registry import Registry
 
 

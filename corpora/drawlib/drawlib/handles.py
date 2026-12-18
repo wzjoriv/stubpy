@@ -1,4 +1,4 @@
-"""Properties built with ``property(...)`` calls in the class body (svgwriter's placement handles)."""
+"""Properties built with ``property(...)`` calls in the class body."""
 from __future__ import annotations
 
 
