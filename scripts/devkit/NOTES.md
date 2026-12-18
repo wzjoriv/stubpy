@@ -226,7 +226,7 @@ also = [                                     # other places repeating the versio
 
 # Notebooks
 
-`python scripts/dev.py notebooks build` turns every example script into a Jupyter notebook next to it (or in
+`python scripts/dev.py notebooks build` turns every lesson script into a Jupyter notebook next to it (or in
 `out`) and runs it, so the notebook shows the results on GitHub without anyone running it. Scripts stay plain
 Python and remain the only source:
 
@@ -236,7 +236,7 @@ Python and remain the only source:
 - a script without markers becomes one code cell; files starting with `_` are skipped.
 
 A cell that should show a picture ends with an expression (`doc`), which a plain `python script.py` run
-ignores. Notebooks run in a temporary folder, so files the examples save do not land in the repository.
+ignores. Notebooks run in a temporary folder, so files the lessons save do not land in the repository. When a lesson is run by hand, git-ignore what it writes with patterns such as `tutorial/*/*/*.<ext>`.
 `build name ...` rebuilds only those scripts; `--no-run` writes the cells without outputs.
 `notebooks check` exits 1 when a notebook is missing or its cells differ from its script. It compares
 cell sources only, not outputs, so it is fast and gives the same answer on every OS; use it in CI.
@@ -244,8 +244,8 @@ Needs `nbformat`, `nbclient` and `ipykernel` (`dev.py deps` lists them).
 
 ```toml
 [tool.devkit.notebooks]
-source = "examples"        # folder of the scripts
-out = "examples"           # where the .ipynb files go (default: the source folder)
+source = "tutorial"        # folder of the scripts
+out = "tutorial"           # where the .ipynb files go (default: the source folder)
 pattern = "*.py"           # which scripts ("*/*.py" for one folder per example)
 exclude = ["helpers.py"]   # file names to skip
 execute = true             # run notebooks on build (false: cells only)
@@ -254,15 +254,53 @@ kernel = "python3"         # Jupyter kernel name
 drop = ["image/png"]       # output mimetypes to leave out when another picture type remains (smaller files)
 outputs = "tools:outputs"  # optional "module:function" in scripts/ that rewrites each output's mimetypes first
 link_notebooks = true      # markdown links to a sibling .py that has a notebook point at the .ipynb (default true)
+next_links = false         # end each lesson with "Next: [title](link)" to the following lesson (default false)
+readme = false             # also write a GitHub README per lesson (see below; default false)
+readme_index = false       # also write an index README per directory of lesson folders (default false)
+readme_title = ""          # heading of the index README of the source folder (default: the folder name)
+readme_assets = "outputs"  # folder (beside the README) for the picture outputs
+readme_width = 480         # widest shown picture in pixels, never above its real width (0: no limit)
+readme_max_lines = 40      # text outputs longer than this are cut with a "... (n more lines)" line
 ```
 
 With `link_notebooks`, a relative Markdown link in a markdown cell (or the docstring) that points at another
 built script, such as `[Widgets](../23_widgets/widgets.py)`, becomes a link to that script's notebook
 (`../23_widgets/widgets.ipynb`) in the notebook only; the `.py` stays unchanged. Links to other files,
-absolute URLs, `#anchors` and scripts that are excluded or not matched by `pattern` are left alone.
+absolute URLs, `#anchors` and scripts that are excluded or not matched by `pattern` are left alone. A link to
+a folder holding exactly one matched script resolves like a link to that script. A relative link whose target
+does not exist on disk is a warning in `build` and a failure in `check` (URLs and `#anchors` are not checked).
+
+With `next_links`, the last cell of each notebook (and README) is `Next: [<next lesson title>](<link>)`, the
+next lesson being the following script in sorted order, so the links cannot go stale. Picture alt texts in the
+README are the figure's title (matplotlib: the first Axes title, else the suptitle) or, without one,
+`Figure N of <lesson title>`.
 
 With one folder per example (`pattern = "*/*.py"` and `out` left as the source folder), each notebook is
 written beside its script and runs in a copy of that folder, so the example can read the files next to it.
+
+## README per lesson
+
+With `readme = true`, `build` also writes `README.md` beside each notebook, so GitHub shows the lesson as a page:
+markdown cells as written, code cells as `python` blocks, text outputs as `text` blocks, and every picture
+output (SVG, PNG, GIF or JPEG, after the `outputs` hook and `drop`) saved as `outputs/<cell>-<n>.<ext>` and shown
+centred through a relative `<p align="center"><img ...></p>`. Links to sibling lessons point at the next
+lesson's folder (`../02_transforms/`), which GitHub renders as its README. With lessons directly in the source
+folder (no folder per lesson) each page is `<name>.md` with pictures in `<name>-outputs/`.
+
+Output is deterministic (stable names, no timestamps), so rebuilding gives no diff; pictures of an earlier
+build in the folder are replaced. With `readme_index = true`, each directory of lesson folders also gets a
+`README.md` listing the lessons in order by their first heading. It starts with
+`<!-- generated by devkit notebooks -->`, and a README without that first line is never overwritten.
+
+```
+tutorial/
+  README.md                  index (generated)
+  01_first_drawing/
+    first_drawing.py
+    first_drawing.ipynb
+    README.md
+    outputs/03-1.svg
+```
 
 # Logo
 
