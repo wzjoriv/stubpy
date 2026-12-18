@@ -1108,3 +1108,17 @@ def test_written_type_ignore_on_an_overriding_property_is_kept(corpus, source_on
     stub = _stub((corpus if imports == "all" else source_only)[1], "runtime.pyi")
     assert "    @property\n    def __class__(self) -> type: ...  # type: ignore[override]" in stub
     assert "class _LazySettings:\n    def __getattribute__(self, name: str) -> Any: ..." in stub
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_descriptor_is_its_get_type_unless_set_accepts_another(corpus, source_only, imports):
+    stub = _section(_stub((corpus if imports == "all" else source_only)[1], "gauges.pyi"), "class Gauge")
+    for line in ("cx: LengthAttr", "width: Length", "span: Length", "level: Length", "ratio: float",
+                 "mark: LooseSlot[Length]"):
+        assert f"    {line}\n" in stub
+
+
+def test_methods_made_by_assignment_keep_their_docstrings():
+    stub = _section(stubpy.render(CORPUS / "gauges.py", config=Config(include_docstrings=True)).text, "class Gauge")
+    assert 'def knob(self: Gauge) -> Knob:\n        """Add a knob to the gauge and return it."""' in stub
+    assert 'def dial(self) -> Knob:\n        """A setting of a :class:`Gauge`."""' in stub

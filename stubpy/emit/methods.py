@@ -213,10 +213,11 @@ def generate_method_stub(
 
 def _built_method_stub(name: str, fn: Any, ctx: StubContext, indent: str) -> str:
     """``def name(self, ...)`` for a function a descriptor builds, from the signature it advertises."""
+    body = make_docstring_body(fn, indent + "    ") if ctx.config.include_docstrings else "..."
     try:
         sig = inspect.signature(fn)
     except (TypeError, ValueError):
-        return f"{indent}def {name}(self, *args: Any, **kwargs: Any) -> Any: ..."
+        return f"{indent}def {name}(self, *args: Any, **kwargs: Any) -> Any: {body}"
     wrapped = getattr(fn, "__wrapped__", None)
     hints = hints_of(wrapped.__init__ if isinstance(wrapped, type) else wrapped) if wrapped is not None else {}
     params = [(p.replace(annotation=hints.get(p.name, p.annotation)), {}) for p in list(sig.parameters.values())[1:]]
@@ -228,7 +229,7 @@ def _built_method_stub(name: str, fn: Any, ctx: StubContext, indent: str) -> str
     ret = sig.return_annotation
     ret_text = signature_text(MemberKind.RETURN, None, vars(home) if home is not None else None, ctx, runtime=ret)
     ret_str = f" -> {ret_text}" if ret_text else ""
-    return "\n".join(format_def(indent, "def", name, param_strs, ret_str, len(param_strs) - 1))
+    return "\n".join(format_def(indent, "def", name, param_strs, ret_str, len(param_strs) - 1, body))
 
 
 def _import_from_home(texts: list[Any], home: Any, ctx: StubContext) -> None:
