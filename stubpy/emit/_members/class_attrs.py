@@ -8,7 +8,7 @@ import functools
 import types as _builtin_types
 from typing import Any
 
-from stubpy._names import hidden
+from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.replaced import replaced_by_instance
 from stubpy.emit.typetext import Binder, bind_written_name
@@ -47,9 +47,12 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
             if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
                 lines.append(f"    __hash__: {bind_written_name('ClassVar', ctx)}[None]  # type: ignore[assignment]")
             continue
-        if name in own_annotations or name in skip or name.startswith("__"):
+        if name in own_annotations or name in skip:
             continue
-        if hidden(name, ctx.config):
+        if is_dunder(name):
+            if name not in assigned or not declared_dunder(name):  # only one the body writes (``__array_priority__ = 1000``)
+                continue
+        elif hidden(name, ctx.config):
             continue
         if _annotated_in_bases(cls, name) or not declarable(name):
             continue

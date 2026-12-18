@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import inspect
+import types
 
 from stubpy._names import is_private_name
 from stubpy.analysis.harvest.models import ClassInfo
@@ -15,6 +16,9 @@ from stubpy.state.context import StubContext
 from ..special.detect import is_enum
 from ..special.enum import public_enum_methods
 from .method_lookup import descriptor_function, methods_defined_on
+
+#: Class-body assignments whose value is a method (an alias such as ``__call__ = apply``), not a callable field
+_METHOD_VALUES = (types.FunctionType, staticmethod, classmethod, property, functools.cached_property)
 
 
 def _is_synthesized(cls: type, name: str) -> bool:
@@ -31,12 +35,13 @@ def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubC
         if (ctx.config.include_private or not is_private_name(n)) and not _typing_synthesized(cls, n)
     ]
     source_names = {m.name for m in info.methods} if info is not None else None
-    if source_names is not None:  # added at run time (pandas setattrs from a set): sorted, so output is stable
-        names = [n for n in names if n in source_names] + sorted(n for n in names if n not in source_names)
+    if info is not None and source_names is not None:  # added at run time (pandas setattrs from a set): sorted
+        written = source_names | {a.name for a in info.attributes}  # aliases keep their place in the body
+        names = [n for n in names if n in written] + sorted(n for n in names if n not in written)
     if info is not None:
         assigned = {a.name for a in info.attributes} - source_names
         names = [n for n in names if n not in assigned or descriptor_function(cls, n) is not None
-                 or isinstance(cls.__dict__.get(n), (property, functools.cached_property))]  # center = property(...)
+                 or isinstance(cls.__dict__.get(n), _METHOD_VALUES)]  # center = property(...), __call__ = apply
     if is_dc:
         names = [
             n for n in names

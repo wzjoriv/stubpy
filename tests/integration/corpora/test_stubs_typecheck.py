@@ -32,6 +32,8 @@ KNOWN = {
     ("override", "drawlib/elements/shapes/_path.pyi"): _INPLACE,
     ("overload-overlap", "drawlib/elements/shapes/_path.pyi"): "the source's overloads of __add__ overlap",
     ("misc", "drawlib/transform.pyi"): _INPLACE,
+    ("misc", "drawlib/runtime.pyi"): "the proxy's read-only __class__ overrides a settable one; the source's ignore is on "
+                                     "the def line, mypy reports the decorator line",
     ("override", "rasterlib/raster/rasterizer.pyi"): "the subclass widens the compiled base's fill(rule) from int to str, as in the source",
 }
 

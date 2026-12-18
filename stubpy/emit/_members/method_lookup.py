@@ -7,7 +7,7 @@ import functools
 import types
 from typing import Any
 
-from stubpy._constants import PUBLIC_DUNDERS
+from stubpy._constants import INTERPRETER_DUNDERS
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.state.context import StubContext
 
@@ -15,7 +15,7 @@ from stubpy.state.context import StubContext
 def methods_defined_on(cls: type) -> list[str]:
     """Return the names of callables defined directly on a class that belong in a stub.
 
-    Dunders outside the public set and nested classes are skipped;
+    Dunders the interpreter manages and nested classes are skipped;
     definition order is kept.
 
     Parameters
@@ -43,7 +43,7 @@ def methods_defined_on(cls: type) -> list[str]:
     """
     names: list[str] = []
     for name, obj in list(cls.__dict__.items()):
-        if name.startswith("__") and name.endswith("__") and name not in PUBLIC_DUNDERS:
+        if name in INTERPRETER_DUNDERS:
             continue
         kind = type(obj)
         if issubclass(kind, type):
@@ -101,14 +101,30 @@ def function_ast_infos(ctx: StubContext) -> dict[str, FunctionInfo]:
 def method_ast_info(
     cls: type, method_name: str, ctx: StubContext, class_info: ClassInfo | None = None,
 ) -> FunctionInfo | None:
-    """Return the AST info of *method_name* on *cls*, from *class_info* or the symbol table."""
+    """Return the AST info of *method_name* on *cls*, from *class_info* or the symbol table.
+
+    An alias in the class body (``__call__ = apply``) gets the info of the method it names.
+    """
     if class_info is None and ctx.symbol_table is not None:
         cls_sym = ctx.symbol_table.get_class(cls.__name__)
         class_info = cls_sym.ast_info if cls_sym is not None else None
     if class_info is None:
         return None
     found = [m for m in class_info.methods if m.name == method_name and not m.is_overload]
+    if not found:
+        target = aliased_method(cls, method_name)
+        found = [m for m in class_info.methods if m.name == target and not m.is_overload] if target else []
     return found[-1] if found else None
+
+
+def aliased_method(cls: type, name: str) -> str | None:
+    """The name of the method of *cls*'s own body that the class attribute *name* aliases, or ``None``."""
+    raw = cls.__dict__.get(name)
+    fn = getattr(raw, "__func__", raw)
+    target = getattr(fn, "__name__", None)
+    if not isinstance(fn, types.FunctionType) or target == name:
+        return None
+    return target if fn.__qualname__ == f"{cls.__qualname__}.{target}" else None
 
 
 def class_info_of(cls: type, ctx: StubContext) -> ClassInfo | None:
