@@ -8,7 +8,6 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
-from stubpy._deprecated import renamed_kwarg
 from stubpy.analysis.loader import ModuleLoader
 from stubpy.analysis.syntax import NewerSyntaxError
 from stubpy.config.options import Config
@@ -93,7 +92,6 @@ def generate(
     output_dir: str | os.PathLike[str] | None = None,
     *,
     config: Config | None = None,
-    output: str | os.PathLike[str] | None = None,
 ) -> Report:
     """Write ``.pyi`` stubs for files, folders, globs or modules.
 
@@ -120,9 +118,6 @@ def generate(
         ``# stubpy:`` markers is merged into (``merge="auto"``);
         ``merge="always"`` merges into every stub.
 
-    output : str or os.PathLike, optional
-        Deprecated spelling of *output_dir*; removed in 1.23.0.
-
     Returns
     -------
     Report
@@ -133,8 +128,6 @@ def generate(
     ------
     FileNotFoundError
         If a target names no existing file, folder or module.
-    TypeError
-        If both *output_dir* and the deprecated *output* are given.
     ValueError
         If a target is not Python source, *output_dir* ends in ``.pyi`` with
         several targets, or no target is given or configured.
@@ -157,7 +150,7 @@ def generate(
     >>> written
     ['mod.pyi']
     """
-    return _run(target, renamed_kwarg("output", output, "output_dir", output_dir), config, "generate")
+    return _run(target, output_dir, config, "generate")
 
 
 def check(
@@ -165,7 +158,6 @@ def check(
     output_dir: str | os.PathLike[str] | None = None,
     *,
     config: Config | None = None,
-    output: str | os.PathLike[str] | None = None,
 ) -> Report:
     """Compare the stubs on disk with what :func:`generate` would write.
 
@@ -179,9 +171,6 @@ def check(
         Where the stubs live; as for :func:`generate`.
     config : Config, optional
         Run options; defaults to ``Config()``.
-    output : str or os.PathLike, optional
-        Deprecated spelling of *output_dir*; removed in 1.23.0.
-
     Returns
     -------
     Report
@@ -190,7 +179,7 @@ def check(
 
     Raises
     ------
-    FileNotFoundError, TypeError, ValueError
+    FileNotFoundError, ValueError
         As for :func:`generate`.
 
     See Also
@@ -212,7 +201,7 @@ def check(
     >>> print(after.summary())
     Checked 1 stub: 0 stale, 0 failed.
     """
-    return _run(target, renamed_kwarg("output", output, "output_dir", output_dir), config, "check")
+    return _run(target, output_dir, config, "check")
 
 
 def _run(

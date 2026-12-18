@@ -6,13 +6,9 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any
 
-from stubpy._deprecated import warn
-
-_RENAMED = {"alias_style": {"compatible": "legacy"}}
-
 
 class _Choice(str, Enum):
-    """A string-valued enum that also accepts its value, case-insensitively, and its deprecated values."""
+    """A string-valued enum that also accepts its value, case-insensitively."""
 
     def __str__(self) -> str:
         return self.value
@@ -26,11 +22,6 @@ class _Choice(str, Enum):
             for member in cls:
                 if member.value == value.strip().lower():
                     return member
-            old = value.strip().lower()
-            new = _RENAMED.get(option, {}).get(old)
-            if new is not None:
-                warn(f"{option} {old!r}", repr(new), stacklevel=6)
-                return cls(new)
         allowed = ", ".join(repr(m.value) for m in cls)
         raise ValueError(f"Invalid {option}: {value!r}; expected one of {allowed}")
 
@@ -88,10 +79,7 @@ class AliasStyle(_Choice):
     Attributes
     ----------
     LEGACY
-        ``Name: TypeAlias = rhs``.  The default.  Called ``"compatible"`` before 1.21.0.
-    COMPATIBLE
-        Deprecated alias of ``LEGACY``, removed in 1.23.0; unlike the string
-        ``"compatible"`` it does not warn.
+        ``Name: TypeAlias = rhs``.  The default.
     PEP695
         ``type Name = rhs`` (readable by Python 3.12+ tools).
     AUTO
@@ -107,7 +95,6 @@ class AliasStyle(_Choice):
     LEGACY = "legacy"
     PEP695 = "pep695"
     AUTO = "auto"
-    COMPATIBLE = "legacy"
 
 
 class VersionBranches(_Choice):
