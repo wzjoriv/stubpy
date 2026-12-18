@@ -36,6 +36,7 @@ def harvest_class(node: ast.ClassDef, hint_names: HintNames, version_branches: b
         decorators=[d for d in (unparse(d) for d in decorator_nodes) if d],
         hint_ignore=hints.ignore,
         type_params=type_params(node),
+        docstring=ast.get_docstring(node, clean=False),
     )
     _harvest_body(node.body, info, hint_names, version_branches)
     info.instance_attributes = instance_attributes(node)

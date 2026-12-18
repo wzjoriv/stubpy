@@ -381,7 +381,9 @@ module with ``stubpy docstrings``:
 Each STUB is paired with the module file next to it (``pkg/_x.pyi`` with ``pkg/_x.pyx`` or
 ``pkg/_x.*.pyd``); a folder means every such stub in it. With no STUB and no ``-m``, the stubs
 come from the ``[tool.stubpy.docstrings]`` table (see :doc:`configure`); ``--no-config``
-ignores it, so STUB or ``-m`` is then required.
+ignores it, so STUB or ``-m`` is then required. Parameter entries (or the See Also reference) that stubpy added to a
+stub docstring for forwarded parameters (see :ref:`forwarded-docs`) are not differences, and a
+sync keeps them.
 
 ``sync`` changes only the docstrings of top-level functions, classes and their methods, so
 editors show the same help as ``help()``; every other byte of the stub is kept. A docstring

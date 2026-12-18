@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 from stubpy.analysis.docstrings.literal import docstring_literal
+from stubpy.analysis.docstrings.params import with_added_entries
 
 Node = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
 Lookup = Callable[[list[str], Node], "str | None"]
@@ -85,7 +86,8 @@ def plan_edits(text: str, lookup: Lookup) -> list[Edit]:
 
     ``lookup`` returns the runtime docstring or ``None`` to leave the
     definition alone.  A body that is only ``...`` (or ``pass``) is
-    replaced by the docstring; an existing docstring is replaced in place.
+    replaced by the docstring; an existing docstring is replaced in place, keeping the forwarded parameter
+    entries stubpy added to it.
     """
     tree = ast.parse(text)
     offsets = _Offsets(text)
@@ -96,6 +98,8 @@ def plan_edits(text: str, lookup: Lookup) -> list[Edit]:
         if doc is None or not doc.strip():
             continue
         existing = _current(node)
+        if existing is not None:
+            doc = with_added_entries(doc, existing.value.value)
         if existing is not None and inspect.cleandoc(existing.value.value) == inspect.cleandoc(doc):
             continue
         indent = _indent(node, offsets.lines)

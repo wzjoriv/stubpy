@@ -55,7 +55,7 @@ def _dataclass_fields(chain: list[ClassRef]) -> list[tuple[inspect.Parameter, di
     for cref in chain:
         decorator = _dataclass_decorator(cref.info) or ""
         kw_only = "kw_only=True" in decorator.replace(" ", "")
-        hints = SourceHints(cref.module)
+        hints = SourceHints(cref.module, ((cref.info.name, cref.info.docstring),) if cref.info.docstring else ())
         for attr in cref.info.attributes:
             ann = attr.annotation_str
             if ann is None or _CLASSVAR_RE.match(ann):
@@ -84,7 +84,7 @@ def _dataclass_fields(chain: list[ClassRef]) -> list[tuple[inspect.Parameter, di
 
 
 def _namedtuple_fields(cref: ClassRef) -> list[tuple[inspect.Parameter, dict[str, Any]]]:
-    hints = SourceHints(cref.module)
+    hints = SourceHints(cref.module, ((cref.info.name, cref.info.docstring),) if cref.info.docstring else ())
     out = []
     for attr in cref.info.attributes:
         if attr.annotation_str is None or _CLASSVAR_RE.match(attr.annotation_str):
@@ -99,7 +99,7 @@ def typeddict_keys(chain: list[ClassRef]) -> list[tuple[inspect.Parameter, dict[
     keys: dict[str, tuple[inspect.Parameter, dict[str, Any]]] = {}
     for cref in chain:
         total = not any(b.replace(" ", "") == "total=False" for b in cref.info.bases)
-        hints = SourceHints(cref.module)
+        hints = SourceHints(cref.module, ((cref.info.name, cref.info.docstring),) if cref.info.docstring else ())
         for attr in cref.info.attributes:
             ann = attr.annotation_str
             if ann is None:

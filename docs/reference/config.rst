@@ -173,6 +173,22 @@ See :doc:`../guides/output`.
      - ``--inherit-types``, ``--no-inherit-types``
      - Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; ``false`` turns it off. See :ref:`hints-inherited-types`.
 
+   * - .. _config-forwarded_docs:
+
+       ``forwarded_docs``
+     - ``bool``
+     - ``true``
+     - ``--forwarded-docs``, ``--no-forwarded-docs``
+     - Add the descriptions of expanded parameters to the function's docstring, in its style. See :ref:`forwarded-docs`.
+
+   * - .. _config-forwarded_docs_limit:
+
+       ``forwarded_docs_limit``
+     - ``int``
+     - ``15``
+     - ``--forwarded-docs-limit``
+     - Most entries ``forwarded_docs`` adds to one docstring; above it, a See Also reference to the source is added instead.
+
    * - .. _config-union_style:
 
        ``union_style``

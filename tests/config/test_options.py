@@ -147,6 +147,13 @@ class TestFromDictCollectsErrors:
         assert text.startswith("3 invalid settings:")
         assert "did you mean 'include_private'" in text and "union_style" in text and "line_length" in text
 
+    def test_forwarded_docs_limit_is_a_count(self):
+        assert Config().forwarded_docs and Config().forwarded_docs_limit == 15
+        with pytest.raises(ValueError, match="forwarded_docs_limit must be >= 0"):
+            Config(forwarded_docs_limit=-1)
+        with pytest.raises(TypeError, match="forwarded_docs_limit must be an integer"):
+            Config(forwarded_docs_limit="3")
+
     def test_one_problem_keeps_its_message_and_type(self):
         with pytest.raises(TypeError, match="verbose must be a bool"):
             Config.from_dict({"verbose": "yes"})

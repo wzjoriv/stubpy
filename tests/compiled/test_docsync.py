@@ -176,3 +176,22 @@ def test_property_setter_gets_no_docstring():
     text, names = _sync(stub, fake_module())
     assert names.count("Widget.width") == 1
     assert "def width(self, value: int) -> None: ...\n" in text
+
+
+def _lerp_stub(doc: str) -> str:
+    body = textwrap.indent(f'"""{doc}"""', "    ")
+    return f"def lerp(a: float, b: float, t: float = 0.5, *, eps: float = 0.0) -> float:\n{body}\n"
+
+
+def test_forwarded_entries_stubpy_added_are_not_drift():
+    added = "Interpolate.\n\nParameters\n----------\neps\n    Tolerance, from the callee."
+    text, names = _sync(_lerp_stub(added), fake_module())
+    assert names == [] and text == _lerp_stub(added)
+    reference = "Interpolate.\n\nSee Also\n--------\nBase.lerp : Documents the forwarded parameters."
+    assert _sync(_lerp_stub(reference), fake_module())[1] == []
+
+
+def test_sync_keeps_forwarded_entries_when_the_docstring_changed():
+    text, names = _sync(_lerp_stub("Stale.\n\nParameters\n----------\neps\n    Tolerance."), fake_module())
+    assert names == ["lerp"]
+    assert '"""Interpolate.\n\n    Parameters\n    ----------\n    eps\n        Tolerance.\n    """' in text

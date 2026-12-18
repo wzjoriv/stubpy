@@ -19,7 +19,7 @@ from ._imports import ImportPolicy, coerce_imports, coerce_patterns
 
 _BOOL_FIELDS = (
     "include_private", "respect_all", "include_docstrings", "infer_types",
-    "resolve_kwargs", "resolve_args", "inherit_types", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
+    "resolve_kwargs", "resolve_args", "inherit_types", "forwarded_docs", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
     "isolate_imports",
 )
 _LIST_FIELDS = ("exclude", "extend_exclude", "targets", "modules")
@@ -90,6 +90,13 @@ class Config:
     inherit_types : bool
         Give an untyped parameter or return of a method override the type of
         the first base method up the MRO that has one.  Defaults to ``True``.
+    forwarded_docs : bool
+        Add the descriptions of expanded ``*args`` / ``**kwargs`` parameters,
+        taken from the docstring they are documented in, to the stub
+        function's docstring, in that docstring's style.  Defaults to ``True``.
+    forwarded_docs_limit : int
+        The most entries ``forwarded_docs`` adds to one docstring; above it a
+        See Also reference to the source is added instead.  Defaults to ``15``.
     union_style : UnionStyle or str
         ``"modern"`` (``X | None``) or ``"legacy"`` (``Optional[X]``).
         Defaults to ``"modern"``.
@@ -192,6 +199,8 @@ class Config:
     resolve_kwargs: bool = True
     resolve_args: bool = True
     inherit_types: bool = True
+    forwarded_docs: bool = True
+    forwarded_docs_limit: int = 15
     union_style: UnionStyle = UnionStyle.MODERN
     alias_style: AliasStyle = AliasStyle.LEGACY
     version_branches: VersionBranches = VersionBranches.EMIT
@@ -228,6 +237,7 @@ class Config:
         object.__setattr__(self, "deny_imports", coerce_patterns(self.deny_imports, "deny_imports"))
         object.__setattr__(self, "import_timeout", _timeout(self.import_timeout))
         object.__setattr__(self, "line_length", _line_length(self.line_length))
+        object.__setattr__(self, "forwarded_docs_limit", _count(self.forwarded_docs_limit, "forwarded_docs_limit"))
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Config:
@@ -374,4 +384,13 @@ def _line_length(value: object) -> int:
         raise TypeError(f"line_length must be an integer, not {type(value).__name__}")
     if value < 0:
         raise ValueError(f"line_length must be >= 0 (0 turns it off), not {value!r}")
+    return value
+
+
+def _count(value: object, name: str) -> int:
+    """*value* as a count of at least ``0``."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer, not {type(value).__name__}")
+    if value < 0:
+        raise ValueError(f"{name} must be >= 0, not {value!r}")
     return value
