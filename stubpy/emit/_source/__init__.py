@@ -1,3 +1,3 @@
 """
-Source-only (no-import) helpers: the static resolver glue, version branches and shadowed builtins.
+Source-only (no-import) helpers: the static resolver glue and version branches.
 """

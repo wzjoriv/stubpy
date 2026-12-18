@@ -12,6 +12,7 @@ from stubpy.state.context import StubContext
 
 from ._binder import MISSING, Binder
 from ._modern import modern_type_text
+from ._scope import qualify_shadowed
 from ._source_names import bind_own_imports, binds_in_stub, root_names
 from ._text import TypeText, accept, staged
 
@@ -46,16 +47,12 @@ class SourceText:
 
 @dataclass(frozen=True)
 class MemberType:
-    """Everything known about one member's type: its source text, runtime value and a fallback text.
-
-    ``scope`` names the class members that shadow builtins or imports where the type is written.
-    """
+    """Everything known about one member's type: its source text, runtime value and a fallback text."""
 
     kind: MemberKind
     source: SourceText | None = None
     runtime: Any = MISSING
     fallback: SourceText | None = None
-    scope: frozenset[str] = frozenset()
 
 
 def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] = ("source", "runtime", "fallback"),
@@ -105,11 +102,11 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
             if text is None:
                 continue
             if step == "fallback" or (bound and text.home is None):
-                found = _unbound(text, ctx, member.scope)
+                found = _unbound(text, ctx)
             else:
                 found = _aliased(text, ctx, require_alias=not bound)
         if found is not None:
-            found = modern_type_text(found, member.scope, ctx)
+            found = qualify_shadowed(modern_type_text(found, ctx), ctx)
         if found is not None and found.text:
             return found
         empty = empty or found
@@ -120,7 +117,7 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
     return empty
 
 
-def written_type(kind: MemberKind, text: str | None, ctx: StubContext, scope: frozenset[str] = frozenset()) -> str:
+def written_type(kind: MemberKind, text: str | None, ctx: StubContext) -> str:
     """Type *text* stubpy wrote itself or already checked, written into the stub with its imports recorded;
     ``""`` when a name in it does not bind in the stub.
 
@@ -132,7 +129,7 @@ def written_type(kind: MemberKind, text: str | None, ctx: StubContext, scope: fr
     """
     if not text:
         return ""
-    member = MemberType(kind, fallback=SourceText(text), scope=scope)
+    member = MemberType(kind, fallback=SourceText(text))
     return accept(render_type(member, ctx, order=("fallback",)), ctx) or ""
 
 
@@ -160,14 +157,14 @@ def evaluated(text: str | None, home: Mapping[str, Any] | None) -> Any:
         return MISSING
 
 
-def _unbound(source: SourceText, ctx: StubContext, scope: frozenset[str]) -> TypeText | None:
+def _unbound(source: SourceText, ctx: StubContext) -> TypeText | None:
     """*source* bound through the module's own imports; ``None`` when a name in it does not bind."""
     from ..annotations.style import style_text
 
     if not source.text:
         return None
     text = style_text(source.text, ctx)
-    if not binds_in_stub(text, ctx, scope):
+    if not binds_in_stub(text, ctx):
         return None
     with staged(ctx) as stage:
         bind_own_imports(text, ctx)

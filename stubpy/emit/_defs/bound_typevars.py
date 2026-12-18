@@ -12,8 +12,9 @@ from typing import Any
 
 from stubpy.state.context import StubContext
 
-from .._source.shadowed_builtins import is_type_reference
 from ..annotations import annotation_to_str
+
+_SKIPPED = (tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT, tokenize.COMMENT)
 
 
 def typevar_bindings(cls: type) -> dict[Any, Any]:
@@ -58,3 +59,35 @@ def substitute_bound_typevars(text: str, method: Any, ctx: StubContext) -> str:
         line = lines[row - 1]
         lines[row - 1] = f"{line[:col]}{new}{line[col + width:]}"
     return "".join(lines)
+
+
+def is_type_reference(tokens: list[tokenize.TokenInfo], i: int) -> bool:
+    """True when the NAME at *i* is read as a type: not a definition, parameter name, attribute or member."""
+    before = next((tokens[j] for j in range(i - 1, -1, -1) if tokens[j].type not in _SKIPPED), None)
+    after = next((tokens[j] for j in range(i + 1, len(tokens)) if tokens[j].type not in _SKIPPED), None)
+    if before is not None and before.string in ("def", "class", "."):
+        return False
+    if after is not None and after.string in (":", "=") and (
+            before is None or before.string in ("(", ",", "*", "**") or before.end[0] < tokens[i].start[0]):
+        return False
+    if before is None:
+        return False
+    if before.string in (":", "->", "|"):
+        return True
+    return before.string in ("[", ",") and _innermost_bracket(tokens, i) == "["
+
+
+def _innermost_bracket(tokens: list[tokenize.TokenInfo], i: int) -> str | None:
+    """The unclosed bracket around token *i* (``[`` in a type, ``(`` in a parameter list), or ``None``."""
+    depth = 0
+    for j in range(i - 1, -1, -1):
+        s = tokens[j].string
+        if tokens[j].type != tokenize.OP:
+            continue
+        if s in ")]}":
+            depth += 1
+        elif s in "([{":
+            if depth == 0:
+                return s
+            depth -= 1
+    return None

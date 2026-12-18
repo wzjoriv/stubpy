@@ -29,12 +29,15 @@ from ._reexported import through_reexports
 MISSING: Any = object()
 STAGE_LOG: ContextVar[tuple[StubContext, list[tuple[str, Binding, bool]]] | None] = ContextVar(
     "STAGE_LOG", default=None)
+SHADOWED: ContextVar[tuple[StubContext, frozenset[str], frozenset[str]] | None] = ContextVar("SHADOWED", default=None)
 OUTER_IMPORTS: ContextVar[tuple[tuple[StubContext, dict[str, str]], ...]] = ContextVar("OUTER_IMPORTS", default=())
 
 
 def is_imported(name: str, ctx: StubContext) -> bool:
     """True when *ctx* records an import of *name*, staged or in the stub a staged block will be accepted into."""
     return name in ctx.extra_imports or any(c is ctx and name in imports for c, imports in OUTER_IMPORTS.get())
+_BUILTIN_TYPES = frozenset(n for n, v in vars(builtins).items() if isinstance(v, type) and not n[:1].isupper()
+                           and not n.startswith("_"))
 _TYPING_HOMES = ("typing", "typing_extensions", "collections.abc", "abc", "builtins")
 _SUPPLIED_HOMES: dict[str, str] = {
     **dict.fromkeys(TYPING_CANDIDATES - MODERN_HOMES.keys(), "typing"), **MODERN_HOMES, **DECORATOR_MODULES,
@@ -205,6 +208,21 @@ class Binder:
             return None
         return Binding(f"types.{exported}", "import types" if self.ctx is not None else None)
 
+    def bind_shadowed(self, name: str) -> Binding | None:
+        """Bind *name* where the module or the class being written shadows it: an import a class member shadows
+        as ``_module.name``, a builtin type as ``builtins.name``; ``None`` when nothing shadows it here."""
+        scope = SHADOWED.get()
+        if scope is None or scope[0] is not self.ctx:
+            return None
+        ctx, module, members = scope
+        if name in members and (found := _from_import(ctx.import_map.get(name) or ctx.extra_imports.get(name))):
+            source, there = found
+            alias = "_" + source.replace(".", "_")
+            return Binding(f"{alias}.{there}", f"import {source} as {alias}")
+        if name in _BUILTIN_TYPES and (name in members or name in module):
+            return Binding(f"builtins.{name}", "import builtins")
+        return None
+
     def _star_bound(self, name: str, module_name: Any) -> Binding | None:
         """Bind *name*, which module *module_name* of the run binds only by a star import, by name from its home."""
         from ._static_names import _local_names, _star_statement
@@ -244,6 +262,15 @@ class Binder:
             source = relative_module(parent, current, package)
             return Binding(f"{tail}.{qualname}", f"from {source} import {tail}")
         return Binding(f"{tail}.{qualname}", f"import {tail}")
+
+
+def _from_import(stmt: str | None) -> tuple[str, str] | None:
+    """``(module, name)`` of an absolute ``from module import name`` statement, else ``None``."""
+    head, _, tail = (stmt or "").partition(" import ")
+    if not head.startswith("from ") or head.startswith("from .") or "\n" in tail:
+        return None
+    name = tail.split(" as ")[0].strip()
+    return (head[5:].strip(), name) if name.isidentifier() else None
 
 
 def aliases_typing_form(name: str, obj: Any) -> bool:

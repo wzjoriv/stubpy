@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import io
 import tokenize
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 
 from stubpy._constants import TYPING_MOVED
 from stubpy.emit._constants import TYPING_RENAMES
@@ -70,19 +70,18 @@ def rewrite_typing_names(text: str, from_typing: Callable[[str], bool]) -> tuple
     return "".join(lines), {new for _, _, new in edits}
 
 
-def modern_type_text(found: TypeText, scope: Iterable[str], ctx: StubContext) -> TypeText:
+def modern_type_text(found: TypeText, ctx: StubContext) -> TypeText:
     """*found* with its deprecated ``typing`` aliases in their modern spelling, rebound: an import only the old
     spelling needed is dropped, and the modern names' are recorded.
 
     A bare name means the ``typing`` alias when *found* binds it from ``typing``, or, unbound there, when
-    neither the class members in *scope*, the module, nor an import from elsewhere claims it.
+    neither the module nor an import from elsewhere claims it.
     """
-    scope = frozenset(scope)
 
     def from_typing(name: str) -> bool:
         stmt = found.imports.get(name)
         if stmt is None:
-            if name in scope or (name in _SUPPLIED_HOMES and _defined_here(name, ctx)):
+            if name in _SUPPLIED_HOMES and _defined_here(name, ctx):
                 return False
             stmt = ctx.import_map.get(name)
         return stmt is None or stmt.split()[1] in _TYPING_MODULES

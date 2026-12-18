@@ -33,8 +33,7 @@ from stubpy.analysis.symbols import (
 from stubpy.analysis.syntax import NewerSyntaxError, required_python
 from stubpy.config.options import VersionBranches
 from stubpy.core._constants import IGNORED_MESSAGE, IMPORT_FAILED_PREFIX
-from stubpy.emit import qualify_shadowed_builtins, reexport_lines
-from stubpy.emit.typetext import Binder
+from stubpy.emit import reexport_lines
 from stubpy.resolve import introspection_cache
 from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
@@ -200,9 +199,6 @@ def _render(path: Path, ctx: StubContext) -> str:
         lazy = lazy_reexports(parsed.lazy if parsed is not None else None, module, ast_symbols, ctx)
 
     body = emit_body(module, module_name, ctx)
-    body, needed = qualify_shadowed_builtins(body, _from_imports({**import_map, **ctx.extra_imports}))
-    for stmt in needed:
-        Binder(ctx).record_import(stmt.split()[-1], stmt, overwrite=False)
     exports = reexport_lines(ast_symbols, ctx, is_package=path.name == "__init__.py") if ast_symbols else []
     exports += [line for line in lazy if line not in exports]
     branch_bound &= _branch_imported(body)
@@ -422,16 +418,3 @@ def _build_table(
 def _safe(stem: str) -> str:
     """*stem* with every character that cannot appear in a module name replaced by ``_``."""
     return re.sub(r"\W", "_", stem)
-
-
-def _from_imports(import_map: dict[str, str]) -> dict[str, tuple[str, str]]:
-    """``{bound name: (module, name)}`` for the absolute ``from module import name`` statements in *import_map*."""
-    found = {}
-    for bound, stmt in import_map.items():
-        head, _, tail = stmt.partition(" import ")
-        if not head.startswith("from ") or head.startswith("from .") or "\n" in stmt:
-            continue
-        name = tail.split(" as ")[0].strip()
-        if name.isidentifier():
-            found[bound] = (head[5:].strip(), name)
-    return found
