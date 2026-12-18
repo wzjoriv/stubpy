@@ -19,7 +19,7 @@ from .._presets.methods import preset_method_lines
 from ..annotations import annotation_to_str, render_default
 from ..special.detect import is_dataclass
 from .attrs import attrs_field_lines as static_attrs_fields
-from .names import declarable
+from .declarable_names import declarable
 
 _PLAIN_VALUE_TYPES: tuple[type, ...] = (int, float, complex, str, bytes, bool, list, dict, tuple, set, frozenset,
                                        range, bytearray, slice)

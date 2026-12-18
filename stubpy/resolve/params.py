@@ -10,6 +10,7 @@ from stubpy.analysis.harvest.models import FunctionInfo
 
 from ._cached_facts import function_info_of
 from ._cls_call import detect_cls_call
+from ._forward_targets import dedupe, resolve_targets, resolve_via_namespace
 from ._merge import (
     CallSite,
     ParamWithHints,
@@ -23,7 +24,6 @@ from ._merge import (
     resolved_has_kind,
 )
 from ._mro import walk_mro
-from ._targets import dedupe, resolve_targets, resolve_via_namespace
 from .callables import signature_of
 from .hints import get_hints_for_method, get_raw_params
 

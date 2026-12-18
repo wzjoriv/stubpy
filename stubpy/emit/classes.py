@@ -18,9 +18,9 @@ from ._members.attrs import attrs_init_lines as static_attrs_init
 from ._members.bases import base_names, unnameable_ancestors
 from ._members.class_attrs import enum_member_lines, live_attribute_lines, mixin_enum_new, typed_attrs_fields
 from ._members.class_branches import branched_names, live_branch_lines
+from ._members.declarable_names import bare_final_default, declarable
 from ._members.instance_attrs import declared_names, source_attribute_lines
-from ._members.member_names import public_nested, stub_method_names
-from ._members.names import bare_final_default, declarable
+from ._members.listed_members import public_nested, stub_method_names
 from ._presets.assignments import preset_assignment_lines
 from .annotations.source import declared_type, member_text, written_annotation
 from .ast_only import emit_class_from_ast, emit_method_from_ast
