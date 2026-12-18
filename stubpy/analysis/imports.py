@@ -59,10 +59,7 @@ def scan_import_statements(source: str | ast.Module) -> dict[str, str]:
                 if alias.asname:
                     imports[alias.asname] = f"import {alias.name} as {alias.asname}"
                     continue
-                local, stmt = alias.name.split(".")[0], f"import {alias.name}"
-                earlier = imports.get(local, "").split("\n")
-                plain = earlier[0].startswith("import ") and " as " not in earlier[0]
-                imports[local] = "\n".join([*earlier, stmt] if plain and stmt not in earlier else [stmt])
+                add_module_import(imports, alias.name)
         elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             module = _imported_by_call(node.value)
             if module is not None:
@@ -70,6 +67,24 @@ def scan_import_statements(source: str | ast.Module) -> dict[str, str]:
                 imports.setdefault(local, f"import {module}" if module == local else f"import {module} as {local}")
 
     return imports
+
+
+def add_module_import(imports: dict[str, str], module: str) -> None:
+    """Record ``import module`` in *imports* under the name it binds, its top-level package; plain imports of the
+    same package share that entry, one statement per line.
+
+    Examples
+    --------
+    >>> imports = {}
+    >>> add_module_import(imports, "numpy")
+    >>> add_module_import(imports, "numpy.typing")
+    >>> imports
+    {'numpy': 'import numpy\\nimport numpy.typing'}
+    """
+    local, stmt = module.split(".")[0], f"import {module}"
+    earlier = imports.get(local, "").split("\n")
+    plain = earlier[0].startswith("import ") and " as " not in earlier[0]
+    imports[local] = "\n".join([*earlier, stmt] if plain and stmt not in earlier else [stmt])
 
 
 _IMPORT_CALLS = frozenset({"import_module", "importorskip", "__import__"})

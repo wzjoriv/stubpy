@@ -48,7 +48,8 @@ class CompiledTable:
     table : SymbolTable
         The module's symbols; hidden ones are kept out of the stub.
     imports : dict of str to str
-        Import statements the annotations need, keyed by the bound name.
+        The imports the annotation texts are written against, keyed by the bound name: the module's own
+        imports, from which the stub takes only those its written lines use.
     all_names : list of str or None
         The module's ``__all__``, or ``None`` when it defines none.
     """

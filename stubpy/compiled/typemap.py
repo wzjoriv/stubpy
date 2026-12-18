@@ -12,6 +12,8 @@ from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
 from stubpy.analysis.exports import public_home
+from stubpy.analysis.imports import add_module_import
+from stubpy.analysis.origins import relative_module
 
 __all__ = ["TypeMapper", "caller_annotation", "portable_annotation"]
 
@@ -99,7 +101,8 @@ class TypeMapper(ast.NodeTransformer):
     ``Mode``), ``typing`` / ``typing_extensions`` / ``collections.abc``
     names become bare with a ``from`` import, other qualified names stay
     qualified with an ``import`` of their module, and unknown bare names
-    become ``Any``.  :attr:`imports` maps each bound name to its import.
+    become ``Any``.  :attr:`imports` maps each bound name to its import, keyed
+    as a source's own imports are (``import a.b`` under ``a``).
 
     Parameters
     ----------
@@ -162,7 +165,7 @@ class TypeMapper(ast.NodeTransformer):
             if module != "builtins":
                 self.imports.setdefault(rest[0], f"from {module} import {rest[0]}")
             return ast.Name(id=rest[0], ctx=ast.Load())
-        self.imports.setdefault(module, f"import {module}")
+        add_module_import(self.imports, module)
         return node
 
     def visit_Subscript(self, node: ast.Subscript) -> ast.expr:
@@ -221,13 +224,14 @@ class TypeMapper(ast.NodeTransformer):
         return ast.Name(id="Any", ctx=ast.Load())
 
     def _import_foreign(self, name: str) -> None:
-        """Import a class the module only imported (scipy's ``LinearOperator`` in a ``.pyx``), from its public home."""
+        """Import a class the module only imported (scipy's ``LinearOperator`` in a ``.pyx``) from its public home,
+        relative inside the package as the Binder writes it."""
         obj = self.namespace.get(name)
         home = getattr(obj, "__module__", None)
         if (not isinstance(obj, type) or not isinstance(home, str) or home in (self.module_name, "builtins")
                 or name in self.own_classes):  # a class this stub defines (named after its parent package)
             return
-        module = public_home(home, name, obj)
+        module = relative_module(public_home(home, name, obj), self.module_name, "__path__" in self.namespace)
         self.imports.setdefault(name, f"from {module} import {name}")
 
 
@@ -305,7 +309,8 @@ def caller_annotation(text: str | None, owner_module: str, namespace: dict) -> t
     bare = {name for name, obj in namespace.items() if owner is not None and getattr(owner, name, None) is obj}
     mapper = TypeMapper("", bare)
     mapped = ast.unparse(mapper.visit(_Unqualify(owner_module.split("."), bare).visit(tree)))
-    if any(stmt.startswith("import ") and not _is_module(stmt[7:]) for stmt in mapper.imports.values()):
+    if any(line.startswith("import ") and not _is_module(line[7:])
+           for stmt in mapper.imports.values() for line in stmt.splitlines()):
         return None, {}
     return mapped, dict(mapper.imports)
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import collections
+import decimal  # noqa: F401 - the module a hidden signature names
 import types
 
 import pytest
@@ -14,7 +15,7 @@ from stubpy.core._compiled import render_live_module
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Level
 
-from .fakes import Widget, fake_module
+from .fakes import FakeBuiltin, Widget, fake_module
 
 
 def _render(module: types.ModuleType | None = None, **config: object) -> tuple[str, StubContext]:
@@ -67,8 +68,15 @@ class TestTable:
 
     def test_imports_are_collected(self):
         imports = build_compiled_table(fake_module()).imports
-        assert imports["numpy"] == "import numpy"
+        assert set(imports["numpy"].splitlines()) == {"import numpy", "import numpy.typing"}  # keyed as a source's
         assert imports["SupportsFloat"] == "from typing import SupportsFloat"
+
+
+    def test_an_import_is_recorded_only_for_a_written_line(self):
+        hidden = FakeBuiltin("_hidden", "_hidden(when: decimal.Decimal) -> None")
+        text, ctx = _render(fake_module(_hidden=hidden))
+        assert ctx.import_map["decimal"] == "import decimal"
+        assert "decimal" not in ctx.extra_imports and "decimal" not in text
 
 
 class TestFunctions:

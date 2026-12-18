@@ -1,6 +1,10 @@
 """Qualified binding type names mapped to stub annotations and imports."""
 from __future__ import annotations
 
+import json.decoder  # noqa: F401 - the module the mapper finds
+import sys
+import types
+
 import pytest
 
 from stubpy.compiled.signatures import normalize_type, parse_signature
@@ -25,12 +29,32 @@ def test_typing_names_become_bare_with_imports(mapper):
 
 def test_collections_abc_name_clashing_with_a_local_stays_qualified(mapper):
     assert mapper("collections.abc.Sequence[float]") == "collections.abc.Sequence[float]"
-    assert mapper.imports["collections.abc"] == "import collections.abc"
+    assert mapper.imports["collections"] == "import collections.abc"
 
 
 def test_other_modules_stay_qualified(mapper):
     assert mapper("numpy.typing.NDArray[numpy.float32]") == "numpy.typing.NDArray[numpy.float32]"
-    assert {"numpy", "numpy.typing"} <= set(mapper.imports)
+    assert mapper.imports == {"numpy": "import numpy.typing\nimport numpy"}
+
+
+def test_module_imports_are_keyed_by_the_name_they_bind_as_in_a_source(mapper):
+    from stubpy.analysis.imports import scan_import_statements
+
+    mapper("json.JSONDecodeError | json.decoder.JSONDecoder")
+    assert mapper.imports == scan_import_statements("import json\nimport json.decoder")
+
+
+def test_a_class_the_module_imported_from_its_package_is_imported_relatively():
+    home = types.ModuleType("pkg.shapes")
+    Shape = type("Shape", (), {"__module__": "pkg.shapes"})
+    home.Shape = Shape
+    sys.modules["pkg.shapes"] = home
+    try:
+        mapper = TypeMapper("pkg._ext", {"Shape"}, namespace={"Shape": Shape})
+        assert mapper("Shape") == "Shape"
+        assert mapper.imports == {"Shape": "from .shapes import Shape"}
+    finally:
+        del sys.modules["pkg.shapes"]
 
 
 def test_builtins_prefix_dropped(mapper):
