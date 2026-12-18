@@ -4,33 +4,25 @@ Class stubs.
 from __future__ import annotations
 
 import dataclasses
-import enum
-import functools
-import sys
 import textwrap
-import types as _builtin_types
-import typing
-from typing import Any
 
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
-from stubpy.analysis.replaced import replaced_by_instance
-from stubpy.emit.typetext import Binder, MemberKind, bind_written_name, written_type
+from stubpy.emit.typetext import MemberKind, bind_written_name
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
 from ._members.ast_attributes import attribute_lines as ast_attribute_lines
-from ._members.attrs import attrs_field_lines as static_attrs_fields
 from ._members.attrs import attrs_init_lines as static_attrs_init
+from ._members.bases import base_names, unnameable_ancestors
+from ._members.class_attrs import enum_member_lines, live_attribute_lines, mixin_enum_new, typed_attrs_fields
 from ._members.class_branches import branched_names, live_branch_lines
 from ._members.instance_attrs import declared_names, source_attribute_lines
 from ._members.member_names import public_nested, stub_method_names
 from ._members.names import bare_final_default, declarable
 from ._presets.assignments import preset_assignment_lines
-from ._presets.methods import preset_method_lines
-from .annotations import annotation_to_str, render_default
-from .annotations.source import aliased_text, declared_type, member_text, written_annotation
+from .annotations.source import declared_type, member_text, written_annotation
 from .ast_only import emit_class_from_ast, emit_method_from_ast
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import make_docstring_body
@@ -50,124 +42,7 @@ from .special.detect import (
 from .special.namedtuple import generate_namedtuple_stub
 from .special.typeddict import emit_typeddict_stub
 
-_PLAIN_VALUE_TYPES: tuple[type, ...] = (int, float, complex, str, bytes, bool, list, dict, tuple, set, frozenset,
-                                       range, bytearray, slice)
 _AST_ONLY_CLASS_DECORATORS: frozenset[str] = frozenset({"final", "runtime_checkable", "deprecated"})
-
-
-def _metaclass_keyword(cls: type, ctx: StubContext) -> list[str]:
-    """Return ``["metaclass=M"]`` when *cls* declares a metaclass its bases do not already have."""
-    meta = type(cls)
-    if meta is type or any(isinstance(b, meta) for b in cls.__bases__ if b is not object):
-        return []
-    if is_enum(cls) or is_typeddict(cls) or is_namedtuple(cls) or not _reachable(meta):
-        return []
-    return [f"metaclass={annotation_to_str(meta, ctx)}"]
-
-
-def _reachable(cls: type) -> bool:
-    """True when *cls* is found at ``module.qualname``; a class built inside a function (pandas' ``ABCBase``
-    metaclass, made by ``type(...)`` in a factory) has no name a stub can use."""
-    obj: object = sys.modules.get(cls.__module__)
-    for part in cls.__qualname__.split("."):
-        obj = getattr(obj, part, None)
-    return obj is cls
-
-
-def _base_names(cls: type, ctx: StubContext, info: ClassInfo | None = None) -> list[str]:
-    """Return the base-class strings, a metaclass keyword and the source's ``__init_subclass__`` keywords."""
-    keywords = [b for b in info.bases if _is_class_keyword(b)] if info is not None else []
-    for keyword in keywords:
-        bind_written_name(keyword.partition("=")[2], ctx)
-    return _with_source_subscripts(_plain_base_names(cls, ctx), info, ctx) + _metaclass_keyword(cls, ctx) + keywords
-
-
-def _with_source_subscripts(bases: list[str], info: ClassInfo | None, ctx: StubContext) -> list[str]:
-    """*bases*, each unsubscripted one replaced by the source's subscripted spelling of the same base.
-
-    A class can be generic only for type checkers (``TypedReturnsRows[Unpack[_Ts]]`` in the source, a
-    plain class at runtime, or a ``Generic[T]`` base declared under ``if TYPE_CHECKING:``); the source
-    keeps the type parameters the stub needs, so a ``Generic`` / ``Protocol`` base it declares is added.
-    """
-    if info is None:
-        return bases
-    written = {}
-    for text in info.bases:
-        head, bracket, _ = text.partition("[")
-        if bracket and not _is_class_keyword(text):
-            written.setdefault(head.rpartition(".")[2], text)
-    out = []
-    for base in bases:
-        head = base.partition("[")[0].rpartition(".")[2]
-        source = written.get(head) if "[" not in base else None
-        if source is None and head in ("Generic", "Protocol") and head in written and ctx.module_namespace:
-            source = aliased_text(written[head], ctx.module_namespace, ctx)
-        out.append(written_type(MemberKind.BASE, source, ctx) or base if source else base)
-    heads = {b.partition("[")[0].rpartition(".")[2] for b in out}
-    for head, text in written.items():
-        if head in ("Generic", "Protocol") and head not in heads:
-            out.append(written_type(MemberKind.BASE, text, ctx) or text)
-    return out
-
-
-def _is_class_keyword(base: str) -> bool:
-    """Return ``True`` for a ``name=value`` class keyword other than ``metaclass``."""
-    head = base.partition("=")[0]
-    return head.isidentifier() and head != "metaclass" and "=" in base
-
-
-def _unnameable_base(base: type, cls: type, ctx: StubContext) -> bool:
-    """True when no stub can name *base*: built inside another function (tornado's ``abstract_base_test``), or
-    built at run time under a name its module does not bind (Django's ``BaseManager.from_queryset``).
-
-    A base built in the same function as *cls*, or bound to some name in the module being stubbed, is nameable.
-    """
-    qualname = getattr(base, "__qualname__", "")
-    if not isinstance(qualname, str):
-        return False
-    if "<locals>" in qualname:
-        return qualname.rpartition("<locals>")[0] != str(getattr(cls, "__qualname__", "")).rpartition("<locals>")[0]
-    if any(v is base for v in list(ctx.module_namespace.values())):
-        return False
-    module = sys.modules.get(getattr(base, "__module__", None) or "")
-    if module is None:
-        return False
-    found: Any = module
-    for part in qualname.split("."):
-        found = getattr(found, part, None)
-    return found is None  # bound to something else (a decorator's replacement): the stub still defines the name
-
-
-def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
-    """Return the base-class strings, preferring the class's own ``__orig_bases__`` to keep subscripts."""
-    orig_bases = cls.__dict__.get("__orig_bases__")
-    bases: list[str] = []
-    if orig_bases:
-        typed_dict = getattr(typing, "TypedDict", None)
-        for b in orig_bases:
-            if b is object:
-                continue
-            if b is typed_dict:
-                bases.append(bind_written_name("TypedDict", ctx))
-                continue
-            b_str = annotation_to_str(b, ctx)
-            if b_str and b_str not in ("object", ""):
-                bases.append(b_str)
-        return bases
-    for b in cls.__bases__:
-        if b is object:
-            continue
-        if b is tuple and is_namedtuple(cls):
-            bases.append(bind_written_name("NamedTuple", ctx))
-            continue
-        text = annotation_to_str(b, ctx)
-        if _unnameable_base(b, cls, ctx):
-            bases.extend(n for n in _plain_base_names(b, ctx) if n not in bases)
-        elif text == cls.__name__ and b is not cls:
-            bases.extend(_plain_base_names(b, ctx))
-        else:
-            bases.append(text)
-    return bases
 
 
 def class_ast_info(cls: type, ctx: StubContext) -> ClassInfo | None:
@@ -233,110 +108,6 @@ def _class_decorators(cls: type, info: ClassInfo | None, ctx: StubContext) -> li
     return [bind_written_name(line, ctx) for line in lines]
 
 
-def _annotated_in_bases(cls: type, name: str) -> bool:
-    return any(name in get_own_annotations(base) for base in cls.__mro__[1:])
-
-
-def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: ClassInfo | None,
-                     skip: set[str]) -> list[str]:
-    """Return ``name: type`` lines for unannotated plain-valued class attributes, and ``__hash__ = None``.
-
-    Instance values are kept when the body assigned them or when the class gained them at runtime
-    (``setattr`` in a decorator or after the class).
-
-    A dataclass's ``__hash__ = None`` is only kept when the source wrote it.
-    """
-    lines: list[str] = []
-    assigned = {a.name for a in info.attributes if a.annotation_str is None} if info is not None else set()
-    written = _source_names(info)
-    decorated = {m.name: m for m in info.methods if m.decorators} if info is not None else {}
-    for name, value in list(cls.__dict__.items()):
-        if name == "__hash__" and value is None:
-            if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
-                lines.append(f"    __hash__: {bind_written_name('ClassVar', ctx)}[None]  # type: ignore[assignment]")
-            continue
-        if name in own_annotations or name in skip or name.startswith("__"):
-            continue
-        if hidden(name, ctx.config):
-            continue
-        if _annotated_in_bases(cls, name) or not declarable(name):
-            continue
-        if type(value) in _PLAIN_VALUE_TYPES:
-            lines.append(f"    {name}: {type(value).__name__}")
-        elif (name in assigned or (info is not None and name not in written)) and _is_instance_value(value):
-            lines.append(f"    {name}: {annotation_to_str(type(value), ctx)}")
-        elif name in decorated and replaced_by_instance(value) and "<" not in type(value).__qualname__:
-            preset = preset_method_lines(cls, value, decorated[name], ctx)
-            lines.extend(preset if preset is not None else [f"    {name}: {_replacement_type(cls, value, ctx)}"])
-    return lines
-
-
-def _replacement_type(cls: type, value: object, ctx: StubContext) -> str:
-    """The declared type of a method a decorator replaced: its class, or ``Incomplete`` for another module's private class.
-
-    A private class from elsewhere has no name the stub can import (sqlalchemy declares its descriptor as
-    ``property`` for type checkers and binds the real class only at runtime).
-    """
-    kind = type(value)
-    if kind.__module__ != cls.__module__ and kind.__name__.startswith("_"):
-        Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
-        return "Incomplete"
-    return annotation_to_str(kind, ctx)
-
-
-def _source_names(info: ClassInfo | None) -> set[str]:
-    """Every name the class body binds; a value outside this set was set on the class at runtime."""
-    if info is None:
-        return set()
-    groups = (info.attributes, info.methods, info.classes, info.instance_attributes)
-    return {item.name for group in groups for item in group}
-
-
-def _is_instance_value(value: object) -> bool:
-    """True for an instance of a non-builtin class that is not a function, class, module or method wrapper.
-
-    Only ``type(value)`` is consulted: ``isinstance`` reads ``__class__``, which lazy proxies (Django's
-    ``LazyObject``) answer by setting themselves up.
-    """
-    kind = type(value)
-    if "<" in kind.__qualname__ or any(hasattr(kind, d) for d in ("__get__", "__set__", "__delete__")):
-        return False
-    return kind.__module__ != "builtins" and not issubclass(kind, (
-        type, _builtin_types.ModuleType, _builtin_types.FunctionType, staticmethod, classmethod, property,
-        functools.partial))
-
-
-_TYPED_ENUM_BASES = frozenset({"IntEnum", "StrEnum", "IntFlag", "ReprEnum"})
-
-
-def _mixin_enum_new(cls: type, ctx: StubContext) -> list[str]:
-    """``def __new__(cls, value: str) -> Self`` for an enum mixing in a builtin type (``class Kind(str, Enum)``).
-
-    Without it the stub's ``__new__`` is the mixin's (``str(object=...)``), which disagrees with the enum's
-    ``__new__(cls, value)``; typeshed declares the same for ``StrEnum`` / ``IntEnum``, so those are skipped.
-    """
-    own_new = cls.__dict__.get("__new__")
-    defined = own_new is not None and own_new is not getattr(enum.Enum, "__new__", None)  # enum sets Enum.__new__
-    if defined or any(b.__name__ in _TYPED_ENUM_BASES for b in cls.__mro__[1:]):
-        return []
-    mixin = next((b for b in cls.__mro__[1:] if b.__module__ == "builtins" and b is not object), None)
-    if mixin is None:
-        return []
-    Binder(ctx).record_import("Self", "from typing_extensions import Self", overwrite=False)
-    return [f"    def __new__(cls, value: {mixin.__name__}) -> Self: ..."]
-
-
-def _enum_member_lines(cls: type, ctx: StubContext) -> list[str]:
-    """Return ``NAME = value`` per enum member and ``ALIAS = NAME`` per alias."""
-    lines: list[str] = []
-    for name, member in cls.__members__.items():
-        if member.name != name and isinstance(member.name, str):
-            lines.append(f"    {name} = {member.name}")
-        else:
-            lines.append(f"    {name} = {render_default(member._value_, ctx)}")
-    return lines
-
-
 def _method_stubs(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubContext, skip: set[str]) -> list[str]:
     """Return the stubs of the nested classes and methods, overloads taken from the source; *skip* names are left out."""
     stubs = [
@@ -373,7 +144,7 @@ def _method_stubs(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubConte
         if stub:
             stubs.append(stub)
     done = set(method_names) | set(skip) | set(vars(cls))
-    for base in _unnameable_ancestors(cls, ctx):  # their members exist on cls but no stub can show the base
+    for base in unnameable_ancestors(cls, ctx):  # their members exist on cls but no stub can show the base
         for mn in stub_method_names(base, None, False, ctx):
             if mn in done or not declarable(mn):
                 continue
@@ -382,20 +153,6 @@ def _method_stubs(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubConte
             if stub:
                 stubs.append(stub)
     return stubs
-
-
-def _unnameable_ancestors(cls: type, ctx: StubContext) -> list[type]:
-    """The bases the stub replaces by their ancestors (Django's ``BaseManager.from_queryset(QuerySet)``), nearest
-    first; each holds members that would otherwise vanish from the stub."""
-    found: list[type] = []
-    pending = list(cls.__bases__)
-    while pending:
-        base = pending.pop(0)
-        if base is object or base in found or not _unnameable_base(base, cls, ctx):
-            continue
-        found.append(base)
-        pending.extend(base.__bases__)
-    return found
 
 
 def generate_class_stub(cls: type, ctx: StubContext) -> str:
@@ -438,7 +195,7 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
     include_docs = getattr(ctx.config, "include_docstrings", False)
 
     lines = _class_decorators(cls, info, ctx)
-    bases = _base_names(cls, ctx, info)
+    bases = base_names(cls, ctx, info)
     if info is not None and info.type_params:
         bases = [b for b in bases if not b.startswith("Generic[")]
     base_str = f"({', '.join(bases)})" if bases else ""
@@ -448,8 +205,8 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
     skip = branched_names(info)
     field_lines: list[str] = []
     if is_enum(cls):
-        field_lines.extend(_enum_member_lines(cls, ctx))
-        field_lines.extend(_mixin_enum_new(cls, ctx))
+        field_lines.extend(enum_member_lines(cls, ctx))
+        field_lines.extend(mixin_enum_new(cls, ctx))
     if is_dc:
         emit_dataclass_annotations(own_annotations, ctx, field_lines, cls=cls, info=info)
     else:
@@ -463,10 +220,10 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
             value = next((a.value_repr for a in info.attributes if a.name == attr_name), None) if info else None
             field_lines.append(f"    {attr_name}: {text}{bare_final_default(text, value)}")
     if is_attrs(cls):
-        field_lines.extend(_typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx, info=info), info, ctx))
+        field_lines.extend(typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx, info=info), info, ctx))
     presets: dict[str, list[str]] = {}
     if not is_enum(cls):
-        field_lines.extend(_attribute_lines(cls, own_annotations, ctx, info, skip))
+        field_lines.extend(live_attribute_lines(cls, own_annotations, ctx, info, skip))
         declared = declared_names(field_lines, info) | set(own_annotations)
         presets = preset_assignment_lines(info, declared, ctx)
         field_lines.extend(source_attribute_lines(info, declared | set(presets), ctx))
@@ -533,14 +290,3 @@ def _has_doc(cls: type) -> bool:
     return bool(doc and doc.strip())
 
 
-def _typed_attrs_fields(lines: list[str], info: Any, ctx: StubContext) -> list[str]:
-    """Fill the ``Any`` of runtime ``attrs`` field lines with the type the source harvest infers."""
-    if info is None:
-        return lines
-    inferred = dict(line.strip().split(": ", 1) for line in static_attrs_fields(info, ctx, "    ", set()) if ": " in line)
-    out = []
-    for line in lines:
-        name, _, text = line.strip().partition(": ")
-        better = inferred.get(name)
-        out.append(f"    {name}: {better}" if text == "Any" and better and better != "Any" else line)
-    return out
