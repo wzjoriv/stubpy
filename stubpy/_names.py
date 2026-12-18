@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from stubpy._constants import INTERPRETER_DUNDERS
+
 
 def is_private_name(name: str) -> bool:
     """Return ``True`` for a ``_name`` that is not a dunder.
@@ -15,6 +17,22 @@ def is_private_name(name: str) -> bool:
     (True, False, False)
     """
     return name.startswith("_") and not (name.startswith("__") and name.endswith("__"))
+
+
+def is_dunder(name: str) -> bool:
+    """Return ``True`` for a ``__name__``."""
+    return len(name) > 4 and name.startswith("__") and name.endswith("__")
+
+
+def declared_dunder(name: str) -> bool:
+    """Return ``True`` for a dunder a class declares as a member: any but the ones the interpreter manages.
+
+    Examples
+    --------
+    >>> declared_dunder("__array__"), declared_dunder("__eq__"), declared_dunder("__weakref__")
+    (True, True, False)
+    """
+    return is_dunder(name) and name not in INTERPRETER_DUNDERS
 
 
 def is_private_module(name: str) -> bool:

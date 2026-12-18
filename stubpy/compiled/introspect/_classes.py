@@ -8,7 +8,8 @@ import inspect
 import types
 from typing import Any
 
-from stubpy._constants import POS_KW, PUBLIC_DUNDERS
+from stubpy._constants import POS_KW
+from stubpy._names import declared_dunder, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, VariableInfo
 from stubpy.compiled._constants import BINDING_ROOT_MODULES, COMPILED_ENUM_INTERNALS, COMPILED_SKIP_MEMBERS
 from stubpy.state.diagnostics import Stage
@@ -124,8 +125,8 @@ def _own_doc(cls: type) -> str | None:
 def _visible(name: str, scope: Scope) -> bool:
     if name in COMPILED_SKIP_MEMBERS:
         return False
-    if name.startswith("__") and name.endswith("__"):
-        return name in PUBLIC_DUNDERS
+    if is_dunder(name):
+        return declared_dunder(name)
     return scope.include_private or not name.startswith("_")
 
 

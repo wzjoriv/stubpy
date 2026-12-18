@@ -203,7 +203,7 @@ def generate_method_stub(
         return cached_property_stub(method_name, raw, ctx, indent)
     is_abstract = is_abstract_method(raw)
     if isinstance(raw, property):
-        return property_stub(cls, method_name, raw, ctx, indent, is_abstract)
+        return property_stub(cls, method_name, raw, ctx, indent, is_abstract, _type_ignore(cls, method_name, method_info))
     branched = branch_overloads(method_info, ctx, lambda info: _method_stub(
         cls, method_name, raw, info, ctx, indent, class_info, is_abstract).split("\n"))
     if branched is not None:

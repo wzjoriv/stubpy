@@ -51,8 +51,9 @@ def _lambda_getter_type(cls: type, name: str, fget: Any, ctx: StubContext) -> st
 
 
 def property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
-                   indent: str, is_abstract: bool) -> str:
-    """Emit ``@property`` plus ``@name.setter`` / ``@name.deleter`` found anywhere in the MRO."""
+                   indent: str, is_abstract: bool, type_ignore: str | None = None) -> str:
+    """Emit ``@property`` plus ``@name.setter`` / ``@name.deleter`` found anywhere in the MRO; *type_ignore* is the
+    getter's written ``# type: ignore[...]``."""
     complete_prop = find_property_mro(cls, method_name) or raw
 
     ret_str = hint_text(complete_prop.fget, "return", ctx) if complete_prop.fget is not None else ""
@@ -63,7 +64,7 @@ def property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
     lines: list[str] = [f"{indent}@property"]
     if is_abstract:
         lines.append(f"{indent}@{bind_written_name('abstractmethod', ctx)}")
-    lines.append(f"{indent}def {method_name}(self){ret_part}: ...")
+    lines.append(f"{indent}def {method_name}(self){ret_part}: ...{f'  {type_ignore}' if type_ignore else ''}")
 
     if complete_prop.fset is not None:
         lines.append(f"{indent}@{method_name}.setter")

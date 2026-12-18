@@ -6,7 +6,7 @@ from __future__ import annotations
 import ast
 
 from stubpy._constants import ENUM_BASE_NAMES
-from stubpy._names import hidden
+from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
 from stubpy.resolve.static import literal_default
 from stubpy.state.context import StubContext
@@ -53,10 +53,10 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
         if name == "__hash__" and attr.value_repr == "None":
             lines.append(f"{indent}__hash__: {bind_written_name('ClassVar', ctx)}[None]  # type: ignore[assignment]")
             continue
-        if (name.startswith("__") and attr.annotation_str is None) or (
+        if (is_dunder(name) and not declared_dunder(name) and attr.annotation_str is None) or (
                 is_enum and name.startswith("_") and name.endswith("_")):
-            continue  # an annotated dunder (``__dataclass_fields__: ClassVar[...]``) is a declaration: keep it
-        if hidden(name, ctx.config) and not is_enum and not (name.startswith("__") and name.endswith("__")):
+            continue  # an annotated dunder (``__slots__: ClassVar[...]``) is a declaration: keep it
+        if hidden(name, ctx.config) and not is_enum and not is_dunder(name):
             continue
         if is_enum and attr.annotation_str is None:
             lines.append(_enum_member_line(attr, members, indent))

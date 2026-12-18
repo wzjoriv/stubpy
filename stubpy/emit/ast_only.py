@@ -6,8 +6,7 @@ from __future__ import annotations
 import ast
 import dataclasses
 
-from stubpy._constants import PUBLIC_DUNDERS
-from stubpy._names import hidden
+from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
 from stubpy.emit.typetext import Binder, bind_written_name, class_scope, rebind
@@ -140,7 +139,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
 def keeps_method(name: str, ctx: StubContext) -> bool:
     """Return whether a method belongs in a stub.
 
-    Public dunders are kept; private names only when ``include_private`` is set.
+    Dunders are kept unless the interpreter manages them; private names only when ``include_private`` is set.
 
     Parameters
     ----------
@@ -159,8 +158,8 @@ def keeps_method(name: str, ctx: StubContext) -> bool:
     >>> keeps_method("__init__", StubContext()), keeps_method("_helper", StubContext())
     (True, False)
     """
-    if name.startswith("__") and name.endswith("__"):
-        return name in PUBLIC_DUNDERS
+    if is_dunder(name):
+        return declared_dunder(name)
     return not hidden(name, ctx.config)
 
 
@@ -215,7 +214,45 @@ def method_lines(ci: ClassInfo, ctx: StubContext, indent: str, owner: ClassInfo 
                 lines.extend(accessor[0])
                 minfo = accessor[1]
             lines.extend(emit_method_from_ast(minfo, ctx, indent, owner))
+    for alias in _method_aliases(ci, ctx):
+        if keeps_method(alias.name, ctx):
+            lines.extend(emit_method_from_ast(alias, ctx, indent, owner))
     return lines
+
+
+def _method_aliases(ci: ClassInfo, ctx: StubContext) -> list[FunctionInfo]:
+    """The class-body aliases of methods (``__call__ = apply``, ``name = Base.method``), each as the aliased
+    method renamed; overloads come along."""
+    own: dict[str, list[FunctionInfo]] = {}
+    for m in ci.methods:
+        own.setdefault(m.name, []).append(m)
+    aliases: list[FunctionInfo] = []
+    for attr in ci.attributes:
+        if attr.annotation_str is not None or attr.name in own:
+            continue
+        variants = _aliased(attr.value_repr or "", own, ctx)
+        if variants:
+            own[attr.name] = [dataclasses.replace(v, name=attr.name) for v in variants]
+            aliases.extend(v for v in own[attr.name] if not v.hint_ignore)
+    return aliases
+
+
+def _aliased(value: str, own: dict[str, list[FunctionInfo]], ctx: StubContext) -> list[FunctionInfo]:
+    """The variants of the method *value* names: one of the class's own, or ``Class.method`` of a module class."""
+    try:
+        node = ast.parse(value, mode="eval").body
+    except SyntaxError:
+        return []
+    if isinstance(node, ast.Name):
+        found = own.get(node.id, [])
+    elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and ctx.symbol_table is not None:
+        sym = ctx.symbol_table.get_class(node.value.id)
+        methods = sym.ast_info.methods if sym is not None and sym.ast_info is not None else []
+        found = [m for m in methods if m.name == node.attr]
+    else:
+        return []
+    overloads = [m for m in found if m.is_overload]
+    return overloads or found[-1:]
 
 
 def _nested_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:

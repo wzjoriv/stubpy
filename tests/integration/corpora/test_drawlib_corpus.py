@@ -1079,3 +1079,32 @@ def test_aliases_of_a_private_package_stay_names_in_its_modules(mode, request):
     assert "def joints(chain: Chain) -> list[Joint]: ..." in text
     assert "last: Joint | None" in text and "chain: Chain\n" in text
     assert "Sequence" not in text
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_class_body_alias_takes_the_aliased_methods_signature(corpus, source_only, imports):
+    stub = _stub((corpus if imports == "all" else source_only)[1], "filters.pyi")
+    body = _section(stub, "class Filter")
+    assert "    def __call__(self, data: bytes) -> bytes: ...\n    def run(self, data: bytes) -> bytes: ...\n" in body
+    assert "    @staticmethod\n    def passthrough(data: bytes) -> bytes: ..." in body
+    assert "    @classmethod\n    def create(cls, level: int) -> Filter: ..." in body
+    assert "    def name(self, label: str) -> str: ..." in body
+    assert "def __rmul__(self, factor: float) -> Length: ..." in _stub(
+        (corpus if imports == "all" else source_only)[1], "attributes/length.pyi")
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_dunders_the_class_body_defines_are_kept(corpus, source_only, imports):
+    body = one_line(_section(_stub((corpus if imports == "all" else source_only)[1], "grids.pyi"), "class Grid"))
+    assert "__array_priority__: int" in body
+    assert "def __array__(self, dtype: Any = None, copy: bool | None = None) -> list[float]: ..." in body
+    assert "def __array_function__(self, func: Any, types: Any, args: Any, kwargs: Any) -> Any: ..." in body
+    assert "def __array_ufunc__(self, ufunc: Any, method: str, *inputs: Any, **kwargs: Any) -> Any: ..." in body
+    assert "def __matmul__(self, other: Grid) -> Grid: ..." in body
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_written_type_ignore_on_an_overriding_property_is_kept(corpus, source_only, imports):
+    stub = _stub((corpus if imports == "all" else source_only)[1], "runtime.pyi")
+    assert "    @property\n    def __class__(self) -> type: ...  # type: ignore[override]" in stub
+    assert "class _LazySettings:\n    def __getattribute__(self, name: str) -> Any: ..." in stub
