@@ -4,11 +4,15 @@ The last gate before a stub is written: no name in it is left unbound.
 Every emit path should only produce bound names; this pass guarantees it for the finished text. A type
 position naming something the stub never binds becomes ``Incomplete``, a default becomes ``...``, a
 decorator is dropped and a plain assignment becomes ``name: Incomplete``.
+
+By design nothing reaches it unbound, so a replacement is a stubpy bug: the stub stays valid, and a
+:class:`LastGateWarning` says so (the test suite turns it into a failure).
 """
 from __future__ import annotations
 
 import ast
 import builtins
+import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -19,6 +23,10 @@ from stubpy.state.diagnostics import Stage
 
 _BUILTINS = frozenset(dir(builtins)) | {"__file__", "__name__", "__doc__", "__path__", "__package__", "__spec__"}
 INCOMPLETE = "Incomplete"
+
+
+class LastGateWarning(RuntimeWarning):
+    """The last gate replaced a name an emit path left unbound: a stubpy bug, worth reporting."""
 
 
 @dataclass(frozen=True)
@@ -260,6 +268,8 @@ def bound_stub(body: str, header_for: Callable[[str], str], ctx: StubContext, wh
     body, names = bind_or_replace(body, header)
     if not names:
         return header, body
-    ctx.diagnostics.warning(Stage.GENERATOR, where, f"names the stub cannot bind were replaced: {', '.join(names)}")
+    message = f"names the stub cannot bind were replaced: {', '.join(names)}"
+    ctx.diagnostics.warning(Stage.GENERATOR, where, message)
+    warnings.warn(f"{where}: {message} (a stubpy bug; the stub stays valid)", LastGateWarning, stacklevel=2)
     Binder(ctx).record_import(INCOMPLETE, f"from _typeshed import {INCOMPLETE}", overwrite=False)
     return header_for(body), body

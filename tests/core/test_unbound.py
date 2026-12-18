@@ -1,7 +1,10 @@
 """The last gate: a finished stub never names something it does not bind."""
 from __future__ import annotations
 
-from stubpy.core._stubtext.unbound import bind_or_replace
+import pytest
+
+from stubpy.core._stubtext.unbound import LastGateWarning, bind_or_replace, bound_stub
+from stubpy.state.context import StubContext
 
 
 def test_type_positions_become_incomplete_and_defaults_ellipsis():
@@ -44,3 +47,16 @@ def test_member_a_closed_stub_class_lacks_is_replaced():
 def test_member_of_a_class_with_bases_is_left_alone():
     body = "class Base: ...\nclass Child(Base): ...\ndef h() -> Child.Inherited: ...\n"
     assert bind_or_replace(body) == (body, [])
+
+
+def test_a_replacement_is_reported_as_a_stubpy_bug_but_the_stub_stays_valid():
+    ctx = StubContext()
+    with pytest.warns(LastGateWarning, match="Gone"):
+        _, body = bound_stub("def f() -> Gone: ...\n", lambda _: "", ctx, "m.py")
+    assert body == "def f() -> Incomplete: ...\n"
+    assert any("cannot bind" in d.message for d in ctx.diagnostics)
+
+
+def test_nothing_to_replace_warns_nothing(recwarn):
+    bound_stub("def f() -> int: ...\n", lambda _: "", StubContext(), "m.py")
+    assert not recwarn.list

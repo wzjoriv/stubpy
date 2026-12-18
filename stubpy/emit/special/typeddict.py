@@ -9,7 +9,7 @@ import typing
 from typing import Any
 
 from stubpy.emit.annotations.source import member_text, written_annotation
-from stubpy.emit.typetext import Binder, MemberKind, bind_own_imports
+from stubpy.emit.typetext import Binder, MemberKind, bind_written_name, bind_written_names
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -110,7 +110,7 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
     suffix = ", total=False" if not total else ""
     fields: list[tuple[str, str]] = []
     lines = [f"class {cls.__name__}(TypedDict{_generic_base(cls, ctx)}{suffix}):"]
-    bind_own_imports("TypedDict", ctx)
+    bind_written_name("TypedDict", ctx)
 
     raw = get_own_annotations(cls)
     try:
@@ -144,8 +144,8 @@ def emit_typeddict_stub(cls: type, ctx: StubContext) -> str:
         text = member_text(MemberKind.FIELD, declaring, written_annotation(written, field_name),
                            _strip_qualifiers(field_type), ctx, owner=None if declaring is cls else declaring)
         text = _qualified(text, qualifiers) if text else text
-        Binder(ctx).record_written(qualifiers)
-        fields.append((field_name, text or bind_own_imports("Any", ctx)))
+        bind_written_names(qualifiers, ctx)
+        fields.append((field_name, text or bind_written_name("Any", ctx)))
 
     if all(declarable(name) for name, _ in fields):
         return "\n".join(lines + [f"    {name}: {text}" for name, text in fields])

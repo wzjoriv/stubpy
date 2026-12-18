@@ -18,7 +18,7 @@ from .annotations.source import return_text
 from .decorators import decorator_base_name, stub_decorator
 from .docstrings import docstring_block
 from .signature import generic_name, render_params, with_separators
-from .typetext import bind_own_imports
+from .typetext import bind_written_name
 
 
 def generate_overload_group_stub(group: OverloadGroup, ctx: StubContext) -> str:
@@ -108,4 +108,4 @@ def _variant_decorators(sym: FunctionSymbol, ctx: StubContext) -> list[str]:
         if kept is not None and decorator_base_name(kept) in FUNCTION_SOURCE_DECORATORS | {"overload"}:
             lines.append(f"@{kept}")
     lines = lines if "@overload" in lines else ["@overload", *lines]
-    return [bind_own_imports(line, ctx) for line in lines]
+    return [bind_written_name(line, ctx) for line in lines]

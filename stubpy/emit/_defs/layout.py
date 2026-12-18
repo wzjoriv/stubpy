@@ -10,7 +10,7 @@ from typing import Any
 
 from stubpy.state.diagnostics import Stage
 
-from ..typetext import Binder
+from ..typetext import bind_written_names
 
 
 def comment_start(text: str) -> int | None:
@@ -193,6 +193,6 @@ def hinted_def(indent: str, keyword: str, name: str, text: str, ctx: Any, body: 
         return None
     assert isinstance(fn, ast.FunctionDef)
     written = [fn.args] + ([fn.returns] if fn.returns is not None else [])
-    Binder(ctx).record_written({n.id for part in written for n in ast.walk(part) if isinstance(n, ast.Name)})
+    bind_written_names({n.id for part in written for n in ast.walk(part) if isinstance(n, ast.Name)}, ctx)
     line = f"{indent}{keyword} {name}{text}"
     return [f"{line}: ..."] if body == "..." else [f"{line}:", f"{indent}    {body}"]

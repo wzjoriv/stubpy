@@ -16,7 +16,7 @@ from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
-from stubpy.emit.typetext import Binder, MemberKind, bind_own_imports, written_type
+from stubpy.emit.typetext import Binder, MemberKind, bind_written_name, written_type
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -78,7 +78,7 @@ def _base_names(cls: type, ctx: StubContext, info: ClassInfo | None = None) -> l
     """Return the base-class strings, a metaclass keyword and the source's ``__init_subclass__`` keywords."""
     keywords = [b for b in info.bases if _is_class_keyword(b)] if info is not None else []
     for keyword in keywords:
-        bind_own_imports(keyword.partition("=")[2], ctx)
+        bind_written_name(keyword.partition("=")[2], ctx)
     return _with_source_subscripts(_plain_base_names(cls, ctx), info, ctx) + _metaclass_keyword(cls, ctx) + keywords
 
 
@@ -148,7 +148,7 @@ def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
             if b is object:
                 continue
             if b is typed_dict:
-                bases.append(bind_own_imports("TypedDict", ctx))
+                bases.append(bind_written_name("TypedDict", ctx))
                 continue
             b_str = annotation_to_str(b, ctx)
             if b_str and b_str not in ("object", ""):
@@ -158,7 +158,7 @@ def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
         if b is object:
             continue
         if b is tuple and is_namedtuple(cls):
-            bases.append(bind_own_imports("NamedTuple", ctx))
+            bases.append(bind_written_name("NamedTuple", ctx))
             continue
         text = annotation_to_str(b, ctx)
         if _unnameable_base(b, cls, ctx):
@@ -230,7 +230,7 @@ def _class_decorators(cls: type, info: ClassInfo | None, ctx: StubContext) -> li
     for dec in source:
         if decorator_base_name(dec) in _AST_ONLY_CLASS_DECORATORS and f"@{dec}" not in lines:
             lines.append(f"@{dec}")
-    return [bind_own_imports(line, ctx) for line in lines]
+    return [bind_written_name(line, ctx) for line in lines]
 
 
 def _annotated_in_bases(cls: type, name: str) -> bool:
@@ -253,7 +253,7 @@ def _attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: C
     for name, value in list(cls.__dict__.items()):
         if name == "__hash__" and value is None:
             if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
-                lines.append(f"    __hash__: {bind_own_imports('ClassVar', ctx)}[None]  # type: ignore[assignment]")
+                lines.append(f"    __hash__: {bind_written_name('ClassVar', ctx)}[None]  # type: ignore[assignment]")
             continue
         if name in own_annotations or name in skip or name.startswith("__"):
             continue
