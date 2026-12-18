@@ -90,7 +90,6 @@ def render(logo: Any, variants: dict[str, dict[str, Any]], png_sizes: list[int],
     """
     try:
         import svgwriter
-        from svgwriter.export import export
     except ImportError as exc:
         typer.echo(MISSING, err=True)
         raise typer.Exit(2) from exc
@@ -112,11 +111,11 @@ def render(logo: Any, variants: dict[str, dict[str, Any]], png_sizes: list[int],
             files[f"{stem}-{size}.png"] = doc.export("png", size=size)
         if "ico" in formats:
             ico_sizes = tuple(sorted(s for s in png_sizes if s <= ICO_MAX_SIZE))
-            files[f"{stem}.ico"] = export(doc, "ico", **({"sizes": ico_sizes} if ico_sizes else {}))
+            files[f"{stem}.ico"] = doc.export("ico", **({"sizes": ico_sizes} if ico_sizes else {}))
         if "icns" in formats:
-            files[f"{stem}.icns"] = export(doc, "icns")
+            files[f"{stem}.icns"] = doc.export("icns")
         if main and "favicon" in formats:
-            files["favicon.ico"] = export(doc, "ico", sizes=FAVICON_SIZES)
+            files["favicon.ico"] = doc.export("ico", sizes=FAVICON_SIZES)
             files["apple-touch-icon.png"] = doc.export("png", size=APPLE_TOUCH_SIZE)
         if main and "webmanifest" in formats:
             icons = [{"src": f"{stem}-{s}.png", "sizes": f"{s}x{s}", "type": "image/png"} for s in MANIFEST_SIZES]
@@ -124,7 +123,7 @@ def render(logo: Any, variants: dict[str, dict[str, Any]], png_sizes: list[int],
     return files
 
 
-def _ios(doc: Any, export: Any) -> dict[str, bytes]:
+def _ios(doc: Any) -> dict[str, bytes]:
     files, images = {}, []
     for points, scale, idiom in IOS_ICONS:
         pixels = round(points * scale)
@@ -136,17 +135,17 @@ def _ios(doc: Any, export: Any) -> dict[str, bytes]:
     return files
 
 
-def _android(doc: Any, export: Any) -> dict[str, bytes]:
+def _android(doc: Any) -> dict[str, bytes]:
     files = {f"android/mipmap-{density}/ic_launcher.png": doc.export("png", size=size)
              for density, size in ANDROID_DENSITIES.items()}
     files["android/play-store-icon.png"] = doc.export("png", size=ANDROID_STORE_SIZE)
     return files
 
 
-def _desktop(doc: Any, export: Any) -> dict[str, bytes]:
+def _desktop(doc: Any) -> dict[str, bytes]:
     files = {f"desktop/hicolor/{s}x{s}/apps/{STEM}.png": doc.export("png", size=s) for s in DESKTOP_SIZES}
-    files[f"desktop/{STEM}.ico"] = export(doc, "ico", sizes=tuple(s for s in DESKTOP_SIZES if s <= ICO_MAX_SIZE))
-    files[f"desktop/{STEM}.icns"] = export(doc, "icns")
+    files[f"desktop/{STEM}.ico"] = doc.export("ico", sizes=tuple(s for s in DESKTOP_SIZES if s <= ICO_MAX_SIZE))
+    files[f"desktop/{STEM}.icns"] = doc.export("icns")
     files[f"desktop/hicolor/scalable/apps/{STEM}.svg"] = doc.export("svg").encode("utf-8")
     return files
 
@@ -157,13 +156,11 @@ PRESETS = ("web", *PLATFORMS)
 
 def render_presets(logo: Any, presets: list[str]) -> dict[str, bytes]:
     """Platform icon sets (``ios``, ``android``, ``desktop``) of the default variant, as file name -> bytes."""
-    from svgwriter.export import export
-
     doc = logo()
     files: dict[str, bytes] = {}
     for preset in presets:
         if preset in PLATFORMS:
-            files.update(PLATFORMS[preset](doc, export))
+            files.update(PLATFORMS[preset](doc))
     return files
 
 
