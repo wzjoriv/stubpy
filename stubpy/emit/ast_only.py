@@ -9,12 +9,13 @@ import dataclasses
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
-from stubpy.emit.typetext import Binder, bind_written_name, class_scope, rebind
+from stubpy.emit.typetext import Binder, accept, bind_written_name, class_scope, rebind
 from stubpy.state.context import StubContext
 
 from ._defs.ast_params import params_from_raw
 from ._defs.branch_overloads import branch_overloads
 from ._defs.inferred import documented_types, inferred_return_text
+from ._defs.inherited import static_inherited
 from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
 from ._defs.reads import with_reads
@@ -99,14 +100,19 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
 
     raw_anns = minfo.raw_arg_annotations or {}
     inferred = getattr(minfo, "raw_arg_inferred_types", {}) or {}
-    ret_str = minfo.hint_returns or return_text(minfo.raw_return_annotation, ctx) or (
+    documented = documented_types(None, minfo, ctx)
+    inherited = static_inherited(minfo, owner, ctx)
+    ret_str = minfo.hint_returns or return_text(minfo.raw_return_annotation, ctx)
+    if not ret_str and not documented.returns and inherited is not None:
+        ret_str = accept(inherited.returns(), ctx) or ""
+    ret_str = ret_str or (
         structural_return(minfo) or (ASYNC_ITERATOR_RETURN if minfo.is_async_generator else "")
     ) or (dunder_return(minfo.name) if owner is not None else "") or inferred_return_text(
         minfo, ctx, owner.name if owner is not None else None)
-    documented = documented_types(None, minfo, ctx)
     ret_str = ret_str or documented.returns or ""
 
     raw_params = list(minfo.raw_params)
+    own = {rp.name for rp in raw_params}
     receiver = ""
     if not is_sta and raw_params and raw_params[0].kind in ("POSITIONAL_ONLY", "POSITIONAL_OR_KEYWORD"):
         receiver = raw_anns.get(raw_params[0].name) or ""
@@ -127,6 +133,8 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
         raw_ann_override=raw_anns.get(raw_key(p)),
         docstring_type=documented.params.get(p.name),
         inferred_type=inferred.get(p.name) or protocol.get(p.name),
+        inherited=None if inherited is None or p.name not in own or raw_anns.get(raw_key(p))
+        or isinstance(p.annotation, str) or p.name in documented.params else inherited.param(p),
     ))
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
 

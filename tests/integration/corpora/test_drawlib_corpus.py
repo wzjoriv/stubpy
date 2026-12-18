@@ -1122,3 +1122,31 @@ def test_methods_made_by_assignment_keep_their_docstrings():
     stub = _section(stubpy.render(CORPUS / "gauges.py", config=Config(include_docstrings=True)).text, "class Gauge")
     assert 'def knob(self: Gauge) -> Knob:\n        """Add a knob to the gauge and return it."""' in stub
     assert 'def dial(self) -> Knob:\n        """A setting of a :class:`Gauge`."""' in stub
+
+
+@pytest.mark.parametrize("mode", ["corpus", "source_only"])
+def test_untyped_overrides_inherit_base_types(mode, request):
+    text = _stub(request.getfixturevalue(mode)[1], "brushes/strokes.pyi")
+    pen, quill, air = _section(text, "class Pen("), _section(text, "class Quill("), _section(text, "class Airbrush(")
+    assert "def __init__(self, width, nib: int = 1) -> None" in pen
+    assert one_line(_method(pen, "stroke")) == (
+        "def stroke(self, length: float, *points: tuple[float, float], color: Color | None = None, "
+        "**options: str) -> Color: ...")
+    assert "def blot(self, size: int, /) -> bool" in pen
+    assert 'smear: str = "soft"' in quill and "length: float," in quill and ") -> Color" in quill
+    assert "def blot(self, amount, /) -> bool" in quill
+    assert "length: object," in air and ") -> Color" in air
+    assert "from ..color import Color" in text
+    seal = _section(text, "class SealStamp(")
+    assert "def imprint(self, value: int) -> int" in seal
+    assert "def imprint_all(self, values): ..." in seal
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_docstring_typed_base_and_the_switch(imports, tmp_path):
+    out = tmp_path / "on"
+    stubpy.generate(str(CORPUS / "brushes"), str(out), config=Config(imports=imports, infer_types=True))
+    assert "def press(self, force: float) -> int" in next(out.rglob("strokes.pyi")).read_text(encoding="utf-8")
+    off = tmp_path / "off"
+    stubpy.generate(str(CORPUS / "brushes"), str(off), config=Config(imports=imports, inherit_types=False))
+    assert "def stroke(self, length, *points" in one_line(next(off.rglob("strokes.pyi")).read_text(encoding="utf-8"))
