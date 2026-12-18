@@ -165,6 +165,14 @@ See :doc:`../guides/output`.
      - ``--resolve-args``, ``--no-resolve-args``
      - Expand ``*args`` into the positional parameters it is forwarded to.
 
+   * - .. _config-inherit_types:
+
+       ``inherit_types``
+     - ``bool``
+     - ``true``
+     - ``--inherit-types``, ``--no-inherit-types``
+     - Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; ``false`` turns it off. See :ref:`hints-inherited-types`.
+
    * - .. _config-union_style:
 
        ``union_style``
