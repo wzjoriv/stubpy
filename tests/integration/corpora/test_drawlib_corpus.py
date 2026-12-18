@@ -1031,3 +1031,9 @@ def test_untyped_alias_the_stub_leaves_out_does_not_bind(source_only):
 def test_the_last_gate_replaces_nothing(corpus, source_only, imports):
     report = (corpus if imports == "all" else source_only)[0]
     assert not [str(d) for r in report.results for d in r.diagnostics if "cannot bind were replaced" in str(d)]
+
+
+def test_declaration_arguments_the_stub_cannot_name_use_their_runtime_value(corpus, source_only):
+    imported, unimported = _stub(corpus[1], "anchors.pyi"), _stub(source_only[1], "anchors.pyi")
+    assert 'PaintT = TypeVar("PaintT", bound=Color)' in imported and 'Swatch = NewType("Swatch", Color)' in imported
+    assert 'PaintT = TypeVar("PaintT", bound=Incomplete)' in unimported and "Swatch: Incomplete" in unimported and "_Base" not in unimported

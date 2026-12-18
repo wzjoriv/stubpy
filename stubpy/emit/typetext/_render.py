@@ -33,7 +33,7 @@ class MemberKind(enum.Enum):
 
 
 _BOUND_KINDS = frozenset({MemberKind.PARAM, MemberKind.RETURN, MemberKind.ATTRIBUTE, MemberKind.FIELD,
-                          MemberKind.VARIABLE, MemberKind.ALIAS_VALUE})
+                          MemberKind.VARIABLE, MemberKind.ALIAS_VALUE, MemberKind.TYPEVAR_BOUND})
 
 
 @dataclass(frozen=True)

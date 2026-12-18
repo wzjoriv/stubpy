@@ -8,7 +8,7 @@ import inspect
 import types as _builtin_types
 
 from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup, VariableSymbol
-from stubpy.emit.typetext import Binder, bind_own_imports
+from stubpy.emit.typetext import MISSING, Binder, bind_written_name, bind_written_names, written_type
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -56,20 +56,19 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     if type_str is not None and type_str.rpartition(".")[2] == "Final":
         return f"{sym.name}: {type_str} = ..."
     if type_str is None and sym.live_value is None and sym.ast_info is not None:
-        type_str = partial_annotation(sym.ast_info.value_repr)
+        partial = partial_annotation(sym.ast_info.value_repr)
         value = sym.ast_info.value_repr or ""
-        bound_method = type_str is None and _dotted(value)
-        if type_str is not None or bound_method:  # ``partial(f, ...)``, or ``get = _REG.get`` (self bound)
+        if partial is not None or _dotted(value):  # ``partial(f, ...)``, or ``get = _REG.get`` (self bound)
             stub = generate_static_partial_stub(sym.name, value, ctx)
             if stub is not None:
                 return stub
+        type_str = written_type(MemberKind.VARIABLE, partial, ctx) or None
 
     if type_str is None and (alias := _implicit_alias(sym, ctx)) is not None:
-        Binder(ctx).record_import("TypeAlias", "from typing import TypeAlias", overwrite=False)
-        return f"{sym.name}: TypeAlias = {bind_own_imports(alias, ctx)}"
+        bind_written_names(["TypeAlias"], ctx)
+        return f"{sym.name}: TypeAlias = {alias}"
     if type_str is None:
-        if sym.inferred_type_str:
-            type_str = sym.inferred_type_str
+        if sym.inferred_type_str and (type_str := written_type(MemberKind.VARIABLE, sym.inferred_type_str, ctx)):
             ctx.diagnostics.info(
                 Stage.EMIT,
                 sym.name,
@@ -77,10 +76,10 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
                 f" {'literal default' if sym.live_value is None else 'runtime value'}.",
             )
         elif (target := _rebound_function(sym, ctx)) is not None:
-            return f"{sym.name} = {bind_own_imports(target, ctx)}"
+            return f"{sym.name} = {bind_written_name(target, ctx)}"
         elif (target := _module_class(sym, ctx)) is not None:
-            Binder(ctx).record_import("TypeAlias", "from typing import TypeAlias", overwrite=False)
-            return f"{sym.name}: TypeAlias = {bind_own_imports(target, ctx)}"
+            bind_written_names(["TypeAlias"], ctx)
+            return f"{sym.name}: TypeAlias = {_class_value(sym, target, ctx)}"
         elif raw or sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ()):
             type_str = "Incomplete"
             Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
@@ -92,7 +91,17 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
             )
             return ""
 
-    return f"{sym.name}: {bind_own_imports(type_str, ctx)}"
+    return f"{sym.name}: {type_str}"
+
+
+def _class_value(sym: VariableSymbol, target: str, ctx: StubContext) -> str:
+    """The ``module.Class`` value of *sym*: its source text when it binds, else the live class, else
+    ``Incomplete``."""
+    home = ctx.module_namespace or None
+    runtime = sym.live_value if home is not None and isinstance(sym.live_value, type) else MISSING
+    member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(target, home), runtime=runtime,
+                        fallback=SourceText(target))
+    return accept(render_type(member, ctx, incomplete=True), ctx) or target
 
 
 def _implicit_alias(sym: VariableSymbol, ctx: StubContext) -> str | None:
