@@ -10,9 +10,9 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
-from ._constants import BEGIN_MARKER, END_MARKER, MANUAL_BEGIN_MARKER, MANUAL_END_MARKER
-from ._merge_manual import merge_manual
-from ._merge_regions import (
+from .._constants import BEGIN_MARKER, END_MARKER, MANUAL_BEGIN_MARKER, MANUAL_END_MARKER
+from ._manual import merge_manual
+from ._regions import (
     MergeError,
     _body,
     _distribute,
@@ -27,7 +27,7 @@ from ._merge_regions import (
     _skeleton,
     _unclosed_at_end,
 )
-from ._merge_units import Unit, generated_units, scope_body
+from ._units import Unit, generated_units, scope_body
 
 __all__ = [
     "BEGIN_MARKER",

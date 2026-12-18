@@ -3,8 +3,6 @@ Named constants of compiled-module support: C API format units, member types and
 """
 from __future__ import annotations
 
-EXTENSION_FILE_SUFFIXES: frozenset[str] = frozenset({".pyd", ".so"})
-
 COMPILED_SOURCE_SUFFIXES: tuple[str, ...] = (".pyx", ".pxd", ".c", ".cpp", ".cc", ".cxx")
 
 COMPILED_SKIP_MEMBERS: frozenset[str] = frozenset({

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from stubpy.analysis._constants import SOURCE_ROOT_NAMES
-from stubpy.compiled.detect import module_stem
+from stubpy.analysis.extension_files import module_stem
 
 from . import vfs
 

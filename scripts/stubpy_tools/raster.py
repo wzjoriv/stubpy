@@ -22,7 +22,7 @@ def raster(
     """Generate stubs for corpora/rasterlib/rasterlib into build/dev/rasterlib-stubs; non-zero on failures."""
     use_local_stubpy()
     import stubpy
-    from stubpy.compiled.detect import is_extension_file
+    from stubpy.analysis.extension_files import is_extension_file
 
     if not RASTER.is_dir():
         typer.echo(f"missing corpus: {RASTER.relative_to(ROOT)}", err=True)

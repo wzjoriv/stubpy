@@ -15,7 +15,7 @@ from ..annotations.defaults import ELLIPSIS, render_default
 from ..annotations.source import declared_type, return_text, signature_text
 from ..decorators import decorator_base_name
 from ..typetext import MemberKind, bind_written_name
-from .names import bare_final_default
+from .declarable_names import bare_final_default
 
 _FIELD_DEFAULT_BASES: frozenset[str] = frozenset({"NamedTuple"})
 

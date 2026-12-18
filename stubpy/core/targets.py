@@ -10,7 +10,7 @@ from pathlib import Path
 
 from stubpy._constants import STUB_SUFFIX
 from stubpy.analysis import vfs
-from stubpy.compiled.detect import module_stem
+from stubpy.analysis.extension_files import module_stem
 from stubpy.config.options import Config
 
 from ._stubtext.submodules import member_stub

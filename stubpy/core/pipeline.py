@@ -19,6 +19,7 @@ from stubpy.analysis.exports import (
     static_all,
     static_public_names,
 )
+from stubpy.analysis.extension_files import is_extension_file
 from stubpy.analysis.harvest import ASTSymbols, ast_harvest
 from stubpy.analysis.loader import ImportBlockedError, ModuleLoader, ModuleReplacedError, describe_load_error
 from stubpy.analysis.symbols import (
@@ -30,7 +31,6 @@ from stubpy.analysis.symbols import (
     build_symbol_table,
 )
 from stubpy.analysis.syntax import NewerSyntaxError, required_python
-from stubpy.compiled.detect import is_extension_file
 from stubpy.config.options import VersionBranches
 from stubpy.core._constants import IGNORED_MESSAGE, IMPORT_FAILED_PREFIX
 from stubpy.emit import qualify_shadowed_builtins, reexport_lines
@@ -41,6 +41,7 @@ from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
 from ._compiled import render_compiled, render_cython_source, render_live_module
+from ._header import build_header
 from ._parsed import ParsedFile, parsed_facts, source_digest
 from ._stubtext.body import emit_body
 from ._stubtext.layout import all_block, stub_text
@@ -48,7 +49,6 @@ from ._stubtext.lazy import lazy_reexports
 from ._stubtext.pyi_style import pyi_style
 from ._stubtext.unbound import bound_stub
 from ._stubtext.wrap import fit_signatures
-from .header import build_header
 
 
 class IgnoredModule(Exception):

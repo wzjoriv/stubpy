@@ -8,9 +8,8 @@ import types
 from pathlib import Path
 
 from stubpy.analysis import vfs
+from stubpy.analysis.extension_files import module_stem
 from stubpy.analysis.imports import scan_import_statements
-
-from ..detect import module_stem
 
 
 def _sibling_tree(module: types.ModuleType) -> ast.Module | None:

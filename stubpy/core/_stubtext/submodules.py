@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from stubpy._constants import STUB_SUFFIX
-from stubpy.compiled.detect import is_extension_file
+from stubpy.analysis.extension_files import is_extension_file
 
 from ..results import StubResult
 

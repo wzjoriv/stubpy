@@ -13,7 +13,7 @@ from stubpy.state.context import StubContext
 from .._source.static import bind_names, names_in, resolver_of
 from ..annotations.source import declared_type, signature_text
 from ..typetext import MemberKind, written_type
-from .names import bare_final_default, declarable
+from .declarable_names import bare_final_default, declarable
 
 _GENERIC_BASES: frozenset[str] = frozenset({"Generic", "Protocol", "typing.Generic", "typing.Protocol"})
 

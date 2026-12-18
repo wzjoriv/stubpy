@@ -7,7 +7,7 @@ import ast
 import re
 from dataclasses import dataclass
 
-from ._merge_units import Unit, names_bound
+from ._units import Unit, names_bound
 
 _MARKER_RE = re.compile(
     r"^\ufeff?(\s*)#\s*stubpy\s*:?\s*(?:((?:auto[-\s]?)?gen(?:erated)?|manual)\s*)?(begin|end)\s*$", re.IGNORECASE)

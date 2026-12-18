@@ -8,6 +8,7 @@ import dataclasses
 from stubpy._constants import FIELDS_PREFIX, VAR_KW, VAR_POS
 from stubpy.analysis.harvest.models import FunctionInfo, NonLiteralDefault
 
+from .._forward_targets import dedupe
 from .._merge import (
     ParamWithHints,
     bind_call_site,
@@ -20,7 +21,6 @@ from .._merge import (
     merge_concrete_params,
     resolved_has_kind,
 )
-from .._targets import dedupe
 from ._lookup import ClassRef, FuncRef, PartialRef, Ref, Resolver, method_ref
 from ._mro import Opaque, static_mro
 from ._raw import SourceHints, literal_default, own_params
@@ -232,7 +232,7 @@ class StaticResolver:
                  module: SourceModule, info: FunctionInfo, seen: frozenset[str],
                  merged: list[ParamWithHints], seen_names: set[str], still_kw: bool, still_pos: bool,
                  ) -> tuple[bool, bool]:
-        """Merge the parameters of each named callee, as :func:`stubpy.resolve._targets.resolve_targets` does."""
+        """Merge the parameters of each named callee, as :func:`stubpy.resolve._forward_targets.resolve_targets` does."""
         for target in names:
             if target in seen:
                 continue

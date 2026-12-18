@@ -7,9 +7,9 @@ import types
 from pathlib import Path
 
 from stubpy.analysis import vfs
+from stubpy.analysis.extension_files import is_current_abi, is_extension_file, module_stem
 from stubpy.analysis.loader import ModuleLoadError, describe_load_error, find_import_target
 from stubpy.compiled.capi import source_module
-from stubpy.compiled.detect import is_current_abi, is_extension_file, module_stem
 from stubpy.compiled.introspect import build_compiled_table
 from stubpy.compiled.pyx import synthetic_module
 from stubpy.emit import qualify_shadowed_builtins
@@ -17,13 +17,13 @@ from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
+from ._header import build_header
 from ._stubtext.body import emit_body
 from ._stubtext.layout import all_block, stub_text
 from ._stubtext.pyi_style import pyi_style
 from ._stubtext.submodules import attribute_submodules
 from ._stubtext.unbound import bound_stub
 from ._stubtext.wrap import fit_signatures
-from .header import build_header
 
 
 class ExtensionImportError(ModuleLoadError):

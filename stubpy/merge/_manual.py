@@ -6,9 +6,9 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass, field
 
-from ._constants import MANUAL_END_MARKER
-from ._merge_regions import MergeError, _parse_generated, _placeholders, _Region, _scope_of, _skeleton
-from ._merge_units import names_bound
+from .._constants import MANUAL_END_MARKER
+from ._regions import MergeError, _parse_generated, _placeholders, _Region, _scope_of, _skeleton
+from ._units import names_bound
 
 _Scope = tuple[str, ...]
 
