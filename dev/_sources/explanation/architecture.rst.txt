@@ -31,7 +31,7 @@ Data flow
        CMP --> ST
        ST --> RS["resolve<br/>**kwargs / *args back-tracing<br/>MRO, cls(), self.m(), functions"]
        RS --> EM["emit<br/>classes, functions, variables,<br/>aliases, overloads, special classes"]
-       EM --> HD["core.header<br/>typing / cross-module imports"]
+       EM --> HD["core._header<br/>typing / cross-module imports"]
        HD --> RES[("StubResult<br/>text + diagnostics")]
        RES --> OUT{"core.pipeline"}
        OUT -->|generate| W["write .pyi"]
@@ -102,9 +102,9 @@ Sub-package map
        source-only resolver (``static``).
    * - ``stubpy.emit``
      - Stub text for classes, functions, variables, aliases and overloads; signature assembly
-       (``signature``, ``_def_layout``, ``_variadic_notes``); source-only classes
-       (``ast_only``, ``_ast_params``, ``_ast_branches``); the annotation handler registry;
-       special-class forms.
+       (``signature``, ``_defs``); class members (``_members``: bases, attribute lines, properties,
+       the members a class lists); source-only classes (``ast_only``); the annotation handler
+       registry; special-class forms.
    * - ``stubpy.core``
      - Results, target resolution (``targets``, ``_target_models``, ``_target_specs``), the
        pipeline and the public ``render`` / ``generate`` / ``check`` (``api``, ``_output``).
@@ -116,7 +116,8 @@ Sub-package map
      - Compiled-module support: detection, runtime introspection, binding-tool signatures,
        C API and Cython sources, docstring sync.
    * - ``stubpy.merge``
-     - Incremental-update markers; ``_merge_regions`` finds the generated regions of a stub.
+     - Incremental-update markers; ``_regions`` finds the generated regions of a stub, ``_manual`` keeps
+       the hand-written ones.
    * - ``stubpy.hint``, ``stubpy.extend``
      - The user-facing decorators and the advanced namespace.
 
@@ -128,7 +129,7 @@ Layering rules
 --------------
 
 Dependencies flow one way: ``config`` → ``state`` → ``analysis`` → ``resolve`` → ``emit`` → ``core`` →
-``cli``. ``compiled`` sits beside ``analysis`` and ``resolve``: the two may import each other,
+``cli``. ``compiled`` sits beside ``analysis`` and ``resolve``: it builds on ``analysis`` (the extension-file helpers),
 and neither imports ``emit``, ``core`` or ``cli``.
 
 * A module or sub-package whose name starts with ``_`` belongs to its parent package only.

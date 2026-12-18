@@ -337,7 +337,7 @@ step touches the disk. That is why <code class="docutils literal notranslate"><s
     CMP --&gt; ST
     ST --&gt; RS[&quot;resolve&lt;br/&gt;**kwargs / *args back-tracing&lt;br/&gt;MRO, cls(), self.m(), functions&quot;]
     RS --&gt; EM[&quot;emit&lt;br/&gt;classes, functions, variables,&lt;br/&gt;aliases, overloads, special classes&quot;]
-    EM --&gt; HD[&quot;core.header&lt;br/&gt;typing / cross-module imports&quot;]
+    EM --&gt; HD[&quot;core._header&lt;br/&gt;typing / cross-module imports&quot;]
     HD --&gt; RES[(&quot;StubResult&lt;br/&gt;text + diagnostics&quot;)]
     RES --&gt; OUT{&quot;core.pipeline&quot;}
     OUT --&gt;|generate| W[&quot;write .pyi&quot;]
@@ -417,9 +417,9 @@ source-only resolver (<code class="docutils literal notranslate"><span class="pr
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stubpy.emit</span></code></p></td>
 <td><p>Stub text for classes, functions, variables, aliases and overloads; signature assembly
-(<code class="docutils literal notranslate"><span class="pre">signature</span></code>, <code class="docutils literal notranslate"><span class="pre">_def_layout</span></code>, <code class="docutils literal notranslate"><span class="pre">_variadic_notes</span></code>); source-only classes
-(<code class="docutils literal notranslate"><span class="pre">ast_only</span></code>, <code class="docutils literal notranslate"><span class="pre">_ast_params</span></code>, <code class="docutils literal notranslate"><span class="pre">_ast_branches</span></code>); the annotation handler registry;
-special-class forms.</p></td>
+(<code class="docutils literal notranslate"><span class="pre">signature</span></code>, <code class="docutils literal notranslate"><span class="pre">_defs</span></code>); class members (<code class="docutils literal notranslate"><span class="pre">_members</span></code>: bases, attribute lines, properties,
+the members a class lists); source-only classes (<code class="docutils literal notranslate"><span class="pre">ast_only</span></code>); the annotation handler
+registry; special-class forms.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stubpy.core</span></code></p></td>
 <td><p>Results, target resolution (<code class="docutils literal notranslate"><span class="pre">targets</span></code>, <code class="docutils literal notranslate"><span class="pre">_target_models</span></code>, <code class="docutils literal notranslate"><span class="pre">_target_specs</span></code>), the
@@ -435,7 +435,8 @@ modules.</p></td>
 C API and Cython sources, docstring sync.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stubpy.merge</span></code></p></td>
-<td><p>Incremental-update markers; <code class="docutils literal notranslate"><span class="pre">_merge_regions</span></code> finds the generated regions of a stub.</p></td>
+<td><p>Incremental-update markers; <code class="docutils literal notranslate"><span class="pre">_regions</span></code> finds the generated regions of a stub, <code class="docutils literal notranslate"><span class="pre">_manual</span></code> keeps
+the hand-written ones.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stubpy.hint</span></code>, <code class="docutils literal notranslate"><span class="pre">stubpy.extend</span></code></p></td>
 <td><p>The user-facing decorators and the advanced namespace.</p></td>
@@ -450,7 +451,7 @@ private <code class="docutils literal notranslate"><span class="pre">_constants<
 <section id="layering-rules">
 <h2>Layering rules<a class="headerlink" href="#layering-rules" title="Link to this heading">¶</a></h2>
 <p>Dependencies flow one way: <code class="docutils literal notranslate"><span class="pre">config</span></code> → <code class="docutils literal notranslate"><span class="pre">state</span></code> → <code class="docutils literal notranslate"><span class="pre">analysis</span></code> → <code class="docutils literal notranslate"><span class="pre">resolve</span></code> → <code class="docutils literal notranslate"><span class="pre">emit</span></code> → <code class="docutils literal notranslate"><span class="pre">core</span></code> →
-<code class="docutils literal notranslate"><span class="pre">cli</span></code>. <code class="docutils literal notranslate"><span class="pre">compiled</span></code> sits beside <code class="docutils literal notranslate"><span class="pre">analysis</span></code> and <code class="docutils literal notranslate"><span class="pre">resolve</span></code>: the two may import each other,
+<code class="docutils literal notranslate"><span class="pre">cli</span></code>. <code class="docutils literal notranslate"><span class="pre">compiled</span></code> sits beside <code class="docutils literal notranslate"><span class="pre">analysis</span></code> and <code class="docutils literal notranslate"><span class="pre">resolve</span></code>: it builds on <code class="docutils literal notranslate"><span class="pre">analysis</span></code> (the extension-file helpers),
 and neither imports <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">core</span></code> or <code class="docutils literal notranslate"><span class="pre">cli</span></code>.</p>
 <ul class="simple">
 <li><p>A module or sub-package whose name starts with <code class="docutils literal notranslate"><span class="pre">_</span></code> belongs to its parent package only.
