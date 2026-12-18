@@ -18,13 +18,13 @@ import typer
 from ..paths import shown
 from .cells import cells_of
 from .convert import dump, notebook, notebook_of, sources
-from .execute import MISSING, REQUIRES, OutputHook, execute, output_hook
+from .running import MISSING, REQUIRES, OutputHook, drop_mimetypes, execute, output_hook
 from .links import broken, relinked
 from .readme import readme_of, write_indexes, write_readme
 from .settings import DEFAULT_KERNEL, DEFAULT_TIMEOUT, WHERE, Settings, load
 
 __all__ = ["DEFAULT_KERNEL", "DEFAULT_TIMEOUT", "EXTERNAL", "MISSING", "REQUIRES", "WHERE", "OutputHook", "cells_of",
-           "dump", "execute", "notebook_of", "output_hook", "readme_of", "register", "relinked", "sources"]
+           "drop_mimetypes", "dump", "execute", "notebook_of", "output_hook", "readme_of", "register", "relinked", "sources"]
 
 EXTERNAL: tuple[str, ...] = ()
 _HELP = {"help_option_names": ["-h", "--help"]}

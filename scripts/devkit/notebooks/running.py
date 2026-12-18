@@ -60,7 +60,7 @@ def output_hook(spec: str | None) -> OutputHook | None:
     return hook  # type: ignore[no-any-return]
 
 
-def _drop(outputs: list[dict[str, Any]], drop: list[str]) -> None:
+def drop_mimetypes(outputs: list[dict[str, Any]], drop: list[str]) -> None:
     """Remove the *drop* mimetypes from rich outputs that would still show something else."""
     for output in outputs:
         data = output.get("data")
@@ -99,6 +99,6 @@ def execute(notebook: dict[str, Any], workdir: Path, timeout: int, kernel: str,
             for output in cell.get("outputs", []):
                 if output.get("data"):
                     output["data"] = hook(output["data"])
-        _drop(cell.get("outputs", []), drop)
+        drop_mimetypes(cell.get("outputs", []), drop)
     result["metadata"] = notebook["metadata"]
     return result
