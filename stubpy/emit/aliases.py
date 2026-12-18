@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import builtins
 import sys
+from typing import Any
 
 from stubpy.analysis.symbols.models import AliasSymbol
 from stubpy.emit.typetext import (
@@ -15,7 +16,6 @@ from stubpy.emit.typetext import (
     MemberType,
     SourceText,
     accept,
-    bind_own_imports,
     bind_written_names,
     render_type,
 )
@@ -111,7 +111,10 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
         return (f"class {sym.name}(tuple[Any, ...]):  # fields computed at runtime\n"
                 "    def __getattr__(self, name: str) -> Any: ...")
     if ai.source_str:
-        return f"{sym.name} = {bind_own_imports(_unquoted_type_args(ai.source_str), ctx)}"
+        declaration = _declaration(sym, ai.source_str, ctx)
+        if ai.kind == "NewType" and declaration.endswith(", Incomplete)"):
+            return f"{sym.name}: Incomplete"  # a NewType needs a class it can subclass
+        return f"{sym.name} = {declaration}"
     return ""
 
 
@@ -128,6 +131,54 @@ def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
     member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home), runtime=runtime,
                         fallback=SourceText(text))
     return accept(render_type(member, ctx, incomplete=True), ctx) or ""
+
+
+def _declaration(sym: AliasSymbol, call: str, ctx: StubContext) -> str:
+    """*call* (``TypeVar('T', bound='Base')``, ``NewType('Id', int)``) with each type argument rendered through
+    ``render_type``: its source text when every name binds, else the live declaration's value, else
+    ``Incomplete``."""
+    try:
+        node = ast.parse(_unquoted_type_args(call), mode="eval").body
+    except SyntaxError:
+        return call
+    if not isinstance(node, ast.Call):
+        return call
+    func = ast.unparse(node.func)
+    bind_written_names([func.partition(".")[0]], ctx)
+    home = ctx.module_namespace or None
+    live = sym.live_obj if home is not None else None
+    supertype = getattr(live, "__supertype__", MISSING)
+    constraints = getattr(live, "__constraints__", ())
+    fields = getattr(live, "__annotations__", None) or {}
+
+    def render(value: ast.expr, runtime: Any = MISSING) -> ast.expr:
+        if isinstance(value, ast.Dict):  # TypedDict("T", {"key": type})
+            value.values = [render(v, fields.get(k.value, MISSING) if isinstance(k, ast.Constant) else MISSING)
+                            for k, v in zip(value.keys, value.values, strict=True)]
+            return value
+        if isinstance(value, (ast.List, ast.Tuple)):  # NamedTuple("P", [("x", type)]) and namedtuple fields
+            pair = isinstance(value, ast.Tuple) and len(value.elts) == 2 and isinstance(value.elts[0], ast.Constant)
+            if pair:
+                value.elts[1] = render(value.elts[1], fields.get(value.elts[0].value, MISSING))
+            else:
+                value.elts = [render(e) for e in value.elts]
+            return value
+        if isinstance(value, ast.Constant):
+            return value
+        text = ast.unparse(value)
+        member = MemberType(MemberKind.TYPEVAR_BOUND, source=SourceText(text, home), runtime=runtime,
+                            fallback=SourceText(text))
+        return ast.Name(accept(render_type(member, ctx, incomplete=True), ctx) or text)
+
+    for i, arg in enumerate(node.args[1:]):
+        runtime = supertype if supertype is not MISSING else (
+            constraints[i] if i < len(constraints) else MISSING)
+        node.args[i + 1] = render(arg, runtime)
+    for kw in node.keywords:
+        if kw.arg in ("bound", "default"):
+            runtime = getattr(live, f"__{kw.arg}__", MISSING) if live is not None else MISSING
+            kw.value = render(kw.value, MISSING if runtime is None else runtime)
+    return f"{func}({', '.join(ast.unparse(a) for a in [*node.args, *node.keywords])})"
 
 
 def _literal_call(call: str | None) -> bool:

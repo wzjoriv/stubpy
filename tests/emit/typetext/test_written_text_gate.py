@@ -20,8 +20,6 @@ _ALLOWED = {
     "emit/annotations/style.py": "defines style_text / restyle: pure formatting, called inside render_type",
     "emit/annotations/source.py": "aliased_type_text, render_type's source step, restyles the text it checks",
     "emit/annotations/handlers.py": "runtime handlers: render_type's runtime step, which checks the result",
-    "emit/aliases.py": "an assignment alias value copied from source, not a type render_type decides",
-    "emit/variables.py": "implicit alias values and rebound function targets copied from source",
 }
 
 

@@ -89,13 +89,16 @@ def _bind(name: str, obj: Any, owner_ns: dict[str, Any], ctx: StubContext) -> Bi
 
 def _written_by_stub(found: Binding, obj: Any, ctx: StubContext) -> bool:
     """False for a bare name only the module's run time binds: one the stub neither writes nor star-imports
-    (set through ``globals()``), or one that is not a type (a module object)."""
+    (set through ``globals()``, or a variable the stub leaves out), or one that is not a type (a module object)."""
     if found.statement is not None or "." in found.name or hasattr(builtins, found.name):
         return True
     if isinstance(obj, types.ModuleType):
         return False
+    from ..variables import omitted_variable
+
     table = ctx.symbol_table
-    return (table is None or table.get(found.name, hidden=True) is not None or found.name in ctx.import_map
+    defined = table.get(found.name, hidden=True) if table is not None else None
+    return (table is None or (defined is not None and not omitted_variable(defined, ctx)) or found.name in ctx.import_map
             or found.name in TYPING_CANDIDATES or any(s.endswith("*") for s in ctx.import_map.values()))
 
 
