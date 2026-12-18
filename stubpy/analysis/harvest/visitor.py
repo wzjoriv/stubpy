@@ -23,7 +23,7 @@ from ._nodes import (
     unparse,
 )
 from ._part_models import VersionBlock
-from .models import ASTSymbols, ClassInfo, FunctionInfo, ImportInfo, TypeVarInfo, VariableInfo
+from .models import ASTSymbols, ClassInfo, FromCall, FunctionInfo, ImportInfo, TypeVarInfo, VariableInfo
 
 __all__ = ["ASTHarvester", "ast_harvest", "harvest_function"]
 
@@ -199,10 +199,11 @@ class ASTHarvester(ast.NodeVisitor):
                 return
 
         for target in node.targets:
+            places = _call_places(target, node.value)
             for name, value in _unpacked(target, node.value):
-                self._add_variable(name, node.lineno, value)
+                self._add_variable(name, node.lineno, value, places.get(name))
 
-    def _add_variable(self, name: str, lineno: int, value: ast.expr | None) -> None:
+    def _add_variable(self, name: str, lineno: int, value: ast.expr | None, call: FromCall | None = None) -> None:
         inferred = infer_type_from_literal(value, self._known) if value is not None else None
         self.result.variables.append(VariableInfo(
             name=name,
@@ -210,6 +211,7 @@ class ASTHarvester(ast.NodeVisitor):
             annotation_str=None,
             value_repr=unparse(value) if value is not None else None,
             inferred_type_str=inferred,
+            call=call,
         ))
         if inferred in ("str", "bytes", "int", "float"):
             self._known[name] = inferred
@@ -466,6 +468,23 @@ def _unpacked(target: ast.expr, value: ast.expr | None) -> list[tuple[str, ast.e
         names = [e.value if isinstance(e, ast.Starred) else e for e in target.elts]
         return [pair for e in names for pair in _unpacked(e, None)]
     return [pair for e, part in zip(target.elts, parts, strict=True) for pair in _unpacked(e, part)]
+
+
+def _call_places(target: ast.expr, value: ast.expr | None) -> dict[str, FromCall]:
+    """Each name of ``x = callee(...)`` or a flat ``a, *b = callee(...)`` with its place, for the callee's return
+    type to type."""
+    if not isinstance(value, ast.Call):
+        return {}
+    if isinstance(target, ast.Name):
+        return {target.id: FromCall(unparse(value.func) or "")}
+    if not isinstance(target, (ast.Tuple, ast.List)):
+        return {}
+    names = [e.value if isinstance(e, ast.Starred) else e for e in target.elts]
+    if not all(isinstance(n, ast.Name) for n in names):
+        return {}
+    callee = unparse(value.func) or ""
+    star = next((i for i, e in enumerate(target.elts) if isinstance(e, ast.Starred)), None)
+    return {n.id: FromCall(callee, i, len(names), star) for i, n in enumerate(names) if isinstance(n, ast.Name)}
 
 
 _TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[[^\]]*\])?")

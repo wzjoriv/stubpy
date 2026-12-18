@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import itertools
 import sys
 import types as _builtin_types
 from functools import lru_cache
@@ -301,7 +302,9 @@ def public_home(module: Any, qualname: Any, obj: Any) -> Any:
     Tries the public ancestors of *module* first (``scipy.sparse.linalg._interface`` gives
     ``scipy.sparse.linalg``), then each private part without its underscore (numpy's
     ``numpy._typing._array_like.NDArray`` is ``numpy.typing.NDArray``), then a top-level ``_pyX`` as ``X``
-    (``_pydatetime`` gives ``datetime``). *module* itself when no public module exposes *obj*.
+    (``_pydatetime`` gives ``datetime``), then the public modules of the same package that re-export it when *module* is private
+    (``pkg._internal._meta.Meta`` imported by ``pkg.meta`` gives ``pkg.meta``). *module* itself when no public
+    module exposes *obj*.
 
     Examples
     --------
@@ -323,4 +326,39 @@ def public_home(module: Any, qualname: Any, obj: Any) -> Any:
             found = getattr(found, part, None)
         if found is obj and found is not None:
             return candidate
-    return module
+    if not any(part.startswith("_") for part in parts):
+        return module
+    return next(iter(_reexporters(module, qualname, obj)), module)
+
+
+_INDEX: dict[str, dict[tuple[str, int], list[str]]] = {}
+_SCANNED: dict[str, Any] = {}
+_LOADED = [-1]
+
+
+def _reexporters(module: str, name: str, obj: Any) -> list[str]:
+    """The public modules of *module*'s package that bind class *obj* as *name*, nearest to *module* first.
+
+    The index of each package's public names is built once and extended only when new modules are loaded.
+    """
+    if len(sys.modules) != _LOADED[0]:
+        _LOADED[0] = len(sys.modules)
+        for key, mod in list(sys.modules.items()):
+            if _SCANNED.get(key) is mod or any(p.startswith("_") for p in key.split(".")):
+                continue
+            _SCANNED[key] = mod
+            try:
+                items = [(n, v) for n, v in vars(mod).items() if isinstance(n, str) and not n.startswith("_")]
+            except Exception:
+                continue
+            index = _INDEX.setdefault(key.split(".")[0], {})
+            for attr, value in items:
+                if issubclass(type(value), type):  # not isinstance: a lazy proxy's __class__ may raise
+                    index.setdefault((attr, id(value)), []).append(key)
+    if not isinstance(obj, type) or "." in name:
+        return []
+    parts = module.split(".")
+    found = [m for m in _INDEX.get(parts[0], {}).get((name, id(obj)), [])
+             if getattr(sys.modules.get(m), name, None) is obj]
+    shared = lambda m: len(list(itertools.takewhile(lambda p: p[0] == p[1], zip(m.split("."), parts, strict=False))))  # noqa: E731
+    return sorted(found, key=lambda m: (-shared(m), len(m)))

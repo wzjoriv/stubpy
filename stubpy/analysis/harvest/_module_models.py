@@ -77,6 +77,8 @@ class VariableInfo:
         Type inferred from a literal value.
     branch : tuple
         The version branches enclosing the assignment; ``()`` when unconditional.
+    call : FromCall or None
+        The call whose result the name takes: ``x = f(...)``, ``a, *b = f(...)`` or a decorator.
 
     Examples
     --------
@@ -89,6 +91,24 @@ class VariableInfo:
     value_repr: str | None = None
     inferred_type_str: str | None = None
     branch: Branch = ()
+    call: FromCall | None = None
+
+
+@dataclass(frozen=True)
+class FromCall:
+    """The callee whose result a name takes, and its place among the targets of ``a, *b, c = callee(...)``.
+
+    *index* is ``None`` when the name takes the whole result (``x = callee(...)``, ``@callee``).
+
+    Examples
+    --------
+    >>> FromCall("pair", 1, 2).index
+    1
+    """
+    callee: str
+    index: int | None = None
+    count: int = 1
+    star: int | None = None
 
 
 @dataclass

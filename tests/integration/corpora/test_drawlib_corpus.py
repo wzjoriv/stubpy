@@ -1043,3 +1043,29 @@ def test_declaration_arguments_the_stub_cannot_name_use_their_runtime_value(corp
     imported, unimported = _stub(corpus[1], "anchors.pyi"), _stub(source_only[1], "anchors.pyi")
     assert 'PaintT = TypeVar("PaintT", bound=Color)' in imported and 'Swatch = NewType("Swatch", Color)' in imported
     assert 'PaintT = TypeVar("PaintT", bound=Incomplete)' in unimported and "Swatch: Incomplete" in unimported and "_Base" not in unimported
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_names_unpacked_from_a_call_take_their_element_of_its_return_annotation(corpus, source_only, imports):
+    stub = _stub((corpus if imports == "all" else source_only)[1], "catalog.pyi")
+    for line in ("list_: Callable[[], list]", "get: Callable[[str], Item]",
+                 "swatches: Callable[[], dict]", "small: int", "rest: list[int]", "first: Incomplete"):
+        assert line + "\n" in stub
+    unannotated = "int" if imports == "all" else "Incomplete"  # no annotation, or one that does not line up
+    assert all(f"{n}: {unannotated}\n" in stub for n in ("left", "right", "odd"))
+
+
+def test_class_reexported_by_a_public_sibling_is_imported_from_it(corpus):
+    assert "from .marks import Mark\n" in _stub(corpus[1], "stamps.pyi")
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_value_of_a_call_takes_the_callee_return_annotation_or_the_runtime_type(corpus, source_only, imports):
+    stub = _stub((corpus if imports == "all" else source_only)[1], "commands.pyi")
+    assert "BASE: Grid\n" in stub
+    assert ("LATTICE: Grid\n" if imports == "all" else "LATTICE: Incomplete\n") in stub
+
+
+def test_function_a_decorator_replaces_with_an_instance_takes_its_class(corpus):
+    stub = _stub(corpus[1], "commands.pyi")
+    assert "app: Command\n" in stub and "run: Command\n" in stub
