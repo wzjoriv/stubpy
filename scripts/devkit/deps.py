@@ -7,6 +7,7 @@ from __future__ import annotations
 import functools
 import importlib
 import importlib.metadata
+import importlib.util
 import re
 import shutil
 import subprocess
@@ -96,6 +97,14 @@ def merged(by_source: dict[str, tuple[str, ...]]) -> list[str]:
     return sorted(chosen.values(), key=lambda r: (_name(r), r))
 
 
+def _importable(name: str) -> bool:
+    """Whether a package without installed metadata is still importable (a project run from source via PYTHONPATH)."""
+    try:
+        return importlib.util.find_spec(name.replace("-", "_").lower()) is not None
+    except (ImportError, ValueError):
+        return False
+
+
 def missing(reqs: list[str]) -> list[str]:
     """The requirements (that apply to this interpreter) whose package is not installed."""
     absent = []
@@ -105,7 +114,8 @@ def missing(reqs: list[str]) -> list[str]:
         try:
             importlib.metadata.version(_name(req))
         except importlib.metadata.PackageNotFoundError:
-            absent.append(req)
+            if not _importable(_name(req)):
+                absent.append(req)
     return absent
 
 
