@@ -57,7 +57,7 @@ myst_fence_as_directive = ["mermaid"]
 mermaid_version = "11.4.1"
 
 html_theme = "furo"
-html_title = f"stubpy {release}"
+html_title = project
 html_static_path = ["_static"]
 templates_path = ["_templates"]
 html_css_files = ["custom.css"]
