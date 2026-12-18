@@ -6,6 +6,7 @@ from __future__ import annotations
 from ._binder import MISSING, TYPEVARS, Binder, Binding, aliases_typing_form, harvested_source, public_home
 from ._reexported import through_reexports
 from ._render import MemberKind, MemberType, SourceText, evaluated, render_type, written_type
+from ._scope import class_scope, module_scope
 from ._source_names import bind_own_imports, binds_in_stub, root_names
 from ._static_names import bind_written_in, name_bindings, name_imports, respelled, written_in
 from ._text import TypeText, accept, staged
@@ -13,7 +14,7 @@ from ._written import bind_written_name, bind_written_names, rebind
 
 __all__ = [
     "MISSING", "TYPEVARS", "Binder", "Binding", "MemberKind", "MemberType", "SourceText", "TypeText", "accept", "aliases_typing_form", "bind_own_imports",
-    "binds_in_stub",
+    "binds_in_stub", "class_scope", "module_scope",
     "bind_written_in", "bind_written_name", "bind_written_names", "rebind", "evaluated", "harvested_source", "name_bindings", "name_imports", "public_home", "render_type", "respelled", "root_names", "staged",
     "through_reexports",
     "written_in", "written_type",

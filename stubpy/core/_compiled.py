@@ -12,7 +12,6 @@ from stubpy.analysis.loader import ModuleLoadError, describe_load_error, find_im
 from stubpy.compiled.capi import source_module
 from stubpy.compiled.introspect import build_compiled_table
 from stubpy.compiled.pyx import synthetic_module
-from stubpy.emit import qualify_shadowed_builtins
 from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -92,9 +91,7 @@ def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_publ
         ctx.all_exports = set(built.all_names)
         ctx.all_order = list(dict.fromkeys(built.all_names))
     ctx.submodules = attribute_submodules(module)
-    body, needed = qualify_shadowed_builtins(emit_body(None, name, ctx))
-    for stmt in needed:
-        Binder(ctx).record_import(stmt.split()[-1], stmt, overwrite=False)
+    body = emit_body(None, name, ctx)
     reexports = [f"from . import {child} as {child}" for child in ctx.submodules]
     header, body = bound_stub(body, lambda text: "\n".join(build_header(text, ctx, reexports)),
                               ctx, name)

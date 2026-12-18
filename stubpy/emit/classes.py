@@ -9,7 +9,7 @@ import textwrap
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
-from stubpy.emit.typetext import MemberKind, bind_written_name
+from stubpy.emit.typetext import MemberKind, bind_written_name, class_scope
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -23,7 +23,7 @@ from ._members.instance_attrs import declared_names, source_attribute_lines
 from ._members.listed_members import public_nested, stub_method_names
 from ._presets.assignments import preset_assignment_lines
 from .annotations.source import declared_type, member_text, written_annotation
-from .ast_only import emit_class_from_ast, emit_method_from_ast
+from .ast_only import ast_member_names, emit_class_from_ast, emit_method_from_ast
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import make_docstring_body
 from .methods import generate_method_stub
@@ -185,6 +185,17 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
     <BLANKLINE>
         def __init__(self, x: float) -> None: ...
     """
+    with class_scope(_member_names(cls, class_ast_info(cls, ctx)), ctx):
+        return _class_stub(cls, ctx)
+
+
+def _member_names(cls: type, info: ClassInfo | None) -> set[str]:
+    """The names *cls*'s body binds, nested classes excepted (a name there means the class)."""
+    names = {n for n, v in vars(cls).items() if not issubclass(type(v), type)}  # never touches a lazy proxy | set(get_own_annotations(cls))
+    return names | (ast_member_names(info) if info is not None else set())
+
+
+def _class_stub(cls: type, ctx: StubContext) -> str:
     if is_typeddict(cls):
         return emit_typeddict_stub(cls, ctx)
     if is_namedtuple(cls):

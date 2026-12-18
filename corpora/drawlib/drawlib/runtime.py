@@ -572,3 +572,14 @@ class Listing:
     @_compat.deprecated("3.9", alternative=typing.Dict)
     def table(self, kind=typing.Dict, rows: typing.Optional[typing.Dict[str, int]] = None) -> typing.Dict[str, int]:
         return {}
+
+
+class Shelf:
+    """An outer member named ``list`` does not shadow the builtin inside a nested class (Python skips class scopes)."""
+
+    def list(self) -> list[str]:
+        return []
+
+    class Row:
+        def cells(self) -> list[int]:
+            return []

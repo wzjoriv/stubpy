@@ -25,7 +25,7 @@ from stubpy.emit import (
 )
 from stubpy.emit.branches import Unit, join_sections, weave
 from stubpy.emit.lowering import lower_symbol
-from stubpy.emit.typetext import Binder, bind_written_names
+from stubpy.emit.typetext import Binder, bind_written_names, module_scope
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -104,6 +104,12 @@ def emit_body(module: _builtin_types.ModuleType | None, module_name: str, ctx: S
             classes = [c for c in classes if c.__name__ in ctx.all_exports]
         return "\n\n".join(generate_class_stub(cls, ctx) for cls in classes)
 
+    with module_scope(ctx):
+        return _emit_table(ctx)
+
+
+def _emit_table(ctx: StubContext) -> str:
+    table = ctx.symbol_table
     overloaded_names = {(s.name, s.branch) for s in table if isinstance(s, OverloadGroup)}
     stubs: dict[int, tuple[object, str, bool]] = {}
     declared: dict[tuple, str] = {}

@@ -68,10 +68,10 @@ def module_type_params(ctx: StubContext) -> frozenset[str]:
     return type_param_names(found)
 
 
-def binds_in_stub(text: str, ctx: StubContext, scope: Iterable[str] = ()) -> bool:
+def binds_in_stub(text: str, ctx: StubContext) -> bool:
     """True when every root name of *text* is reachable in the stub *ctx* writes; nothing is recorded.
 
-    A name is reachable when it is a builtin, in *scope* (class members), defined by the stub (a module variable the
+    A name is reachable when it is a builtin, defined by the stub (a module variable the
     stub leaves out is not), already imported,
     or bound by the source's own imports or stubpy's supplied homes (see :meth:`Binder.record_written`). A star
     import makes every name count; text that does not parse never binds.
@@ -89,7 +89,7 @@ def binds_in_stub(text: str, ctx: StubContext, scope: Iterable[str] = ()) -> boo
         return True
     table, binder = ctx.symbol_table, Binder(ctx)
     imported = [ctx.extra_imports, *(imports for c, imports in OUTER_IMPORTS.get() if c is ctx)]
-    known = set(scope) | {root.split(".")[0] for imports in imported for root in imports}  # ``numpy.typing`` binds ``numpy``
+    known = {root.split(".")[0] for imports in imported for root in imports}  # ``numpy.typing`` binds ``numpy``
     params: frozenset[str] | None = None
 
     def type_param(name: str) -> bool:

@@ -10,7 +10,7 @@ from stubpy._constants import PUBLIC_DUNDERS
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
-from stubpy.emit.typetext import Binder, bind_written_name, rebind
+from stubpy.emit.typetext import Binder, bind_written_name, class_scope, rebind
 from stubpy.state.context import StubContext
 
 from ._defs.ast_params import params_from_raw
@@ -327,6 +327,16 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
     <BLANKLINE>
         def f(self) -> str: ...
     """
+    with class_scope(ast_member_names(ci), ctx):
+        return _class_from_ast(ci, ctx, indent)
+
+
+def ast_member_names(ci: ClassInfo) -> set[str]:
+    """The names the class body of *ci* binds: methods, attributes and instance attributes."""
+    return {m.name for m in ci.methods} | {a.name for a in (*ci.attributes, *ci.instance_attributes)}
+
+
+def _class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str) -> str:
     groups = branch_groups(ci)
     ci = unbranched(ci) if groups else ci
     bases = [b for b in (_stub_base(b, ctx) for b in ci.bases) if b is not None]

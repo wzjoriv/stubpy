@@ -988,6 +988,12 @@ def test_typing_spellings_are_modern_in_types_only(corpus, source_only):
         assert "builtins.builtins" not in stub and "Type," not in stub.split("from typing import ")[1].split("\n")[0]
 
 
+def test_outer_class_members_do_not_shadow_builtins_in_a_nested_class(corpus, source_only):
+    for _, root in (corpus, source_only):
+        shelf = one_line(_section(_stub(root, "runtime.pyi"), "class Shelf"))
+        assert "def list(self) -> builtins.list[str]" in shelf and "def cells(self) -> list[int]" in shelf
+
+
 @pytest.mark.parametrize("imports", ["all", "none"])
 def test_docstring_types_are_written_only_when_their_names_bind(imports):
     """A documented type outranks the default's in both modes: written when its names bind, else a comment."""
