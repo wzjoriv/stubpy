@@ -2,7 +2,8 @@
 
 Every module that formats or binds type text itself (calls :func:`style_text`, :func:`restyle`,
 :func:`bind_own_imports` or :meth:`Binder.record_written`) must be in ``_ALLOWED`` with its reason. A new caller fails
-here: route it through ``render_type`` (``signature_text``, ``member_text``, ``documented_type``, ``written_type``).
+here: route it through ``render_type`` (``signature_text``, ``member_text``, ``documented_type``, ``written_type``),
+or, for text stubpy writes itself, ``bind_written_name`` / ``bind_written_names`` / ``rebind``.
 """
 from __future__ import annotations
 
@@ -19,20 +20,8 @@ _ALLOWED = {
     "emit/annotations/style.py": "defines style_text / restyle: pure formatting, called inside render_type",
     "emit/annotations/source.py": "aliased_type_text, render_type's source step, restyles the text it checks",
     "emit/annotations/handlers.py": "runtime handlers: render_type's runtime step, which checks the result",
-    "core/_stubtext/body.py": "names of the TypeVar declarations the stub writes itself",
-    "emit/_defs/layout.py": "names of the def line layout writes (overload, receiver types already rendered)",
-    "emit/_defs/forwarded.py": "the typing name 'overload' the variants are decorated with",
-    "emit/_defs/branch_overloads.py": "a return already rendered by signature_text, re-bound for its branch",
-    "emit/aliases.py": "'TypeAlias' and declaration values (TypeVar / NewType calls) the stub writes",
-    "emit/special/typeddict.py": "typing names (TypedDict, qualifiers, Any) stubpy writes itself",
-    "emit/special/namedtuple.py": "typing names (NamedTuple, Any) stubpy writes itself",
-    "emit/_members/ast_attributes.py": "'ClassVar' and types inferred from literal values (builtins only)",
-    "emit/classes.py": "class keywords, typing bases (TypedDict, NamedTuple) and 'ClassVar' stubpy writes",
-    "emit/functions.py": "decorators kept from source, and a return already rendered by signature_text",
-    "emit/methods.py": "decorators ('abstractmethod', 'cached_property', source ones) and rendered returns",
-    "emit/ast_only.py": "decorators, receivers and returns of the source-only path, already rendered",
-    "emit/overloads.py": "@overload lines copied from source, bound line by line",
-    "emit/variables.py": "values of implicit aliases and rebound names, and inferred builtin types",
+    "emit/aliases.py": "an assignment alias value copied from source, not a type render_type decides",
+    "emit/variables.py": "implicit alias values and rebound function targets copied from source",
 }
 
 

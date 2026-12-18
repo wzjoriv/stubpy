@@ -22,7 +22,7 @@ from stubpy.emit._constants import (
     METHOD_OUTER_DECORATORS,
     POS_SEP_NAME,
 )
-from stubpy.emit.typetext import Binder, MemberKind, bind_own_imports
+from stubpy.emit.typetext import Binder, MemberKind, bind_written_name, rebind
 from stubpy.resolve import (
     get_hints_for_method,
     get_raw_params,
@@ -104,11 +104,11 @@ def _property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
     ret_str = hint_text(complete_prop.fget, "return", ctx) if complete_prop.fget is not None else ""
     if not ret_str:
         ret_str = _lambda_getter_type(cls, method_name, complete_prop.fget, ctx)
-    ret_part = f" -> {bind_own_imports(ret_str, ctx)}" if ret_str else ""
+    ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
 
     lines: list[str] = [f"{indent}@property"]
     if is_abstract:
-        lines.append(f"{indent}@{bind_own_imports('abstractmethod', ctx)}")
+        lines.append(f"{indent}@{bind_written_name('abstractmethod', ctx)}")
     lines.append(f"{indent}def {method_name}(self){ret_part}: ...")
 
     if complete_prop.fset is not None:
@@ -124,8 +124,8 @@ def _cached_property_stub(method_name: str, raw: functools.cached_property, ctx:
                           indent: str) -> str:
     """Emit ``@cached_property`` with the wrapped function's return type."""
     ret_str = hint_text(raw.func, "return", ctx)
-    ret_part = f" -> {bind_own_imports(ret_str, ctx)}" if ret_str else ""
-    return f"{indent}@{bind_own_imports('cached_property', ctx)}\n{indent}def {method_name}(self){ret_part}: ..."
+    ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
+    return f"{indent}@{bind_written_name('cached_property', ctx)}\n{indent}def {method_name}(self){ret_part}: ..."
 
 
 def _type_ignore(cls: type, method_name: str, method_info: FunctionInfo | None) -> str | None:
@@ -192,7 +192,7 @@ def _source_decorators(method_info: FunctionInfo | None, indent: str, kinds: fro
     """Return the decorator lines of the given *kinds* taken from the source, in source order."""
     if method_info is None:
         return []
-    return [f"{indent}@{bind_own_imports(d, ctx)}" for d in stub_decorators(method_info.decorators)
+    return [f"{indent}@{bind_written_name(d, ctx)}" for d in stub_decorators(method_info.decorators)
             if decorator_base_name(d) in kinds]
 
 
@@ -361,7 +361,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     elif is_sta:
         lines.append(f"{indent}@staticmethod")
     if is_abstract:
-        lines.append(f"{indent}@{bind_own_imports('abstractmethod', ctx)}")
+        lines.append(f"{indent}@{bind_written_name('abstractmethod', ctx)}")
     lines.extend(_source_decorators(method_info, indent, METHOD_INNER_DECORATORS, ctx))
 
     is_agen = is_async_generator(raw)
@@ -421,7 +421,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
         docstring_type=ds_types.get(p.name) if ds_types else None,
         inferred_type=infer_default_type(p, ds_types) or protocol.get(p.name),
     ))
-    ret_part = f" -> {bind_own_imports(ret_str, ctx)}" if ret_str else ""
+    ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
     n_params = len(param_strs) - len(self_prefix)
     lines.extend(format_def(indent, keyword, generic_name(method_name, method_info), param_strs, ret_part, n_params, body,
                             type_ignore=_type_ignore(cls, method_name, method_info)))

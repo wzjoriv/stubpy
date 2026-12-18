@@ -16,6 +16,7 @@ from stubpy.emit.typetext import (
     SourceText,
     accept,
     bind_own_imports,
+    bind_written_names,
     render_type,
 )
 from stubpy.state.context import StubContext
@@ -98,7 +99,7 @@ def generate_alias_stub(sym: AliasSymbol, ctx: StubContext) -> str:
             return f"type {sym.name}[{', '.join(ai.type_params)}] = {rhs}"
         if resolve_alias_style(ctx) == "pep695" and not sym.branch:
             return f"type {sym.name} = {rhs}" if rhs else f"type {sym.name}"
-        Binder(ctx).record_written(["TypeAlias"])
+        bind_written_names(["TypeAlias"], ctx)
         return f"{sym.name}: TypeAlias = {rhs}" if rhs else f"{sym.name}: TypeAlias"
 
     if ai.kind == "namedtuple" and isinstance(sym.live_obj, type) and not _literal_call(ai.source_str):

@@ -11,7 +11,7 @@ from stubpy.analysis.harvest.models import FunctionInfo
 from stubpy.compiled.runtime import compiled_signatures
 from stubpy.compiled.signatures import Param, Signature
 from stubpy.compiled.typemap import caller_annotation
-from stubpy.emit.typetext import Binder, MemberKind, written_type
+from stubpy.emit.typetext import Binder, MemberKind, bind_written_names, written_type
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -110,7 +110,7 @@ def forwarded_overloads(cls: type, method_name: str, info: FunctionInfo | None, 
         if variant is None:
             return None
         lines.extend(variant)
-    Binder(ctx).record_written(["overload"])
+    bind_written_names(["overload"], ctx)
     ctx.diagnostics.info(
         Stage.RESOLVE, f"{cls.__name__}.{method_name}",
         f"super().{method_name} is compiled with {len(sigs)} overloads; copied as @overload variants",

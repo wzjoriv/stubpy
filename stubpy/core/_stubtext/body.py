@@ -25,7 +25,7 @@ from stubpy.emit import (
 )
 from stubpy.emit.branches import Unit, join_sections, weave
 from stubpy.emit.lowering import lower_symbol
-from stubpy.emit.typetext import Binder
+from stubpy.emit.typetext import Binder, bind_written_names
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -118,7 +118,7 @@ def emit_body(module: _builtin_types.ModuleType | None, module_name: str, ctx: S
                 stub, decls = _declare(stub, decls, sym.branch, declared)
                 if decls:
                     stub, compact = "\n".join(decls) + "\n\n" + stub, False
-                    Binder(ctx).record_written(d.split("=", 1)[1].split("(", 1)[0].strip() for d in decls)
+                    bind_written_names((d.split("=", 1)[1].split("(", 1)[0].strip() for d in decls), ctx)
             stubs[id(sym)] = (sym, stub, compact)
         hidden = table.hidden_names()
         referenced = {w for _, text, _ in stubs.values() for w in _WORD_RE.findall(text)} & hidden

@@ -9,11 +9,12 @@ from ._render import MemberKind, MemberType, SourceText, evaluated, render_type,
 from ._source_names import bind_own_imports, binds_in_stub, root_names
 from ._static_names import bind_written_in, name_bindings, name_imports, respelled, written_in
 from ._text import TypeText, accept, staged
+from ._written import bind_written_name, bind_written_names, rebind
 
 __all__ = [
     "MISSING", "TYPEVARS", "Binder", "Binding", "MemberKind", "MemberType", "SourceText", "TypeText", "accept", "aliases_typing_form", "bind_own_imports",
     "binds_in_stub",
-    "bind_written_in", "evaluated", "harvested_source", "name_bindings", "name_imports", "public_home", "render_type", "respelled", "root_names", "staged",
+    "bind_written_in", "bind_written_name", "bind_written_names", "rebind", "evaluated", "harvested_source", "name_bindings", "name_imports", "public_home", "render_type", "respelled", "root_names", "staged",
     "through_reexports",
     "written_in", "written_type",
 ]
