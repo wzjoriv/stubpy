@@ -227,6 +227,17 @@ def test_c_api_module_functions_and_constants(stubs):
     assert "NONZERO: int" in text and "EVENODD: int" in text and "HAVE_OPENMP: bool" in text
 
 
+def test_compiled_types_follow_the_python_rule(stubs):
+    text = _read(stubs, "_scanline.pyi")
+    if "def blend_rows(" not in text:
+        pytest.skip("rasterlib._scanline predates blend_rows on this interpreter")
+    assert "def blend_rows(rows, order: tuple, fill=None) -> object: ..." in text
+    assert "def fill(self, polygons, rule: int = 0) -> None: ..." in text
+    assert "DEFAULT_ORDER: tuple\n" in text
+    assert "max_length(self): ..." in _read(stubs, "_codec.pyi")
+    assert "Any" not in text
+
+
 def test_cython_cpdef_enums(stubs):
     text = _read(stubs, "_codec.pyi")
     assert "from enum import IntEnum" in text
@@ -281,7 +292,7 @@ def test_c_api_signatures_from_the_c_source(stubs):
     text = _read(stubs, "_geometry.pyi")
     assert "def distance(a: Point, b: Point, /) -> float: ..." in one_line(text)
     assert "*, strict: bool = ...) -> float: ..." in one_line(_block(text, "def clamp("))
-    assert "def quadrant(point: Any, /) -> int: ..." in text
+    assert "def quadrant(point, /) -> int: ..." in text
     assert "def greet(name: str | None, /) -> str | None: ..." in text
     assert "def origin_count() -> int: ..." in text
     point = _block(text, "class Point")

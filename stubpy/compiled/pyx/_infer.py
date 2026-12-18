@@ -40,7 +40,7 @@ def _declared(text: str) -> dict[str, str]:
 def _mapped(ctype: str | None) -> str | None:
     """Return the Python type of a C or Python type text; ``None`` for ``object`` and unknowns."""
     found = normalize_type(ctype, c_style=True) if ctype else None
-    return found if found and found != "Any" else None
+    return found if found and found not in ("Any", "object") else None
 
 
 class _Body:

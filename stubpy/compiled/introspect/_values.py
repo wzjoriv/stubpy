@@ -23,20 +23,23 @@ def _item_type(items: list[Any]) -> str | None:
 
 
 def value_type(value: Any, mapper: TypeMapper, local: dict[type, str]) -> str:
-    """The annotation for a constant: scalars and homogeneous containers by type, instances by class."""
+    """The annotation for a constant: scalars and homogeneous containers by type, instances by class.
+
+    A container whose items are not one scalar type stays bare, as for a Python source.
+    """
     if value is None:
         return "None"
     if type(value) in _SCALARS:
         return type(value).__name__
     if isinstance(value, tuple):
         item = _item_type(list(value))
-        return f"tuple[{item}, ...]" if item else "tuple[Any, ...]"
+        return f"tuple[{item}, ...]" if item else "tuple"
     if isinstance(value, (list, set, frozenset)):
         item = _item_type(list(value))
-        return f"{type(value).__name__}[{item or 'Any'}]"
+        return f"{type(value).__name__}[{item}]" if item else type(value).__name__
     if isinstance(value, dict):
         key, val = _item_type(list(value)), _item_type(list(value.values()))
-        return f"dict[{key or 'Any'}, {val or 'Any'}]"
+        return f"dict[{key}, {val}]" if key and val else "dict"
     cls = type(value)
     if cls in local:
         return local[cls]

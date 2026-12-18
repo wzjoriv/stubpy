@@ -87,7 +87,7 @@ def _property(name: str, descriptor: Any, cls: type, scope: Scope) -> list[Funct
     """``@property`` plus ``@name.setter`` when the descriptor is writable."""
     getter = accessor_signature(getattr(descriptor, "fget", None))
     returns = (getter.returns if getter is not None else None) or doc_type(name, getattr(descriptor, "__doc__", None))
-    ret = (scope.mapper(returns) if returns else None) or scope.hand_type(f"{cls.__qualname__}.{name}") or "Any"
+    ret = (scope.mapper(returns) if returns else None) or scope.hand_type(f"{cls.__qualname__}.{name}")
     doc = getattr(descriptor, "__doc__", None) if scope.include_docstrings else None
     if not isinstance(doc, str) or doc.lstrip().startswith((f"{name}(", "(")):
         doc = None
@@ -98,7 +98,7 @@ def _property(name: str, descriptor: Any, cls: type, scope: Scope) -> list[Funct
         value = setter.params[1].annotation if setter is not None and len(setter.params) > 1 else None
         sig = Signature((Param("value", POS_KW, value),), "None")
         info = info_from_signature(name, sig, scope, receiver="self", decorators=[f"{name}.setter"], returns="None")
-        if not info.raw_params[1].annotation_str:
+        if not info.raw_params[1].annotation_str and ret:
             info.raw_params[1].annotation_str = ret
             info.raw_arg_annotations["value"] = ret
         infos.append(info)

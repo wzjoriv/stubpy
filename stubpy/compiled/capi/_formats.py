@@ -86,7 +86,7 @@ def format_signature(units: list[Unit], names: list[str], *, keywords: bool, var
         if unit.code == "O!" and used < len(varargs):
             annotation = _type_object(varargs[used], types)
         kind = KW_ONLY if unit.kw_only else POS_KW if keywords and i < len(names) and names[i] else POS_ONLY
-        params.append(Param(name, kind, annotation or "Any", "..." if unit.optional or unit.kw_only else None))
+        params.append(Param(name, kind, annotation, "..." if unit.optional or unit.kw_only else None))
         used += unit.args
     return Signature(tuple(params))
 
@@ -99,13 +99,15 @@ def _type_object(arg: str, types: dict[str, str]) -> str | None:
 
 
 def build_type(fmt: str) -> str | None:
-    """The Python type ``Py_BuildValue(fmt, ...)`` returns, or ``None`` when *fmt* is not plain."""
+    """The Python type ``Py_BuildValue(fmt, ...)`` returns, or ``None`` when *fmt* is not plain or one object."""
     items = _build_items(fmt)
     if items is None:
         return None
     if not items:
         return "None"
-    return items[0] if len(items) == 1 else f"tuple[{', '.join(items)}]"
+    if len(items) == 1:
+        return None if items[0] == "Any" else items[0]
+    return f"tuple[{', '.join(items)}]"
 
 
 def _build_items(fmt: str) -> list[str] | None:
@@ -183,14 +185,14 @@ def _clinic_param(item: str, kind: object) -> Param | None:
         return None
     annotation = _clinic_type(m[3], m[5] or "")
     default = _clinic_default(m[6])
-    if default == "None" and annotation not in ("Any", "None") and "None" not in annotation.split(" | "):
+    if default == "None" and annotation and annotation not in ("object", "None") and "None" not in annotation.split(" | "):
         annotation += " | None"
     if m[1]:
-        return Param(m[2], VAR_POS, "Any" if m[3] in ("object", "tuple", "array") else annotation)
+        return Param(m[2], VAR_POS, None if m[3] in ("tuple", "array") else annotation)
     return Param(m[2], kind, annotation, default)
 
 
-def _clinic_type(converter: str, options: str) -> str:
+def _clinic_type(converter: str, options: str) -> str | None:
     accept = re.search(r"accept\s*=\s*\{([^}]*)\}", options)
     if accept:
         kinds = [CAPI_CLINIC_TYPES.get(k.strip()) or _buffer(k.strip()) for k in accept[1].split(",")]
@@ -198,8 +200,8 @@ def _clinic_type(converter: str, options: str) -> str:
             return " | ".join(dict.fromkeys(kinds))
     sub = re.search(r"subclass_of\s*=\s*['\"]&?(\w+)['\"]", options)
     if sub:
-        return CAPI_TYPE_OBJECTS.get(sub[1], "Any")
-    return CAPI_CLINIC_TYPES.get(converter, "Any")
+        return CAPI_TYPE_OBJECTS.get(sub[1])
+    return CAPI_CLINIC_TYPES.get(converter)
 
 
 def _buffer(name: str) -> str | None:

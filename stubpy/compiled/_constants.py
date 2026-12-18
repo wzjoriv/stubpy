@@ -34,7 +34,7 @@ BUILTIN_CALL_TYPES: dict[str, str] = {
     "repr": "str", "hash": "int", "ord": "int", "chr": "str", "isinstance": "bool", "callable": "bool",
 }
 
-#: C API ``PyArg_Parse*`` format units (and ``Py_BuildValue`` ones) to Python types; ``None`` is ``Any``
+#: C API ``PyArg_Parse*`` format units (and ``Py_BuildValue`` ones) to Python types; ``None`` leaves the parameter unannotated
 CAPI_FORMAT_TYPES: dict[str, str | None] = {
     **dict.fromkeys(("b", "B", "h", "H", "i", "I", "l", "k", "L", "K", "n"), "int"),
     "f": "float", "d": "float", "D": "complex", "c": "bytes", "C": "str", "p": "bool",
@@ -74,14 +74,14 @@ CAPI_RETURN_CALLS: tuple[tuple[str, str], ...] = (
 #: Return statements that mean ``None`` / ``bool``
 CAPI_RETURN_MACROS: dict[str, str] = {"Py_RETURN_NONE": "None", "Py_RETURN_TRUE": "bool", "Py_RETURN_FALSE": "bool"}
 
-#: Argument Clinic converters to Python types; unknown ones are ``Any``
+#: Argument Clinic converters to Python types; unknown ones leave the parameter unannotated
 CAPI_CLINIC_TYPES: dict[str, str] = {
     **dict.fromkeys(("int", "long", "long long", "short", "char", "unsigned_int", "unsigned_long",
                      "unsigned_long_long", "unsigned_short", "unsigned_char", "Py_ssize_t", "size_t", "ssize_t",
                      "Py_hash_t", "fildes", "pid_t", "int32_t", "int64_t", "uint32_t", "uint64_t"), "int"),
     "float": "float", "double": "float", "Py_complex": "complex", "bool": "bool", "str": "str",
     "unicode": "str", "Py_UNICODE": "str", "bytes": "bytes", "PyBytesObject": "bytes", "PyByteArrayObject": "bytearray",
-    "Py_buffer": "typing_extensions.Buffer", "object": "Any", "NoneType": "None",
+    "Py_buffer": "typing_extensions.Buffer", "object": "object", "NoneType": "None",
 }
 
 #: C source suffixes searched for an extension's sources, in order

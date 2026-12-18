@@ -27,7 +27,7 @@ C_TYPES: dict[str, str] = {
     "Py_ssize_t": "int",
     "bint": "bool",
     "bool": "bool",
-    "object": "Any",
+    "object": "object",
     "str": "str",
     "unicode": "str",
     "bytes": "bytes",
