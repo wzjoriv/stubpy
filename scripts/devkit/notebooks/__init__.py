@@ -21,10 +21,10 @@ from .convert import dump, notebook, notebook_of, sources
 from .execute import MISSING, REQUIRES, OutputHook, execute, output_hook
 from .links import broken, relinked
 from .readme import readme_of, write_indexes, write_readme
-from .settings import WHERE, Settings, load
+from .settings import DEFAULT_KERNEL, DEFAULT_TIMEOUT, WHERE, Settings, load
 
-__all__ = ["EXTERNAL", "MISSING", "REQUIRES", "WHERE", "OutputHook", "cells_of", "notebook_of", "output_hook", "readme_of",
-           "register", "relinked"]
+__all__ = ["DEFAULT_KERNEL", "DEFAULT_TIMEOUT", "EXTERNAL", "MISSING", "REQUIRES", "WHERE", "OutputHook", "cells_of",
+           "dump", "execute", "notebook_of", "output_hook", "readme_of", "register", "relinked", "sources"]
 
 EXTERNAL: tuple[str, ...] = ()
 _HELP = {"help_option_names": ["-h", "--help"]}
