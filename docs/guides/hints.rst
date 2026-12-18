@@ -118,7 +118,8 @@ Types from docstrings
 ---------------------
 
 stubpy writes the types the source and the runtime state. Where the source has none, it
-fills in only what is certain from the code; types read from docstrings need
+fills in only what is certain from the code or what an overridden method declares; types
+read from docstrings need
 ``--infer-types`` (``infer_types = true``) unless they come from a forwarded callee.
 
 .. list-table::
@@ -136,12 +137,49 @@ fills in only what is certain from the code; types read from docstrings need
      - The callee's literal default, else its NumPy, Google or Sphinx docstring
        (for ``__init__``, also the class docstring), when that type is built from builtins
        and ``typing`` names only.
+   * - Parameter or return of a method override
+     - always (``inherit_types``)
+     - The method it overrides, see `Types from the overridden method`_.
    * - Unannotated return
      - always
      - The safe rules below.
    * - The function's own parameters and return
      - ``--infer-types``
      - Its docstring.
+
+.. _hints-inherited-types:
+
+Types from the overridden method
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+An override that leaves out a type takes it from the first method of the same name up the
+MRO that has one: its annotation, or its docstring type under ``--infer-types``. A parameter
+matches by name and kind (positional-only, keyword-only, ``*args``, ``**kwargs`` and so on),
+so a renamed or added parameter keeps the usual rules; the override's own annotation or
+docstring type always wins. Inherited types are a best guess for an untyped override (it may
+accept more than its base); ``inherit_types = false`` (``--no-inherit-types``) turns them off.
+
+.. code-block:: python
+
+   class Brush:
+       def stroke(self, length: float, *, color: Color | None = None) -> Color: ...
+
+   class Pen(Brush):
+       def stroke(self, extent, *, color=None):
+           ...
+
+.. code-block:: python
+
+   class Pen(Brush):
+       def stroke(self, extent, *, color: Color | None = None) -> Color: ...
+
+The type is written as the base's module writes it, with the imports it needs; one that
+cannot be imported into the stub is left out. ``__init__`` and ``__new__`` never inherit,
+nor does anything from ``object`` or builtin classes. Without importing (``--no-import``),
+only bases the run's source files define count. For a generic base, a type variable of the
+base is replaced only when the subclass names the base directly with concrete arguments
+(``class Seal(Stamp[int])`` turns ``value: T`` into ``value: int``); any other type that uses
+a type variable is not inherited.
 
 Safe return types
 ~~~~~~~~~~~~~~~~~

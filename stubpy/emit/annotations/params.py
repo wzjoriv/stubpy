@@ -141,6 +141,7 @@ def format_param(
     raw_ann_override: str | None = None,
     docstring_type: str | None = None,
     inferred_type: str | None = None,
+    inherited: TypeText | None = None,
 ) -> str:
     """Format *param* as ``name: Type = default`` (or ``*name`` / ``**name``).
 
@@ -148,8 +149,9 @@ def format_param(
     when every name in it binds, else the evaluated one from *hints* or
     ``param.annotation`` (see :func:`~.source.signature_text`).  Without one,
     a *docstring_type* is used as a real annotation when its names bind (see
-    :func:`documented_type`), else appended as a ``# type:`` comment; only
-    without a docstring type is *inferred_type* (the default's type) used.
+    :func:`documented_type`), else appended as a ``# type:`` comment; then an
+    *inherited* type (a base method's, see :mod:`~stubpy.emit._defs.inherited`);
+    only without either is *inferred_type* (the default's type) used.
     With a comment the signature is laid out one parameter per line, so the
     comment never swallows code.
 
@@ -173,7 +175,7 @@ def format_param(
     if text is None and not isinstance(runtime, str):
         text = raw_ann_override
     ann_str = signature_text(MemberKind.PARAM, unwrap_initvar(text) if text else None, home, ctx, runtime=runtime,
-                             fallback=None if docstring_type else inferred_type, owner=owner)
+                             fallback=None if docstring_type or inherited else inferred_type, owner=owner)
 
     doc_comment = ""
     if not ann_str and docstring_type:
@@ -183,6 +185,8 @@ def format_param(
             ann_str += " | None"
         elif not ann_str:
             doc_comment = f"  # type: {docstring_type}"
+    if not ann_str and inherited is not None:
+        ann_str = accept(inherited, ctx) or ""
 
     if param.kind == inspect.Parameter.VAR_POSITIONAL:
         return f"*{name}" + (f": {ann_str}" if ann_str else "") + doc_comment

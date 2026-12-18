@@ -157,6 +157,12 @@ help does not list them.
      - :ref:`resolve_args <config-resolve_args>`
      - Expand ``*args`` into the positional parameters it forwards to (the default); ``--no-resolve-args`` keeps it as written.
 
+   * - .. _cli-no-inherit-types:
+
+       ``--inherit-types``, ``--no-inherit-types``
+     - :ref:`inherit_types <config-inherit_types>`
+     - Give untyped method overrides the types of the method they override (the default); ``--no-inherit-types`` leaves them untyped.
+
    * - .. _cli-union-style:
 
        ``--union-style {modern,legacy}``

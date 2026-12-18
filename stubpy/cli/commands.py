@@ -19,7 +19,7 @@ _OLDEST_TARGET = Config().target_version
 
 _OVERRIDES = (
     "imports", "import_timeout", "isolate_imports", "include_private", "include_docstrings", "infer_types", "merge",
-    "resolve_kwargs", "resolve_args", "respect_all", "union_style", "alias_style", "version_branches",
+    "resolve_kwargs", "resolve_args", "inherit_types", "respect_all", "union_style", "alias_style", "version_branches",
     "verbose", "strict", "target_python", "line_length", "array_metadata", "cache", "cache_dir", "stub_package",
     "typecheck", "prune",
 )

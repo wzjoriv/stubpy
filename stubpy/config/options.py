@@ -19,7 +19,7 @@ from ._imports import ImportPolicy, coerce_imports, coerce_patterns
 
 _BOOL_FIELDS = (
     "include_private", "respect_all", "include_docstrings", "infer_types",
-    "resolve_kwargs", "resolve_args", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
+    "resolve_kwargs", "resolve_args", "inherit_types", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
     "isolate_imports",
 )
 _LIST_FIELDS = ("exclude", "extend_exclude", "targets", "modules")
@@ -87,6 +87,9 @@ class Config:
     resolve_args : bool
         Expand ``*args`` into the positional parameters it is forwarded to.
         Defaults to ``True``.
+    inherit_types : bool
+        Give an untyped parameter or return of a method override the type of
+        the first base method up the MRO that has one.  Defaults to ``True``.
     union_style : UnionStyle or str
         ``"modern"`` (``X | None``) or ``"legacy"`` (``Optional[X]``).
         Defaults to ``"modern"``.
@@ -188,6 +191,7 @@ class Config:
     merge: Merge = Merge.AUTO
     resolve_kwargs: bool = True
     resolve_args: bool = True
+    inherit_types: bool = True
     union_style: UnionStyle = UnionStyle.MODERN
     alias_style: AliasStyle = AliasStyle.LEGACY
     version_branches: VersionBranches = VersionBranches.EMIT

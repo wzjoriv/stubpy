@@ -21,7 +21,7 @@ from stubpy.emit._constants import (
     METHOD_OUTER_DECORATORS,
     POS_SEP_NAME,
 )
-from stubpy.emit.typetext import Binder, MemberKind, bind_written_name, rebind
+from stubpy.emit.typetext import Binder, MemberKind, TypeText, accept, bind_written_name, rebind
 from stubpy.resolve import (
     get_hints_for_method,
     get_raw_params,
@@ -38,6 +38,7 @@ from ._defs.ast_params import build_ast_only_params
 from ._defs.branch_overloads import branch_overloads
 from ._defs.forwarded import forwarded_overloads
 from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
+from ._defs.inherited import Inherited, live_inherited
 from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
 from ._defs.reads import with_reads
@@ -105,13 +106,7 @@ def _note_unannotated(cls: type, method_name: str, params_with_hints: list, raw_
             continue
         if p.kind in (inspect.Parameter.VAR_KEYWORD, inspect.Parameter.VAR_POSITIONAL):
             continue
-        has_ann = (
-            h.get(p.name) not in (None, inspect.Parameter.empty)
-            or p.annotation is not inspect.Parameter.empty
-            or raw_anns.get(raw_key(p))
-            or (ds_types and p.name in ds_types)
-            or infer_default_type(p, ds_types) is not None
-        )
+        has_ann = _has_own_type(p, h, raw_anns, ds_types) or infer_default_type(p, ds_types) is not None
         if not has_ann:
             ctx.diagnostics.info(
                 Stage.EMIT,
@@ -119,6 +114,29 @@ def _note_unannotated(cls: type, method_name: str, params_with_hints: list, raw_
                 f"Parameter {p.name!r} has no annotation and no inferrable type; "
                 "stub will emit bare name.",
             )
+
+
+def _has_own_type(p: inspect.Parameter, h: dict[str, Any], raw_anns: dict[str, str], ds_types: dict[str, str]) -> bool:
+    return bool(
+        h.get(p.name) not in (None, inspect.Parameter.empty)
+        or p.annotation is not inspect.Parameter.empty
+        or raw_anns.get(raw_key(p))
+        or (ds_types and p.name in ds_types)
+    )
+
+
+def _own_kinds(raw: Any) -> dict[str, Any]:
+    """The method's own parameters (not those ``**kwargs`` resolution brought in), by name, to their kinds."""
+    sig = signature_of(unwrap_callable(unwrap_descriptor(raw)))
+    return {p.name: p.kind for p in sig.parameters.values()} if sig is not None else {}
+
+
+def _inherited_param(inherited: Inherited | None, p: inspect.Parameter, h: dict[str, Any], own: dict[str, Any],
+                     raw_anns: dict[str, str], ds_types: dict[str, str]) -> TypeText | None:
+    """The base method's type for *p*, when *p* is one of the method's own parameters and has none of its own."""
+    if inherited is None or own.get(p.name) != p.kind or _has_own_type(p, h, raw_anns, ds_types):
+        return None
+    return inherited.param(p)
 
 
 def _source_decorators(method_info: FunctionInfo | None, indent: str, kinds: frozenset[str],
@@ -335,16 +353,21 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     ret_str = hint_text(raw, "return", ctx)
     if not ret_str and method_info is not None and method_info.raw_return_annotation:
         ret_str = return_text(method_info.raw_return_annotation, ctx)
-    ret_str = returns_hint(raw, method_info) or ret_str or structural_return(method_info) or (
+    documented = documented_types(unwrap_descriptor(raw), method_info, ctx)
+    inherited = live_inherited(cls, method_name, ctx)
+    ret_str = returns_hint(raw, method_info) or ret_str
+    if not ret_str and not documented.returns and inherited is not None:
+        ret_str = accept(inherited.returns(), ctx) or ""
+    ret_str = ret_str or structural_return(method_info) or (
         ASYNC_ITERATOR_RETURN if is_agen else dunder_return(method_name)
     ) or inferred_return_text(method_info, ctx, cls.__name__)
 
     raw_anns = method_info.raw_arg_annotations if method_info is not None else {}
 
-    documented = documented_types(unwrap_descriptor(raw), method_info, ctx)
     ret_str = ret_str or documented.returns or ""
     ds_types = dict(documented.params)
     ds_types = with_callee_types(params_with_hints, raw, method_info, ds_types)
+    own = _own_kinds(raw)
 
     _note_unannotated(cls, method_name, params_with_hints, raw_anns, ds_types, ctx)
 
@@ -355,6 +378,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
         raw_ann_override=raw_anns.get(raw_key(p)),
         docstring_type=ds_types.get(p.name) if ds_types else None,
         inferred_type=infer_default_type(p, ds_types) or protocol.get(p.name),
+        inherited=_inherited_param(inherited, p, h, own, raw_anns, ds_types),
     ))
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
     n_params = len(param_strs) - len(self_prefix)
