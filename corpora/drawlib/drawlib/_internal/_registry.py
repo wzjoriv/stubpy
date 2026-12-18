@@ -1,4 +1,4 @@
-"""A generic registry written with string annotations (``from __future__``), as svgwriter's."""
+"""A generic registry written with string annotations (``from __future__``)."""
 from __future__ import annotations
 
 from typing import Generic, TypeVar

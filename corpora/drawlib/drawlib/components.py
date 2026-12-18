@@ -1,5 +1,4 @@
-"""Names declared only for type checkers and resolved at run time by a module ``__getattr__`` (svgwriter
-components): ``__all__`` does not list them, yet the stub must declare them."""
+"""Names declared only for type checkers and resolved at run time by a module ``__getattr__``: ``__all__`` does not list them, yet the stub must declare them."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any

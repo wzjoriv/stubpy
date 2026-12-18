@@ -1,4 +1,4 @@
-"""Members declared only for type checkers in a class body (svgwriter's color channels)."""
+"""Members declared only for type checkers in a class body."""
 from __future__ import annotations
 
 from dataclasses import Field

@@ -133,7 +133,7 @@ _R = typing.TypeVar("_R")
 
 
 class Effect(typing.Generic[_P, _R]):
-    """A descriptor generic over a ParamSpec (svgwriter's accessors)."""
+    """A descriptor generic over a ParamSpec."""
 
     def __init__(self, fn: typing.Callable[typing.Concatenate[typing.Any, _P], _R]) -> None:
         self.fn = fn

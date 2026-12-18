@@ -1,4 +1,4 @@
-"""Preset assignments over a descriptor generic in a ParamSpec and a return type (svgwriter's typed views)."""
+"""Preset assignments over a descriptor generic in a ParamSpec and a return type."""
 from __future__ import annotations
 
 import typing
