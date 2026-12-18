@@ -189,7 +189,7 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
             return None
         candidates = list(objects.items()) + _chain_objects(tree, namespace)
         if require_alias and not any((is_named_type(obj) and not _is_typing_form(name, obj)) or aliases_typing_form(name, obj)
-                   or _renamed_typevar(name, obj) or _declared_alias(name, ctx) or _parameterized(name, obj, namespace)
+                   or _renamed_typevar(name, obj) or _declared_alias(name, ctx) or _parameterized(name, obj, namespace, ctx)
                    for name, obj in candidates):
             return None
         bindings: dict[str, Binding] = {}
@@ -205,7 +205,7 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
     return TypeText(restyle(text, getattr(ctx.config, "union_style", "modern") == "modern"), stage.imports)
 
 
-def _parameterized(name: str, obj: Any, namespace: dict[str, Any]) -> bool:
+def _parameterized(name: str, obj: Any, namespace: dict[str, Any], ctx: StubContext) -> bool:
     """True for a plain name bound to a parameterized type (``CurveDescriptor = tuple[str, list[float]]``,
     ``Number = int | float``): an implicit alias, unless it comes from a private module that hides it (those
     are written as their value, see :func:`inline_private_aliases`)."""
@@ -213,7 +213,7 @@ def _parameterized(name: str, obj: Any, namespace: dict[str, Any]) -> bool:
         return False
     here = namespace.get("__name__")
     origin = origin_of(here, name) if isinstance(here, str) else None
-    if origin is not None and origin[0] != here and is_hidden_alias(*origin):
+    if origin is not None and origin[0] != here and is_hidden_alias(*origin, ctx.module_name):
         return False
     if isinstance(obj, (types.GenericAlias, types.UnionType)):
         return True
