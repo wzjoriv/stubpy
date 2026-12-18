@@ -29,6 +29,15 @@ def get_type(info: ClassInfo) -> str | None:
     return None
 
 
+def set_type(info: ClassInfo) -> str | None:
+    """Return the type ``__set__`` accepts, ``""`` when its value is unannotated, ``None`` without ``__set__``."""
+    sets = [m for m in info.methods if m.name == "__set__" and not m.is_overload]
+    if not sets:
+        return None
+    raw = sets[-1].raw_params
+    return (raw[2].annotation_str or "") if len(raw) > 2 else ""
+
+
 def type_params(ref: ClassRef) -> list[str]:
     """Return the type parameters of a generic class, from ``Generic[...]`` or PEP 695 brackets."""
     for base in ref.info.bases:
@@ -62,7 +71,11 @@ def _substitute(text: str, mapping: dict[str, str]) -> str | None:
 
 
 def _descriptor_type(module: SourceModule, value: str, ctx: StubContext) -> str | None:
-    """Return the instance type of ``Desc(...)`` / ``Desc[T](...)``, with type arguments substituted."""
+    """Return the instance type of ``Desc(...)`` / ``Desc[T](...)``, with type arguments substituted.
+
+    When ``__set__`` accepts another type than ``__get__`` returns, the descriptor itself (``Desc[T]``): type checkers
+    read and assign through it, and its class access stays the descriptor.
+    """
     try:
         node = ast.parse(value, mode="eval").body
     except SyntaxError:
@@ -80,19 +93,62 @@ def _descriptor_type(module: SourceModule, value: str, ctx: StubContext) -> str 
     if found is None:
         return None
     params = type_params(ref)
+    if params and not args:
+        args = _constructor_args(node, ref, params, module, ctx)
     kinds = {t.name: t.kind for t in ref.module.symbols.typevar_decls}
     mapping = {p: (args[i] if i < len(args) else _unbound(p, kinds, ref.info)) for i, p in enumerate(params)}
     mapping.update({name: _unbound(name, kinds, ref.info) for name in names_in(found) or []
                     if name not in mapping and kinds.get(name) in _TYPE_VAR_KINDS})  # __get__'s own TypeVars
     found = _substitute(found, mapping) if mapping else found
+    accepted = set_type(ref.info)
+    if found is not None and accepted is not None and not _same(found, _substitute(accepted, mapping) or ""):
+        head = ast.unparse(func)
+        return f"{head}[{', '.join(args)}]" if args and len(args) == len(params) else head
     if found is None or ref.module is module:
         return found
     names = [n for n in names_in(found) or [] if n not in names_in(" | ".join(args) or "None")]
     return found if bind_names(names, ref.module, ctx) else None
 
 
+def _same(left: str, right: str) -> bool:
+    try:
+        return ast.dump(ast.parse(left, mode="eval")) == ast.dump(ast.parse(right, mode="eval"))
+    except SyntaxError:
+        return False
+
+
+def _constructor_args(call: ast.Call, ref: ClassRef, params: list[str], module: SourceModule,
+                      ctx: StubContext) -> list[str]:
+    """The type arguments ``Desc(...)`` implies through ``__init__`` parameters annotated with a bare type parameter;
+    ``[]`` unless every one is known (a literal, or a call of a class)."""
+    inits = [m for m in ref.info.methods if m.name == "__init__" and not m.is_overload]
+    if not inits:
+        return []
+    raw = inits[-1].raw_params[1:]
+    passed: dict[str, ast.expr] = {p.name: a for p, a in zip(raw, call.args, strict=False) if p.kind != "VAR_POSITIONAL"}
+    passed.update({k.arg: k.value for k in call.keywords if k.arg is not None})
+    found: dict[str, str] = {}
+    for p in raw:
+        if p.annotation_str in params and p.name in passed:
+            text = _value_type(passed[p.name], module, ctx)
+            if text is not None:
+                found.setdefault(p.annotation_str, text)
+    return [found[p] for p in params] if all(p in found for p in params) else []
+
+
+def _value_type(node: ast.expr, module: SourceModule, ctx: StubContext) -> str | None:
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float, complex, str, bytes, bool):
+        return type(node.value).__name__
+    if isinstance(node, ast.Call):
+        func = ast.unparse(node.func)
+        if isinstance(resolver_of(ctx.source_index).names.expression(module, func, None), ClassRef):
+            return func
+    return None
+
+
 def descriptor_types(info: ClassInfo, ctx: StubContext) -> dict[str, str]:
-    """Map class attributes assigned a descriptor instance (``d = Desc()``) to the type ``Desc.__get__`` returns."""
+    """Map class attributes assigned a descriptor instance (``d = Desc()``) to the type ``Desc.__get__`` returns, or
+    to the descriptor when ``Desc.__set__`` accepts another type."""
     module, index = ctx.source_module, ctx.source_index
     if module is None or index is None:
         return {}
