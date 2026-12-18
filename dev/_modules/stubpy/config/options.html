@@ -305,14 +305,12 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">difflib</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_EXCLUDE</span><span class="p">,</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._deprecated</span><span class="w"> </span><span class="kn">import</span> <span class="n">both</span><span class="p">,</span> <span class="n">warn</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.config._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_TARGET_PYTHON</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._choices</span><span class="w"> </span><span class="kn">import</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="n">Merge</span><span class="p">,</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="n">VersionBranches</span><span class="p">,</span> <span class="n">_Choice</span>
@@ -365,7 +363,6 @@
 <span class="sd">        does not finish within *import_timeout* is stubbed from its source</span>
 <span class="sd">        with a WARNING and the run goes on.  Each module is imported twice,</span>
 <span class="sd">        so runs are slower.  No effect on Pyodide.  Defaults to ``False``.</span>
-<span class="sd">        Deprecated spelling: ``isolate`` (removed in 1.23.0).</span>
 <span class="sd">    include_private : bool</span>
 <span class="sd">        Stub names that start with ``_``.  Defaults to ``False``.</span>
 <span class="sd">    respect_all : bool</span>
@@ -385,9 +382,7 @@
 <span class="sd">        merges only into a stub that has such markers and otherwise</span>
 <span class="sd">        overwrites as usual; ``"always"`` merges into every stub (a new stub</span>
 <span class="sd">        is wrapped in generated markers, one without markers is left alone);</span>
-<span class="sd">        ``"never"`` overwrites.  Defaults to ``"auto"``.  Deprecated</span>
-<span class="sd">        spelling: ``incremental`` (removed in 1.23.0), where ``True`` is</span>
-<span class="sd">        ``"always"``, ``False`` is ``"never"`` and ``"auto"`` is ``"auto"``.</span>
+<span class="sd">        ``"never"`` overwrites.  Defaults to ``"auto"``.</span>
 <span class="sd">    resolve_kwargs : bool</span>
 <span class="sd">        Expand ``**kwargs`` into the parameters it is forwarded to.</span>
 <span class="sd">        Defaults to ``True``.</span>
@@ -400,8 +395,6 @@
 <span class="sd">    alias_style : AliasStyle or str</span>
 <span class="sd">        ``"legacy"`` (``X: TypeAlias = ...``), ``"pep695"``</span>
 <span class="sd">        (``type X = ...``) or ``"auto"``.  Defaults to ``"legacy"``.</span>
-<span class="sd">        ``"compatible"`` is the deprecated spelling of ``"legacy"`` (removed</span>
-<span class="sd">        in 1.23.0).</span>
 <span class="sd">    version_branches : VersionBranches or str</span>
 <span class="sd">        ``"emit"`` copies ``if sys.version_info ...`` / ``if sys.platform ...``</span>
 <span class="sd">        blocks into the stub with every branch; ``"resolve"`` keeps only the</span>
@@ -471,8 +464,7 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If an enum field gets an unknown value.</span>
 <span class="sd">    TypeError</span>
-<span class="sd">        If a flag is not a ``bool`` or a list field is not a list of strings,</span>
-<span class="sd">        or a deprecated option is given together with its replacement.</span>
+<span class="sd">        If a flag is not a ``bool`` or a list field is not a list of strings.</span>
 
 <span class="sd">    See Also</span>
 <span class="sd">    --------</span>
@@ -573,7 +565,6 @@
         <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="bp">cls</span><span class="p">)]</span>
         <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">problems</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="ne">Exception</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="n">_current_keys</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">problems</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
@@ -594,18 +585,6 @@
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span><span class="si">}</span><span class="s2"> invalid settings:</span><span class="si">{</span><span class="n">listed</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
-
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">isolate</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Deprecated spelling of ``isolate_imports``; removed in 1.23.0."""</span>
-        <span class="n">warn</span><span class="p">(</span><span class="s2">"Config.isolate"</span><span class="p">,</span> <span class="s2">"Config.isolate_imports"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">isolate_imports</span>
-
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">incremental</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"auto"</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Deprecated spelling of ``merge`` (``"always"`` is ``True``, ``"never"`` is ``False``); removed in 1.23.0."""</span>
-        <span class="n">warn</span><span class="p">(</span><span class="s2">"Config.incremental"</span><span class="p">,</span> <span class="s2">"Config.merge"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">{</span><span class="n">Merge</span><span class="o">.</span><span class="n">ALWAYS</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="n">Merge</span><span class="o">.</span><span class="n">NEVER</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">merge</span><span class="p">,</span> <span class="s2">"auto"</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">exclude_patterns</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
@@ -659,7 +638,7 @@
 <span class="sd">        &gt;&gt;&gt; Config().replace(include_private=True).include_private</span>
 <span class="sd">        True</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">_current_names</span><span class="p">(</span><span class="n">changes</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">4</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">changes</span><span class="p">)</span></div>
 </div>
 
 
@@ -701,64 +680,6 @@
     <span class="k">if</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"line_length must be &gt;= 0 (0 turns it off), not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">value</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_merge_of</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The ``merge`` value of an ``incremental`` one: ``True`` is ``"always"``, ``False`` ``"never"``."""</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
-        <span class="k">return</span> <span class="s2">"always"</span> <span class="k">if</span> <span class="n">value</span> <span class="k">else</span> <span class="s2">"never"</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"auto"</span><span class="p">:</span>
-        <span class="k">return</span> <span class="s2">"auto"</span>
-    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'incremental must be a bool or "auto", not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-
-
-<span class="n">_RENAMED_OPTIONS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"isolate"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"isolate_imports"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">value</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
-    <span class="s2">"incremental"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"merge"</span><span class="p">,</span> <span class="n">_merge_of</span><span class="p">,</span> <span class="s1">' (true is "always", false is "never")'</span><span class="p">),</span>
-<span class="p">}</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_current_names</span><span class="p">(</span><span class="n">changes</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">stacklevel</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""*changes* with the deprecated option names replaced by their current ones, each with a warning."""</span>
-    <span class="n">out</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">changes</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">old</span><span class="p">,</span> <span class="p">(</span><span class="n">new</span><span class="p">,</span> <span class="n">convert</span><span class="p">,</span> <span class="n">note</span><span class="p">)</span> <span class="ow">in</span> <span class="n">_RENAMED_OPTIONS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">old</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">new</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">both</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">old</span><span class="p">),</span> <span class="nb">repr</span><span class="p">(</span><span class="n">new</span><span class="p">)))</span>
-            <span class="n">warn</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">old</span><span class="p">),</span> <span class="nb">repr</span><span class="p">(</span><span class="n">new</span><span class="p">),</span> <span class="n">note</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="n">stacklevel</span><span class="p">)</span>
-            <span class="n">out</span><span class="p">[</span><span class="n">new</span><span class="p">]</span> <span class="o">=</span> <span class="n">convert</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">old</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">out</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_current_keys</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">problems</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="ne">Exception</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""*data* with deprecated keys (dashes read as underscores) replaced by their current names, warning once each."""</span>
-    <span class="n">out</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">out</span><span class="p">):</span>
-        <span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_RENAMED_OPTIONS</span><span class="p">:</span>
-            <span class="k">continue</span>
-        <span class="n">new</span><span class="p">,</span> <span class="n">convert</span><span class="p">,</span> <span class="n">note</span> <span class="o">=</span> <span class="n">_RENAMED_OPTIONS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span> <span class="o">==</span> <span class="n">new</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">out</span><span class="p">):</span>
-            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">(</span><span class="n">both</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="nb">repr</span><span class="p">(</span><span class="n">new</span><span class="p">))))</span>
-            <span class="k">continue</span>
-        <span class="n">warn</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="nb">repr</span><span class="p">(</span><span class="n">new</span><span class="p">),</span> <span class="n">note</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">out</span><span class="p">[</span><span class="n">new</span><span class="p">]</span> <span class="o">=</span> <span class="n">convert</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">out</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_accept_deprecated_names</span><span class="p">(</span><span class="n">init</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-    <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">init</span><span class="p">)</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">Config</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">init</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">_current_names</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">4</span><span class="p">))</span>
-
-    <span class="k">return</span> <span class="fm">__init__</span>
-
-
-<span class="n">Config</span><span class="o">.</span><span class="fm">__init__</span> <span class="o">=</span> <span class="n">_accept_deprecated_names</span><span class="p">(</span><span class="n">Config</span><span class="o">.</span><span class="fm">__init__</span><span class="p">)</span>  <span class="c1"># type: ignore[method-assign]</span>
 </pre></div>
         </article>
       </div>

@@ -378,11 +378,7 @@ help does not list them.</p>
 <tr class="row-even"><td><p id="cli-output"><code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">OUT</span></code>, <code class="docutils literal notranslate"><span class="pre">--output-dir</span> <span class="pre">OUT</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-output-dir"><span class="std std-ref">output_dir</span></a></p></td>
-<td><p>A <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> file for a single file target, otherwise a stub root folder; without it, <code class="docutils literal notranslate"><span class="pre">output_dir</span></code>, else next to each source. <code class="docutils literal notranslate"><span class="pre">generate</span></code> and <code class="docutils literal notranslate"><span class="pre">check</span></code> only. See <a class="reference internal" href="../guides/first-stubs.html"><span class="doc">Generate stubs for your package</span></a>.</p>
-<div class="deprecated">
-<p><span class="versionmodified deprecated">Deprecated since version 1.21.0: </span><code class="docutils literal notranslate"><span class="pre">--output</span></code> still works, with a warning; use <code class="docutils literal notranslate"><span class="pre">--output-dir</span></code>. It is removed in 1.23.0.</p>
-</div>
-</td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> file for a single file target, otherwise a stub root folder; without it, <code class="docutils literal notranslate"><span class="pre">output_dir</span></code>, else next to each source. <code class="docutils literal notranslate"><span class="pre">generate</span></code> and <code class="docutils literal notranslate"><span class="pre">check</span></code> only. See <a class="reference internal" href="../guides/first-stubs.html"><span class="doc">Generate stubs for your package</span></a>.</p></td>
 </tr>
 <tr class="row-odd"><td><p id="cli-module"><code class="docutils literal notranslate"><span class="pre">-m</span> <span class="pre">MODULE</span></code>, <code class="docutils literal notranslate"><span class="pre">--module</span> <span class="pre">MODULE</span></code></p>
 </td>
@@ -427,12 +423,7 @@ help does not list them.</p>
 <tr class="row-odd"><td><p id="cli-isolate-imports"><code class="docutils literal notranslate"><span class="pre">--isolate-imports</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-isolate-imports</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-isolate-imports"><span class="std std-ref">isolate_imports</span></a></p></td>
-<td><p>Import each module in a child process first; one that exceeds the timeout is stubbed from source instead of stopping the run.</p>
-<div class="deprecated">
-<p><span class="versionmodified deprecated">Deprecated since version 1.21.0: </span><code class="docutils literal notranslate"><span class="pre">--isolate</span></code> and <code class="docutils literal notranslate"><span class="pre">--no-isolate</span></code> still work, with a warning; use <code class="docutils literal notranslate"><span class="pre">--isolate-imports</span></code>
-and <code class="docutils literal notranslate"><span class="pre">--no-isolate-imports</span></code>. They are removed in 1.23.0.</p>
-</div>
-</td>
+<td><p>Import each module in a child process first; one that exceeds the timeout is stubbed from source instead of stopping the run.</p></td>
 </tr>
 <tr class="row-even"><td><p id="cli-include-private"><code class="docutils literal notranslate"><span class="pre">--include-private</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-include-private</span></code></p>
 </td>
@@ -477,11 +468,7 @@ and <code class="docutils literal notranslate"><span class="pre">--no-isolate-im
 <tr class="row-even"><td><p id="cli-alias-style"><code class="docutils literal notranslate"><span class="pre">--alias-style</span> <span class="pre">{legacy,pep695,auto}</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-alias-style"><span class="std std-ref">alias_style</span></a></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">X:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">...</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X</span> <span class="pre">=</span> <span class="pre">...</span></code> or automatic.</p>
-<div class="deprecated">
-<p><span class="versionmodified deprecated">Deprecated since version 1.21.0: </span>The value <code class="docutils literal notranslate"><span class="pre">compatible</span></code> still works, with a warning; use <code class="docutils literal notranslate"><span class="pre">legacy</span></code>. It is removed in 1.23.0.</p>
-</div>
-</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">X:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">...</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X</span> <span class="pre">=</span> <span class="pre">...</span></code> or automatic.</p></td>
 </tr>
 <tr class="row-odd"><td><p id="cli-version-branches"><code class="docutils literal notranslate"><span class="pre">--version-branches</span> <span class="pre">{emit,resolve}</span></code></p>
 </td>
@@ -501,12 +488,7 @@ and <code class="docutils literal notranslate"><span class="pre">--no-isolate-im
 <tr class="row-even"><td><p id="cli-merge"><code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">{auto,always,never}</span></code></p>
 </td>
 <td><p><a class="reference internal" href="config.html#config-merge"><span class="std std-ref">merge</span></a></p></td>
-<td><p>Merge into existing stubs: <code class="docutils literal notranslate"><span class="pre">auto</span></code> (the default) only into stubs with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers, <code class="docutils literal notranslate"><span class="pre">always</span></code> into every stub, <code class="docutils literal notranslate"><span class="pre">never</span></code> overwrites them even when they have markers. <em>(no effect on render)</em></p>
-<div class="deprecated">
-<p><span class="versionmodified deprecated">Deprecated since version 1.21.0: </span><code class="docutils literal notranslate"><span class="pre">--incremental</span></code> (now <code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">always</span></code>), <code class="docutils literal notranslate"><span class="pre">--incremental=auto</span></code> (<code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">auto</span></code>) and
-<code class="docutils literal notranslate"><span class="pre">--no-incremental</span></code> (<code class="docutils literal notranslate"><span class="pre">--merge</span> <span class="pre">never</span></code>) still work, with a warning. They are removed in 1.23.0.</p>
-</div>
-</td>
+<td><p>Merge into existing stubs: <code class="docutils literal notranslate"><span class="pre">auto</span></code> (the default) only into stubs with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span></code> markers, <code class="docutils literal notranslate"><span class="pre">always</span></code> into every stub, <code class="docutils literal notranslate"><span class="pre">never</span></code> overwrites them even when they have markers. <em>(no effect on render)</em></p></td>
 </tr>
 <tr class="row-odd"><td><p id="cli-prune"><code class="docutils literal notranslate"><span class="pre">--prune</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-prune</span></code></p>
 </td>

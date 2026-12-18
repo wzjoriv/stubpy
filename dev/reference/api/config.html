@@ -339,8 +339,7 @@ disables the limit.  Defaults to <code class="docutils literal notranslate"><spa
 <li><p><strong>isolate_imports</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Import each module in a child process first; a module whose child
 does not finish within <em>import_timeout</em> is stubbed from its source
 with a WARNING and the run goes on.  Each module is imported twice,
-so runs are slower.  No effect on Pyodide.  Defaults to <code class="docutils literal notranslate"><span class="pre">False</span></code>.
-Deprecated spelling: <code class="docutils literal notranslate"><span class="pre">isolate</span></code> (removed in 1.23.0).</p></li>
+so runs are slower.  No effect on Pyodide.  Defaults to <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p></li>
 <li><p><strong>include_private</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Stub names that start with <code class="docutils literal notranslate"><span class="pre">_</span></code>.  Defaults to <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p></li>
 <li><p><strong>respect_all</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – When a module defines <code class="docutils literal notranslate"><span class="pre">__all__</span></code>, stub only the public names it
 lists.  Defaults to <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p></li>
@@ -355,9 +354,7 @@ regions and <code class="docutils literal notranslate"><span class="pre">#</span
 merges only into a stub that has such markers and otherwise
 overwrites as usual; <code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code> merges into every stub (a new stub
 is wrapped in generated markers, one without markers is left alone);
-<code class="docutils literal notranslate"><span class="pre">&quot;never&quot;</span></code> overwrites.  Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>.  Deprecated
-spelling: <code class="docutils literal notranslate"><span class="pre">incremental</span></code> (removed in 1.23.0), where <code class="docutils literal notranslate"><span class="pre">True</span></code> is
-<code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">False</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;never&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">&quot;never&quot;</span></code> overwrites.  Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>.</p></li>
 <li><p><strong>resolve_kwargs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Expand <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> into the parameters it is forwarded to.
 Defaults to <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p></li>
 <li><p><strong>resolve_args</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Expand <code class="docutils literal notranslate"><span class="pre">*args</span></code> into the positional parameters it is forwarded to.
@@ -365,9 +362,7 @@ Defaults to <code class="docutils literal notranslate"><span class="pre">True</s
 <li><p><strong>union_style</strong> (<a class="reference internal" href="#stubpy.config.UnionStyle" title="stubpy.config.UnionStyle"><em>UnionStyle</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;modern&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">X</span> <span class="pre">|</span> <span class="pre">None</span></code>) or <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">Optional[X]</span></code>).
 Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;modern&quot;</span></code>.</p></li>
 <li><p><strong>alias_style</strong> (<a class="reference internal" href="#stubpy.config.AliasStyle" title="stubpy.config.AliasStyle"><em>AliasStyle</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">X:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">...</span></code>), <code class="docutils literal notranslate"><span class="pre">&quot;pep695&quot;</span></code>
-(<code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X</span> <span class="pre">=</span> <span class="pre">...</span></code>) or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>.  Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code>.
-<code class="docutils literal notranslate"><span class="pre">&quot;compatible&quot;</span></code> is the deprecated spelling of <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code> (removed
-in 1.23.0).</p></li>
+(<code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X</span> <span class="pre">=</span> <span class="pre">...</span></code>) or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>.  Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code>.</p></li>
 <li><p><strong>version_branches</strong> (<a class="reference internal" href="#stubpy.config.VersionBranches" title="stubpy.config.VersionBranches"><em>VersionBranches</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;emit&quot;</span></code> copies <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">sys.version_info</span> <span class="pre">...</span></code> / <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">sys.platform</span> <span class="pre">...</span></code>
 blocks into the stub with every branch; <code class="docutils literal notranslate"><span class="pre">&quot;resolve&quot;</span></code> keeps only the
 branch the running interpreter takes.  Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;emit&quot;</span></code>.</p></li>
@@ -419,8 +414,7 @@ are imported from <code class="docutils literal notranslate"><span class="pre">t
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
 <li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an enum field gets an unknown value.</p></li>
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If a flag is not a <code class="docutils literal notranslate"><span class="pre">bool</span></code> or a list field is not a list of strings,
-    or a deprecated option is given together with its replacement.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If a flag is not a <code class="docutils literal notranslate"><span class="pre">bool</span></code> or a list field is not a list of strings.</p></li>
 </ul>
 </dd>
 </dl>
@@ -626,18 +620,6 @@ are imported from <code class="docutils literal notranslate"><span class="pre">t
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="stubpy.Config.isolate">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">isolate</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#stubpy.Config.isolate" title="Link to this definition">¶</a></dt>
-<dd><p>Deprecated spelling of <code class="docutils literal notranslate"><span class="pre">isolate_imports</span></code>; removed in 1.23.0.</p>
-</dd></dl>
-
-<dl class="py property">
-<dt class="sig sig-object py" id="stubpy.Config.incremental">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">incremental</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'auto'</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#stubpy.Config.incremental" title="Link to this definition">¶</a></dt>
-<dd><p>Deprecated spelling of <code class="docutils literal notranslate"><span class="pre">merge</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;never&quot;</span></code> is <code class="docutils literal notranslate"><span class="pre">False</span></code>); removed in 1.23.0.</p>
-</dd></dl>
-
-<dl class="py property">
 <dt class="sig sig-object py" id="stubpy.Config.exclude_patterns">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">exclude_patterns</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#stubpy.Config.exclude_patterns" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">exclude</span></code> followed by <code class="docutils literal notranslate"><span class="pre">extend_exclude</span></code>, as a tuple of patterns.</p>
@@ -782,9 +764,7 @@ one without markers is left alone.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Variables<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>LEGACY</strong> – <code class="docutils literal notranslate"><span class="pre">Name:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">rhs</span></code>.  The default.  Called <code class="docutils literal notranslate"><span class="pre">&quot;compatible&quot;</span></code> before 1.21.0.</p></li>
-<li><p><strong>COMPATIBLE</strong> – Deprecated alias of <code class="docutils literal notranslate"><span class="pre">LEGACY</span></code>, removed in 1.23.0; unlike the string
-<code class="docutils literal notranslate"><span class="pre">&quot;compatible&quot;</span></code> it does not warn.</p></li>
+<li><p><strong>LEGACY</strong> – <code class="docutils literal notranslate"><span class="pre">Name:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">rhs</span></code>.  The default.</p></li>
 <li><p><strong>PEP695</strong> – <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">Name</span> <span class="pre">=</span> <span class="pre">rhs</span></code> (readable by Python 3.12+ tools).</p></li>
 <li><p><strong>AUTO</strong> – <code class="docutils literal notranslate"><span class="pre">PEP695</span></code> when stubpy runs on Python 3.12+, else <code class="docutils literal notranslate"><span class="pre">LEGACY</span></code>.</p></li>
 </ul>
@@ -810,11 +790,6 @@ one without markers is left alone.</p></li>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="stubpy.config.AliasStyle.AUTO">
 <span class="sig-name descname"><span class="pre">AUTO</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'auto'</span></span><a class="headerlink" href="#stubpy.config.AliasStyle.AUTO" title="Link to this definition">¶</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="stubpy.config.AliasStyle.COMPATIBLE">
-<span class="sig-name descname"><span class="pre">COMPATIBLE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'legacy'</span></span><a class="headerlink" href="#stubpy.config.AliasStyle.COMPATIBLE" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -1032,8 +1007,6 @@ name or place; an empty path drops a discovered module.</p></li>
 <li><a class="reference internal" href="#stubpy.Config.line_length"><code class="docutils literal notranslate"><span class="pre">Config.line_length</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.Config.docstrings"><code class="docutils literal notranslate"><span class="pre">Config.docstrings</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.Config.from_dict"><code class="docutils literal notranslate"><span class="pre">Config.from_dict()</span></code></a></li>
-<li><a class="reference internal" href="#stubpy.Config.isolate"><code class="docutils literal notranslate"><span class="pre">Config.isolate</span></code></a></li>
-<li><a class="reference internal" href="#stubpy.Config.incremental"><code class="docutils literal notranslate"><span class="pre">Config.incremental</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.Config.exclude_patterns"><code class="docutils literal notranslate"><span class="pre">Config.exclude_patterns</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.Config.may_import"><code class="docutils literal notranslate"><span class="pre">Config.may_import</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.Config.import_policy"><code class="docutils literal notranslate"><span class="pre">Config.import_policy</span></code></a></li>
@@ -1056,7 +1029,6 @@ name or place; an empty path drops a discovered module.</p></li>
 <li><a class="reference internal" href="#stubpy.config.AliasStyle.LEGACY"><code class="docutils literal notranslate"><span class="pre">AliasStyle.LEGACY</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.config.AliasStyle.PEP695"><code class="docutils literal notranslate"><span class="pre">AliasStyle.PEP695</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.config.AliasStyle.AUTO"><code class="docutils literal notranslate"><span class="pre">AliasStyle.AUTO</span></code></a></li>
-<li><a class="reference internal" href="#stubpy.config.AliasStyle.COMPATIBLE"><code class="docutils literal notranslate"><span class="pre">AliasStyle.COMPATIBLE</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#stubpy.config.VersionBranches"><code class="docutils literal notranslate"><span class="pre">VersionBranches</span></code></a><ul>
