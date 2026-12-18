@@ -3,10 +3,13 @@ Module-level variable stubs.
 """
 from __future__ import annotations
 
+import ast
 import functools
 import inspect
 import types as _builtin_types
+from typing import Any
 
+from stubpy.analysis.harvest.models import FromCall
 from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup, VariableSymbol
 from stubpy.emit.typetext import MISSING, Binder, bind_written_name, bind_written_names, written_type
 from stubpy.state.context import StubContext
@@ -14,7 +17,7 @@ from stubpy.state.diagnostics import Stage
 
 from .annotations.source import signature_text
 from .partials import generate_partial_stub, generate_static_partial_stub, partial_annotation
-from .typetext import MemberKind, MemberType, SourceText, accept, render_type
+from .typetext import MemberKind, MemberType, SourceText, accept, evaluated, render_type
 
 
 def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
@@ -67,6 +70,10 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     if type_str is None and (alias := _implicit_alias(sym, ctx)) is not None:
         bind_written_names(["TypeAlias"], ctx)
         return f"{sym.name}: TypeAlias = {alias}"
+    listed = bool(raw) or sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ())
+    if type_str is None and listed and (element := _call_member(sym, ctx)) is not None:
+        Binder(ctx).record_imports(element[1])
+        type_str = accept(render_type(element[0], ctx, incomplete=True), ctx) or None
     if type_str is None:
         if sym.inferred_type_str and (type_str := written_type(MemberKind.VARIABLE, sym.inferred_type_str, ctx)):
             ctx.diagnostics.info(
@@ -75,12 +82,14 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
                 f"Inferred type {type_str!r} for {sym.name!r} from"
                 f" {'literal default' if sym.live_value is None else 'runtime value'}.",
             )
+        elif listed and (kind := _runtime_type(sym)) is not None:
+            type_str = accept(render_type(MemberType(MemberKind.VARIABLE, runtime=kind), ctx, incomplete=True), ctx)
         elif (target := _rebound_function(sym, ctx)) is not None:
             return f"{sym.name} = {bind_written_name(target, ctx)}"
         elif (target := _module_class(sym, ctx)) is not None:
             bind_written_names(["TypeAlias"], ctx)
             return f"{sym.name}: TypeAlias = {_class_value(sym, target, ctx)}"
-        elif raw or sym.name in ctx.requested_names or sym.name in (ctx.all_exports or ()):
+        elif listed:
             type_str = "Incomplete"
             Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
         else:
@@ -150,6 +159,86 @@ def omitted_variable(sym: object, ctx: StubContext) -> bool:
             sym.live_value is None and value and (partial_annotation(value) is not None or _dotted(value))):
         return False
     return _rebound_function(sym, ctx) is None and _module_class(sym, ctx) is None
+
+
+def _runtime_type(sym: VariableSymbol) -> type | None:
+    """The class of a value a call or decorator made, when the stub can name it by its public home."""
+    kind = type(sym.live_value)
+    if getattr(sym.ast_info, "call", None) is None or sym.live_value is None or kind.__module__ in ("builtins", "types"):
+        return None
+    return None if "<" in kind.__qualname__ else kind
+
+
+def _call_member(sym: VariableSymbol, ctx: StubContext) -> tuple[MemberType, dict[str, str]] | None:
+    """The type of a name a call or decorator gives, with the imports its text needs: the callee's return
+    annotation, or its element for ``a, *b = callee(...)``, written in the callee's module; ``None`` when the
+    callee has no annotation, or no ``tuple[...]`` one matching the targets."""
+    place = getattr(sym.ast_info, "call", None)
+    if not isinstance(place, FromCall):
+        return None
+    if ctx.module_namespace:
+        from .annotations.source import raw_text
+
+        fn = evaluated(place.callee, ctx.module_namespace)
+        home = getattr(inspect.unwrap(fn), "__globals__", None) if callable(fn) else None
+        text = _element(raw_text(fn, "return"), place) if isinstance(home, dict) else None
+        if text is None:
+            return None
+        return MemberType(MemberKind.VARIABLE, source=SourceText(text, home), runtime=evaluated(text, home)), {}
+    return _static_member(place, ctx)
+
+
+def _static_member(place: FromCall, ctx: StubContext) -> tuple[MemberType, dict[str, str]] | None:
+    from stubpy.resolve.static import FuncRef
+
+    from ._source.static import names_in, resolver_of
+    from .typetext import name_imports
+
+    module, index = ctx.source_module, ctx.source_index
+    if module is None or index is None:
+        return None
+    ref = resolver_of(index).names.expression(module, place.callee, None)
+    text = _element(ref.info.raw_return_annotation, place) if isinstance(ref, FuncRef) else None
+    names = names_in(text) if text else None
+    if not isinstance(ref, FuncRef) or names is None:
+        return None
+    needed = {} if ref.module is module else name_imports(names, ref.module, ctx)
+    if text is None or needed is None:
+        return None
+    return MemberType(MemberKind.VARIABLE, source=SourceText(text)), needed
+
+
+def _element(annotation: str | None, place: FromCall) -> str | None:
+    """The type *place* takes from the return *annotation*: all of it, or its element of a ``tuple[...]``; a starred
+    target gets ``list[...]``.
+
+    Examples
+    --------
+    >>> _element("tuple[int, str, bytes]", FromCall("f", 1, 3)), _element("tuple[int, ...]", FromCall("f", 1, 2, 1))
+    ('str', 'list[int]')
+    """
+    if place.index is None:
+        return annotation or None
+    try:
+        node: Any = ast.parse(annotation or "", mode="eval").body
+    except SyntaxError:
+        return None
+    if not isinstance(node, ast.Subscript) or ast.unparse(node.value).rpartition(".")[2] not in ("tuple", "Tuple"):
+        return None
+    elts = [ast.unparse(e) for e in (node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice])]
+    if len(elts) == 2 and elts[1] == "...":
+        found = [elts[0]]
+    elif place.star is None:
+        found = [elts[place.index]] if len(elts) == place.count else []
+    elif (extra := len(elts) - place.count + 1) < 0:
+        found = []
+    elif place.index == place.star:
+        found = elts[place.star:place.star + extra]
+    else:
+        found = [elts[place.index + (extra - 1 if place.index > place.star else 0)]]
+    if not found or place.index != place.star:
+        return found[0] if found else None
+    return f"list[{' | '.join(dict.fromkeys(found))}]"
 
 
 def _rebound_function(sym: VariableSymbol, ctx: StubContext) -> str | None:

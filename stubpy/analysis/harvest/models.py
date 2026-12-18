@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from ._module_models import FromCall as FromCall
 from ._module_models import ImportInfo, TypeVarInfo, VariableInfo
 from ._part_models import (
     Branch,
