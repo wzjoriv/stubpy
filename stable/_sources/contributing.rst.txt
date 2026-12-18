@@ -75,7 +75,7 @@ Tests
 
 ``tests/`` mirrors the package: ``tests/analysis/``, ``tests/emit/``, ``tests/resolve/``,
 ``tests/config/``, ``tests/core/``, ``tests/cli/``, ``tests/compiled/``, plus ``tests/integration/`` and a few
-top-level files (``test_hint.py``, ``test_merge.py``). Put a new test next to the code it
+top-level files (``test_hint.py``, ``test_process.py``). Put a new test next to the code it
 covers.
 
 .. code-block:: console

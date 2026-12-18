@@ -55,10 +55,6 @@ See :doc:`../guides/imports`.
      - ``--isolate-imports``, ``--no-isolate-imports``
      - Import each module in a child process first; one that does not finish within ``import_timeout`` is stubbed from source with a WARNING. Every module is imported twice.
 
-       .. deprecated:: 1.21.0
-          The key ``isolate`` and the flags ``--isolate`` / ``--no-isolate`` still work, with a
-          warning; use ``isolate_imports``. They are removed in 1.23.0.
-
 Selection and exclusion
 -----------------------
 
@@ -145,10 +141,6 @@ See :doc:`../guides/output`.
      - ``-o``, ``--output-dir``
      - Stub root used when no output folder is given. Without it each stub is written next to its source. The keyword of :func:`~stubpy.generate` and :func:`~stubpy.check` is ``output_dir`` too.
 
-       .. deprecated:: 1.21.0
-          The flag ``--output`` and the keyword ``output=`` still work, with a warning; use
-          ``--output-dir`` and ``output_dir=``. They are removed in 1.23.0.
-
    * - .. _config-stub_package:
 
        ``stub_package``
@@ -188,9 +180,6 @@ See :doc:`../guides/output`.
      - ``"legacy"``
      - ``--alias-style``
      - ``legacy`` writes ``X: TypeAlias = ...``; ``pep695`` writes ``type X = ...``; ``auto`` picks ``pep695`` on Python 3.12+.
-
-       .. deprecated:: 1.21.0
-          The value ``"compatible"`` still works, with a warning; use ``"legacy"``. It is removed in 1.23.0.
 
    * - .. _config-version_branches:
 
@@ -262,12 +251,6 @@ See :doc:`../guides/incremental`.
      - ``"auto"``
      - ``--merge``
      - Merge into an existing ``.pyi``. ``"auto"`` merges only into stubs with ``# stubpy:`` markers; ``"always"`` always merges; ``"never"`` overwrites.
-
-       .. deprecated:: 1.21.0
-          The key ``incremental`` (``true`` is ``"always"``, ``false`` is ``"never"``) and the
-          flags ``--incremental``, ``--incremental=auto`` and ``--no-incremental`` still work, with a
-          warning; use ``merge`` and ``--merge``. The attributes ``Config.isolate`` and ``Config.incremental``
-          warn the same way; ``AliasStyle.COMPATIBLE`` is a plain alias of ``AliasStyle.LEGACY``. All are removed in 1.23.0.
 
    * - .. _config-prune:
 
