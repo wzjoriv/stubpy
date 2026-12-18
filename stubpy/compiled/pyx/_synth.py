@@ -10,8 +10,9 @@ import types
 from pathlib import Path
 from typing import Any
 
+from stubpy.analysis.extension_files import module_stem
+
 from ..._constants import POS_ONLY
-from ..detect import module_stem
 from ..signatures import Signature, normalize_type, parse_signature
 from . import read_pyx_file
 from .models import PyxClass, PyxFunction, PyxModule

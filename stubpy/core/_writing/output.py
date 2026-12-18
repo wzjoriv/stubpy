@@ -9,8 +9,8 @@ import tempfile
 from dataclasses import replace
 from pathlib import Path
 
+from stubpy.analysis.extension_files import is_extension_file
 from stubpy.analysis.loader import find_import_target
-from stubpy.compiled.detect import is_extension_file
 from stubpy.config.options import Config, Merge
 from stubpy.core._constants import INIT_PYI_PLACEHOLDER, KEPT_STUB_PREFIX, STUB_EOL_PROBE
 from stubpy.merge import has_markers, read_and_merge

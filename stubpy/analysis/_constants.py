@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import typing
 
+EXTENSION_FILE_SUFFIXES: frozenset[str] = frozenset({".pyd", ".so"})
+
 TYPING_TYPE_NAMES: frozenset[str] = frozenset(
     n for n in typing.__all__ if not n.startswith("_") and n[0].isupper()
 )

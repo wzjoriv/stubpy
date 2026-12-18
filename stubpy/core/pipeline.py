@@ -19,6 +19,7 @@ from stubpy.analysis.exports import (
     static_all,
     static_public_names,
 )
+from stubpy.analysis.extension_files import is_extension_file
 from stubpy.analysis.harvest import ASTSymbols, ast_harvest
 from stubpy.analysis.loader import ImportBlockedError, ModuleLoader, ModuleReplacedError, describe_load_error
 from stubpy.analysis.symbols import (
@@ -30,7 +31,6 @@ from stubpy.analysis.symbols import (
     build_symbol_table,
 )
 from stubpy.analysis.syntax import NewerSyntaxError, required_python
-from stubpy.compiled.detect import is_extension_file
 from stubpy.config.options import VersionBranches
 from stubpy.core._constants import IGNORED_MESSAGE, IMPORT_FAILED_PREFIX
 from stubpy.emit import qualify_shadowed_builtins, reexport_lines
