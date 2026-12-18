@@ -5,14 +5,12 @@ from __future__ import annotations
 
 import dataclasses
 import difflib
-import functools
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any
 
 from stubpy._constants import DEFAULT_EXCLUDE, DEFAULT_IMPORT_TIMEOUT
-from stubpy._deprecated import both, warn
 from stubpy.config._constants import DEFAULT_TARGET_PYTHON
 
 from ._choices import AliasStyle, Merge, UnionStyle, VersionBranches, _Choice
@@ -63,7 +61,6 @@ class Config:
         does not finish within *import_timeout* is stubbed from its source
         with a WARNING and the run goes on.  Each module is imported twice,
         so runs are slower.  No effect on Pyodide.  Defaults to ``False``.
-        Deprecated spelling: ``isolate`` (removed in 1.23.0).
     include_private : bool
         Stub names that start with ``_``.  Defaults to ``False``.
     respect_all : bool
@@ -83,9 +80,7 @@ class Config:
         merges only into a stub that has such markers and otherwise
         overwrites as usual; ``"always"`` merges into every stub (a new stub
         is wrapped in generated markers, one without markers is left alone);
-        ``"never"`` overwrites.  Defaults to ``"auto"``.  Deprecated
-        spelling: ``incremental`` (removed in 1.23.0), where ``True`` is
-        ``"always"``, ``False`` is ``"never"`` and ``"auto"`` is ``"auto"``.
+        ``"never"`` overwrites.  Defaults to ``"auto"``.
     resolve_kwargs : bool
         Expand ``**kwargs`` into the parameters it is forwarded to.
         Defaults to ``True``.
@@ -98,8 +93,6 @@ class Config:
     alias_style : AliasStyle or str
         ``"legacy"`` (``X: TypeAlias = ...``), ``"pep695"``
         (``type X = ...``) or ``"auto"``.  Defaults to ``"legacy"``.
-        ``"compatible"`` is the deprecated spelling of ``"legacy"`` (removed
-        in 1.23.0).
     version_branches : VersionBranches or str
         ``"emit"`` copies ``if sys.version_info ...`` / ``if sys.platform ...``
         blocks into the stub with every branch; ``"resolve"`` keeps only the
@@ -169,8 +162,7 @@ class Config:
     ValueError
         If an enum field gets an unknown value.
     TypeError
-        If a flag is not a ``bool`` or a list field is not a list of strings,
-        or a deprecated option is given together with its replacement.
+        If a flag is not a ``bool`` or a list field is not a list of strings.
 
     See Also
     --------
@@ -269,7 +261,6 @@ class Config:
         names = [f.name for f in dataclasses.fields(cls)]
         kwargs: dict[str, Any] = {}
         problems: list[Exception] = []
-        data = _current_keys(data, problems)
         for key, value in data.items():
             name = str(key).replace("-", "_")
             if name not in names:
@@ -289,18 +280,6 @@ class Config:
             listed = "".join(f"\n  {exc}" for exc in problems)
             raise ValueError(f"{len(problems)} invalid settings:{listed}")
         return cls(**kwargs)
-
-    @property
-    def isolate(self) -> bool:
-        """Deprecated spelling of ``isolate_imports``; removed in 1.23.0."""
-        warn("Config.isolate", "Config.isolate_imports")
-        return self.isolate_imports
-
-    @property
-    def incremental(self) -> bool | Literal["auto"]:
-        """Deprecated spelling of ``merge`` (``"always"`` is ``True``, ``"never"`` is ``False``); removed in 1.23.0."""
-        warn("Config.incremental", "Config.merge")
-        return {Merge.ALWAYS: True, Merge.NEVER: False}.get(self.merge, "auto")
 
     @property
     def exclude_patterns(self) -> tuple[str, ...]:
@@ -352,7 +331,7 @@ class Config:
         >>> Config().replace(include_private=True).include_private
         True
         """
-        return dataclasses.replace(self, **_current_names(changes, stacklevel=4))
+        return dataclasses.replace(self, **changes)
 
 
 def _timeout(value: Any) -> float:
@@ -392,61 +371,3 @@ def _line_length(value: object) -> int:
     if value < 0:
         raise ValueError(f"line_length must be >= 0 (0 turns it off), not {value!r}")
     return value
-
-
-def _merge_of(value: Any) -> str:
-    """The ``merge`` value of an ``incremental`` one: ``True`` is ``"always"``, ``False`` ``"never"``."""
-    if isinstance(value, bool):
-        return "always" if value else "never"
-    if isinstance(value, str) and value.strip().lower() == "auto":
-        return "auto"
-    raise TypeError(f'incremental must be a bool or "auto", not {value!r}')
-
-
-_RENAMED_OPTIONS: dict[str, tuple[str, Any, str]] = {
-    "isolate": ("isolate_imports", lambda value: value, ""),
-    "incremental": ("merge", _merge_of, ' (true is "always", false is "never")'),
-}
-
-
-def _current_names(changes: Mapping[str, Any], stacklevel: int) -> dict[str, Any]:
-    """*changes* with the deprecated option names replaced by their current ones, each with a warning."""
-    out = dict(changes)
-    for old, (new, convert, note) in _RENAMED_OPTIONS.items():
-        if old in out:
-            if new in out:
-                raise TypeError(both(repr(old), repr(new)))
-            warn(repr(old), repr(new), note, stacklevel=stacklevel)
-            out[new] = convert(out.pop(old))
-    return out
-
-
-def _current_keys(data: Mapping[str, Any], problems: list[Exception]) -> dict[Any, Any]:
-    """*data* with deprecated keys (dashes read as underscores) replaced by their current names, warning once each."""
-    out = dict(data)
-    for key in list(out):
-        name = str(key).replace("-", "_")
-        if name not in _RENAMED_OPTIONS:
-            continue
-        new, convert, note = _RENAMED_OPTIONS[name]
-        value = out.pop(key)
-        if any(str(k).replace("-", "_") == new for k in out):
-            problems.append(ValueError(both(repr(name), repr(new))))
-            continue
-        warn(repr(name), repr(new), note, stacklevel=4)
-        try:
-            out[new] = convert(value)
-        except TypeError as exc:
-            problems.append(exc)
-    return out
-
-
-def _accept_deprecated_names(init: Any) -> Any:
-    @functools.wraps(init)
-    def __init__(self: Config, *args: Any, **kwargs: Any) -> None:
-        init(self, *args, **_current_names(kwargs, stacklevel=4))
-
-    return __init__
-
-
-Config.__init__ = _accept_deprecated_names(Config.__init__)  # type: ignore[method-assign]
