@@ -12,7 +12,6 @@ from stubpy.analysis.loader import ModuleLoadError, describe_load_error, find_im
 from stubpy.compiled.capi import source_module
 from stubpy.compiled.introspect import build_compiled_table
 from stubpy.compiled.pyx import synthetic_module
-from stubpy.emit.typetext import Binder
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -86,7 +85,7 @@ def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_publ
         array_metadata=cfg.array_metadata,
     )
     ctx.symbol_table = built.table
-    Binder(ctx).record_imports(built.imports)
+    ctx.import_map = built.imports  # the module's own imports: a line written into the stub binds through them
     if built.all_names is not None:
         ctx.all_exports = set(built.all_names)
         ctx.all_order = list(dict.fromkeys(built.all_names))
