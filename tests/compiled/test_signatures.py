@@ -76,6 +76,11 @@ class TestParseSignature:
         assert _render("dot(Vec2 a, Vec2 b)") == "(a: Vec2, b: Vec2)"
         assert _render("f(bint flag, Py_ssize_t n)") == "(flag: bool, n: int)"
 
+    def test_documented_object_stays_object(self):
+        assert _render("create(object x, profile, version: int = 4) -> object") == (
+            "(x: object, profile, version: int = 4) -> object"
+        )
+
     def test_cython_unsigned_multiword_type(self):
         assert _render("f(unsigned long n)") == "(n: int)"
 

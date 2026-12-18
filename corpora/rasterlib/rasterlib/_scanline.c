@@ -149,6 +149,31 @@ static PyObject *version(PyObject *module, PyObject *unused) {
     return PyUnicode_FromString(SCANLINE_VERSION);
 }
 
+PyDoc_STRVAR(blend_rows_doc,
+"blend_rows(rows, order: tuple, fill=None) -> object\n\n"
+"Reorder *rows* by *order*, padding missing entries with *fill*.");
+
+static PyObject *blend_rows(PyObject *module, PyObject *args, PyObject *kwargs) {
+    static char *kwlist[] = {"rows", "order", "fill", NULL};
+    PyObject *rows, *order, *fill = Py_None;
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OO|O", kwlist, &rows, &order, &fill)) return NULL;
+    Py_ssize_t n = PyObject_Length(order);
+    if (n < 0) return NULL;
+    PyObject *out = PyList_New(n);
+    if (!out) return NULL;
+    for (Py_ssize_t i = 0; i < n; i++) {
+        PyObject *key = PySequence_GetItem(order, i);
+        PyObject *item = key ? PyObject_GetItem(rows, key) : NULL;
+        Py_XDECREF(key);
+        if (!item) {
+            PyErr_Clear();
+            item = Py_NewRef(fill);
+        }
+        PyList_SET_ITEM(out, i, item);
+    }
+    return out;
+}
+
 /* ---- Rasterizer type ---- */
 
 typedef struct {
@@ -360,6 +385,7 @@ static PyMethodDef module_methods[] = {
     {"fill_polygons", (PyCFunction)(void (*)(void))fill_polygons, METH_FASTCALL, fill_polygons_doc},
     {"polygon_area", (PyCFunction)(void (*)(void))polygon_area, METH_FASTCALL, polygon_area_doc},
     {"version", (PyCFunction)version, METH_NOARGS, version_doc},
+    {"blend_rows", (PyCFunction)(void (*)(void))blend_rows, METH_VARARGS | METH_KEYWORDS, blend_rows_doc},
     {NULL, NULL, 0, NULL},
 };
 
@@ -378,6 +404,13 @@ PyMODINIT_FUNC PyInit__scanline(void) {
         PyModule_AddIntConstant(m, "EVENODD", RULE_EVENODD) < 0 ||
         PyModule_AddIntConstant(m, "MAX_SAMPLES", MAX_SAMPLES) < 0 ||
         PyModule_AddObjectRef(m, "HAVE_OPENMP", SVGR_SCANLINE_OPENMP ? Py_True : Py_False) < 0) {
+        Py_DECREF(m);
+        return NULL;
+    }
+    PyObject *order = Py_BuildValue("(is)", 0, "rgb");
+    int rc = order ? PyModule_AddObjectRef(m, "DEFAULT_ORDER", order) : -1;
+    Py_XDECREF(order);
+    if (rc < 0) {
         Py_DECREF(m);
         return NULL;
     }

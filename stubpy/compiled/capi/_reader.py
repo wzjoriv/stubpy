@@ -264,19 +264,19 @@ _CONVERTERS = (
 )
 
 
-def _converted(body: str, name: str) -> str:
-    """The type the ``METH_O`` argument *name* is converted to first in *body*; ``Any`` without a known conversion.
+def _converted(body: str, name: str) -> str | None:
+    """The type the ``METH_O`` argument *name* is converted to first in *body*; ``None`` without a known conversion.
 
     Examples
     --------
     >>> _converted("long v = PyLong_AsLong(arg);", "arg")
     'int'
-    >>> _converted("return arg;", "arg")
-    'Any'
+    >>> _converted("return arg;", "arg") is None
+    True
     """
     found = [(m.start(), kind) for call, kind in _CONVERTERS
              for m in re.finditer(r"\b" + call + r"\s*\(\s*" + re.escape(name) + r"\s*[,)]", body)]
-    return min(found)[1] if found else "Any"
+    return min(found)[1] if found else None
 
 
 def _variables(units: list[Unit], varargs: list[str]) -> list[str] | None:
@@ -290,11 +290,11 @@ def _variables(units: list[Unit], varargs: list[str]) -> list[str] | None:
 
 
 def _unpacked(args: list[str]) -> Signature | None:
-    """``PyArg_UnpackTuple(args, "name", min, max, &a, ...)`` as positional-only ``Any`` parameters."""
+    """``PyArg_UnpackTuple(args, "name", min, max, &a, ...)`` as positional-only unannotated parameters."""
     if len(args) < 4 or not args[2].strip().isdigit():
         return None
     low = int(args[2])
-    params = [Param(identifier(v) or f"arg{i}", POS_ONLY, "Any", None if i < low else "...") for i, v in enumerate(args[4:])]
+    params = [Param(identifier(v) or f"arg{i}", POS_ONLY, None, None if i < low else "...") for i, v in enumerate(args[4:])]
     return Signature(tuple(params))
 
 

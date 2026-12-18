@@ -1069,3 +1069,13 @@ def test_value_of_a_call_takes_the_callee_return_annotation_or_the_runtime_type(
 def test_function_a_decorator_replaces_with_an_instance_takes_its_class(corpus):
     stub = _stub(corpus[1], "commands.pyi")
     assert "app: Command\n" in stub and "run: Command\n" in stub
+
+
+@pytest.mark.parametrize("mode", ["corpus", "source_only"])
+def test_aliases_of_a_private_package_stay_names_in_its_modules(mode, request):
+    text = _stub(request.getfixturevalue(mode)[1], "_internal/walk.pyi")
+    assert "from .structure import Chain, Joint, Span" in text
+    assert "def segments(chain: Chain, span: Span = 0) -> Chain: ..." in text
+    assert "def joints(chain: Chain) -> list[Joint]: ..." in text
+    assert "last: Joint | None" in text and "chain: Chain\n" in text
+    assert "Sequence" not in text

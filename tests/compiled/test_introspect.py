@@ -10,6 +10,8 @@ import pytest
 
 from stubpy.analysis.symbols import ClassSymbol, FunctionSymbol, OverloadGroup, VariableSymbol
 from stubpy.compiled.introspect import build_compiled_table
+from stubpy.compiled.introspect._values import value_type
+from stubpy.compiled.typemap import TypeMapper
 from stubpy.config import Config
 from stubpy.core._compiled import render_live_module
 from stubpy.state.context import StubContext
@@ -288,3 +290,11 @@ def test_names_a_python_home_imports_back_are_defined_in_the_extension(tmp_path,
     ext = types.ModuleType("collections._fake")
     ext.OrderedDict = Claimed
     assert isinstance(build_compiled_table(ext).table.get("OrderedDict"), ClassSymbol)
+
+
+@pytest.mark.parametrize(("value", "expected"), [
+    ((1, 2), "tuple[int, ...]"), ((0, "rgb"), "tuple"), ([1, None], "list"), ({1, "a"}, "set"),
+    ({"a": 1}, "dict[str, int]"), ({"a": 1, 2: "b"}, "dict"),
+])
+def test_containers_with_unknown_items_stay_bare(value, expected):
+    assert value_type(value, TypeMapper("m"), {}) == expected

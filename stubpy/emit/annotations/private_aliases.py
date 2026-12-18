@@ -48,15 +48,26 @@ def _plain_alias(obj: Any) -> bool:
     return is_named_type(obj) and not hasattr(obj, "__supertype__") and type(obj).__name__ != "TypeAliasType"
 
 
-def is_hidden_alias(module_name: str, name: str) -> bool:
+def _private_from(module_name: str, viewer: str) -> bool:
+    """True when *module_name* has a private part outside the packages the stub of *viewer* sits in."""
+    parts, inside = module_name.split("."), viewer.split(".")
+    return any(is_private_module(part) and parts[:i + 1] != inside[:i + 1] for i, part in enumerate(parts))
+
+
+def is_hidden_alias(module_name: str, name: str, viewer: str = "") -> bool:
     """True when *name* lives in a private module that does not list it in ``__all__`` (written as its value).
+
+    A private package does not hide its names from a stub inside it (*viewer*, the module being stubbed):
+    that stub imports them from its sibling.
 
     Examples
     --------
-    >>> is_hidden_alias("pkg.kinds", "Public")
+    >>> is_hidden_alias("pkg.kinds", "Public"), is_hidden_alias("pkg._w.kinds", "Chain")
+    (False, True)
+    >>> is_hidden_alias("pkg._w.kinds", "Chain", viewer="pkg._w.lut")
     False
     """
-    if not is_private_module(module_name):
+    if not _private_from(module_name, viewer):
         return False
     exported = getattr(sys.modules.get(module_name), "__all__", None)
     return not isinstance(exported, (list, tuple)) or name not in exported
@@ -73,12 +84,12 @@ def _private_value(node: ast.expr, namespace: dict[str, Any], ctx: StubContext) 
         here = namespace.get("__name__")
         origin = origin_of(here, node.id) if isinstance(here, str) else None
         if (obj is _MISSING or origin is None or origin[0] == ctx.module_name
-                or (origin[0] == here and namespace is not _HOME.get()) or not is_hidden_alias(*origin)):
+                or (origin[0] == here and namespace is not _HOME.get()) or not is_hidden_alias(*origin, ctx.module_name)):
             return _MISSING, ""
         return (obj, origin[0]) if _plain_alias(obj) else (_MISSING, "")
     if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
         module = namespace.get(node.value.id)
-        if not isinstance(module, types.ModuleType) or not is_hidden_alias(module.__name__, node.attr):
+        if not isinstance(module, types.ModuleType) or not is_hidden_alias(module.__name__, node.attr, ctx.module_name):
             return _MISSING, ""
         obj = getattr(module, node.attr, _MISSING)
         return (obj, module.__name__) if obj is not _MISSING and _plain_alias(obj) else (_MISSING, "")

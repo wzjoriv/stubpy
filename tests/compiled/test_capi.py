@@ -180,7 +180,7 @@ def _render(module, name):
 
 def test_type_methods_from_tp_methods(tables):
     assert _render(tables, "Box.area") == "() -> float"
-    assert _render(tables, "Box.grow") == "(amount: Any, /) -> None"
+    assert _render(tables, "Box.grow") == "(amount, /) -> None"
     assert _render(tables, "Box.pair") == "(*args: Any, **kwargs: Any) -> tuple[float, int]"
 
 
@@ -194,7 +194,7 @@ def test_keywords_optional_and_keyword_only(tables):
 
 def test_parse_tuple_names_from_c_variables(tables):
     assert _render(tables, "pack") == "(data: str, items: list, arg2: tuple[int, int], /) -> bytes"
-    assert _render(tables, "pick") == "(first: Any, second: Any = ..., /)"
+    assert _render(tables, "pick") == "(first, second=..., /)"
 
 
 def test_unreadable_format_keeps_return_only(tables):
@@ -221,10 +221,10 @@ def test_type_spec_slots():
 def test_argument_clinic_blocks():
     found = read_c_source(CLINIC)
     assert _render(found, "blend") == (
-        "(dst: Any, src: typing_extensions.Buffer, /, alpha: float = 1.0, *, mode: str | None = None, "
+        "(dst: object, src: typing_extensions.Buffer, /, alpha: float = 1.0, *, mode: str | None = None, "
         "repeat: int = 2) -> float")
     assert _render(found, "Canvas.__init__") == "(width: int, height: int, fill: float | None = None) -> None"
-    assert _render(found, "Canvas.clear") == "(*args: Any, strict: bool = False) -> None"
+    assert _render(found, "Canvas.clear") == "(*args: object, strict: bool = False) -> None"
     assert "groups" not in found.signatures
 
 
