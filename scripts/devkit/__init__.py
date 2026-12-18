@@ -6,15 +6,19 @@ from __future__ import annotations
 
 import importlib
 import sys
-from typing import Any
+from typing import Annotated, Any
 
 import typer
 
-from . import deps
+from . import deps, doctor
+from ._version import __version__
 from .config import ConfigError, project_name, section, settings, typed
-from .paths import SCRIPTS
+from .paths import ROOT, SCRIPTS
 
-__all__ = ["GENERAL", "make_app"]
+__all__ = ["GENERAL", "__version__", "make_app"]
+
+#: Commands that still run when the configuration is broken
+_SELF_CHECKS = frozenset({"doctor", "--version"})
 
 #: The general tools: ``[tool.devkit.<key>]`` table -> module of this package. Each module has
 #: ``register(app, cfg)``, adding its commands to ``app`` from its table ``cfg``.
@@ -80,7 +84,7 @@ class _App(typer.Typer):
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
         try:
-            if self.error is not None:
+            if self.error is not None and not _SELF_CHECKS.intersection(sys.argv[1:2]):
                 raise self.error
             return super().__call__(*args, **kwargs)
         except ConfigError as exc:
@@ -89,9 +93,10 @@ class _App(typer.Typer):
 
 
 def _populate(app: _App) -> None:
+    deps.register(app)
+    doctor.register(app)
     if section("pyi") is not None:
         raise ConfigError("[tool.devkit.pyi] was renamed [tool.devkit.stub] (the tool now runs stubpy)")
-    deps.register(app)
     for key, module in GENERAL.items():
         cfg = section(key)
         if cfg is None:
@@ -106,19 +111,51 @@ def _populate(app: _App) -> None:
         _project_tool(app, spec)
 
 
+def _show_version(value: bool) -> None:
+    if value:
+        typer.echo(f"devkit {__version__}")
+        raise typer.Exit()
+
+
+def _warn_unknown() -> None:
+    """Warn about unknown ``[tool.devkit]`` keys and tables (``doctor`` lists them itself)."""
+    if sys.argv[1:2] == ["doctor"]:
+        return
+    try:
+        lines = doctor.unknown_settings()
+    except ConfigError:
+        return
+    for line in lines:
+        typer.echo(f"devkit: warning: {line}", err=True)
+
+
 def make_app() -> typer.Typer:
     """The developer app: the enabled general tools and the project's own tools."""
     _never_fail_on_encoding()
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))  # project tools import by their folder name
+    try:
+        name = project_name()
+    except ConfigError:
+        name = ROOT.name
     app = _App(
-        help=f"Developer tools of {project_name()}.",
+        help=f"Developer tools of {name}.",
         no_args_is_help=True,
         add_completion=False,
         context_settings={"help_option_names": ["-h", "--help"]},
     )
+
+    @app.callback()
+    def main(
+        version: Annotated[bool, typer.Option("--version", callback=_show_version, is_eager=True,
+                                              help="Show the devkit version and exit.")] = False,
+    ) -> None:
+        pass
+
     try:
         _populate(app)
     except ConfigError as exc:
         app.error = exc
+    else:
+        _warn_unknown()
     return app

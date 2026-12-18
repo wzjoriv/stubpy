@@ -31,9 +31,17 @@ class ConfigError(ValueError):
 
 @functools.cache
 def pyproject() -> dict[str, Any]:
-    """The repository's whole ``pyproject.toml``."""
-    with open(PYPROJECT, "rb") as f:
-        return tomllib.load(f)
+    """The repository's whole ``pyproject.toml``.
+
+    Raises ``ConfigError`` when there is none or it is not valid TOML.
+    """
+    try:
+        with open(PYPROJECT, "rb") as f:
+            return tomllib.load(f)
+    except FileNotFoundError:
+        raise ConfigError(f"no pyproject.toml in {ROOT} or any folder above it") from None
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"{PYPROJECT} is not valid TOML: {exc}") from None
 
 
 def project_name() -> str:
