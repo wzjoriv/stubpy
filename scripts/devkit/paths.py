@@ -49,7 +49,10 @@ def _locate(devkit: Path) -> tuple[Path, Path]:
             return start, find_root(start)
         except FileNotFoundError:
             continue
-    root = find_root(Path.cwd())
+    try:
+        root = find_root(Path.cwd())
+    except FileNotFoundError:  # reported by config.pyproject() when a command needs it
+        root = Path.cwd()
     return root / "scripts", root
 
 

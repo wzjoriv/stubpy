@@ -25,12 +25,31 @@ project with no tables gets `deps` alone.
 
 3. Add a `[tool.devkit.<tool>]` table for each tool you want (keys below; every key has a default unless
    marked required).
-4. Run `python scripts/dev.py deps` for the dev extra those tools need (`--install` installs it), then
-   `python scripts/dev.py --help`.
+4. Run `python scripts/dev.py doctor` to check the setup, `python scripts/dev.py deps` for the dev extra the
+   tools need (`--install` installs it), then `python scripts/dev.py --help`.
 
 The project root is the nearest folder holding a `pyproject.toml`: above the copy in `scripts/devkit`, else
 above the running `dev.py`, else above the working directory. The project's own tools and hooks are imported
 from the folder of `dev.py`.
+
+## Minimal example
+
+The smallest useful setup is `scripts/dev.py` (above) and one table in `pyproject.toml`:
+
+```toml
+[tool.devkit.check]
+lint = ["mypkg"]
+tests = ["-q"]
+```
+
+```
+python scripts/dev.py doctor       # Python, devkit, pyproject.toml, settings, installed packages
+python scripts/dev.py deps         # what the enabled tools need, as a dev extra
+python scripts/dev.py check        # ruff, then pytest
+```
+
+`doctor` exits 1 when something is missing or invalid. A key or table the devkit does not know (a typo)
+is a warning in every command, and a missing or invalid `pyproject.toml` is one line and exit 2.
 
 ## Tools
 
@@ -51,6 +70,7 @@ The full description and a commented snippet of each table are in [NOTES.md](NOT
 | `logo` | `logo build [--preset ...] [--check]` | `source` (required), `variants`, `output`, `png_sizes`, `formats`, `presets` | logo assets from one svgwriter function: web, iOS, Android, desktop |
 | `notebooks` | `notebooks build\|check` | `source`, `out`, `pattern`, `exclude`, `execute`, `timeout`, `kernel`, `drop`, `outputs` | example scripts as executed Jupyter notebooks |
 | (always) | `deps [--install] [--check]` | | requirements of the enabled tools as a dev extra |
+| (always) | `doctor`, `--version` | | check the setup (exit 1 on a problem); the devkit version |
 
 The project's own commands: `[tool.devkit] tools = ["module:attribute", ...]`, importable from `scripts/`
 (a `typer.Typer` becomes a command group, a function a command). Steps run by a tool (`before`, `hooks`) are

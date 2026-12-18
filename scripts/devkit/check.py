@@ -50,6 +50,9 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         if docs and docs_too:
             steps.append(("docs", [sys.executable, "-m", "sphinx", "-b", "html", "-q", "-W", "-E", root_path(docs),
                                    root_path(docs_out)]))
+        if not steps and not extra:
+            typer.echo("devkit: warning: [tool.devkit.check] has nothing to run (set lint, tests, docs or hooks)", err=True)
+            raise typer.Exit(0)
         failed = []
         for name, cmd in steps:
             typer.echo(f"── {name}")
