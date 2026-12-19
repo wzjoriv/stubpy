@@ -162,7 +162,7 @@ WARNING; the other modules are unaffected.
 
    $ stubpy render broken.py
    warning broken.py
-       [WARNING] (load) broken.py: Import failed, falling back to source analysis: ModuleNotFoundError: No module named 'not_installed_pkg'; install what it needs, or skip imports with --no-import (imports = "none")
+       [WARNING] broken.py: Import failed, falling back to source analysis: ModuleNotFoundError: No module named 'not_installed_pkg'; install what it needs, or skip imports with --no-import (imports = "none")
    def f(x: int) -> int: ...
 
 ``stubpy generate`` counts such modules after its summary (``Generated 12 stubs, 0 failed. 2

@@ -160,3 +160,23 @@ class TestFromDictCollectsErrors:
 
     def test_docstring_has_no_repeated_sentence(self):
         assert Config.__doc__.count("Pass one to") == 1
+
+
+class TestRenamedOptions:
+    @pytest.mark.parametrize("key, new", [("incremental", "merge"), ("isolate", "isolate_imports"), ("output", "output_dir")])
+    def test_config_keyword_and_key_name_the_replacement(self, key, new):
+        text = f"{key!r} was renamed to {new!r} in 1.21.0"
+        with pytest.raises(TypeError, match=text):
+            Config(**{key: True})
+        with pytest.raises(ValueError, match=text):
+            Config.from_dict({key: True})
+
+    def test_removed_alias_style_value(self):
+        with pytest.raises(ValueError, match="'compatible' was renamed to 'legacy' in 1.21.0"):
+            Config(alias_style="compatible")
+
+    def test_other_unknown_names_still_suggest(self):
+        with pytest.raises(TypeError, match="did you mean 'merge'"):
+            Config(merg=True)
+        with pytest.raises(ValueError, match="did you mean 'forwarded_docs'"):
+            Config.from_dict({"forward_docs": True})

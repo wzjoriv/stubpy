@@ -3,6 +3,7 @@ Run configuration: :class:`Config`, its enums, and ``stubpy.toml`` / ``[tool.stu
 """
 from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy
+from ._renamed import renamed_message, renamed_value_message
 from .files import find_config_file, load_config
 from .options import AliasStyle, Config, Merge, UnionStyle, VersionBranches
 
@@ -16,4 +17,6 @@ __all__ = [
     "VersionBranches",
     "find_config_file",
     "load_config",
+    "renamed_message",
+    "renamed_value_message",
 ]

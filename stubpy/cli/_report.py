@@ -62,7 +62,8 @@ class Printer:
         """Print *label*, the result's source and the *shown* diagnostics to stderr."""
         print(f"{label} {self.rel(result.source) if result.source else result.module_name}", file=sys.stderr)
         for d in shown:
-            print(f"    {d}", file=sys.stderr)
+            text = str(d) if self.verbose else f"[{d.level.name}] {d.symbol}: {d.message}"
+            print(f"    {text}", file=sys.stderr)
 
     def diff(self, result: StubResult) -> str:
         """Return a unified diff from the stub on disk to the stub *result* would write."""

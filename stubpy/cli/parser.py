@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 
+from stubpy.config import renamed_value_message
 from stubpy.config.options import AliasStyle, Merge, UnionStyle, VersionBranches
 
 from ._argparse import Parser
@@ -136,6 +137,13 @@ def _add_output(p: argparse.ArgumentParser) -> None:
     )
 
 
+def _alias_style(text: str) -> str:
+    renamed = renamed_value_message("alias_style", text)
+    if renamed:
+        raise argparse.ArgumentTypeError(renamed)
+    return text
+
+
 def _flag(p: argparse._ActionsContainer, name: str, field: str, value: object, text: str) -> None:
     p.add_argument(name, dest=field, action="store_const", const=value, default=None, help=text)
 
@@ -194,7 +202,7 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
     content.add_argument("--union-style", choices=[s.value for s in UnionStyle],
                          help="X | None (modern, default) or Optional[X]")
     content.add_argument(
-        "--alias-style", choices=[s.value for s in AliasStyle],
+        "--alias-style", choices=[s.value for s in AliasStyle], type=_alias_style,
         metavar="{" + ",".join(s.value for s in AliasStyle) + "}",
         help="X: TypeAlias = ... (legacy, default), type X = ... (pep695), or auto",
     )
@@ -214,9 +222,10 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
     out = p.add_argument_group("output")
     out.add_argument(
         "--merge", choices=[m.value for m in Merge],
-        help=files_only("merge into existing stubs, keeping manual blocks and edits outside generated regions: "
-                        "auto (default) only into stubs with '# stubpy:' markers, always into every stub, "
-                        "never overwrites them"),
+        help=files_only("keep manual blocks and edits outside generated regions. auto (default): merge into "
+                        "stubs that have '# stubpy:' markers, overwrite the rest; always: also wrap new stubs "
+                        "in a generated region, leave stubs without markers unchanged (with a warning); "
+                        "never: overwrite every stub"),
     )
     _switch(out, "--prune", field="prune",
             text=files_only("remove (generate) or report (check) stubs no module produced; git-tracked stubs "

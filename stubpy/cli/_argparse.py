@@ -7,17 +7,45 @@ import argparse
 import difflib
 import importlib.util
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 from stubpy.cli._constants import EXIT_USAGE
+from stubpy.config import renamed_message
 
 
 class Parser(argparse.ArgumentParser):
-    """An :class:`argparse.ArgumentParser` whose errors print one line and a pointer to ``--help``."""
+    """An :class:`argparse.ArgumentParser` that takes no abbreviated flags.
+
+    Errors print one line and a pointer to the ``--help`` of the command that was used.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(*args, **kwargs)
+
+    def parse_args(self, args: Sequence[str] | None = None, namespace: argparse.Namespace | None = None) -> Any:
+        ns, extras = self.parse_known_args(args, namespace)
+        if extras:
+            command = getattr(ns, "command", None)
+            choices = getattr(next((a for a in self._actions if isinstance(a, argparse._SubParsersAction)), None), "choices", {})
+            target = choices.get(command, self) if command else self
+            target.error(unrecognized_message(extras))
+        return ns
 
     def error(self, message: str) -> NoReturn:
         self.exit(EXIT_USAGE, f"{self.prog}: error: {message}\nsee '{self.prog} --help'\n")
+
+
+def unrecognized_message(extras: Sequence[str]) -> str:
+    """Return the error text for unrecognized arguments: the rename of a removed flag, else the list."""
+    for word in extras:
+        if word.startswith("-"):
+            renamed = renamed_message(word, flag=True)
+            if renamed:
+                return renamed
+    return "unrecognized arguments: " + " ".join(extras)
 
 
 def command_typo(word: str, commands: tuple[str, ...]) -> str | None:

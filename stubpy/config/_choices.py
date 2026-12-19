@@ -6,6 +6,8 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any
 
+from ._renamed import renamed_value_message
+
 
 class _Choice(str, Enum):
     """A string-valued enum that also accepts its value, case-insensitively."""
@@ -22,6 +24,9 @@ class _Choice(str, Enum):
             for member in cls:
                 if member.value == value.strip().lower():
                     return member
+        renamed = renamed_value_message(option, value)
+        if renamed:
+            raise ValueError(f"Invalid {option}: {renamed}")
         allowed = ", ".join(repr(m.value) for m in cls)
         raise ValueError(f"Invalid {option}: {value!r}; expected one of {allowed}")
 

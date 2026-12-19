@@ -108,7 +108,7 @@ Stricter checks
 
    $ stubpy check --typecheck --strict
    failed (strict) stubs/mypkg/core.pyi
-       [WARNING] (typecheck) core.pyi: mypy: line 4: Name "Session" is not defined [name-defined]
+       [WARNING] core.pyi: mypy: line 4: Name "Session" is not defined [name-defined]
    Checked 2 stubs: 0 stale, 1 failed. 1 type error in the stubs.
 
 When check fails
