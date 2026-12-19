@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from stubpy.cli._constants import EXIT_USAGE
-from stubpy.config._renamed import renamed_message
+from stubpy.config import renamed_message
 
 
 class Parser(argparse.ArgumentParser):

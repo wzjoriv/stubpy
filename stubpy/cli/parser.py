@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 
-from stubpy.config._renamed import renamed_value_message
+from stubpy.config import renamed_value_message
 from stubpy.config.options import AliasStyle, Merge, UnionStyle, VersionBranches
 
 from ._argparse import Parser
