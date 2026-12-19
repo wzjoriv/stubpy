@@ -24,7 +24,7 @@ Generate accurate `.pyi` stubs for your Python package, with `**kwargs` and `*ar
 | Check mode | `stubpy check` exits `1` on missing or stale stubs. |
 | Orphan pruning | `--prune` removes stubs whose module no longer exists; stubs tracked in git are kept. |
 | Hints | `@hint.signature`, `@hint.returns`, `@hint.ignore` for what introspection misses. |
-| Incremental merge | Rewrites only the marked region and keeps hand edits. |
+| Merge with hand edits | Rewrites only the marked region and keeps hand edits. |
 | Stub-only packages | `--stub-package` writes a PEP 561 `<pkg>-stubs` distribution, ready to build. |
 | Run cache | `--cache` reuses the stubs of modules unchanged since the last run. |
 | Type-checked stubs | `--typecheck` runs mypy (or pyright) over the stubs; errors are reported per stub. |

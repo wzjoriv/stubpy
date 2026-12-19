@@ -71,7 +71,7 @@ def test_none_executes_nothing(project):
 
 
 def test_indirect_import_is_blocked_and_the_target_uses_its_source(project):
-    result = _render(project, "polpkg/core.py", imports=["polpkg"])
+    result = _render(project, "polpkg/core.py", allow_imports=["polpkg"])
     import builtins
     assert result.ok and not hasattr(builtins, "POLDEP_RAN")
     note = next(d for d in result.diagnostics if "blocked by stubpy import policy" in d.message)
@@ -80,7 +80,7 @@ def test_indirect_import_is_blocked_and_the_target_uses_its_source(project):
 
 
 def test_allowed_target_with_stdlib_imports_is_imported(project):
-    result = _render(project, "polpkg/plain.py", imports=["polpkg"])
+    result = _render(project, "polpkg/plain.py", allow_imports=["polpkg"])
     assert not any("blocked" in d.message for d in result.diagnostics)
     assert any("Symbol table" in d.message for d in result.diagnostics)
 
@@ -99,7 +99,7 @@ def test_deny_overrides_allow(project):
 
 def test_sys_modules_and_meta_path_are_restored(project):
     before_modules, before_finders = set(sys.modules), list(sys.meta_path)
-    _render(project, "polpkg/core.py", imports=["polpkg"])
+    _render(project, "polpkg/core.py", allow_imports=["polpkg"])
     assert set(sys.modules) - before_modules == set()
     assert sys.meta_path == before_finders
 
@@ -131,11 +131,11 @@ BUILT = next((RASTER / f"_scanline{s}" for s in importlib.machinery.EXTENSION_SU
 
 
 @pytest.mark.skipif(BUILT is None, reason="rasterlib is not built for this interpreter")
-@pytest.mark.parametrize("imports, ok", [("stdlib", False), (["_scanline"], True)])
-def test_extension_modules_follow_the_policy(tmp_path, imports, ok):
+@pytest.mark.parametrize("policy, ok", [({"imports": "stdlib"}, False), ({"allow_imports": ["_scanline"]}, True)])
+def test_extension_modules_follow_the_policy(tmp_path, policy, ok):
     copy = tmp_path / BUILT.name
     shutil.copy(BUILT, copy)
-    result = stubpy.render(copy, config=Config(imports=imports))
+    result = stubpy.render(copy, config=Config(**policy))
     assert result.ok is ok
     if not ok:
         assert "blocked by stubpy import policy: _scanline" in result.errors[0].message

@@ -416,4 +416,4 @@ Limits
   stays ``...``.
 * Built-in modules with no file on disk cannot be targets.
 
-See also: :doc:`hints`, :doc:`incremental`, :ref:`protocol-dunders`.
+See also: :doc:`hints`, :doc:`merge`, :ref:`protocol-dunders`.

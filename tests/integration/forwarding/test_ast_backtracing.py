@@ -256,9 +256,9 @@ def test_recursion_keeps_kwargs(stubs):
     assert _signatures(stubs["ast"])["recursive"] == [("**", "kw", None, None)]
 
 
-def test_resolve_kwargs_off_keeps_ast_variadics(tmp_path):
+def test_forward_kwargs_off_keeps_ast_variadics(tmp_path):
     (tmp_path / "m.py").write_text("def f(a: int = 0): ...\ndef g(**kw):\n    f(**kw)\n", encoding="utf-8")
-    text = stubpy.render(str(tmp_path / "m.py"), config=Config(imports="none", resolve_kwargs=False)).text
+    text = stubpy.render(str(tmp_path / "m.py"), config=Config(imports="none", forward_kwargs=False)).text
     assert "def g(**kw) -> None: ..." in text
 
 

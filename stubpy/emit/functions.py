@@ -42,7 +42,7 @@ from .signature import generic_name, infer_default_type, render_params, structur
 def _live_params(sym: FunctionSymbol, ctx: StubContext) -> list[ParamWithHints]:
     """Return the live function's params, resolving variadics unless the config disables it."""
     live_fn = sym.live_func
-    if getattr(ctx.config, "resolve_kwargs", True) and getattr(ctx.config, "resolve_args", True):
+    if getattr(ctx.config, "forward_kwargs", True) and getattr(ctx.config, "forward_args", True):
         params = resolve_function_params(
             live_fn,
             sym.ast_info,

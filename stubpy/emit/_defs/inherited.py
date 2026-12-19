@@ -42,7 +42,7 @@ class Inherited:
 
 
 def _applies(name: str, ctx: StubContext) -> bool:
-    return bool(getattr(ctx.config, "inherit_types", True)) and name not in _NOT_INHERITED
+    return bool(getattr(ctx.config, "types_from_base", True)) and name not in _NOT_INHERITED
 
 
 def _rendered(kind: MemberKind, ctx: StubContext, render: Callable[[], str]) -> TypeText | None:

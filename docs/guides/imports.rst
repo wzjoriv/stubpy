@@ -32,8 +32,8 @@ for the run and restores it afterwards.
 Import policy
 -------------
 
-:ref:`imports <config-imports>` and :ref:`deny_imports <config-deny_imports>` set which modules
-may be imported:
+:ref:`imports <config-imports>`, :ref:`allow_imports <config-allow_imports>` and
+:ref:`deny_imports <config-deny_imports>` set which modules may be imported:
 
 .. list-table::
    :header-rows: 1
@@ -47,8 +47,12 @@ may be imported:
      - Only the standard library.
    * - ``"none"``
      - Nothing is imported or executed; the stub comes from the source alone.
-   * - a list, ``["mypkg", "numpy"]``
-     - The standard library plus those names.
+
+``allow_imports`` (``--allow-import``) lists names allowed on top of the standard library:
+``allow_imports = ["mypkg", "numpy"]`` imports the standard library and those names only.
+It narrows ``"all"`` to that set; with ``imports = "none"`` nothing is imported still. Before
+1.28.0 this was written as a list in ``imports``, which still works with a deprecation warning
+until 1.30.0; giving both is an error.
 
 ``deny_imports`` lists names that are never imported, whatever ``imports`` says; deny wins over
 allow. A name is a dotted module name: ``pkg`` covers ``pkg`` and its submodules, and ``pkg.*``
@@ -62,14 +66,14 @@ needs ``pkg``.
       .. code-block:: toml
 
          [tool.stubpy]
-         imports      = ["mypkg"]        # the standard library and mypkg, nothing third-party
-         deny_imports = ["mypkg.gui"]
+         allow_imports = ["mypkg"]       # the standard library and mypkg, nothing third-party
+         deny_imports  = ["mypkg.gui"]
 
    .. tab-item:: CLI
 
       .. code-block:: console
 
-         $ stubpy src/mypkg --imports stdlib --allow-import mypkg --deny-import mypkg.gui
+         $ stubpy src/mypkg --allow-import mypkg --deny-import mypkg.gui
          $ stubpy src/mypkg --no-import       # same as --imports none
 
    .. tab-item:: Python
@@ -81,7 +85,7 @@ needs ``pkg``.
 While a module loads, a ``sys.meta_path`` guard refuses every module outside the policy,
 whether the target imports it directly or through another import, compiled extensions
 included. The policy covers the targets themselves: with ``"stdlib"`` your own package is not
-imported either, so use ``imports = ["mypkg"]`` to import it and nothing third-party. Modules
+imported either, so use ``allow_imports = ["mypkg"]`` to import it and nothing third-party. Modules
 already imported before the run are not affected, and the guard is removed afterwards.
 
 A target whose import is blocked, directly or through one of its imports, is stubbed from its

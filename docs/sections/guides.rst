@@ -10,7 +10,7 @@ Every guide, grouped by what you want to do.
 
 **\*args and \*\*kwargs**: :doc:`/guides/forwarding`, :doc:`/explanation/forwarding-advanced`.
 
-**Better stubs**: :doc:`/guides/hints`, :doc:`/guides/incremental`, :doc:`/guides/troubleshooting`.
+**Better stubs**: :doc:`/guides/hints`, :doc:`/guides/merge`, :doc:`/guides/troubleshooting`.
 
 **Workflows**: :doc:`/guides/ci`, :doc:`/guides/stub-packages`.
 

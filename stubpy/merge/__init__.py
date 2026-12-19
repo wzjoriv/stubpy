@@ -23,6 +23,7 @@ from ._regions import (
     _parse_generated,
     _placeholders,
     _regions,
+    _respelled,
     _scope_of,
     _skeleton,
     _unclosed_at_end,
@@ -111,7 +112,7 @@ def wrap_generated(content: str) -> str:
     Examples
     --------
     >>> wrap_generated("x: int\\n").splitlines()
-    ['# stubpy: auto-generated begin', 'x: int', '# stubpy: auto-generated end']
+    ['# stubpy: generated begin', 'x: int', '# stubpy: generated end']
     """
     if any(_marker(ln) for ln in content.splitlines()):
         return content
@@ -188,9 +189,9 @@ def merge_stubs(existing: str, generated: str) -> MergeResult:
 
     Examples
     --------
-    >>> existing = "# manual\\n# stubpy: auto-generated begin\\nx: int\\n# stubpy: auto-generated end\\n"
+    >>> existing = "# manual\\n# stubpy: generated begin\\nx: int\\n# stubpy: generated end\\n"
     >>> merge_stubs(existing, "y: str\\n").text
-    '# manual\\n# stubpy: auto-generated begin\\ny: str\\n# stubpy: auto-generated end\\n'
+    '# manual\\n# stubpy: generated begin\\ny: str\\n# stubpy: generated end\\n'
     >>> existing = "# stubpy: manual begin\\ndef f(x: int) -> int: ...\\n# stubpy: manual end\\n"
     >>> print(merge_stubs(existing, "def f(x): ...\\n\\ndef g() -> None: ...\\n").text, end="")
     # stubpy: manual begin
@@ -200,7 +201,7 @@ def merge_stubs(existing: str, generated: str) -> MergeResult:
     def g() -> None: ...
     """
     bom = "\ufeff" if existing.startswith("\ufeff") else ""
-    lines = existing[len(bom):].splitlines(keepends=True)
+    lines = [_respelled(line) for line in existing[len(bom):].splitlines(keepends=True)]
     found = _regions(lines)
     if not found:
         return MergeResult(None, (MergeNote("warning", _UNMARKED),))
@@ -299,7 +300,7 @@ def read_and_merge(output_path: Path, generated: str) -> MergeResult:
     >>> from pathlib import Path
     >>> result = read_and_merge(Path("no_such_dir") / "m.pyi", "x: int\\n")
     >>> result.ok, result.text.splitlines()[0]
-    (True, '# stubpy: auto-generated begin')
+    (True, '# stubpy: generated begin')
     """
     if not output_path.exists():
         return MergeResult(wrap_generated(generated), (MergeNote("info", "Incremental update: new marked stub"),))

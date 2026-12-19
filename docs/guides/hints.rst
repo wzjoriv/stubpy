@@ -138,7 +138,7 @@ read from docstrings need
        (for ``__init__``, also the class docstring), when that type is built from builtins
        and ``typing`` names only.
    * - Parameter or return of a method override
-     - always (``inherit_types``)
+     - always (``types_from_base``)
      - The method it overrides, see `Types from the overridden method`_.
    * - Unannotated return
      - always
@@ -157,7 +157,7 @@ MRO that has one: its annotation, or its docstring type under ``--infer-types``.
 matches by name and kind (positional-only, keyword-only, ``*args``, ``**kwargs`` and so on),
 so a renamed or added parameter keeps the usual rules; the override's own annotation or
 docstring type always wins. Inherited types are a best guess for an untyped override (it may
-accept more than its base); ``inherit_types = false`` (``--no-inherit-types``) turns them off.
+accept more than its base); ``types_from_base = false`` (``--no-types-from-base``) turns them off.
 
 .. code-block:: python
 

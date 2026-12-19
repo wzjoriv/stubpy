@@ -8,7 +8,7 @@ import sys
 from stubpy.cli._constants import EXIT_USAGE
 
 from ._argparse import command_typo, unknown_command
-from .commands import config_from_args, run_check, run_generate, run_render
+from .commands import config_from_args, deprecations_to_stderr, run_check, run_generate, run_render
 from .docstrings import run_docstrings
 from .parser import COMMANDS, build_parser, with_default_command
 
@@ -44,15 +44,18 @@ def main(argv: list[str] | None = None) -> int:
     typo = command_typo(argv[0], COMMANDS) if argv else None
     if typo is not None:
         return unknown_command(argv[0], typo)
-    args = build_parser().parse_args(with_default_command(argv))
+    with deprecations_to_stderr():
+        args = build_parser().parse_args(with_default_command(argv))
     if args.command == "docstrings":
         try:
-            return run_docstrings(args)
+            with deprecations_to_stderr():
+                return run_docstrings(args)
         except (OSError, ValueError) as exc:
             print(f"stubpy: error: {exc}", file=sys.stderr)
             return EXIT_USAGE
     try:
-        cfg = config_from_args(args)
+        with deprecations_to_stderr():
+            cfg = config_from_args(args)
         return _RUNNERS[args.command](args, cfg)
     except (OSError, ValueError, TypeError, ImportError) as exc:
         print(f"stubpy: error: {exc}", file=sys.stderr)

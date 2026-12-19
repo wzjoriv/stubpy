@@ -60,7 +60,7 @@ generated block opened on line 1; the existing stub was left untouched``.
 **Cause.** The stub's ``# stubpy:`` markers do not pair up, so stubpy cannot merge safely and
 writes nothing.
 
-**Fix.** Fix the markers (see :doc:`incremental`), or run with ``--merge never`` to
+**Fix.** Fix the markers (see :doc:`merge`), or run with ``--merge never`` to
 overwrite the stub.
 
 ``Incomplete`` in the stub
@@ -76,7 +76,7 @@ lists them.
 
 **Fix.** Make the name importable from a public module, give the function a
 :func:`~stubpy.hint.signature`, or override the definition in a manual block
-(:doc:`incremental`).
+(:doc:`merge`).
 
 The stub is stale in CI but not locally
 ---------------------------------------
@@ -127,7 +127,7 @@ nothing open, a block indented differently from its begin marker, a manual block
 parse on its own, or a manual block that defines only some of the names one generated statement
 binds.
 
-**Fix.** Correct the line the error names; the rules are in :doc:`incremental`. The file is
+**Fix.** Correct the line the error names; the rules are in :doc:`merge`. The file is
 left exactly as it was until the merge succeeds.
 
-See also: :doc:`../reference/exit-codes`, :doc:`imports`, :doc:`incremental`.
+See also: :doc:`../reference/exit-codes`, :doc:`imports`, :doc:`merge`.

@@ -84,7 +84,7 @@ def _method_params(cls: type, method_name: str, ctx: StubContext,
     live = unwrap_descriptor(inspect.getattr_static(cls, method_name, None))
     if method_info is not None and live is not None and signature_of(live) is None:
         return build_ast_only_params(method_info, skip_receiver=False)
-    if getattr(ctx.config, "resolve_kwargs", True) and getattr(ctx.config, "resolve_args", True):
+    if getattr(ctx.config, "forward_kwargs", True) and getattr(ctx.config, "forward_args", True):
         params = resolve_params(
             cls, method_name,
             ast_info=method_info,

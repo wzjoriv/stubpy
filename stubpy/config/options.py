@@ -16,11 +16,11 @@ from stubpy.config._constants import DEFAULT_TARGET_PYTHON
 from ._choices import AliasStyle, Merge, UnionStyle, VersionBranches, _Choice
 from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy, coerce_imports, coerce_patterns
-from ._renamed import unknown_option_message
+from ._renamed import DEPRECATED_OPTIONS, unknown_option_message, use_current_names, warn_deprecated
 
 _BOOL_FIELDS = (
     "include_private", "respect_all", "include_docstrings", "infer_types",
-    "resolve_kwargs", "resolve_args", "inherit_types", "forwarded_docs", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
+    "forward_kwargs", "forward_args", "types_from_base", "forward_docs", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
     "isolate_imports",
 )
 _LIST_FIELDS = ("exclude", "extend_exclude", "targets", "modules")
@@ -41,14 +41,18 @@ class Config:
 
     Parameters
     ----------
-    imports : str or sequence of str
+    imports : str
         Which modules stubpy may import (execute): ``"all"`` (the default),
-        ``"none"`` (source analysis only, nothing is executed), ``"stdlib"``,
-        or a list of dotted names (``pkg`` or ``pkg.*``, each with its
-        submodules) allowed on top of the standard library.  A target whose
-        import is blocked, directly or through one of its imports, is stubbed
-        from its source with an INFO.  This limits import-time side effects;
-        it is not a security sandbox.
+        ``"none"`` (source analysis only, nothing is executed) or
+        ``"stdlib"``.  A target whose import is blocked, directly or through
+        one of its imports, is stubbed from its source with an INFO.  This
+        limits import-time side effects; it is not a security sandbox.  A
+        list is deprecated: it is read as *allow_imports*.
+    allow_imports : sequence of str
+        Dotted names (``pkg`` or ``pkg.*``, each with its submodules) allowed
+        on top of the standard library: when set, ``"all"`` becomes the
+        standard library plus these.  ``imports = "none"`` still imports
+        nothing.  Defaults to none.
     deny_imports : sequence of str
         Dotted names (``pkg`` or ``pkg.*``) never imported, whatever
         *imports* allows.  Defaults to none.
@@ -82,21 +86,21 @@ class Config:
         overwrites as usual; ``"always"`` merges into every stub (a new stub
         is wrapped in generated markers, one without markers is left alone);
         ``"never"`` overwrites.  Defaults to ``"auto"``.
-    resolve_kwargs : bool
+    forward_kwargs : bool
         Expand ``**kwargs`` into the parameters it is forwarded to.
         Defaults to ``True``.
-    resolve_args : bool
+    forward_args : bool
         Expand ``*args`` into the positional parameters it is forwarded to.
         Defaults to ``True``.
-    inherit_types : bool
+    types_from_base : bool
         Give an untyped parameter or return of a method override the type of
         the first base method up the MRO that has one.  Defaults to ``True``.
-    forwarded_docs : bool
+    forward_docs : bool
         Add the descriptions of expanded ``*args`` / ``**kwargs`` parameters,
         taken from the docstring they are documented in, to the stub
         function's docstring, in that docstring's style.  Defaults to ``True``.
-    forwarded_docs_limit : int
-        The most entries ``forwarded_docs`` adds to one docstring; above it a
+    forward_docs_limit : int
+        The most entries ``forward_docs`` adds to one docstring; above it a
         See Also reference to the source is added instead.  Defaults to ``15``.
     union_style : UnionStyle or str
         ``"modern"`` (``X | None``) or ``"legacy"`` (``Optional[X]``).
@@ -189,6 +193,7 @@ class Config:
     'legacy'
     """
     imports: str | tuple[str, ...] = "all"
+    allow_imports: tuple[str, ...] = ()
     deny_imports: tuple[str, ...] = ()
     import_timeout: float = DEFAULT_IMPORT_TIMEOUT
     isolate_imports: bool = False
@@ -197,11 +202,11 @@ class Config:
     include_docstrings: bool = False
     infer_types: bool = False
     merge: Merge = Merge.AUTO
-    resolve_kwargs: bool = True
-    resolve_args: bool = True
-    inherit_types: bool = True
-    forwarded_docs: bool = True
-    forwarded_docs_limit: int = 15
+    forward_kwargs: bool = True
+    forward_args: bool = True
+    types_from_base: bool = True
+    forward_docs: bool = True
+    forward_docs_limit: int = 15
     union_style: UnionStyle = UnionStyle.MODERN
     alias_style: AliasStyle = AliasStyle.LEGACY
     version_branches: VersionBranches = VersionBranches.EMIT
@@ -235,16 +240,18 @@ class Config:
             object.__setattr__(self, "output_dir", str(self.output_dir))
         object.__setattr__(self, "docstrings", DocstringTargets.coerce(self.docstrings))
         object.__setattr__(self, "imports", coerce_imports(self.imports))
+        object.__setattr__(self, "allow_imports", coerce_patterns(self.allow_imports, "allow_imports"))
         object.__setattr__(self, "deny_imports", coerce_patterns(self.deny_imports, "deny_imports"))
         object.__setattr__(self, "import_timeout", _timeout(self.import_timeout))
         object.__setattr__(self, "line_length", _line_length(self.line_length))
-        object.__setattr__(self, "forwarded_docs_limit", _count(self.forwarded_docs_limit, "forwarded_docs_limit"))
+        object.__setattr__(self, "forward_docs_limit", _count(self.forward_docs_limit, "forward_docs_limit"))
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Config:
         """Build a config from a mapping such as a ``[tool.stubpy]`` table.
 
-        Keys are field names; dashes are read as underscores.
+        Keys are field names; dashes are read as underscores.  A deprecated
+        name is read as its replacement with a :class:`DeprecationWarning`.
 
         Parameters
         ----------
@@ -276,6 +283,10 @@ class Config:
         names = [f.name for f in dataclasses.fields(cls)]
         kwargs: dict[str, Any] = {}
         problems: list[Exception] = []
+        try:
+            data = use_current_names(data)
+        except TypeError as exc:
+            raise ValueError(str(exc)) from None
         for key, value in data.items():
             name = str(key).replace("-", "_")
             if name not in names:
@@ -306,7 +317,9 @@ class Config:
 
     @property
     def import_policy(self) -> ImportPolicy:
-        """The :class:`ImportPolicy` of ``imports`` and ``deny_imports``."""
+        """The :class:`ImportPolicy` of ``imports``, ``allow_imports`` and ``deny_imports``."""
+        if self.allow_imports and self.imports != "none":
+            return ImportPolicy(self.allow_imports, self.deny_imports)
         return ImportPolicy(self.imports, self.deny_imports)
 
     @property
@@ -344,15 +357,16 @@ class Config:
         >>> Config().replace(include_private=True).include_private
         True
         """
-        return dataclasses.replace(self, **changes)
+        return dataclasses.replace(self, **use_current_names(changes))
 
 
 def _checked_init(init: Any) -> Any:
-    """Wrap the generated ``__init__`` so an unknown keyword gets the rename or "did you mean" text."""
+    """Wrap the generated ``__init__``: deprecated keywords warn, unknown ones get the rename or "did you mean" text."""
     names = [f.name for f in dataclasses.fields(Config)]
 
     @functools.wraps(init)
     def __init__(self: Config, *args: Any, **kwargs: Any) -> None:
+        kwargs = use_current_names(kwargs)
         for key in kwargs:
             if key not in names:
                 raise TypeError(unknown_option_message(key, names).replace("Unknown stubpy option", "Unexpected Config keyword"))
@@ -362,6 +376,19 @@ def _checked_init(init: Any) -> Any:
 
 
 Config.__init__ = _checked_init(Config.__init__)  # type: ignore[method-assign]
+
+
+def _deprecated_property(old: str, new: str) -> property:
+    """A read-only alias of the field *new* that warns."""
+    def get(self: Config) -> Any:
+        warn_deprecated(old, new)
+        return getattr(self, new)
+
+    return property(get, doc=f"Deprecated alias of :attr:`{new}`.")
+
+
+for _old, _new in DEPRECATED_OPTIONS.items():
+    setattr(Config, _old, _deprecated_property(_old, _new))
 
 
 def _timeout(value: Any) -> float:

@@ -1182,7 +1182,7 @@ def test_docstring_typed_base_and_the_switch(imports, tmp_path):
     stubpy.generate(str(CORPUS / "brushes"), str(out), config=Config(imports=imports, infer_types=True))
     assert "def press(self, force: float) -> int" in next(out.rglob("strokes.pyi")).read_text(encoding="utf-8")
     off = tmp_path / "off"
-    stubpy.generate(str(CORPUS / "brushes"), str(off), config=Config(imports=imports, inherit_types=False))
+    stubpy.generate(str(CORPUS / "brushes"), str(off), config=Config(imports=imports, types_from_base=False))
     assert "def stroke(self, length, *points" in one_line(next(off.rglob("strokes.pyi")).read_text(encoding="utf-8"))
 
 
@@ -1226,10 +1226,10 @@ def test_too_many_forwarded_entries_become_a_see_also_reference(corpus, source_o
     assert "a0" not in roller and "Pattern rows" not in roller
 
 
-def test_forwarded_docs_can_be_turned_off():
-    text = stubpy.render(CORPUS / "inks.py", config=Config(forwarded_docs=False)).text
+def test_forward_docs_can_be_turned_off():
+    text = stubpy.render(CORPUS / "inks.py", config=Config(forward_docs=False)).text
     assert '"""' not in text
-    capped = stubpy.render(CORPUS / "inks.py", config=Config(forwarded_docs_limit=1)).text
+    capped = stubpy.render(CORPUS / "inks.py", config=Config(forward_docs_limit=1)).text
     assert "Brush : Documents the forwarded parameters." in _section(capped, "class SoftBrush(")
 
 

@@ -102,7 +102,7 @@ def forwarded_docstring(
     """Return *own_doc* with the descriptions of the forwarded parameters added; ``None`` for no change.
 
     A parameter not in *own_names* takes its entry from the nearest docstring that documents it. The documented
-    type is kept only when it matches the stub's annotation. Above ``forwarded_docs_limit`` entries, a See Also
+    type is kept only when it matches the stub's annotation. Above ``forward_docs_limit`` entries, a See Also
     reference to the sources is added instead.
 
     Parameters
@@ -127,7 +127,7 @@ def forwarded_docstring(
     str or None
         The new docstring, or ``None``.
     """
-    if not ctx.config.forwarded_docs:
+    if not ctx.config.forward_docs:
         return None
     documented = param_docs(own_doc)
     if documented is None:
@@ -153,6 +153,6 @@ def forwarded_docstring(
     if not entries:
         return None
     fallback = next((s for s in styles if s not in (None, "plain")), "numpy")
-    if len(entries) > ctx.config.forwarded_docs_limit:
+    if len(entries) > ctx.config.forward_docs_limit:
         return add_param_docs(own_doc, [], fallback, reference=labels)
     return add_param_docs(own_doc, entries, fallback)
