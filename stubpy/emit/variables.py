@@ -15,6 +15,7 @@ from stubpy.emit.typetext import MISSING, Binder, bind_written_name, bind_writte
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
+from ._nameable import nameable_class
 from .annotations.source import signature_text
 from .partials import generate_partial_stub, generate_static_partial_stub, partial_annotation
 from .typetext import MemberKind, MemberType, SourceText, accept, evaluated, render_type
@@ -166,7 +167,7 @@ def _runtime_type(sym: VariableSymbol) -> type | None:
     kind = type(sym.live_value)
     if getattr(sym.ast_info, "call", None) is None or sym.live_value is None or kind.__module__ in ("builtins", "types"):
         return None
-    return None if "<" in kind.__qualname__ else kind
+    return nameable_class(kind)
 
 
 def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
