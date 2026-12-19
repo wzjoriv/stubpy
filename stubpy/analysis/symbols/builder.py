@@ -137,8 +137,7 @@ def build_symbol_table(
         if is_ignored(live_func, fi):
             continue
         if fi.decorators and replaced_by_instance(live_func):
-            outer = fi.decorators[0]
-            call = FromCall(outer) if all(p.isidentifier() for p in outer.split(".")) else None
+            call = FromCall.of_decorator(fi.decorators[0])
             value = VariableInfo(name=fi.name, lineno=fi.lineno, branch=fi.branch, call=call)
             _place(_variable_symbol(_live_module(fi.branch), value, None, module_name, set(), class_names, enum_names),
                    fi.branch)
@@ -368,3 +367,4 @@ def _variable_symbol(
         inferred_type_str=inferred,
         ast_info=vi,
     )
+

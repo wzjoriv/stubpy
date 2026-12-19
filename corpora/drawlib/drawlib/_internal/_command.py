@@ -1,4 +1,5 @@
-"""A decorator that turns a function into an instance of a class, and a factory annotated with a class."""
+"""Decorators that turn a function into an instance of a class, plain or made by a factory, and factories annotated
+with a class."""
 from __future__ import annotations
 
 from typing import Any, Callable
@@ -36,3 +37,27 @@ def constant(*rows: float) -> Grid:
 def grid():
     """Unannotated: the runtime value's type types the result."""
     return Grid()
+
+
+class Group(Command):
+    """A command holding subcommands."""
+
+
+def group(name: str) -> Callable[[Callable[..., Any]], Group]:
+    """A decorator making a :class:`Group` called *name*."""
+    return Group
+
+
+def loose_group(name: str):
+    """Unannotated: only the runtime value names the :class:`Group` it makes."""
+    return Group
+
+
+def option(flag: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """A decorator returning the function it is given."""
+    return lambda fn: fn
+
+
+def passes_context(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Return *fn* unchanged."""
+    return fn
