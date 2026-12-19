@@ -15,6 +15,7 @@ from stubpy.emit.typetext import Binder, bind_written_name
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
+from .._nameable import nameable_class
 from .._presets.methods import preset_method_lines
 from ..annotations import annotation_to_str, render_default
 from ..special.detect import is_dataclass
@@ -59,7 +60,7 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
         if type(value) in _PLAIN_VALUE_TYPES:
             lines.append(f"    {name}: {type(value).__name__}")
         elif (name in assigned or (info is not None and name not in written)) and _is_instance_value(value):
-            lines.append(f"    {name}: {annotation_to_str(type(value), ctx)}")
+            lines.append(f"    {name}: {annotation_to_str(nameable_class(type(value)), ctx)}")
         elif name in decorated and replaced_by_instance(value) and "<" not in type(value).__qualname__:
             preset = preset_method_lines(cls, value, decorated[name], ctx)
             lines.extend(preset if preset is not None else [f"    {name}: {_replacement_type(cls, value, ctx)}"])
@@ -93,8 +94,8 @@ def _is_instance_value(value: object) -> bool:
     Only ``type(value)`` is consulted: ``isinstance`` reads ``__class__``, which lazy proxies (Django's
     ``LazyObject``) answer by setting themselves up.
     """
-    kind = type(value)
-    if "<" in kind.__qualname__ or any(hasattr(kind, d) for d in ("__get__", "__set__", "__delete__")):
+    kind = nameable_class(type(value))
+    if kind is None or any(hasattr(kind, d) for d in ("__get__", "__set__", "__delete__")):
         return False
     return kind.__module__ != "builtins" and not issubclass(kind, (
         type, _builtin_types.ModuleType, _builtin_types.FunctionType, staticmethod, classmethod, property,

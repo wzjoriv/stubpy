@@ -52,27 +52,58 @@ def _without_none(annotation: str) -> list[str]:
     return [m for m in (unparse(x) for x in members) if m and m != "None"]
 
 
-def _or_type(value: ast.BoolOp, params: dict[str, str]) -> str | None:
+def _or_type(value: ast.BoolOp, params: dict[str, str], local: dict[str, ast.ClassDef] | None) -> str | None:
     """The type of ``a or b``: the truthy part of *a* joined with the type of *b*."""
     if not isinstance(value.op, ast.Or):
         return None
     parts: list[str] = []
     for i, operand in enumerate(value.values):
-        found = _value_type(operand, params)
+        found = _value_type(operand, params, local)
         if found is None:
             return None
         parts.extend(_without_none(found) if i < len(value.values) - 1 else [found])
     return " | ".join(dict.fromkeys(parts))
 
 
-def _value_type(value: ast.expr | None, params: dict[str, str]) -> str | None:
-    """Infer a type from a literal, a ``Class(...)`` call or a parameter with an annotation."""
+def _local_classes(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, ast.ClassDef]:
+    """The classes *fn* defines in its own scope."""
+    out: dict[str, ast.ClassDef] = {}
+    stack: deque[ast.AST] = deque(fn.body)
+    while stack:
+        sub = stack.popleft()
+        if isinstance(sub, ast.ClassDef):
+            out[sub.name] = sub
+        elif not isinstance(sub, _SCOPES):
+            stack.extend(children(sub))
+    return out
+
+
+def _local_base(name: str, local: dict[str, ast.ClassDef]) -> str | None:
+    """The nearest base of the local class *name* a stub can name, written as the source spells it."""
+    seen: set[str] = set()
+    while name in local and name not in seen:
+        seen.add(name)
+        bases = [b for b in (unparse(x) for x in local[name].bases) if b]
+        if not bases or bases[0] in ("object", "builtins.object"):
+            return None
+        name = bases[0]
+    return None if name in local else name
+
+
+def _value_type(value: ast.expr | None, params: dict[str, str],
+                local: dict[str, ast.ClassDef] | None = None) -> str | None:
+    """Infer a type from a literal, a ``Class(...)`` call or a parameter with an annotation.
+
+    A call of a class defined in the method gives its nearest base outside it.
+    """
     if value is None:
         return None
+    if local and isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id in local:
+        return _local_base(value.func.id, local)
     if isinstance(value, ast.Name) and value.id in params:
         return params[value.id]
     if isinstance(value, ast.BoolOp):
-        return _or_type(value, params)
+        return _or_type(value, params, local)
     if isinstance(value, ast.Call):
         func = unparse(value.func) or ""
         last = func.rpartition(".")[2]
@@ -96,12 +127,13 @@ def instance_attributes(node: ast.ClassDef) -> list[VariableInfo]:
         args = fn.args.posonlyargs + fn.args.args
         if not args or any(unparse(d) in ("staticmethod", "classmethod") for d in fn.decorator_list):
             continue
+        local = _local_classes(fn)
         params = {a.arg: unparse(a.annotation) for a in fn.args.args + fn.args.kwonlyargs if a.annotation}
         for name, annotation, value, lineno in _assignments(fn, args[0].arg):
             line, ann, types, unknown = found.get(name, (lineno, None, set(), False))
             if annotation is not None and ann is None:
                 ann = unparse(annotation)
-            inferred = _value_type(value, params)
+            inferred = _value_type(value, params, local)
             if inferred is None:
                 unknown = True
             else:

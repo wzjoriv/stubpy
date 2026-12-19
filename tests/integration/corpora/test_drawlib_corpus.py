@@ -1262,3 +1262,11 @@ def test_function_shadowing_its_submodule_is_not_written_as_the_module(fixture, 
     assert "swirl as swirl" in init
     assert not re.search(r"^from \. import .*\bswirl\b", init, re.M)
     assert "def swirl(" in _stub(root, "shade/swirl.pyi")
+
+
+def test_local_class_values_are_typed_by_their_public_base(corpus, source_only):
+    imported = _section(_stub(corpus[1], "sinks_local.pyi"), "class Board")
+    assert "shared: Sink" in imported and "loose" not in imported
+    for root in (corpus[1], source_only[1]):
+        text = _stub(root, "sinks_local.pyi")
+        assert "sink: Sink" in text and "deep: Sink" in text and "Any" not in text
