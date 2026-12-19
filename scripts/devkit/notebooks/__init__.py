@@ -15,6 +15,7 @@ from typing import Annotated, Any
 
 import typer
 
+from .._output import FAILED, flags, say
 from ..paths import shown
 from .cells import cells_of
 from .convert import dump, notebook, notebook_of, sources
@@ -45,6 +46,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                         no_args_is_help=True, add_completion=False, context_settings=_HELP)
 
     @group.command("build")
+    @flags
     def build(
         names: Annotated[list[str] | None, typer.Argument(help="Only these scripts (stem, file or folder name).")] = None,
         no_run: Annotated[bool, typer.Option("--no-run", help="Write the cells without running them.")] = False,
@@ -62,15 +64,16 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                                     output_hook(s.hook_spec))
             written = s.target(script)
             written.write_text(dump(built), encoding="utf-8", newline="\n")
-            typer.echo(f"wrote {shown(written)}")
+            say(f"wrote {shown(written)}")
             if s.readme:
-                typer.echo(f"wrote {shown(write_readme(s, script, built))}")
+                say(f"wrote {shown(write_readme(s, script, built))}")
         if s.readme_index:
             for index in write_indexes(s):
-                typer.echo(f"wrote {shown(index)}")
-        typer.echo(f"{len(chosen)} notebook(s) built")
+                say(f"wrote {shown(index)}")
+        say(f"{len(chosen)} notebook(s) built")
 
     @group.command("check")
+    @flags
     def check() -> None:
         """Exit 1 when a notebook is missing or its cells differ from its script (outputs are not compared)."""
         stale = []
@@ -88,7 +91,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         if stale:
             typer.echo(f"{len(stale)} notebook(s) out of date: run `notebooks build`", err=True)
         if stale or missing:
-            raise typer.Exit(1)
-        typer.echo("notebooks up to date")
+            raise typer.Exit(FAILED)
+        say("notebooks up to date")
 
     app.add_typer(group, name="notebooks")

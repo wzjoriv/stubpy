@@ -12,6 +12,7 @@ from typing import Any
 
 import typer
 
+from ._output import FAILED, USAGE, flags, say
 from .config import root_path, typed
 from .paths import shown
 
@@ -27,12 +28,13 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     """Add the ``diagrams`` command, configured by ``[tool.devkit.diagrams]`` (``cfg``)."""
     images = Path(root_path(typed(cfg, "images", str, "docs/_static/images", WHERE)))
 
+    @flags
     def diagrams() -> None:
         """Every TikZ .tex of the docs' pictures as an .svg next to it."""
         missing = [t for t in TOOLS if shutil.which(t) is None]
         if missing:
-            typer.echo(f"needs {' and '.join(missing)} (a TeX distribution: TeX Live, MiKTeX)")
-            raise typer.Exit(1)
+            typer.echo(f"needs {' and '.join(missing)} (a TeX distribution: TeX Live, MiKTeX)", err=True)
+            raise typer.Exit(USAGE)
         failed = []
         for tex in sorted(images.glob("*.tex")):
             with tempfile.TemporaryDirectory() as work:
@@ -42,13 +44,13 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                 if run.returncode != 0 or not dvi.exists():
                     failed.append(tex.stem)
                     typer.echo(f"{tex.name}: LaTeX failed:\n" + "\n".join(
-                        line for line in run.stdout.splitlines() if line.startswith(("!", "l."))))
+                        line for line in run.stdout.splitlines() if line.startswith(("!", "l."))), err=True)
                     continue
                 svg = tex.with_suffix(".svg")
                 subprocess.run(["dvisvgm", "--no-fonts", "--exact-bbox", str(dvi), "-o", str(svg)], capture_output=True,
                                check=True)
-                typer.echo(f"wrote {shown(svg)}")
+                say(f"wrote {shown(svg)}")
         if failed:
-            raise typer.Exit(1)
+            raise typer.Exit(FAILED)
 
     app.command("diagrams")(diagrams)

@@ -19,6 +19,7 @@ from typing import Annotated, Any
 
 import typer
 
+from .._output import FAILED, OK, flags, say
 from ..config import section
 from . import catalogs, exchange, site
 from .settings import load
@@ -38,23 +39,26 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                         context_settings={"help_option_names": ["-h", "--help"]})
 
     @group.command()
+    @flags
     def update(extract: Annotated[bool, typer.Option("--extract/--no-extract", help="Run Sphinx's gettext first.")] = True,
                ) -> None:
         """Keep every language's .po files in step with the docs."""
         s = load(cfg)
         if extract and catalogs.extract(s):
-            raise typer.Exit(1)
+            raise typer.Exit(FAILED)
         for lang, (total, reused) in catalogs.update(s).items():
-            typer.echo(f"{lang:6} {total} texts" + (f", {reused} filled from known translations" if reused else ""))
+            say(f"{lang:6} {total} texts" + (f", {reused} filled from known translations" if reused else ""))
 
     @group.command()
+    @flags
     def status() -> None:
         """Translated / fuzzy / texts per language."""
         for lang, (done, fuzzy, total) in catalogs.status(load(cfg)).items():
             share = 100 * done / total if total else 100
-            typer.echo(f"{lang:6} {share:5.1f} %  {done} / {total}" + (f"  ({fuzzy} fuzzy)" if fuzzy else ""))
+            say(f"{lang:6} {share:5.1f} %  {done} / {total}" + (f"  ({fuzzy} fuzzy)" if fuzzy else ""))
 
     @group.command()
+    @flags
     def export(lang: Annotated[str, typer.Argument(help="Language code.")],
                output: Annotated[Path, typer.Argument(dir_okay=False, help="JSON file to write.")],
                limit: Annotated[int, typer.Option(help="At most this many texts (0: all).")] = 0,
@@ -62,20 +66,22 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         """Untranslated (and fuzzy) texts of one language as JSON, for a translator."""
         data = exchange.export(load(cfg), lang, limit, only=tuple(pages or ()))
         output.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-        typer.echo(f"{lang}: {len(data['strings'])} texts -> {output}")
+        say(f"{lang}: {len(data['strings'])} texts -> {output}")
 
     @group.command()
+    @flags
     def fill(source: Annotated[Path, typer.Argument(exists=True, dir_okay=False,
                                                     help="JSON {language: {text: translation}}.")],
              replace: Annotated[bool, typer.Option(help="Also replace translations that exist.")] = False) -> None:
         """Put a translator's JSON into the .po files."""
         data = json.loads(source.read_text(encoding="utf-8"))
         for lang, (filled, refused) in exchange.fill(load(cfg), data, replace).items():
-            typer.echo(f"{lang}: {filled} filled" + (f", {len(refused)} refused (markup differs)" if refused else ""))
+            say(f"{lang}: {filled} filled" + (f", {len(refused)} refused (markup differs)" if refused else ""))
             for text, why in refused:
-                typer.echo(f"         {text[:70]!r}: {why}")
+                say(f"         {text[:70]!r}: {why}")
 
     @group.command()
+    @flags
     def check(clear: Annotated[bool, typer.Option(help="Empty the broken ones (the next export hands them out again).")]
               = False,
               terms: Annotated[bool, typer.Option(help="Also list the project's own texts quoted in other words.")] = False,
@@ -95,18 +101,19 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
             for page, _text, app, words in exchange.off_terms(s, lang, clear, tuple(pages or ())) if terms else []:
                 typer.echo(f"{lang} {page}: says {app!r} without the project's {words!r}")
         word = "cleared" if clear else "to look at (broken markup, unusual length)"
-        typer.echo(f"{bad} translations {word}" if bad else "every translation keeps its markup")
-        raise typer.Exit(1 if bad and not clear else 0)
+        say(f"{bad} translations {word}" if bad else "every translation keeps its markup")
+        raise typer.Exit(FAILED if bad and not clear else OK)
 
     @group.command()
+    @flags
     def build(langs: Annotated[list[str] | None, typer.Argument(help="Languages (default: all).")] = None,
               clean: Annotated[bool, typer.Option(help="Rebuild every page.")] = False) -> None:
         """One HTML tree per language, with a language menu."""
         s = load(cfg)
         codes = site.build(s, langs, clean)
         failed = [lang for lang, code in codes.items() if code]
-        typer.echo(f"{len(codes) - len(failed)} languages built in {s.out}" + (f"; failed: {failed}" if failed else ""))
-        raise typer.Exit(1 if failed else 0)
+        say(f"{len(codes) - len(failed)} languages built in {s.out}" + (f"; failed: {failed}" if failed else ""))
+        raise typer.Exit(FAILED if failed else OK)
 
     app.add_typer(group, name="docs-i18n")
 

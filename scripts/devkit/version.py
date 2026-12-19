@@ -10,6 +10,7 @@ from typing import Annotated, Any
 
 import typer
 
+from ._output import USAGE, flags, say
 from .config import ConfigError, root_path, typed
 from .paths import shown
 
@@ -58,7 +59,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
 
     def fail(message: str) -> typer.Exit:
         typer.echo(message, err=True)
-        return typer.Exit(2)
+        return typer.Exit(USAGE)
 
     def text_of(path: Path) -> str:
         if not path.is_file():
@@ -90,23 +91,25 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                 raise fail(f"{shown(path)}: {before!r} not found (is it at {old}?)")
             plan.append((path, text.replace(before, item["pattern"].replace("{version}", new))))
         for path, updated in plan:
-            typer.echo(f"{shown(path)}: {old} -> {new}")
+            say(f"{shown(path)}: {old} -> {new}")
             if not dry_run:
                 path.write_bytes(updated.encode("utf-8"))
         if dry_run:
-            typer.echo("dry run: nothing written")
+            say("dry run: nothing written")
         else:
             tag = tag_format.replace("{version}", new)
-            typer.echo(f'tag it:  git tag -a {tag} -m "{tag}" && git push origin {tag}')
+            say(f'tag it:  git tag -a {tag} -m "{tag}" && git push origin {tag}')
 
     group = typer.Typer(help="Show, bump or set the project version.", no_args_is_help=True, add_completion=False,
                         context_settings={"help_option_names": ["-h", "--help"]})
     @group.command("show")
+    @flags
     def show() -> None:
         """Print the current version."""
         typer.echo(current())
 
     @group.command("bump")
+    @flags
     def bump_command(kind: Annotated[str, typer.Argument(help="major, minor or patch.")], dry_run: Dry = False) -> None:
         """Raise the major, minor or patch number (lower parts reset to 0)."""
         if kind not in _KINDS:
@@ -118,6 +121,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         apply(new, dry_run)
 
     @group.command("set")
+    @flags
     def set_command(version: Annotated[str, typer.Argument(help="The new X.Y.Z.")], dry_run: Dry = False) -> None:
         """Set an exact X.Y.Z version."""
         apply(version, dry_run)

@@ -10,10 +10,11 @@ from typing import Any
 import typer
 
 from . import deps
+from ._output import FAILED, OK, detail, flags, say
 from ._version import __version__
 from .config import REQUIRES as CORE
 from .config import ConfigError, settings
-from .paths import PYPROJECT, shown
+from .paths import PYPROJECT, ROOT, shown
 
 __all__ = ["KEYS", "unknown_settings", "register"]
 
@@ -21,7 +22,8 @@ MIN_PYTHON = (3, 10)
 
 #: The keys of each ``[tool.devkit.<tool>]`` table (``tiers`` and ``logo`` also hold named sub-tables)
 KEYS: dict[str, frozenset[str]] = {
-    "check": frozenset({"lint", "tests", "docs", "docs_out", "hooks", "omp_threads"}),
+    "check": frozenset({"lint", "tests", "docs", "docs_out", "hooks", "omp_threads", "lint_command", "tests_command",
+                        "docs_command"}),
     "docs": frozenset({"source", "out", "before"}),
     "docs_i18n": frozenset({"languages", "source", "locales", "templates", "out", "source_language", "skip", "glossary",
                             "reuse", "about"}),
@@ -68,18 +70,20 @@ def unknown_settings() -> list[str]:
 def register(app: typer.Typer) -> None:
     """Add the ``doctor`` command (always available, also when the configuration is broken)."""
 
+    @flags
     def doctor() -> None:
         """Check Python, the devkit, pyproject.toml, its devkit settings and the requirements; exit 1 on a problem."""
         problems: list[str] = []
 
         def row(label: str, text: str) -> None:
-            typer.echo(f"{label:<13}{text}")
+            say(f"{label:<13}{text}")
 
         version = ".".join(str(n) for n in sys.version_info[:3])
         row("python", f"{version} ({sys.executable})")
         if sys.version_info < MIN_PYTHON:
             problems.append(f"python {'.'.join(map(str, MIN_PYTHON))} or later is required")
         row("devkit", __version__)
+        detail(f"{'root':<13}{ROOT}")
 
         try:
             settings()
@@ -107,10 +111,10 @@ def register(app: typer.Typer) -> None:
             if programs:
                 problems.append(f"programs not on PATH: {', '.join(programs)}")
 
-        typer.echo("")
+        say()
         for line in problems:
             typer.echo(f"problem: {line}")
-        typer.echo(f"{len(problems)} problem(s)" if problems else "all good")
-        raise typer.Exit(1 if problems else 0)
+        say(f"{len(problems)} problem(s)" if problems else "all good")
+        raise typer.Exit(FAILED if problems else OK)
 
     app.command("doctor")(doctor)

@@ -12,6 +12,7 @@ from typing import Annotated, Any
 
 import typer
 
+from ._output import FAILED, USAGE, flags, say
 from .config import ConfigError, root_path, typed
 from .paths import ROOT, shown
 
@@ -92,7 +93,7 @@ def render(logo: Any, variants: dict[str, dict[str, Any]], png_sizes: list[int],
         import svgwriter
     except ImportError as exc:
         typer.echo(MISSING, err=True)
-        raise typer.Exit(2) from exc
+        raise typer.Exit(USAGE) from exc
 
     files: dict[str, bytes] = {}
     for variant, kwargs in {DEFAULT_VARIANT: {}, **variants}.items():
@@ -191,6 +192,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                         add_completion=False, context_settings=_HELP)
 
     @group.command("build")
+    @flags
     def build(
         check: Annotated[bool, typer.Option(
             "--check", help="Write nothing; exit 1 when a file on disk differs from the generated one.")] = False,
@@ -202,7 +204,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         chosen = preset or presets
         if bad := [p for p in chosen if p not in PRESETS]:
             typer.echo(f"unknown preset(s) {bad}; use any of {', '.join(PRESETS)}", err=True)
-            raise typer.Exit(2)
+            raise typer.Exit(USAGE)
         logo = _load(source)
         files = render(logo, variants, png_sizes, formats) if "web" in chosen else {}
         files.update(render_presets(logo, chosen))
@@ -212,12 +214,12 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                 typer.echo(f"stale: {shown(out / name)}", err=True)
             if stale:
                 typer.echo(f"{len(stale)} logo file(s) out of date: run `logo build`", err=True)
-                raise typer.Exit(1)
-            typer.echo(f"{len(files)} logo file(s) up to date")
+                raise typer.Exit(FAILED)
+            say(f"{len(files)} logo file(s) up to date")
             return
         for name, data in files.items():
             (out / name).parent.mkdir(parents=True, exist_ok=True)
             (out / name).write_bytes(data)
-        typer.echo(f"wrote {len(files)} file(s) to {shown(out)}")
+        say(f"wrote {len(files)} file(s) to {shown(out)}")
 
     app.add_typer(group, name="logo")

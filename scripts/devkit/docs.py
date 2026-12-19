@@ -13,6 +13,7 @@ from typing import Any
 
 import typer
 
+from ._output import command_line, detail, flags, say, status
 from .config import root_path, typed
 from .hooks import hooks
 from .paths import ROOT
@@ -30,6 +31,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     out = root_path(typed(cfg, "out", str, "docs/_build/html", WHERE))
     before = typed(cfg, "before", list, [], WHERE)
 
+    @flags
     def docs(clean: bool = typer.Option(False, help="Rebuild every page (after theme or layout changes)."),
              open_: bool = typer.Option(False, "--open", help="Open the result in the browser."),
              steps: bool = typer.Option(True, "--steps/--no-steps", help="Run the project's steps first.")) -> None:
@@ -38,12 +40,14 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
             try:
                 fn()
             except (Exception, SystemExit) as exc:          # e.g. no display: build with what is there
-                typer.echo(f"{name} skipped ({exc}); building with the files as they are")
+                say(f"{name} skipped ({exc}); building with the files as they are")
         if clean:
             shutil.rmtree(Path(out).parent, ignore_errors=True)
-        code = subprocess.call([sys.executable, "-m", "sphinx", "-b", "html", "-q", "-E", source, out], cwd=ROOT)
+        cmd = [sys.executable, "-m", "sphinx", "-b", "html", "-q", "-E", source, out]
+        detail(command_line(cmd))
+        code = subprocess.call(cmd, cwd=ROOT)
         if code == 0 and open_:
             webbrowser.open(Path(out, "index.html").as_uri())
-        raise typer.Exit(code)
+        raise typer.Exit(status(code))
 
     app.command("docs")(docs)

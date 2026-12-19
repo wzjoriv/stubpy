@@ -18,15 +18,18 @@ from typing import Annotated, Any
 
 import typer
 
+from ._output import OK, USAGE, command_line, detail, flags, is_quiet, say, status
 from .config import ConfigError, root_path, typed
 from .paths import ROOT, shown
 
-__all__ = ["Tier", "tiers", "command", "run", "register"]
+__all__ = ["Tier", "tiers", "runner_of", "interpreter", "command", "run", "register"]
 
 WHERE = "tool.devkit.tiers"
 REQUIRES: tuple[str, ...] = ("pytest>=7.0",)
 EXTERNAL: tuple[str, ...] = ()
 _SETTINGS = ("default", "log_dir", "memory_max", "nice", "omp_threads", "runner")
+RUNNER = ["{python}", "-m", "pytest"]
+PYTEST_USAGE_ERROR = 4
 
 
 @dataclass(frozen=True)
@@ -41,7 +44,22 @@ class Tier:
     nice: int = 10
     omp_threads: int = 0
     env: dict[str, str] = field(default_factory=dict)
-    runner: list[str] = field(default_factory=lambda: ["{python}", "-m", "pytest"])
+    runner: list[str] = field(default_factory=lambda: list(RUNNER))
+
+
+def _runner_words(table: dict[str, Any], where: str) -> list[str]:
+    value = typed(table, "runner", (list, str), None, where)
+    if value is None:
+        return list(RUNNER)
+    return shlex.split(value) if isinstance(value, str) else [str(a) for a in value]
+
+
+def runner_of(table: dict[str, Any], where: str) -> list[str]:
+    """The ``runner`` of ``table`` as an argv, ``{python}`` and ``{venv:...}`` filled in; pytest's when it sets none."""
+    words = _runner_words(table, where)
+    if not words:
+        raise ConfigError(f"[{where}] runner must not be empty")
+    return [interpreter(a) for a in words]
 
 
 def tiers(cfg: dict[str, Any]) -> dict[str, Tier]:
@@ -64,7 +82,7 @@ def tiers(cfg: dict[str, Any]) -> dict[str, Tier]:
             nice=typed(merged, "nice", int, 10, where),
             omp_threads=typed(merged, "omp_threads", int, 0, where),
             env={str(k): str(v) for k, v in typed(merged, "env", dict, {}, where).items()},
-            runner=[str(a) for a in typed(merged, "runner", list, ["{python}", "-m", "pytest"], where)],
+            runner=_runner_words(merged, where),
         )
     for t in out.values():
         if bool(t.args) == bool(t.parts):
@@ -84,7 +102,7 @@ def _systemd_scope_works() -> bool:
     return probe.returncode == 0
 
 
-def _interpreter(arg: str) -> str:
+def interpreter(arg: str) -> str:
     """``{python}`` is this interpreter; ``{venv:NAME}`` is the Python of the venv at ``NAME`` under the project
     root (``Scripts/python.exe`` on Windows, ``bin/python`` elsewhere), so one tier runs on every OS."""
     if arg == "{python}":
@@ -97,7 +115,7 @@ def _interpreter(arg: str) -> str:
 
 def command(tier: Tier, extra: list[str], cap: bool = True) -> list[str]:
     """The argv of one run of ``tier`` (a tier with ``args``) with ``extra`` pytest arguments appended."""
-    argv = [_interpreter(a) for a in tier.runner] + tier.args + extra
+    argv = [interpreter(a) for a in tier.runner] + tier.args + extra
     if tier.nice and shutil.which("nice"):
         argv = ["nice", "-n", str(tier.nice), *argv]
     if cap and tier.memory_max and _systemd_scope_works():
@@ -123,8 +141,12 @@ def _env_note(tier: Tier, env: dict[str, str]) -> str:
 
 def run(tier: Tier, extra: list[str], log_dir: Path, cap: bool = True, keep_pythonpath: bool = False) -> int:
     """Run ``tier`` (with ``args``) from the repository root, its output both shown and written to a new log in
-    ``log_dir``; pytest's exit code."""
+    ``log_dir``; the runner's exit code."""
     argv, env = command(tier, extra, cap), environment(tier, keep_pythonpath)
+    program = interpreter(tier.runner[0])
+    if shutil.which(program) is None:
+        typer.echo(f"devkit: cannot run {program!r}: not found (check runner in [{WHERE}])", err=True)
+        raise typer.Exit(USAGE)
     log_dir.mkdir(parents=True, exist_ok=True)
     log = log_dir / f"{tier.name}-{_dt.datetime.now():%Y%m%d-%H%M%S}.log"
     start = time.monotonic()
@@ -143,16 +165,22 @@ def run(tier: Tier, extra: list[str], log_dir: Path, cap: bool = True, keep_pyth
             bufsize=1,
         )
         assert proc.stdout is not None
+        held: list[str] = []
         try:
             for line in proc.stdout:
-                sys.stdout.write(line)
+                if is_quiet():
+                    held.append(line)
+                else:
+                    sys.stdout.write(line)
                 out.write(line)
             rc = proc.wait()
         except KeyboardInterrupt:
             proc.terminate()
             rc = proc.wait()
+        if rc != 0:
+            sys.stdout.write("".join(held))
         out.write(f"# exit {rc} after {time.monotonic() - start:.0f} s\n")
-    typer.echo(f"── {tier.name}: exit {rc} in {time.monotonic() - start:.0f} s, log {shown(log)}")
+    say(f"── {tier.name}: exit {rc} in {time.monotonic() - start:.0f} s, log {shown(log)}")
     return rc
 
 
@@ -168,6 +196,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         for t in table.values()
     )
 
+    @flags
     def test(
         tier: Annotated[str, typer.Argument(help="Tier name (see below).")] = default,
         extra: Annotated[list[str] | None, typer.Argument(help="More pytest arguments, after --.")] = None,
@@ -178,15 +207,16 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     ) -> None:
         if tier not in table:
             typer.echo(f"unknown tier {tier!r}; tiers: {', '.join(table)}", err=True)
-            raise typer.Exit(2)
+            raise typer.Exit(USAGE)
         steps = [table[p] for p in table[tier].parts] or [table[tier]]
-        first_failure = 0
+        first_failure = OK
         for step in steps:
             if dry_run:
                 note = _env_note(step, environment(step, keep_pythonpath))
                 typer.echo(f"{step.name} ({note}): {shlex.join(command(step, extra or [], cap))}")
                 continue
-            rc = run(step, extra or [], log_dir, cap, keep_pythonpath)
+            detail(command_line(command(step, extra or [], cap)))
+            rc = status(run(step, extra or [], log_dir, cap, keep_pythonpath), (PYTEST_USAGE_ERROR,))
             first_failure = first_failure or rc
         raise typer.Exit(first_failure)
 

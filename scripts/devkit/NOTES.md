@@ -21,6 +21,7 @@ keys are a warning in every command.
 - [Doctor](#doctor)
 - [Internals](#internals)
 - [Extensions](#extensions)
+- [Migration](#migration)
 
 # Check
 
@@ -29,7 +30,12 @@ pytest, a Sphinx build with warnings as errors, then the project's own check fun
 when an earlier one failed; the summary names the failures. `--no-docs` skips the docs build. The steps run in
 the environment of `dev.py test`: `PYTHONPATH` unset (a stray one loads foreign pytest plugins) unless
 `--keep-pythonpath`, and `OMP_NUM_THREADS` from `omp_threads`. A table with nothing to run (no `lint`, `tests`,
-`docs` or `hooks`) is a warning.
+`docs`, `hooks` or `*_command`) is a warning. `-q` hides the output of the steps that pass, `-v` prints each
+command. A step's command can be replaced (`lint_command`, `tests_command`, `docs_command`): one command as a
+list of strings, or a list of commands that run one after another (a string is split like a shell line;
+`{python}` and `{venv:NAME}` are filled in). A command that is not found is a usage error (exit 2). The tests
+step runs with the `runner` of `[tool.devkit.tiers]` when that table sets one (pytest of this interpreter
+otherwise).
 
 ```toml
 [tool.devkit.check]
@@ -39,6 +45,9 @@ docs = "docs"                          # Sphinx source folder, built with -W (ab
 docs_out = "docs/_build/html"          # where the docs check builds
 hooks = ["mypkg_tools.i18n:check"]     # own checks: "module:function" returning a list of problems ([] = fine)
 omp_threads = 4                        # OMP_NUM_THREADS of the steps (0 or absent: as it is)
+lint_command = ["ruff", "check", "."]  # replaces the ruff step (lint paths are then unused)
+tests_command = [["{python}", "-m", "pytest", "-q"], "mytool selftest"]   # replaces the pytest step; several run in order
+docs_command = ["make", "-C", "docs", "html"]                             # replaces the Sphinx step (skipped by --no-docs)
 ```
 
 # Docs
@@ -170,7 +179,8 @@ written to `<log_dir>/<tier>-<YYYYmmdd-HHMMSS>.log`. A run is
 `systemd-run --user --scope -q -p MemoryMax=<cap> nice -n <nice> <runner> <args> <extra>` with `PYTHONPATH`
 unset (stray paths break pytest; `--keep-pythonpath` keeps yours) and `OMP_NUM_THREADS` set. Without a working
 `systemd-run --user` (Windows, macOS, containers) the cap is skipped, without `nice` the priority. The exit code
-is pytest's (of a multi-part tier: the first failing part's). `--dry-run` prints the commands, `--no-cap`
+is 0 when the run passes, 1 when tests fail, 2 when pytest rejects its arguments or the runner is not found (of a
+multi-part tier: the first failing part's). `-q` shows a run's output only when it fails, `-v` prints the command. `--dry-run` prints the commands, `--no-cap`
 skips the cap.
 
 ```toml
@@ -180,8 +190,9 @@ log_dir = "build/test-logs"                  # one log file per run
 memory_max = "8G"                            # systemd MemoryMax for every tier ("" or absent: no cap)
 nice = 10                                    # nice -n (0: none)
 omp_threads = 4                              # OMP_NUM_THREADS (0: leave unset)
-runner = ["{python}", "-m", "pytest"]        # command before the args; {python} is this interpreter,
-                                             # {venv:.venvs/py3.10} that venv's Python (Scripts/ or bin/)
+runner = ["{python}", "-m", "pytest"]        # command before the args (a list, or one string split like a shell
+                                             # line); {python} is this interpreter, {venv:.venvs/py3.10} that
+                                             # venv's Python (Scripts/ or bin/). `check` runs its tests with it too
 
 [tool.devkit.tiers.quick]                    # a tier: pytest args, or parts
 help = "Every fast test."                    # shown in `dev.py test --help`
@@ -402,7 +413,7 @@ to try after a failure.
 
 ```
 python       3.11.0 (/path/to/python)
-devkit       1.0.0
+devkit       1.1.0
 pyproject    pyproject.toml
 tools        check, docs, tiers
 packages     missing: ruff>=0.6
@@ -429,7 +440,9 @@ Without a `pyproject.toml`, or with one that is not valid TOML, every command pr
 - `hooks.py`: a hook is a `"module:function"` string importable from `scripts/`, resolved when the tool runs.
 - `__init__.py`: `make_app()` registers the general tools, then the project's own; consoles that cannot encode
   a character print `?` instead of failing.
-- `[tool.devkit.pyi]` was renamed `[tool.devkit.stub]`; the old name is reported as an error.
+- `_output.py`: the exit codes and the `-q`/`-v` flags every command shares. Give a command the flags with
+  `@flags` under its registration, print with `say` (hidden by `-q`) and `detail` (only with `-v`), and exit
+  with `OK`, `FAILED` or `USAGE`; `status(code)` turns a program's exit code into one of them.
 
 ```toml
 [tool.devkit]
@@ -492,3 +505,18 @@ before = ["mypkg_tools.tables:refresh"]
 [tool.devkit.check]
 hooks = ["mypkg_tools.i18n:check"]
 ```
+
+# Migration
+
+For projects coming from an older copy of the devkit.
+
+- `[tool.devkit.pyi]` is now `[tool.devkit.stub]` and runs stubpy (1.7 or later). Move `packages`,
+  `import_root` and `overrides` to `[tool.stubpy.docstrings]`; `pyi sync` / `check` / `list` become
+  `stub docstrings sync` / `check` / `list`, and `stub docstrings verify` compares names and parameters
+  (run it after `sync`). The old table name is reported as an error.
+- `[tool.devkit.check] omp_threads` defaults to 0 (leave `OMP_NUM_THREADS` as it is); set it to keep a value.
+- A build's data files are set aside in `build/kept-data-files` while PyInstaller runs.
+- 1.1: every command takes `-q` and `-v`, so `dev.py test tier -v` is the devkit's flag now; pass pytest's own
+  after `--` (`dev.py test tier -- -v`). Exit codes are 0, 1 and 2 everywhere (see the README): a program a
+  command runs (PyInstaller, Sphinx, pip, pytest) that fails now gives 1, not its own code, and a missing
+  input (no `dist` for `release`, no licence catalogue, a runner or `diagrams` tool that is not found) gives 2.

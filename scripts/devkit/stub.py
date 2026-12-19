@@ -12,6 +12,7 @@ from typing import Annotated, Any
 
 import typer
 
+from ._output import USAGE, command_line, detail, flags, status
 from .config import typed
 from .paths import ROOT
 
@@ -31,8 +32,11 @@ def _stubpy(argv: list[str]) -> int:
     """Run ``python -m stubpy <argv>`` from the repository root; exit 2 with a clear message when stubpy is absent."""
     if importlib.util.find_spec("stubpy") is None:
         typer.echo(MISSING, err=True)
-        raise typer.Exit(2)
-    return subprocess.call([sys.executable, "-m", "stubpy", *argv], cwd=ROOT)
+        raise typer.Exit(USAGE)
+    cmd = [sys.executable, "-m", "stubpy", *argv]
+    detail(command_line(cmd))
+    code = subprocess.call(cmd, cwd=ROOT)
+    return code if code == USAGE else status(code)
 
 
 def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
@@ -49,16 +53,19 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                              no_args_is_help=True, add_completion=False, context_settings=_HELP)
 
     @group.command("generate", context_settings=_PASS_THROUGH)
+    @flags
     def generate(extra: Extra = None) -> None:
         """Write the stubs of the configured targets (stubpy generate); ``-m pkg._native`` starts a compiled one."""
         raise typer.Exit(_stubpy(["generate", *(extra or targets), *base]))
 
     @group.command("check", context_settings=_PASS_THROUGH)
+    @flags
     def check(extra: Extra = None) -> None:
         """Exit 1 when the stubs on disk are stale, showing the diff (stubpy check --diff)."""
         raise typer.Exit(_stubpy(["check", "--diff", *(extra or targets), *base]))
 
     def docstring_command(action: str, summary: str) -> None:
+        @flags
         def command(extra: Extra = None) -> None:
             raise typer.Exit(_stubpy(["docstrings", action, *(extra or doc_args)]))
 

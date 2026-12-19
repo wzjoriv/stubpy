@@ -18,6 +18,7 @@ from typing import Annotated, Any
 
 import typer
 
+from ._output import FAILED, flags, is_verbose, say, status
 from .config import ConfigError, typed
 from .paths import ROOT
 
@@ -73,17 +74,17 @@ def checkout(spec: str, build: list[str], keep: bool) -> Iterator[Path]:
     subprocess.run(["git", "worktree", "add", "--detach", "--quiet", str(folder), spec], cwd=ROOT, check=True)
     try:
         if build:
-            typer.echo(f"building {spec} in {folder}")
+            say(f"building {spec} in {folder}")
             subprocess.run(_expand(build, folder), cwd=folder, check=True)
         yield folder
     finally:
         if keep:
-            typer.echo(f"kept {spec} at {folder}")
+            say(f"kept {spec} at {folder}")
         else:
             subprocess.run(["git", "worktree", "remove", "--force", str(folder)], cwd=ROOT, check=False)
 
 
-def _run_once(argv: list[str], side: Path, cfg: dict[str, Any], verbose: bool) -> str:
+def _run_once(argv: list[str], side: Path, cfg: dict[str, Any]) -> str:
     """One run of the benchmark against ``side``; its standard output. Exits on failure, showing its tail."""
     env = dict(os.environ)
     keep = typed(cfg, "keep_pythonpath", bool, False, WHERE)
@@ -95,12 +96,12 @@ def _run_once(argv: list[str], side: Path, cfg: dict[str, Any], verbose: bool) -
     proc = subprocess.run(
         _expand(argv, side), cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
-    if verbose:
+    if is_verbose():
         sys.stdout.write(proc.stdout)
     if proc.returncode != 0:
         tail = "\n".join((proc.stdout + proc.stderr).splitlines()[-30:])
         typer.echo(f"{tail}\nbenchmark failed against {side} (exit {proc.returncode})", err=True)
-        raise typer.Exit(proc.returncode)
+        raise typer.Exit(status(proc.returncode))
     return proc.stdout
 
 
@@ -134,6 +135,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         raise ConfigError(f"[{WHERE}] pattern needs the groups 'key' and 'value'")
     build = [str(a) for a in typed(cfg, "build", list, [], WHERE)]
 
+    @flags
     def bench(
         a: Annotated[str, typer.Argument(help="Checkout A (the base): a folder or a git ref.")],
         b: Annotated[str, typer.Argument(help="Checkout B (the change): a folder or a git ref.")],
@@ -144,7 +146,6 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
             Path | None, typer.Option(help="Also write the samples and the summary as JSON.")
         ] = None,
         keep: Annotated[bool, typer.Option(help="Keep temporary worktrees of git refs.")] = False,
-        verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Show every run's output.")] = False,
     ) -> None:
         """Run CMD against checkouts A and B in turn (A, B, A, B, ...); each key's best time and B/A.
 
@@ -158,20 +159,20 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
         """
         with checkout(a, build, keep) as side_a, checkout(b, build, keep) as side_b:
             sides = {"A": side_a, "B": side_b}
-            typer.echo(f"A = {side_a}\nB = {side_b}\n{warmup} warm-up + {rounds} rounds, A then B")
+            say(f"A = {side_a}\nB = {side_b}\n{warmup} warm-up + {rounds} rounds, A then B")
             samples: dict[str, list[dict[str, float]]] = {"A": [], "B": []}
             for i in range(warmup + rounds):
                 for name, side in sides.items():
-                    found = parse(_run_once(cmd, side, cfg, verbose), pattern)
+                    found = parse(_run_once(cmd, side, cfg), pattern)
                     if not found:
                         typer.echo(
                             f"no measurement lines in the output against {side} (pattern {pattern.pattern})",
                             err=True,
                         )
-                        raise typer.Exit(1)
+                        raise typer.Exit(FAILED)
                     if i >= warmup:
                         samples[name].append(found)
-                typer.echo(f"round {i + 1}/{warmup + rounds}{' (warm-up)' if i < warmup else ''} done")
+                say(f"round {i + 1}/{warmup + rounds}{' (warm-up)' if i < warmup else ''} done")
         summary = _report(samples)
         if out:
             out.write_text(
