@@ -61,6 +61,13 @@ class Known:
         assert isinstance(self.origin, SourceModule)
         return _rebound(self.name, self.origin)
 
+    def shadowed(self, ctx: StubContext) -> bool:
+        """True when the module being written (the scope) binds the runtime name to another object."""
+        if self.qualname is not None or self.static:
+            return False
+        here = ctx.module_namespace.get(self.name, MISSING)
+        return here is not MISSING and here is not self.obj
+
 
 def walk(binder: Binder, known: Known) -> Binding | None:
     """Return the first rule's answer for *known*; ``None`` when no rule makes it reachable."""
@@ -130,22 +137,18 @@ def _shadowed(b: Binder, k: Known) -> Any:
     if isinstance(k.origin, SourceModule):
         home = _static_here(k.name, k.origin, ctx)
         return b._module_qualified(home, k.name, ctx.source_module) if isinstance(home, str) else NEXT
-    here = ctx.module_namespace.get(k.name, MISSING)
-    if here is MISSING or here is k.obj:
-        return NEXT
-    assert isinstance(k.origin, dict)
-    return b._shadowed_runtime(k.name, k.obj, k.origin)
+    return None if k.shadowed(ctx) and k.origin is ctx.module_namespace else NEXT
 
 
 def _class_object(b: Binder, k: Known) -> Any:
     if k.qualname is not None or k.static or not isinstance(k.obj, type) or aliases_typing_form(k.name, k.obj):
         return NEXT
     found = b.bind_object(k.obj)
-    return found if found is not None and found.name == k.name else None
+    return found if found is not None and (found.name != k.name) == k.shadowed(_ctx(b)) else None
 
 
 def _star_bound(b: Binder, k: Known) -> Any:
-    if k.qualname is not None or not isinstance(k.origin, dict):
+    if k.qualname is not None or not isinstance(k.origin, dict) or k.shadowed(_ctx(b)):
         return NEXT
     found = b._star_bound(k.name, k.origin.get("__name__"))
     return found if found is not None else NEXT
@@ -159,13 +162,15 @@ def _imported(b: Binder, k: Known) -> Any:
         from ._static_names import _statement
 
         stmt = _statement(k.name, k.origin, ctx, listed=k.listed)
-        return Binding(k.name, stmt) if stmt is not None else None
+        return Binding(k.name, stmt) if stmt is not None else NEXT
     from stubpy.analysis.origins import origin_of
 
     module_name = k.origin.get("__name__")
     origin = origin_of(module_name, k.name) if isinstance(module_name, str) else None
     if origin is None or not _exported(*origin, ctx):
         return None
+    if k.shadowed(ctx):
+        return b._module_qualified(*origin) if _identifiers(origin[0]) else None
     target, there = origin
     defined = getattr(sys.modules.get(target), "__dict__", {}).get(there, MISSING)
     if defined is not MISSING:
@@ -174,8 +179,18 @@ def _imported(b: Binder, k: Known) -> Any:
     return Binding(k.name, f"from {source} import {there}" + (f" as {k.name}" if there != k.name else ""))
 
 
+def _static_star(b: Binder, k: Known) -> Any:
+    if not isinstance(k.origin, SourceModule):
+        return NEXT
+    from ._static_names import _star_statement
+
+    stmt = _star_statement(k.name, k.origin, _ctx(b), {k.origin.name})
+    return Binding(k.name, stmt) if stmt is not None else None
+
+
 RULES: tuple[Callable[[Binder, Known], Any], ...] = (
     _builtin, _typing_name, _defined_here, _dropped_private, _shadowed, _class_object, _star_bound, _imported,
+    _static_star,
 )
 
 

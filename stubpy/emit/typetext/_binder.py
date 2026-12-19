@@ -20,7 +20,7 @@ from stubpy._constants import (
     TYPING_CANDIDATES,
 )
 from stubpy.analysis.exports import public_home
-from stubpy.analysis.origins import origin_of, relative_module
+from stubpy.analysis.origins import relative_module
 from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
 
@@ -234,21 +234,6 @@ class Binder:
             return None
         stmt = _star_statement(name, there, ctx, {there.name})
         return Binding(name, stmt) if stmt is not None else None
-
-    def _shadowed_runtime(self, name: str, obj: Any, owner_ns: dict[str, Any]) -> Binding | None:
-        """Bind *name*, which this module defines as something else, module-qualified (``_errors.Seconds``)."""
-        ctx = self.ctx
-        assert ctx is not None
-        if owner_ns is ctx.module_namespace:
-            return None
-        if isinstance(obj, type) and not aliases_typing_form(name, obj):
-            found = self.bind_object(obj)
-            return found if found is not None and found.name != name else None
-        module_name = owner_ns.get("__name__")
-        origin = origin_of(module_name, name) if isinstance(module_name, str) else None
-        if origin is None or not _exported(*origin, ctx) or not all(p.isidentifier() for p in origin[0].split(".")):
-            return None
-        return self._module_qualified(*origin)
 
     def _module_qualified(self, module: str, qualname: str, here: SourceModule | None = None) -> Binding:
         """Import *module* itself and spell ``module_tail.Qualname`` (``from .. import _ext`` then ``_ext.Cls``),

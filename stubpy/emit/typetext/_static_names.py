@@ -110,10 +110,9 @@ def _home(name: str, there: SourceModule) -> str | None:
     return there.name if name in _local_names(there) else None
 
 
-def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool = False,
-               seen: set[str] | None = None) -> str | None:
-    """Return an import statement binding *name* as the module *there* binds it (through its star imports too);
-    *listed* limits its own names to ``__all__``."""
+def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool = False) -> str | None:
+    """Return an import statement binding *name* as the module *there* binds it by its own import or definition
+    (star imports are :func:`_star_statement`); *listed* limits its own names to ``__all__``."""
     here = ctx.source_module
     sym = there.symbols
     imp = next((i for i in reversed(sym.imports) if i.local == name and i.name != "*"), None)
@@ -125,7 +124,7 @@ def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool
         return f"from {source} import {imp.name}{alias}"
     if stub_defines(name, there, ctx, listed=listed):
         return f"from {relative_module(_home_of(name, there, ctx), here.name, here.is_package)} import {name}"
-    return _star_statement(name, there, ctx, (seen or set()) | {there.name})
+    return None
 
 
 def _home_of(name: str, there: SourceModule, ctx: StubContext, module: str | None = None) -> str:
@@ -150,7 +149,7 @@ def _star_statement(name: str, there: SourceModule, ctx: StubContext, seen: set[
         if target is None or target.name in seen or not _listed(name, target):
             continue
         seen.add(target.name)
-        stmt = _statement(name, target, ctx, listed=True, seen=seen)
+        stmt = _statement(name, target, ctx, listed=True) or _star_statement(name, target, ctx, set(seen))
         if stmt is not None:
             return stmt
     return None
