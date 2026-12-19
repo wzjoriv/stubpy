@@ -1197,3 +1197,9 @@ def test_forwarded_docs_can_be_turned_off():
     assert '"""' not in text
     capped = stubpy.render(CORPUS / "inks.py", config=Config(forwarded_docs_limit=1)).text
     assert "Brush : Documents the forwarded parameters." in _section(capped, "class SoftBrush(")
+
+
+def test_rewrapped_plain_function_keeps_its_first_parameter(corpus):
+    stub = one_line(_stub(corpus[1], "encoders.pyi"))
+    assert "def write(self, sheet: Sheet, *, scale: float | None = None, dpi: int = 96) -> bytes: ..." in stub
+    assert "def bump(self, x: int) -> int: ..." in stub
