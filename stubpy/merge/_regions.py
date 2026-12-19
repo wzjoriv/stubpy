@@ -58,7 +58,7 @@ def _marker(line: str) -> tuple[str, str, str] | None:
 
 
 def _respelled(line: str) -> str:
-    """*line* with an ``auto-generated`` marker written as the current ``# stubpy: generated`` spelling.
+    r"""*line* with an ``auto-generated`` marker written as the current ``# stubpy: generated`` spelling.
 
     Examples
     --------
