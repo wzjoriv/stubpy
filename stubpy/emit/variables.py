@@ -169,14 +169,49 @@ def _runtime_type(sym: VariableSymbol) -> type | None:
     return None if "<" in kind.__qualname__ else kind
 
 
+def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
+    """The ``name: R`` line for a ``def`` an outermost ``@factory(...)`` replaces, without importing: the factory's
+    ``Callable[[...], R]`` return with ``R`` a class of the source; ``None`` otherwise.
+
+    Examples
+    --------
+    >>> decorated_value(FunctionSymbol("main", 1), StubContext()) is None
+    True
+    """
+    from stubpy.resolve.static import ClassRef
+
+    from ._source.static import resolver_of
+
+    info = sym.ast_info
+    place = FromCall.of_decorator(info.decorators[0]) if info is not None and info.decorators else None
+    if ctx.module_namespace or sym.live_func is not None or place is None or not place.applied:
+        return None
+    found = _static_member(place, ctx)
+    member, needed = found if found is not None else (None, {})
+    text = member.source.text if member is not None and member.source is not None else None
+    if member is None or text is None or ctx.source_index is None or ctx.source_module is None:
+        return None
+    resolver = resolver_of(ctx.source_index).names
+    callee = resolver.expression(ctx.source_module, place.callee, None)
+    home = getattr(callee, "module", None)
+    if home is None or not isinstance(resolver.expression(home, text, None), ClassRef):
+        return None
+    Binder(ctx).record_imports(needed)
+    written = accept(render_type(member, ctx, incomplete=True), ctx)
+    return f"{sym.name}: {written}" if written else None
+
+
 def _call_member(sym: VariableSymbol, ctx: StubContext) -> tuple[MemberType, dict[str, str]] | None:
     """The type of a name a call or decorator gives, with the imports its text needs: the callee's return
     annotation, or its element for ``a, *b = callee(...)``, written in the callee's module; ``None`` when the
-    callee has no annotation, or no ``tuple[...]`` one matching the targets."""
+    callee has no annotation, or no ``tuple[...]`` one matching the targets. Under ``@factory(...)`` the factory's
+    ``Callable[[...], R]`` gives ``R`` without importing; imported, the runtime value's class is preferred."""
     place = getattr(sym.ast_info, "call", None)
     if not isinstance(place, FromCall):
         return None
     if ctx.module_namespace:
+        if place.applied:
+            return None
         from .annotations.source import raw_text
 
         fn = evaluated(place.callee, ctx.module_namespace)
@@ -199,6 +234,8 @@ def _static_member(place: FromCall, ctx: StubContext) -> tuple[MemberType, dict[
         return None
     ref = resolver_of(index).names.expression(module, place.callee, None)
     text = _element(ref.info.raw_return_annotation, place) if isinstance(ref, FuncRef) else None
+    if place.applied:
+        text = _applied(text)
     names = names_in(text) if text else None
     if not isinstance(ref, FuncRef) or names is None:
         return None
@@ -209,15 +246,17 @@ def _static_member(place: FromCall, ctx: StubContext) -> tuple[MemberType, dict[
 
 
 def _element(annotation: str | None, place: FromCall) -> str | None:
-    """The type *place* takes from the return *annotation*: all of it, or its element of a ``tuple[...]``; a starred
-    target gets ``list[...]``.
+    """The type *place* takes from the return *annotation*: all of it, its *item* (index or slice), or its element
+    of a ``tuple[...]``; a starred target gets ``list[...]``.
 
     Examples
     --------
     >>> _element("tuple[int, str, bytes]", FromCall("f", 1, 3)), _element("tuple[int, ...]", FromCall("f", 1, 2, 1))
     ('str', 'list[int]')
+    >>> _element("tuple[int, str, bytes]", FromCall("f", 1, 2, item=(None, 2, None)))
+    'str'
     """
-    if place.index is None:
+    if place.index is None and place.item is None:
         return annotation or None
     try:
         node: Any = ast.parse(annotation or "", mode="eval").body
@@ -226,7 +265,19 @@ def _element(annotation: str | None, place: FromCall) -> str | None:
     if not isinstance(node, ast.Subscript) or ast.unparse(node.value).rpartition(".")[2] not in ("tuple", "Tuple"):
         return None
     elts = [ast.unparse(e) for e in (node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice])]
-    if len(elts) == 2 and elts[1] == "...":
+    variadic = len(elts) == 2 and elts[1] == "..."
+    if isinstance(place.item, int):
+        if place.index is not None or not (variadic or -len(elts) <= place.item < len(elts)):
+            return None
+        return elts[0] if variadic else elts[place.item]
+    if place.item is not None and not variadic:
+        try:
+            elts = elts[slice(*place.item)]
+        except ValueError:
+            return None
+    if place.index is None:
+        return f"tuple[{elts[0]}, ...]" if variadic else f"tuple[{', '.join(elts) or '()'}]"
+    if variadic:
         found = [elts[0]]
     elif place.star is None:
         found = [elts[place.index]] if len(elts) == place.count else []
@@ -239,6 +290,24 @@ def _element(annotation: str | None, place: FromCall) -> str | None:
     if not found or place.index != place.star:
         return found[0] if found else None
     return f"list[{' | '.join(dict.fromkeys(found))}]"
+
+
+def _applied(annotation: str | None) -> str | None:
+    """The ``R`` of a ``Callable[[...], R]`` *annotation*, or ``None``.
+
+    Examples
+    --------
+    >>> _applied("Callable[[F], Group]")
+    'Group'
+    """
+    try:
+        node: Any = ast.parse(annotation or "", mode="eval").body
+    except SyntaxError:
+        return None
+    if not isinstance(node, ast.Subscript) or ast.unparse(node.value).rpartition(".")[2] != "Callable":
+        return None
+    parts = node.slice.elts if isinstance(node.slice, ast.Tuple) else []
+    return ast.unparse(parts[1]) if len(parts) == 2 else None
 
 
 def _rebound_function(sym: VariableSymbol, ctx: StubContext) -> str | None:

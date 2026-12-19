@@ -3,6 +3,7 @@ Harvested module-level facts: import statements, variables and type variables.
 """
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass, field
 
 from ._part_models import Branch
@@ -98,7 +99,9 @@ class VariableInfo:
 class FromCall:
     """The callee whose result a name takes, and its place among the targets of ``a, *b, c = callee(...)``.
 
-    *index* is ``None`` when the name takes the whole result (``x = callee(...)``, ``@callee``).
+    *index* is ``None`` when the name takes the whole result (``x = callee(...)``, ``@callee``). *item* is the
+    literal index or ``(start, stop, step)`` slice of ``callee(...)[...]``; *applied* marks ``@callee(...)``, whose
+    result is applied to the function.
 
     Examples
     --------
@@ -109,6 +112,25 @@ class FromCall:
     index: int | None = None
     count: int = 1
     star: int | None = None
+    item: int | tuple[int | None, int | None, int | None] | None = None
+    applied: bool = False
+
+    @classmethod
+    def of_decorator(cls, outer: str) -> FromCall | None:
+        """The callee of an outermost ``@name`` / ``@a.b`` or ``@factory(...)`` decorator, or ``None``.
+
+        Examples
+        --------
+        >>> FromCall.of_decorator("cli.group(name='x')")
+        FromCall(callee='cli.group', index=None, count=1, star=None, item=None, applied=True)
+        """
+        try:
+            node = ast.parse(outer, mode="eval").body
+        except SyntaxError:
+            return None
+        applied = isinstance(node, ast.Call)
+        callee = ast.unparse(node.func if isinstance(node, ast.Call) else node)
+        return cls(callee, applied=applied) if all(p.isidentifier() for p in callee.split(".")) else None
 
 
 @dataclass

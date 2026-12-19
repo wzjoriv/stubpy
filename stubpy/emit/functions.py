@@ -107,6 +107,10 @@ def generate_function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
     >>> generate_function_stub(FunctionSymbol("greet", 1, ast_info=info), StubContext())
     'def greet(name: str) -> str: ...'
     """
+    from .variables import decorated_value
+
+    if (value := decorated_value(sym, ctx)) is not None:
+        return value
     return substitute_bound_typevars(_function_stub(sym, ctx), sym.live_func, ctx)
 
 

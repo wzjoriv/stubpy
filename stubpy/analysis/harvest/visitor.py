@@ -472,11 +472,15 @@ def _unpacked(target: ast.expr, value: ast.expr | None) -> list[tuple[str, ast.e
 
 def _call_places(target: ast.expr, value: ast.expr | None) -> dict[str, FromCall]:
     """Each name of ``x = callee(...)`` or a flat ``a, *b = callee(...)`` with its place, for the callee's return
-    type to type."""
+    type to type; ``callee(...)[i]`` and ``callee(...)[a:b:c]`` with int literals take that item first."""
+    item = None
+    if isinstance(value, ast.Subscript) and isinstance(value.value, ast.Call):
+        item = _literal_item(value.slice)
+        value = value.value if item is not None else None
     if not isinstance(value, ast.Call):
         return {}
     if isinstance(target, ast.Name):
-        return {target.id: FromCall(unparse(value.func) or "")}
+        return {target.id: FromCall(unparse(value.func) or "", item=item)}
     if not isinstance(target, (ast.Tuple, ast.List)):
         return {}
     names = [e.value if isinstance(e, ast.Starred) else e for e in target.elts]
@@ -484,7 +488,23 @@ def _call_places(target: ast.expr, value: ast.expr | None) -> dict[str, FromCall
         return {}
     callee = unparse(value.func) or ""
     star = next((i for i, e in enumerate(target.elts) if isinstance(e, ast.Starred)), None)
-    return {n.id: FromCall(callee, i, len(names), star) for i, n in enumerate(names) if isinstance(n, ast.Name)}
+    return {n.id: FromCall(callee, i, len(names), star, item) for i, n in enumerate(names) if isinstance(n, ast.Name)}
+
+
+def _literal_item(node: ast.expr) -> int | tuple[int | None, int | None, int | None] | None:
+    """The int index, or ``(start, stop, step)`` of a slice of int literals, *node* writes; ``None`` otherwise."""
+    def number(part: ast.expr) -> int | None:
+        sign = -1 if isinstance(part, ast.UnaryOp) and isinstance(part.op, ast.USub) else 1
+        inner = part.operand if isinstance(part, ast.UnaryOp) and sign == -1 else part
+        return sign * inner.value if isinstance(inner, ast.Constant) and type(inner.value) is int else None
+
+    if not isinstance(node, ast.Slice):
+        return number(node)
+    parts = (node.lower, node.upper, node.step)
+    start, stop, step = (None if p is None else number(p) for p in parts)
+    found = (start, stop, step)
+    return None if any(p is not None and f is None for p, f in zip(parts, found, strict=True)) else found
+
 
 
 _TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[[^\]]*\])?")

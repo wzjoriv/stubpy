@@ -1049,10 +1049,20 @@ def test_declaration_arguments_the_stub_cannot_name_use_their_runtime_value(corp
 def test_names_unpacked_from_a_call_take_their_element_of_its_return_annotation(corpus, source_only, imports):
     stub = _stub((corpus if imports == "all" else source_only)[1], "catalog.pyi")
     for line in ("list_: Callable[[], list]", "get: Callable[[str], Item]",
-                 "swatches: Callable[[], dict]", "small: int", "rest: list[int]", "first: Incomplete"):
+                 "swatches: Callable[[], dict]", "small: int", "rest: list[int]"):
         assert line + "\n" in stub
     unannotated = "int" if imports == "all" else "Incomplete"  # no annotation, or one that does not line up
     assert all(f"{n}: {unannotated}\n" in stub for n in ("left", "right", "odd"))
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_names_from_a_literal_index_or_slice_of_a_call_take_those_elements(corpus, source_only, imports):
+    stub = _stub((corpus if imports == "all" else source_only)[1], "catalog.pyi")
+    for line in ("first: Callable[[], list]", "third: Callable[[], dict]", "last: Callable[[], dict]",
+                 "every: Callable[[str], Item]", "trimmed: tuple[Callable[[], list], Callable[[], dict]]",
+                 "shifted: int", "spare: int", "picked: Incomplete"):
+        assert line + "\n" in stub
+    assert ("leftover: int\n" if imports == "all" else "leftover: Incomplete\n") in stub
 
 
 def test_class_reexported_by_a_public_sibling_is_imported_from_it(corpus):
@@ -1069,6 +1079,13 @@ def test_value_of_a_call_takes_the_callee_return_annotation_or_the_runtime_type(
 def test_function_a_decorator_replaces_with_an_instance_takes_its_class(corpus):
     stub = _stub(corpus[1], "commands.pyi")
     assert "app: Command\n" in stub and "run: Command\n" in stub
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_function_a_stacked_decorator_factory_replaces_takes_its_class(corpus, source_only, imports):
+    stub = _stub((corpus if imports == "all" else source_only)[1], "commands.pyi")
+    assert "main: Group\n" in stub
+    assert ("loose: Group\n" if imports == "all" else "def loose(context: object) -> None: ...") in stub
 
 
 @pytest.mark.parametrize("mode", ["corpus", "source_only"])
