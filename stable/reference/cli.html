@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.26.4</span>
+  <span class="sidebar-versions-label">1.27.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -625,7 +625,7 @@ was kept. A mistyped command (<code class="docutils literal notranslate"><span c
 unless the word is an existing path or an importable module.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>render<span class="w"> </span>broken.py
 <span class="go">failed broken.py</span>
-<span class="go">    [ERROR] (ast_pass) broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)</span>
+<span class="go">    [ERROR] broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)</span>
 <span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
 <span class="go">1</span>
 </pre></div>
@@ -723,7 +723,7 @@ module and is left untouched; fix the markers, or run with <code class="docutils
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=58181340"></script>
+</div><script src="../_static/documentation_options.js?v=f445185f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
