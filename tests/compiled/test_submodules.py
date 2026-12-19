@@ -51,6 +51,13 @@ def test_attribute_submodules_need_a_matching_name():
     assert attribute_submodules(top) == ["fft"]
 
 
+def test_submodules_with_their_own_file_are_not_attribute_submodules(tmp_path):
+    top = _module("pkg", const=_module("pkg.const"), fft=_module("pkg.fft"))
+    top.__file__ = str(tmp_path / "pkg" / "__init__.pyd")
+    top.const.__file__ = str(tmp_path / "pkg" / "const.pyd")
+    assert attribute_submodules(top) == ["fft"]
+
+
 def test_member_stub():
     assert member_stub(Path("out/pkg.pyi"), "fft.helpers").as_posix() == "out/pkg/fft/helpers.pyi"
 

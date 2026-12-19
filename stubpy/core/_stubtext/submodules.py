@@ -17,10 +17,16 @@ _INIT = f"__init__{STUB_SUFFIX}"
 
 
 def attribute_submodules(module: types.ModuleType) -> list[str]:
-    """The attribute names of *module* holding its own submodules (``__name__`` is ``<module>.<attribute>``)."""
+    """The attribute names of *module* holding its own submodules (``__name__`` is ``<module>.<attribute>``).
+
+    A submodule loaded from a file of its own (a compiled package's ``black.const``) is an ordinary submodule
+    with its own stub, so only those without a file, or sharing *module*'s file, count.
+    """
     name = module.__name__
+    own = getattr(module, "__file__", None)
     return [k for k, v in list(vars(module).items())
-            if isinstance(v, types.ModuleType) and getattr(v, "__name__", None) == f"{name}.{k}"]
+            if isinstance(v, types.ModuleType) and getattr(v, "__name__", None) == f"{name}.{k}"
+            and getattr(v, "__file__", None) in (None, own)]
 
 
 def extension_member(name: str) -> tuple[Path, str] | None:

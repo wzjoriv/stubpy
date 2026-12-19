@@ -244,7 +244,8 @@ def _run(
                 result = _render(job.source, ctx, job.output, explicit=job.explicit)
                 if key is not None and not ctx.submodules:
                     cache.put(key, result)  # type: ignore[union-attr]
-                if ctx.submodules and result.ok and result.output is not None and not single:
+                rendered_member = not job.member or (ctx.module_name or "").endswith("." + job.member)
+                if ctx.submodules and rendered_member and result.ok and result.output is not None and not single:
                     result, children = package_layout(result, job.member, ctx.submodules)
                     queue[:0] = [Job(job.source, stub, job.explicit, member) for member, stub in children]
                 merged, raw = merged_result(result, cfg)
