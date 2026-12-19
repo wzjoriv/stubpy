@@ -81,6 +81,8 @@ def read_c_source(text: str) -> CModule:
     module = CModule()
     owners = _types(found, module)
     reader = _Reader(code, funcs, module)
+    reader.docstrings = {args[0].strip(): text for args in calls(code, "PyDoc_STRVAR")
+                         if len(args) == 2 and (text := string_value(args[1])) is not None}
     for table, body in found["PyMethodDef"].items():
         prefix = owners.get(("methods", table), "")
         for row in entries(body) if "{" in body else [_single_row(body)]:
@@ -172,6 +174,12 @@ class _Reader:
 
     def __init__(self, code: str, funcs: dict[str, tuple[list[str], str]], module: CModule) -> None:
         self.code, self.funcs, self.module = code, funcs, module
+        self.docstrings: dict[str, str] = {}
+
+    def doc(self, expr: str) -> str | None:
+        """The text of a ``doc`` field: a literal, ``PyDoc_STR("...")`` or a ``PyDoc_STRVAR`` name."""
+        inline = re.fullmatch(r"\s*PyDoc_STR\s*\((.*)\)\s*", expr, re.S)
+        return string_value(inline[1] if inline else expr) or self.docstrings.get(expr.strip())
 
     def method(self, row: list[str], prefix: str) -> None:
         """Add the ``PyMethodDef`` *row* ``{"name", func, flags, doc}``."""
@@ -181,7 +189,7 @@ class _Reader:
             return
         flags = set(re.findall(r"METH_\w+", row[2]))
         params, body = self.funcs[func]
-        doc = string_value(row[3]) if len(row) > 3 else None
+        doc = self.doc(row[3]) if len(row) > 3 else None
         if doc:
             self.module.docs[f"{prefix}.{name}" if prefix else name] = doc
         if "METH_NOARGS" in flags:
