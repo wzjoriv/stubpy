@@ -46,7 +46,7 @@ Install the library, then name it by module; stubpy finds its files through the 
 
 The version comes from the installed ``somelib``, so rebuild the stubs for each release you
 support. You cannot add :doc:`hints` to its source, so put corrections in
-:doc:`manual blocks <incremental>`, which regenerating keeps. If importing the library has side
+:doc:`manual blocks <merge>`, which regenerating keeps. If importing the library has side
 effects, use a narrower policy (:doc:`imports`).
 
 See also: :ref:`stub_package <config-stub_package>`, :doc:`first-stubs`.

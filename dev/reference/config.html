@@ -198,7 +198,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.27.1</span>
+  <span class="sidebar-versions-label">1.28.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/incremental.html">Merge with existing stubs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/merge.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -339,26 +339,33 @@ at once. Where the file is found and how values are read is in
 <tbody>
 <tr class="row-even"><td><p id="config-imports"><code class="docutils literal notranslate"><span class="pre">imports</span></code></p>
 </td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;stdlib&quot;</span></code> or list of <code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;stdlib&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--imports</span></code>, <code class="docutils literal notranslate"><span class="pre">--allow-import</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-import</span></code></p></td>
-<td><p>Which modules may be imported; a list allows the standard library plus those names. A blocked or failed import falls back to the source.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--imports</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-import</span></code></p></td>
+<td><p>Which modules may be imported. A blocked or failed import falls back to the source. A list is deprecated since 1.28.0 (it warns and is read as <code class="docutils literal notranslate"><span class="pre">allow_imports</span></code>, and is removed in 1.30.0); giving a list and <code class="docutils literal notranslate"><span class="pre">allow_imports</span></code> together is an error.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-deny-imports"><code class="docutils literal notranslate"><span class="pre">deny_imports</span></code></p>
+<tr class="row-odd"><td><p id="config-allow-imports"><code class="docutils literal notranslate"><span class="pre">allow_imports</span></code></p>
+</td>
+<td><p>list of <code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--allow-import</span></code></p></td>
+<td><p>Modules (<code class="docutils literal notranslate"><span class="pre">pkg</span></code> or <code class="docutils literal notranslate"><span class="pre">pkg.*</span></code>) allowed on top of the standard library: when set, <code class="docutils literal notranslate"><span class="pre">imports</span> <span class="pre">=</span> <span class="pre">&quot;all&quot;</span></code> becomes the standard library plus these. <code class="docutils literal notranslate"><span class="pre">imports</span> <span class="pre">=</span> <span class="pre">&quot;none&quot;</span></code> still imports nothing.</p></td>
+</tr>
+<tr class="row-even"><td><p id="config-deny-imports"><code class="docutils literal notranslate"><span class="pre">deny_imports</span></code></p>
 </td>
 <td><p>list of <code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--deny-import</span></code></p></td>
-<td><p>Modules never imported; wins over <code class="docutils literal notranslate"><span class="pre">imports</span></code>.</p></td>
+<td><p>Modules never imported; wins over <code class="docutils literal notranslate"><span class="pre">imports</span></code> and <code class="docutils literal notranslate"><span class="pre">allow_imports</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-import-timeout"><code class="docutils literal notranslate"><span class="pre">import_timeout</span></code></p>
+<tr class="row-odd"><td><p id="config-import-timeout"><code class="docutils literal notranslate"><span class="pre">import_timeout</span></code></p>
 </td>
 <td><p>number</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">300</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--import-timeout</span></code></p></td>
 <td><p>Seconds one module may take to import; a longer import stops the run with exit code 2. <code class="docutils literal notranslate"><span class="pre">0</span></code> disables the limit.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-isolate-imports"><code class="docutils literal notranslate"><span class="pre">isolate_imports</span></code></p>
+<tr class="row-even"><td><p id="config-isolate-imports"><code class="docutils literal notranslate"><span class="pre">isolate_imports</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
@@ -471,40 +478,40 @@ at once. Where the file is found and how values are read is in
 <td><p><code class="docutils literal notranslate"><span class="pre">--stub-package</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-stub-package</span></code></p></td>
 <td><p>Write each top-level package as a stub-only distribution <code class="docutils literal notranslate"><span class="pre">&lt;output&gt;/&lt;pkg&gt;-stubs/</span></code>; needs an output folder. See <a class="reference internal" href="../guides/stub-packages.html"><span class="doc">Publish a stub-only package</span></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-resolve-kwargs"><code class="docutils literal notranslate"><span class="pre">resolve_kwargs</span></code></p>
+<tr class="row-even"><td><p id="config-forward-kwargs"><code class="docutils literal notranslate"><span class="pre">forward_kwargs</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--resolve-kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code></p></td>
-<td><p>Expand <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> into the parameters it is forwarded to. See <a class="reference internal" href="../guides/forwarding.html"><span class="doc">*args and **kwargs expansion</span></a>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--forward-kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forward-kwargs</span></code></p></td>
+<td><p>Expand <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> into the parameters it is forwarded to. See <a class="reference internal" href="../guides/forwarding.html"><span class="doc">*args and **kwargs expansion</span></a>. Called <code class="docutils literal notranslate"><span class="pre">resolve_kwargs</span></code> before 1.28.0; that key, <code class="docutils literal notranslate"><span class="pre">Config</span></code> keyword and <code class="docutils literal notranslate"><span class="pre">--resolve-kwargs</span></code> flag still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-resolve-args"><code class="docutils literal notranslate"><span class="pre">resolve_args</span></code></p>
+<tr class="row-odd"><td><p id="config-forward-args"><code class="docutils literal notranslate"><span class="pre">forward_args</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--resolve-args</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code></p></td>
-<td><p>Expand <code class="docutils literal notranslate"><span class="pre">*args</span></code> into the positional parameters it is forwarded to.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--forward-args</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forward-args</span></code></p></td>
+<td><p>Expand <code class="docutils literal notranslate"><span class="pre">*args</span></code> into the positional parameters it is forwarded to. Called <code class="docutils literal notranslate"><span class="pre">resolve_args</span></code> before 1.28.0; that key, <code class="docutils literal notranslate"><span class="pre">Config</span></code> keyword and <code class="docutils literal notranslate"><span class="pre">--resolve-args</span></code> flag still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-inherit-types"><code class="docutils literal notranslate"><span class="pre">inherit_types</span></code></p>
+<tr class="row-even"><td><p id="config-types-from-base"><code class="docutils literal notranslate"><span class="pre">types_from_base</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--inherit-types</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-inherit-types</span></code></p></td>
-<td><p>Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; <code class="docutils literal notranslate"><span class="pre">false</span></code> turns it off. See <a class="reference internal" href="../guides/hints.html#hints-inherited-types"><span class="std std-ref">Types from the overridden method</span></a>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--types-from-base</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-types-from-base</span></code></p></td>
+<td><p>Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; <code class="docutils literal notranslate"><span class="pre">false</span></code> turns it off. See <a class="reference internal" href="../guides/hints.html#hints-inherited-types"><span class="std std-ref">Types from the overridden method</span></a>. Called <code class="docutils literal notranslate"><span class="pre">inherit_types</span></code> before 1.28.0; that key, <code class="docutils literal notranslate"><span class="pre">Config</span></code> keyword and <code class="docutils literal notranslate"><span class="pre">--inherit-types</span></code> flag still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-forwarded-docs"><code class="docutils literal notranslate"><span class="pre">forwarded_docs</span></code></p>
+<tr class="row-odd"><td><p id="config-forward-docs"><code class="docutils literal notranslate"><span class="pre">forward_docs</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--forwarded-docs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forwarded-docs</span></code></p></td>
-<td><p>Add the descriptions of expanded parameters to the function’s docstring, in its style. See <a class="reference internal" href="../guides/forwarding.html#forwarded-docs"><span class="std std-ref">Descriptions of forwarded parameters</span></a>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--forward-docs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forward-docs</span></code></p></td>
+<td><p>Add the descriptions of expanded parameters to the function’s docstring, in its style. See <a class="reference internal" href="../guides/forwarding.html#forwarded-docs"><span class="std std-ref">Descriptions of forwarded parameters</span></a>. Called <code class="docutils literal notranslate"><span class="pre">forwarded_docs</span></code> before 1.28.0; that key, <code class="docutils literal notranslate"><span class="pre">Config</span></code> keyword and <code class="docutils literal notranslate"><span class="pre">--forwarded-docs</span></code> flag still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-forwarded-docs-limit"><code class="docutils literal notranslate"><span class="pre">forwarded_docs_limit</span></code></p>
+<tr class="row-even"><td><p id="config-forward-docs-limit"><code class="docutils literal notranslate"><span class="pre">forward_docs_limit</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">15</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--forwarded-docs-limit</span></code></p></td>
-<td><p>Most entries <code class="docutils literal notranslate"><span class="pre">forwarded_docs</span></code> adds to one docstring; above it, a See Also reference to the source is added instead.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--forward-docs-limit</span></code></p></td>
+<td><p>Most entries <code class="docutils literal notranslate"><span class="pre">forward_docs</span></code> adds to one docstring; above it, a See Also reference to the source is added instead. Called <code class="docutils literal notranslate"><span class="pre">forwarded_docs_limit</span></code> before 1.28.0; that key, <code class="docutils literal notranslate"><span class="pre">Config</span></code> keyword and <code class="docutils literal notranslate"><span class="pre">--forwarded-docs-limit</span></code> flag still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
 <tr class="row-odd"><td><p id="config-union-style"><code class="docutils literal notranslate"><span class="pre">union_style</span></code></p>
 </td>
@@ -568,7 +575,7 @@ at once. Where the file is found and how values are read is in
 </section>
 <section id="merge">
 <h2>Merge<a class="headerlink" href="#merge" title="Link to this heading">¶</a></h2>
-<p>See <a class="reference internal" href="../guides/incremental.html"><span class="doc">Merge with existing stubs</span></a>.</p>
+<p>See <a class="reference internal" href="../guides/merge.html"><span class="doc">Merge with existing stubs</span></a>.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -798,7 +805,7 @@ at once. Where the file is found and how values are read is in
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=5d056c39"></script>
+</div><script src="../_static/documentation_options.js?v=81c7a160"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

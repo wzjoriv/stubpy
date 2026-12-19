@@ -94,7 +94,7 @@ help does not list them.
    * - .. _cli-allow-import:
 
        ``--allow-import NAME``
-     - :ref:`imports <config-imports>`
+     - :ref:`allow_imports <config-allow_imports>`
      - Also allow importing ``NAME`` (``pkg`` or ``pkg.*``) on top of the standard library. Repeatable.
 
    * - .. _cli-deny-import:
@@ -145,35 +145,35 @@ help does not list them.
      - :ref:`array_metadata <config-array_metadata>`
      - Keep nanobind array shape, order and device.
 
-   * - .. _cli-no-resolve-kwargs:
+   * - .. _cli-no-forward-kwargs:
 
-       ``--resolve-kwargs``, ``--no-resolve-kwargs``
-     - :ref:`resolve_kwargs <config-resolve_kwargs>`
-     - Expand ``**kwargs`` into the parameters it forwards to (the default); ``--no-resolve-kwargs`` keeps it as written.
+       ``--forward-kwargs``, ``--no-forward-kwargs``
+     - :ref:`forward_kwargs <config-forward_kwargs>`
+     - Expand ``**kwargs`` into the parameters it forwards to (the default); ``--no-forward-kwargs`` keeps it as written. ``--resolve-kwargs`` / ``--no-resolve-kwargs`` (before 1.28.0) still work with a deprecation warning until 1.30.0.
 
-   * - .. _cli-no-resolve-args:
+   * - .. _cli-no-forward-args:
 
-       ``--resolve-args``, ``--no-resolve-args``
-     - :ref:`resolve_args <config-resolve_args>`
-     - Expand ``*args`` into the positional parameters it forwards to (the default); ``--no-resolve-args`` keeps it as written.
+       ``--forward-args``, ``--no-forward-args``
+     - :ref:`forward_args <config-forward_args>`
+     - Expand ``*args`` into the positional parameters it forwards to (the default); ``--no-forward-args`` keeps it as written. ``--resolve-args`` / ``--no-resolve-args`` (before 1.28.0) still work with a deprecation warning until 1.30.0.
 
-   * - .. _cli-no-inherit-types:
+   * - .. _cli-no-types-from-base:
 
-       ``--inherit-types``, ``--no-inherit-types``
-     - :ref:`inherit_types <config-inherit_types>`
-     - Give untyped method overrides the types of the method they override (the default); ``--no-inherit-types`` leaves them untyped.
+       ``--types-from-base``, ``--no-types-from-base``
+     - :ref:`types_from_base <config-types_from_base>`
+     - Give untyped method overrides the types of the method they override (the default); ``--no-types-from-base`` leaves them untyped. ``--inherit-types`` / ``--no-inherit-types`` (before 1.28.0) still work with a deprecation warning until 1.30.0.
 
-   * - .. _cli-forwarded-docs:
+   * - .. _cli-forward-docs:
 
-       ``--forwarded-docs``, ``--no-forwarded-docs``
-     - :ref:`forwarded_docs <config-forwarded_docs>`
-     - Add the descriptions of expanded parameters to the docstring (the default).
+       ``--forward-docs``, ``--no-forward-docs``
+     - :ref:`forward_docs <config-forward_docs>`
+     - Add the descriptions of expanded parameters to the docstring (the default). ``--forwarded-docs`` / ``--no-forwarded-docs`` (before 1.28.0) still work with a deprecation warning until 1.30.0.
 
-   * - .. _cli-forwarded-docs-limit:
+   * - .. _cli-forward-docs-limit:
 
-       ``--forwarded-docs-limit N``
-     - :ref:`forwarded_docs_limit <config-forwarded_docs_limit>`
-     - Most forwarded entries added to one docstring before a See Also reference replaces them.
+       ``--forward-docs-limit N``
+     - :ref:`forward_docs_limit <config-forward_docs_limit>`
+     - Most forwarded entries added to one docstring before a See Also reference replaces them. ``--forwarded-docs-limit`` (before 1.28.0) still works with a deprecation warning until 1.30.0.
 
    * - .. _cli-union-style:
 

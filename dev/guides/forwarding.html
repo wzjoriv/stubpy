@@ -198,7 +198,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.27.1</span>
+  <span class="sidebar-versions-label">1.28.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="incremental.html">Merge with existing stubs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="merge.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -624,7 +624,7 @@ above is not <code class="docutils literal notranslate"><span class="pre">float<
 source docstring.</p></li>
 <li><p>A docstring that mixes styles, uses Epydoc, or whose parameter section stubpy cannot read
 cleanly is left exactly as written.</p></li>
-<li><p>Above <a class="reference internal" href="../reference/config.html#config-forwarded-docs-limit"><span class="std std-ref">forwarded_docs_limit</span></a> entries (15), none are added;
+<li><p>Above <a class="reference internal" href="../reference/config.html#config-forward-docs-limit"><span class="std std-ref">forward_docs_limit</span></a> entries (15), none are added;
 a See Also entry (<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">seealso::</span></code> in Sphinx) names the source instead.</p></li>
 </ul>
 <p>The docstring is written whether or not <a class="reference internal" href="../reference/config.html#config-include-docstrings"><span class="std std-ref">include_docstrings</span></a> is
@@ -634,9 +634,9 @@ and does not report them as out of date (see <a class="reference internal" href=
 </section>
 <section id="turn-the-expansion-off">
 <h2>Turn the expansion off<a class="headerlink" href="#turn-the-expansion-off" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">resolve_kwargs</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code>) keeps <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> as written;
-<code class="docutils literal notranslate"><span class="pre">resolve_args</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code>) does the same for <code class="docutils literal notranslate"><span class="pre">*args</span></code>. The two are
-independent. <code class="docutils literal notranslate"><span class="pre">forwarded_docs</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-forwarded-docs</span></code>) keeps the expansion and
+<p><code class="docutils literal notranslate"><span class="pre">forward_kwargs</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-forward-kwargs</span></code>) keeps <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> as written;
+<code class="docutils literal notranslate"><span class="pre">forward_args</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-forward-args</span></code>) does the same for <code class="docutils literal notranslate"><span class="pre">*args</span></code>. The two are
+independent. <code class="docutils literal notranslate"><span class="pre">forward_docs</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-forward-docs</span></code>) keeps the expansion and
 leaves the docstrings as written.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># multi.py</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Base</span><span class="p">:</span>
@@ -647,7 +647,7 @@ leaves the docstrings as written.</p>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">render</span> <span class="pre">multi.py</span> <span class="pre">--no-resolve-kwargs</span></code>:</p>
+<p><code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">render</span> <span class="pre">multi.py</span> <span class="pre">--no-forward-kwargs</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Base</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 
@@ -678,7 +678,7 @@ importing the standard library is always allowed. A base that cannot be found st
 walk. See <a class="reference internal" href="../explanation/source-and-runtime.html"><span class="doc">Source and runtime</span></a> and <a class="reference internal" href="../explanation/architecture.html"><span class="doc">Architecture</span></a>.</p>
 </div>
 </details><p>See also: <a class="reference internal" href="../explanation/forwarding-advanced.html"><span class="doc">Advanced forwarding</span></a>, <a class="reference internal" href="extending.html"><span class="doc">Extend stubpy</span></a> (forwarding targets chosen at
-runtime), <a class="reference internal" href="../reference/config.html#config-resolve-kwargs"><span class="std std-ref">resolve_kwargs</span></a>, <a class="reference internal" href="../reference/config.html#config-forwarded-docs"><span class="std std-ref">forwarded_docs</span></a>.</p>
+runtime), <a class="reference internal" href="../reference/config.html#config-forward-kwargs"><span class="std std-ref">forward_kwargs</span></a>, <a class="reference internal" href="../reference/config.html#config-forward-docs"><span class="std std-ref">forward_docs</span></a>.</p>
 </section>
 </section>
 
@@ -758,7 +758,7 @@ runtime), <a class="reference internal" href="../reference/config.html#config-re
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=5d056c39"></script>
+</div><script src="../_static/documentation_options.js?v=81c7a160"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

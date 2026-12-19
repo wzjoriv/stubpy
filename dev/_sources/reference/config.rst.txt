@@ -26,10 +26,18 @@ See :doc:`../guides/imports`.
    * - .. _config-imports:
 
        ``imports``
-     - ``"all"``, ``"none"``, ``"stdlib"`` or list of ``str``
+     - ``"all"``, ``"none"`` or ``"stdlib"``
      - ``"all"``
-     - ``--imports``, ``--allow-import``, ``--no-import``
-     - Which modules may be imported; a list allows the standard library plus those names. A blocked or failed import falls back to the source.
+     - ``--imports``, ``--no-import``
+     - Which modules may be imported. A blocked or failed import falls back to the source. A list is deprecated since 1.28.0 (it warns and is read as ``allow_imports``, and is removed in 1.30.0); giving a list and ``allow_imports`` together is an error.
+
+   * - .. _config-allow_imports:
+
+       ``allow_imports``
+     - list of ``str``
+     - ``[]``
+     - ``--allow-import``
+     - Modules (``pkg`` or ``pkg.*``) allowed on top of the standard library: when set, ``imports = "all"`` becomes the standard library plus these. ``imports = "none"`` still imports nothing.
 
    * - .. _config-deny_imports:
 
@@ -37,7 +45,7 @@ See :doc:`../guides/imports`.
      - list of ``str``
      - ``[]``
      - ``--deny-import``
-     - Modules never imported; wins over ``imports``.
+     - Modules never imported; wins over ``imports`` and ``allow_imports``.
 
    * - .. _config-import_timeout:
 
@@ -149,45 +157,45 @@ See :doc:`../guides/output`.
      - ``--stub-package``, ``--no-stub-package``
      - Write each top-level package as a stub-only distribution ``<output>/<pkg>-stubs/``; needs an output folder. See :doc:`../guides/stub-packages`.
 
-   * - .. _config-resolve_kwargs:
+   * - .. _config-forward_kwargs:
 
-       ``resolve_kwargs``
+       ``forward_kwargs``
      - ``bool``
      - ``true``
-     - ``--resolve-kwargs``, ``--no-resolve-kwargs``
-     - Expand ``**kwargs`` into the parameters it is forwarded to. See :doc:`../guides/forwarding`.
+     - ``--forward-kwargs``, ``--no-forward-kwargs``
+     - Expand ``**kwargs`` into the parameters it is forwarded to. See :doc:`../guides/forwarding`. Called ``resolve_kwargs`` before 1.28.0; that key, ``Config`` keyword and ``--resolve-kwargs`` flag still work with a deprecation warning until 1.30.0.
 
-   * - .. _config-resolve_args:
+   * - .. _config-forward_args:
 
-       ``resolve_args``
+       ``forward_args``
      - ``bool``
      - ``true``
-     - ``--resolve-args``, ``--no-resolve-args``
-     - Expand ``*args`` into the positional parameters it is forwarded to.
+     - ``--forward-args``, ``--no-forward-args``
+     - Expand ``*args`` into the positional parameters it is forwarded to. Called ``resolve_args`` before 1.28.0; that key, ``Config`` keyword and ``--resolve-args`` flag still work with a deprecation warning until 1.30.0.
 
-   * - .. _config-inherit_types:
+   * - .. _config-types_from_base:
 
-       ``inherit_types``
+       ``types_from_base``
      - ``bool``
      - ``true``
-     - ``--inherit-types``, ``--no-inherit-types``
-     - Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; ``false`` turns it off. See :ref:`hints-inherited-types`.
+     - ``--types-from-base``, ``--no-types-from-base``
+     - Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; ``false`` turns it off. See :ref:`hints-inherited-types`. Called ``inherit_types`` before 1.28.0; that key, ``Config`` keyword and ``--inherit-types`` flag still work with a deprecation warning until 1.30.0.
 
-   * - .. _config-forwarded_docs:
+   * - .. _config-forward_docs:
 
-       ``forwarded_docs``
+       ``forward_docs``
      - ``bool``
      - ``true``
-     - ``--forwarded-docs``, ``--no-forwarded-docs``
-     - Add the descriptions of expanded parameters to the function's docstring, in its style. See :ref:`forwarded-docs`.
+     - ``--forward-docs``, ``--no-forward-docs``
+     - Add the descriptions of expanded parameters to the function's docstring, in its style. See :ref:`forwarded-docs`. Called ``forwarded_docs`` before 1.28.0; that key, ``Config`` keyword and ``--forwarded-docs`` flag still work with a deprecation warning until 1.30.0.
 
-   * - .. _config-forwarded_docs_limit:
+   * - .. _config-forward_docs_limit:
 
-       ``forwarded_docs_limit``
+       ``forward_docs_limit``
      - ``int``
      - ``15``
-     - ``--forwarded-docs-limit``
-     - Most entries ``forwarded_docs`` adds to one docstring; above it, a See Also reference to the source is added instead.
+     - ``--forward-docs-limit``
+     - Most entries ``forward_docs`` adds to one docstring; above it, a See Also reference to the source is added instead. Called ``forwarded_docs_limit`` before 1.28.0; that key, ``Config`` keyword and ``--forwarded-docs-limit`` flag still work with a deprecation warning until 1.30.0.
 
    * - .. _config-union_style:
 
@@ -256,7 +264,7 @@ See :doc:`../guides/output`.
 Merge
 -----
 
-See :doc:`../guides/incremental`.
+See :doc:`../guides/merge`.
 
 .. list-table::
    :header-rows: 1

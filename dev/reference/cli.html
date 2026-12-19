@@ -198,7 +198,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.27.1</span>
+  <span class="sidebar-versions-label">1.28.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -229,7 +229,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/incremental.html">Merge with existing stubs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/merge.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -407,7 +407,7 @@ help does not list them.</p>
 </tr>
 <tr class="row-even"><td><p id="cli-allow-import"><code class="docutils literal notranslate"><span class="pre">--allow-import</span> <span class="pre">NAME</span></code></p>
 </td>
-<td><p><a class="reference internal" href="config.html#config-imports"><span class="std std-ref">imports</span></a></p></td>
+<td><p><a class="reference internal" href="config.html#config-allow-imports"><span class="std std-ref">allow_imports</span></a></p></td>
 <td><p>Also allow importing <code class="docutils literal notranslate"><span class="pre">NAME</span></code> (<code class="docutils literal notranslate"><span class="pre">pkg</span></code> or <code class="docutils literal notranslate"><span class="pre">pkg.*</span></code>) on top of the standard library. Repeatable.</p></td>
 </tr>
 <tr class="row-odd"><td><p id="cli-deny-import"><code class="docutils literal notranslate"><span class="pre">--deny-import</span> <span class="pre">NAME</span></code></p>
@@ -450,30 +450,30 @@ help does not list them.</p>
 <td><p><a class="reference internal" href="config.html#config-array-metadata"><span class="std std-ref">array_metadata</span></a></p></td>
 <td><p>Keep nanobind array shape, order and device.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-no-resolve-kwargs"><code class="docutils literal notranslate"><span class="pre">--resolve-kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code></p>
+<tr class="row-odd"><td><p id="cli-no-forward-kwargs"><code class="docutils literal notranslate"><span class="pre">--forward-kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forward-kwargs</span></code></p>
 </td>
-<td><p><a class="reference internal" href="config.html#config-resolve-kwargs"><span class="std std-ref">resolve_kwargs</span></a></p></td>
-<td><p>Expand <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> into the parameters it forwards to (the default); <code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code> keeps it as written.</p></td>
+<td><p><a class="reference internal" href="config.html#config-forward-kwargs"><span class="std std-ref">forward_kwargs</span></a></p></td>
+<td><p>Expand <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> into the parameters it forwards to (the default); <code class="docutils literal notranslate"><span class="pre">--no-forward-kwargs</span></code> keeps it as written. <code class="docutils literal notranslate"><span class="pre">--resolve-kwargs</span></code> / <code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code> (before 1.28.0) still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-no-resolve-args"><code class="docutils literal notranslate"><span class="pre">--resolve-args</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code></p>
+<tr class="row-even"><td><p id="cli-no-forward-args"><code class="docutils literal notranslate"><span class="pre">--forward-args</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forward-args</span></code></p>
 </td>
-<td><p><a class="reference internal" href="config.html#config-resolve-args"><span class="std std-ref">resolve_args</span></a></p></td>
-<td><p>Expand <code class="docutils literal notranslate"><span class="pre">*args</span></code> into the positional parameters it forwards to (the default); <code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code> keeps it as written.</p></td>
+<td><p><a class="reference internal" href="config.html#config-forward-args"><span class="std std-ref">forward_args</span></a></p></td>
+<td><p>Expand <code class="docutils literal notranslate"><span class="pre">*args</span></code> into the positional parameters it forwards to (the default); <code class="docutils literal notranslate"><span class="pre">--no-forward-args</span></code> keeps it as written. <code class="docutils literal notranslate"><span class="pre">--resolve-args</span></code> / <code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code> (before 1.28.0) still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-no-inherit-types"><code class="docutils literal notranslate"><span class="pre">--inherit-types</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-inherit-types</span></code></p>
+<tr class="row-odd"><td><p id="cli-no-types-from-base"><code class="docutils literal notranslate"><span class="pre">--types-from-base</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-types-from-base</span></code></p>
 </td>
-<td><p><a class="reference internal" href="config.html#config-inherit-types"><span class="std std-ref">inherit_types</span></a></p></td>
-<td><p>Give untyped method overrides the types of the method they override (the default); <code class="docutils literal notranslate"><span class="pre">--no-inherit-types</span></code> leaves them untyped.</p></td>
+<td><p><a class="reference internal" href="config.html#config-types-from-base"><span class="std std-ref">types_from_base</span></a></p></td>
+<td><p>Give untyped method overrides the types of the method they override (the default); <code class="docutils literal notranslate"><span class="pre">--no-types-from-base</span></code> leaves them untyped. <code class="docutils literal notranslate"><span class="pre">--inherit-types</span></code> / <code class="docutils literal notranslate"><span class="pre">--no-inherit-types</span></code> (before 1.28.0) still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
-<tr class="row-even"><td><p id="cli-forwarded-docs"><code class="docutils literal notranslate"><span class="pre">--forwarded-docs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forwarded-docs</span></code></p>
+<tr class="row-even"><td><p id="cli-forward-docs"><code class="docutils literal notranslate"><span class="pre">--forward-docs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forward-docs</span></code></p>
 </td>
-<td><p><a class="reference internal" href="config.html#config-forwarded-docs"><span class="std std-ref">forwarded_docs</span></a></p></td>
-<td><p>Add the descriptions of expanded parameters to the docstring (the default).</p></td>
+<td><p><a class="reference internal" href="config.html#config-forward-docs"><span class="std std-ref">forward_docs</span></a></p></td>
+<td><p>Add the descriptions of expanded parameters to the docstring (the default). <code class="docutils literal notranslate"><span class="pre">--forwarded-docs</span></code> / <code class="docutils literal notranslate"><span class="pre">--no-forwarded-docs</span></code> (before 1.28.0) still work with a deprecation warning until 1.30.0.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="cli-forwarded-docs-limit"><code class="docutils literal notranslate"><span class="pre">--forwarded-docs-limit</span> <span class="pre">N</span></code></p>
+<tr class="row-odd"><td><p id="cli-forward-docs-limit"><code class="docutils literal notranslate"><span class="pre">--forward-docs-limit</span> <span class="pre">N</span></code></p>
 </td>
-<td><p><a class="reference internal" href="config.html#config-forwarded-docs-limit"><span class="std std-ref">forwarded_docs_limit</span></a></p></td>
-<td><p>Most forwarded entries added to one docstring before a See Also reference replaces them.</p></td>
+<td><p><a class="reference internal" href="config.html#config-forward-docs-limit"><span class="std std-ref">forward_docs_limit</span></a></p></td>
+<td><p>Most forwarded entries added to one docstring before a See Also reference replaces them. <code class="docutils literal notranslate"><span class="pre">--forwarded-docs-limit</span></code> (before 1.28.0) still works with a deprecation warning until 1.30.0.</p></td>
 </tr>
 <tr class="row-even"><td><p id="cli-union-style"><code class="docutils literal notranslate"><span class="pre">--union-style</span> <span class="pre">{modern,legacy}</span></code></p>
 </td>
@@ -727,7 +727,7 @@ module and is left untouched; fix the markers, or run with <code class="docutils
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=5d056c39"></script>
+</div><script src="../_static/documentation_options.js?v=81c7a160"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
