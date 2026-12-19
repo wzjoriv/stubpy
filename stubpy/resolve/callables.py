@@ -175,7 +175,45 @@ def _compute_signature(obj: Any) -> inspect.Signature | None:
         sig = None
     if is_compiled_callable(target) and (sig is None or _is_generic(sig)):
         return compiled_signature(target) or sig
-    return sig
+    return _with_wrapper_receiver(obj, target, sig)
+
+
+def _with_wrapper_receiver(obj: Any, target: Any, sig: inspect.Signature | None) -> inspect.Signature | None:
+    """*sig* with the wrapper's ``self`` / ``cls`` in front when a method wrapper wraps a plain function.
+
+    A ``functools.wraps`` wrapper defined as ``def checked(self, data)`` around a module function or a closure
+    binds ``self`` itself; the wrapped function's first parameter is a real argument, not the receiver.
+    """
+    if sig is None or target is obj or not inspect.isfunction(target) or _is_method_function(target):
+        return sig
+    outer = obj.__func__ if isinstance(obj, (classmethod, staticmethod)) else obj
+    if not inspect.isfunction(outer) or outer is target:
+        return sig
+    try:
+        own = list(inspect.signature(outer, follow_wrapped=False).parameters.values())
+    except (ValueError, TypeError, NameError):
+        return sig
+    if not own or own[0].name not in ("self", "cls") or own[0].kind not in _POSITIONAL:
+        return sig
+    params = list(sig.parameters.values())
+    if params and params[0].name == own[0].name:
+        return sig
+    positional_only = bool(params) and params[0].kind is inspect.Parameter.POSITIONAL_ONLY
+    kind = inspect.Parameter.POSITIONAL_ONLY if positional_only else inspect.Parameter.POSITIONAL_OR_KEYWORD
+    receiver = own[0].replace(kind=kind, annotation=inspect.Parameter.empty)
+    try:
+        return sig.replace(parameters=[receiver, *params])
+    except ValueError:
+        return sig
+
+
+_POSITIONAL = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+
+
+def _is_method_function(fn: Any) -> bool:
+    """True when *fn* was written in a class body (``Class.method``), so its first parameter is a receiver."""
+    parts = getattr(fn, "__qualname__", "").split(".")
+    return len(parts) > 1 and parts[-2] != "<locals>"
 
 
 def _inspect_signature(target: Any) -> inspect.Signature:
