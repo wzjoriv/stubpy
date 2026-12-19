@@ -76,7 +76,7 @@ Stages: ``load``, ``ast_pass``, ``symbol_table``, ``alias``, ``resolve``, ``emit
    result = stubpy.render("broken.py")
    for d in result.diagnostics:
        print(d)
-   # [ERROR] (ast_pass) broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)
+   # [ERROR] broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)
 
 Quiet and verbose
 -----------------

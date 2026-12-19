@@ -141,3 +141,49 @@ class TestTypo:
     @pytest.mark.parametrize("word", ["check", "mod.py", "--strict", "json", "xyz"])
     def test_other_words(self, word):
         assert command_typo(word, COMMANDS) is None
+
+
+def _all_parsers(parser):
+    yield parser
+    for action in parser._actions:
+        for sub in getattr(action, "choices", None) or {}:
+            child = action.choices[sub] if isinstance(action.choices, dict) else None
+            if child is not None:
+                yield from _all_parsers(child)
+
+
+def test_no_parser_takes_abbreviated_flags():
+    assert all(p.allow_abbrev is False for p in _all_parsers(build_parser()))
+
+
+@pytest.mark.parametrize("flag, new", [
+    ("--isolate", "--isolate-imports"), ("--output", "--output-dir"),
+    ("--incremental", "--merge"), ("--no-incremental", "--merge"),
+])
+def test_removed_flags_say_what_replaced_them(flag, new, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["generate", "--no-config", flag])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert f"was renamed to {new!r} in 1.21.0" in err
+
+
+def test_removed_alias_style_value(capsys):
+    with pytest.raises(SystemExit):
+        main(["generate", "--alias-style", "compatible"])
+    assert "'compatible' was renamed to 'legacy' in 1.21.0" in capsys.readouterr().err
+
+
+def test_unknown_flag_points_at_the_subcommand_help(capsys):
+    with pytest.raises(SystemExit):
+        main(["check", "--dry-run"])
+    err = capsys.readouterr().err
+    assert "unrecognized arguments: --dry-run" in err and "see 'stubpy check --help'" in err
+
+
+def test_merge_help_states_each_mode(capsys):
+    with pytest.raises(SystemExit):
+        main(["generate", "--help"])
+    text = " ".join(capsys.readouterr().out.split())
+    assert "always: also wrap new stubs in a generated region" in text
+    assert "never: overwrite every stub" in text

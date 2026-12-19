@@ -4,7 +4,7 @@ Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class
 from __future__ import annotations
 
 import dataclasses
-import difflib
+import functools
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -16,6 +16,7 @@ from stubpy.config._constants import DEFAULT_TARGET_PYTHON
 from ._choices import AliasStyle, Merge, UnionStyle, VersionBranches, _Choice
 from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy, coerce_imports, coerce_patterns
+from ._renamed import unknown_option_message
 
 _BOOL_FIELDS = (
     "include_private", "respect_all", "include_docstrings", "infer_types",
@@ -278,9 +279,7 @@ class Config:
         for key, value in data.items():
             name = str(key).replace("-", "_")
             if name not in names:
-                close = difflib.get_close_matches(name, names, n=1)
-                hint = f"; did you mean {close[0]!r}?" if close else ""
-                problems.append(ValueError(f"Unknown stubpy option {key!r}{hint}"))
+                problems.append(ValueError(unknown_option_message(str(key), names)))
                 continue
             try:
                 cls(**{name: value})
@@ -346,6 +345,23 @@ class Config:
         True
         """
         return dataclasses.replace(self, **changes)
+
+
+def _checked_init(init: Any) -> Any:
+    """Wrap the generated ``__init__`` so an unknown keyword gets the rename or "did you mean" text."""
+    names = [f.name for f in dataclasses.fields(Config)]
+
+    @functools.wraps(init)
+    def __init__(self: Config, *args: Any, **kwargs: Any) -> None:
+        for key in kwargs:
+            if key not in names:
+                raise TypeError(unknown_option_message(key, names).replace("Unknown stubpy option", "Unexpected Config keyword"))
+        init(self, *args, **kwargs)
+
+    return __init__
+
+
+Config.__init__ = _checked_init(Config.__init__)  # type: ignore[method-assign]
 
 
 def _timeout(value: Any) -> float:
