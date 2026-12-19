@@ -1227,3 +1227,19 @@ def test_rewrapped_plain_function_keeps_its_first_parameter(corpus):
     stub = one_line(_stub(corpus[1], "encoders.pyi"))
     assert "def write(self, sheet: Sheet, *, scale: float | None = None, dpi: int = 96) -> bytes: ..." in stub
     assert "def bump(self, x: int) -> int: ..." in stub
+
+
+@pytest.mark.parametrize("mode", ["all", "none"])
+@pytest.mark.parametrize(("rel", "line"), [
+    ("document.pyi", "from .attributes import LengthLike"),
+    ("document.pyi", "from .elements import AttrValue"),
+    ("document.pyi", "from .elements.base import Element"),
+    ("elements/_factory.pyi", "from ..attributes import LengthLike"),
+    ("elements/_factory.pyi", "from ..path import PathBuilder, PathDataLike"),
+    ("elements/shapes/_registry.pyi", "from ...attributes import LengthLike"),
+    ("elements/effects.pyi", "from ..attributes.length import Length, LengthLike"),
+])
+def test_names_import_from_the_same_home_in_both_modes(rel, line, mode, corpus, source_only):
+    """A name the stub adds comes from its shortest public re-export; the source's own import is kept."""
+    root = (corpus if mode == "all" else source_only)[1]
+    assert line in _stub(root, rel).splitlines()
