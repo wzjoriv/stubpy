@@ -255,7 +255,7 @@ def _foreign_type_alias(key: str, obj: Any, module_name: str) -> str | None:
     home = getattr(obj, "__module__", None)
     if getattr(obj, "__name__", None) != key or not isinstance(home, str) or home == module_name:
         return None
-    return f"from {public_home(home, key, obj)} import {key}"
+    return f"from {public_home(home, key, obj, module_name)} import {key}"
 
 
 def _alias_text(obj: Any, written: str | None) -> str | None:

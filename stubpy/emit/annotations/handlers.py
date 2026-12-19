@@ -277,7 +277,7 @@ def _alias_reference(origin: Any, ctx: StubContext) -> str | None:
     name, home = origin.__name__, getattr(origin, "__module__", "")
     if home == ctx.module_name:
         return name
-    module = public_home(home, name, origin)
+    module = public_home(home, name, origin, ctx.module_name)
     if (not isinstance(module, str) or any(part.startswith("_") for part in module.split("."))
             or getattr(sys.modules.get(module), name, None) is not origin):
         return None

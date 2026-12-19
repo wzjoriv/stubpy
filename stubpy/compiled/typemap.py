@@ -231,7 +231,7 @@ class TypeMapper(ast.NodeTransformer):
         if (not isinstance(obj, type) or not isinstance(home, str) or home in (self.module_name, "builtins")
                 or name in self.own_classes):  # a class this stub defines (named after its parent package)
             return
-        module = relative_module(public_home(home, name, obj), self.module_name, "__path__" in self.namespace)
+        module = relative_module(public_home(home, name, obj, self.module_name), self.module_name, "__path__" in self.namespace)
         self.imports.setdefault(name, f"from {module} import {name}")
 
 

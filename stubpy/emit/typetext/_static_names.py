@@ -12,7 +12,7 @@ from pathlib import Path
 from stubpy.analysis import vfs
 from stubpy.analysis.exports import static_all
 from stubpy.analysis.origins import relative_module
-from stubpy.resolve.static import SourceModule
+from stubpy.resolve.static import SourceModule, origin, public_home
 from stubpy.state.context import StubContext
 
 from ._binder import Binder, Binding, is_imported
@@ -120,12 +120,25 @@ def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool
     if imp is not None:
         if imp.module is None:
             return f"import {imp.name}" + (f" as {imp.asname}" if imp.asname else "")
-        source = relative_module(_absolute(imp.module, there), here.name, here.is_package)
+        source = relative_module(_home_of(imp.name, there, ctx, imp.module), here.name, here.is_package)
         alias = f" as {name}" if imp.name != name else ""
         return f"from {source} import {imp.name}{alias}"
     if stub_defines(name, there, ctx, listed=listed):
-        return f"from {relative_module(there.name, here.name, here.is_package)} import {name}"
+        return f"from {relative_module(_home_of(name, there, ctx), here.name, here.is_package)} import {name}"
     return _star_statement(name, there, ctx, (seen or set()) | {there.name})
+
+
+def _home_of(name: str, there: SourceModule, ctx: StubContext, module: str | None = None) -> str:
+    """The absolute module to import *name* from: *there* (or its import *module*), or the public module of the run
+    re-exporting it (see :func:`~stubpy.resolve.static.public_home`)."""
+    index, written = ctx.source_index, there.name if module is None else _absolute(module, there)
+    owner = there if module is None or index is None else index.import_from(there, module)
+    defining = origin(index, owner, name) if owner is not None and index is not None else None
+    if defining is None:
+        return written
+    home = public_home(index, defining, name, ctx.source_module.name)
+    private = lambda m: any(p.startswith("_") for p in m.split("."))  # noqa: E731
+    return home if home != defining.name or private(written) and not private(home) else written
 
 
 def _star_statement(name: str, there: SourceModule, ctx: StubContext, seen: set[str]) -> str | None:

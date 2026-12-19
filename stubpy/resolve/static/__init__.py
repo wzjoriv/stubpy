@@ -2,6 +2,7 @@
 Static ``**kwargs`` / ``*args`` back-tracing: classes, functions and imports read from source only.
 """
 from ._attrs import AttrsField, attrs_fields
+from ._homes import origin, public_home
 from ._lookup import ClassRef, FuncRef, PartialRef, generic_params, method_ref
 from ._mro import static_mro
 from ._raw import InferredType, SourceHints, literal_default, own_params
@@ -26,7 +27,9 @@ __all__ = [
     "kind_of",
     "literal_default",
     "method_ref",
+    "origin",
     "own_params",
+    "public_home",
     "static_mro",
     "unpacked_typeddict",
 ]

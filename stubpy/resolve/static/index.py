@@ -76,6 +76,10 @@ class SourceIndex:
             self._by_path[path] = SourceModule(path, dotted_name(path), symbols) if symbols is not None else None
         return self._by_path[path]
 
+    def modules(self) -> list[SourceModule]:
+        """Return every module harvested so far."""
+        return [m for m in self._by_path.values() if m is not None]
+
     def record(self, path: Path, symbols: ASTSymbols | None) -> None:
         """Store *symbols* as the harvest of *path*; ``None`` marks a file that does not harvest."""
         path = self._resolve(path)

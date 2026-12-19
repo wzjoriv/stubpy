@@ -808,7 +808,7 @@ def test_base_built_at_run_time_under_an_unbound_name_is_replaced_by_its_ancesto
 def test_forward_reference_from_another_module_binds_through_that_module(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     section = " ".join(_section(stub, "class BufferedSink").split())
-    assert "target: TextSink | None = None" in section and "from .attributes.protocols import TextSink" in stub
+    assert "target: TextSink | None = None" in section and "from .attributes import TextSink\n" in stub
 
 
 def test_metaclass_rewritten_qualname_still_gives_the_plain_name(corpus):
@@ -837,7 +837,7 @@ def test_inherited_typeddict_field_binds_through_the_base_module(corpus):
     stub = _stub(corpus[1], "runtime.pyi")
     section = _section(stub, "class BufferedOptions")
     assert re.search(r"endpoint: (typing\.)?Optional\[Endpoint\]", section) and "size: int" in section
-    assert "target: TextSink" in section and "from .attributes.protocols import TextSink" in stub
+    assert "target: TextSink" in section and "from .attributes import TextSink\n" in stub
     assert "from .sinks import Endpoint" in stub
 
 
@@ -1065,8 +1065,15 @@ def test_names_from_a_literal_index_or_slice_of_a_call_take_those_elements(corpu
     assert ("leftover: int\n" if imports == "all" else "leftover: Incomplete\n") in stub
 
 
-def test_class_reexported_by_a_public_sibling_is_imported_from_it(corpus):
-    assert "from .marks import Mark\n" in _stub(corpus[1], "stamps.pyi")
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_class_reexported_by_a_public_sibling_is_imported_from_it(corpus, source_only, imports):
+    assert "from .marks import Mark\n" in _stub((corpus if imports == "all" else source_only)[1], "stamps.pyi")
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_class_reexported_by_its_package_is_imported_from_the_package(corpus, source_only, imports):
+    stub = _stub((corpus if imports == "all" else source_only)[1], "layers.pyi")
+    assert "from .groups import Group\n" in stub and "groups.core" not in stub
 
 
 @pytest.mark.parametrize("imports", ["all", "none"])
