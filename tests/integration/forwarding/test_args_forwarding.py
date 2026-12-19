@@ -153,15 +153,15 @@ def test_methods(stub, name, expected):
 
 
 @BOTH
-def test_resolve_args_off_keeps_args(imports):
-    stub, _ = make_stub_ctx(SOURCE, imports=imports, resolve_args=False)
+def test_forward_args_off_keeps_args(imports):
+    stub, _ = make_stub_ctx(SOURCE, imports=imports, forward_args=False)
     assert _sig(stub, "f_args") == "*args"
     assert _sig(stub, "__init__", "Child") == "self, *args"
 
 
 @BOTH
-def test_resolve_kwargs_off_keeps_kwargs_but_args_still_resolve(imports):
-    stub, _ = make_stub_ctx(SOURCE, imports=imports, resolve_kwargs=False)
+def test_forward_kwargs_off_keeps_kwargs_but_args_still_resolve(imports):
+    stub, _ = make_stub_ctx(SOURCE, imports=imports, forward_kwargs=False)
     assert _sig(stub, "f_split") == "*args, **kwargs"
 
 

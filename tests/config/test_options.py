@@ -45,7 +45,7 @@ class TestConfig:
 
     def test_imports_values(self):
         import pytest
-        assert Config(imports=["pkg", "other.*"]).imports == ("pkg", "other.*")
+        assert Config(allow_imports=["pkg", "other.*"]).allow_imports == ("pkg", "other.*")
         assert Config(imports="STDLIB").imports == "stdlib"
         with pytest.raises(ValueError, match="'all', 'none', 'stdlib'"):
             Config(imports="some")
@@ -54,25 +54,25 @@ class TestConfig:
 
 
 class TestConfigResolveFlags:
-    """Config.resolve_kwargs and resolve_args fields."""
+    """Config.forward_kwargs and forward_args fields."""
 
     def test_defaults_are_true(self):
         from stubpy.config import Config
         cfg = Config()
-        assert cfg.resolve_kwargs is True
-        assert cfg.resolve_args is True
+        assert cfg.forward_kwargs is True
+        assert cfg.forward_args is True
 
     def test_can_set_false(self):
         from stubpy.config import Config
-        cfg = Config(resolve_kwargs=False, resolve_args=False)
-        assert cfg.resolve_kwargs is False
-        assert cfg.resolve_args is False
+        cfg = Config(forward_kwargs=False, forward_args=False)
+        assert cfg.forward_kwargs is False
+        assert cfg.forward_args is False
 
     def test_partial_override(self):
         from stubpy.config import Config
-        cfg = Config(resolve_kwargs=False)
-        assert cfg.resolve_kwargs is False
-        assert cfg.resolve_args is True
+        cfg = Config(forward_kwargs=False)
+        assert cfg.forward_kwargs is False
+        assert cfg.forward_args is True
 
 
 class TestValidation:
@@ -147,12 +147,12 @@ class TestFromDictCollectsErrors:
         assert text.startswith("3 invalid settings:")
         assert "did you mean 'include_private'" in text and "union_style" in text and "line_length" in text
 
-    def test_forwarded_docs_limit_is_a_count(self):
-        assert Config().forwarded_docs and Config().forwarded_docs_limit == 15
-        with pytest.raises(ValueError, match="forwarded_docs_limit must be >= 0"):
-            Config(forwarded_docs_limit=-1)
-        with pytest.raises(TypeError, match="forwarded_docs_limit must be an integer"):
-            Config(forwarded_docs_limit="3")
+    def test_forward_docs_limit_is_a_count(self):
+        assert Config().forward_docs and Config().forward_docs_limit == 15
+        with pytest.raises(ValueError, match="forward_docs_limit must be >= 0"):
+            Config(forward_docs_limit=-1)
+        with pytest.raises(TypeError, match="forward_docs_limit must be an integer"):
+            Config(forward_docs_limit="3")
 
     def test_one_problem_keeps_its_message_and_type(self):
         with pytest.raises(TypeError, match="verbose must be a bool"):
@@ -178,5 +178,5 @@ class TestRenamedOptions:
     def test_other_unknown_names_still_suggest(self):
         with pytest.raises(TypeError, match="did you mean 'merge'"):
             Config(merg=True)
-        with pytest.raises(ValueError, match="did you mean 'forwarded_docs'"):
-            Config.from_dict({"forward_docs": True})
+        with pytest.raises(ValueError, match="did you mean 'forward_docs'"):
+            Config.from_dict({"forward_doc": True})

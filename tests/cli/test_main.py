@@ -142,28 +142,28 @@ class TestNoRespectAllFlag:
 
 
 class TestNewCLIFlags:
-    """CLI flags: --no-resolve-kwargs, --no-resolve-args, --no-import, --no-config."""
+    """CLI flags: --no-forward-kwargs, --no-forward-args, --no-import, --no-config."""
 
-    def test_no_resolve_kwargs_flag(self, tmp_path):
+    def test_no_forward_kwargs_flag(self, tmp_path):
         src = tmp_path / "mod.py"
         src.write_text(
             "class B:\n    def __init__(self, x: int) -> None: ...\n\n"
             "class C(B):\n    def __init__(self, **kw) -> None: ...\n"
         )
-        sys.argv = ["stubpy", str(src), "--no-resolve-kwargs"]
+        sys.argv = ["stubpy", str(src), "--no-forward-kwargs"]
         main()
         stub = src.with_suffix(".pyi").read_text()
         c_part = stub.split("class C")[1]
         assert "**kw" in c_part
         assert "x: int" not in c_part
 
-    def test_no_resolve_args_flag(self, tmp_path):
+    def test_no_forward_args_flag(self, tmp_path):
         src = tmp_path / "mod.py"
         src.write_text(
             "def base(*items: str, gamma: float = 1.0) -> None: ...\n\n"
             "def caller(*items: str, **opts) -> None:\n    base(*items, **opts)\n"
         )
-        sys.argv = ["stubpy", str(src), "--no-resolve-args"]
+        sys.argv = ["stubpy", str(src), "--no-forward-args"]
         main()
         stub = src.with_suffix(".pyi").read_text()
         caller_part = stub.split("def caller")[1]
@@ -184,7 +184,7 @@ class TestNewCLIFlags:
             "class A:\n    def f(self, x: int) -> None: ...\n\n"
             "class B(A):\n    def f(self, **kw) -> None: ...\n"
         )
-        (tmp_path / "stubpy.toml").write_text("resolve_kwargs = false\n")
+        (tmp_path / "stubpy.toml").write_text("forward_kwargs = false\n")
         sys.argv = ["stubpy", str(src), "--no-config"]
         main()
         stub = src.with_suffix(".pyi").read_text()

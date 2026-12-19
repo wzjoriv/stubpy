@@ -122,7 +122,7 @@ Run ``generate`` with the same options and commit the result:
    $ git add stubs && git commit -m "Update stubs"
 
 If the diff is not what you expect, the stub on disk may have been edited by hand: wrap your
-edits in markers (:doc:`incremental`) so regenerating keeps them. A check that passes locally
+edits in markers (:doc:`merge`) so regenerating keeps them. A check that passes locally
 and fails in CI usually means CI cannot import something; see :doc:`troubleshooting`.
 
 Large projects
@@ -160,4 +160,4 @@ From Python
 ``report.ok`` is ``True`` when nothing is stale and nothing failed. With ``strict`` a module
 that raised warnings counts as failed.
 
-See also: :doc:`../reference/exit-codes`, :doc:`incremental`, :doc:`troubleshooting`.
+See also: :doc:`../reference/exit-codes`, :doc:`merge`, :doc:`troubleshooting`.

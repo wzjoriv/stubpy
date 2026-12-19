@@ -4,8 +4,9 @@ The ``stubpy`` argument parser: ``generate`` (the default), ``check`` and ``rend
 from __future__ import annotations
 
 import argparse
+from typing import Any
 
-from stubpy.config import renamed_value_message
+from stubpy.config import deprecated_flag, renamed_value_message, warn_deprecated
 from stubpy.config.options import AliasStyle, Merge, UnionStyle, VersionBranches
 
 from ._argparse import Parser
@@ -153,6 +154,22 @@ def _switch(p: argparse._ActionsContainer, *names: str, field: str, text: str) -
     p.add_argument(*names, dest=field, action=argparse.BooleanOptionalAction, default=None, help=text)
 
 
+class _Deprecated(argparse.Action):
+    """A hidden old spelling of a flag: warns, then stores its value on the current field."""
+
+    def __call__(self, parser: argparse.ArgumentParser, namespace: argparse.Namespace, values: Any,
+                 option_string: str | None = None) -> None:
+        flag = option_string or self.option_strings[0]
+        warn_deprecated(flag, deprecated_flag(flag) or flag)
+        setattr(namespace, self.dest, not flag.startswith("--no-") if self.nargs == 0 else values)
+
+
+def _deprecated(p: argparse._ActionsContainer, old: str, field: str, **kwargs: Any) -> None:
+    names = [old, "--no-" + old[2:]] if not kwargs else [old]
+    p.add_argument(*names, dest=field, action=_Deprecated, default=None, help=argparse.SUPPRESS,
+                   **(kwargs or {"nargs": 0}))
+
+
 def _shared_options(render: bool = False) -> argparse.ArgumentParser:
     """Return a parent parser with the options every sub-command takes; each maps onto a Config field.
 
@@ -168,7 +185,8 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
                      help="which modules may be imported: all (default), none (source analysis only) or stdlib")
     _flag(imp, "--no-import", "imports", "none", "same as --imports none")
     imp.add_argument("--allow-import", dest="allow_imports", metavar="NAME", action="append", default=[],
-                     help="also allow importing NAME (pkg or pkg.*) on top of the stdlib; repeatable")
+                     help="also allow importing NAME (pkg or pkg.*) on top of the stdlib; repeatable "
+                          "(config: allow_imports)")
     imp.add_argument("--deny-import", dest="deny_imports", metavar="NAME", action="append", default=[],
                      help="never import NAME (pkg or pkg.*); repeatable")
     imp.add_argument("--import-timeout", dest="import_timeout", metavar="SECONDS", type=float,
@@ -186,17 +204,21 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
             text="use docstrings as stub bodies (default: off)")
     _switch(content, "--infer-types", field="infer_types",
             text="fill missing types from NumPy / Google / Sphinx docstrings (default: off)")
-    _switch(content, "--resolve-kwargs", field="resolve_kwargs",
+    _switch(content, "--forward-kwargs", field="forward_kwargs",
             text="expand **kwargs into the parameters it forwards to (default: on)")
-    _switch(content, "--resolve-args", field="resolve_args",
+    _switch(content, "--forward-args", field="forward_args",
             text="expand *args into the positional parameters it forwards to (default: on)")
-    _switch(content, "--inherit-types", field="inherit_types",
+    _switch(content, "--types-from-base", field="types_from_base",
             text="give untyped method overrides the types of the base method they override (default: on)")
-    _switch(content, "--forwarded-docs", field="forwarded_docs",
+    _switch(content, "--forward-docs", field="forward_docs",
             text="add the descriptions of expanded *args / **kwargs parameters to the docstring (default: on)")
-    content.add_argument("--forwarded-docs-limit", dest="forwarded_docs_limit", metavar="N", type=int,
+    content.add_argument("--forward-docs-limit", dest="forward_docs_limit", metavar="N", type=int,
                          help="most forwarded entries added to one docstring; above it a See Also reference "
                               "is added instead (default: 15)")
+    for old, field in (("--resolve-kwargs", "forward_kwargs"), ("--resolve-args", "forward_args"),
+                       ("--inherit-types", "types_from_base"), ("--forwarded-docs", "forward_docs")):
+        _deprecated(content, old, field)
+    _deprecated(content, "--forwarded-docs-limit", "forward_docs_limit", type=int)
     _switch(content, "--array-metadata", field="array_metadata",
             text="keep nanobind ndarray shape / order / device as Annotated[NDArray[...], dict(...)] (default: off)")
     content.add_argument("--union-style", choices=[s.value for s in UnionStyle],

@@ -37,7 +37,7 @@ def static_params(
     module = ctx.source_module
     index = ctx.source_index
     if module is None or index is None or (ctx.module_namespace and not live) or not (
-        ctx.config.resolve_kwargs and ctx.config.resolve_args
+        ctx.config.forward_kwargs and ctx.config.forward_args
     ):
         return None
     if not any(p.kind in ("VAR_POSITIONAL", "VAR_KEYWORD") for p in info.raw_params):

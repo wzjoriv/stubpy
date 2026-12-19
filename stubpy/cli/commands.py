@@ -4,11 +4,14 @@ CLI commands: config assembly and the ``generate`` / ``check`` / ``render`` runs
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
+import warnings
+from collections.abc import Iterator
 from pathlib import Path
 
 from stubpy.cli._constants import EXIT_FAILED, EXIT_OK
-from stubpy.config import Config, load_config
+from stubpy.config import Config, StubpyDeprecationWarning, load_config
 from stubpy.config.files import load_config_file
 from stubpy.core.api import check, generate, render
 from stubpy.core.results import Report, counts_tail, stubs_word
@@ -19,11 +22,26 @@ _OLDEST_TARGET = Config().target_version
 
 _OVERRIDES = (
     "imports", "import_timeout", "isolate_imports", "include_private", "include_docstrings", "infer_types", "merge",
-    "resolve_kwargs", "resolve_args", "inherit_types", "forwarded_docs", "forwarded_docs_limit", "respect_all", "union_style",
+    "forward_kwargs", "forward_args", "types_from_base", "forward_docs", "forward_docs_limit", "respect_all", "union_style",
     "alias_style", "version_branches",
     "verbose", "strict", "target_python", "line_length", "array_metadata", "cache", "cache_dir", "stub_package",
     "typecheck", "prune",
 )
+
+
+@contextlib.contextmanager
+def deprecations_to_stderr() -> Iterator[None]:
+    """Print each :class:`StubpyDeprecationWarning` raised inside as one ``stubpy: warning:`` line."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", StubpyDeprecationWarning)
+        try:
+            yield
+        finally:
+            for item in caught:
+                if issubclass(item.category, StubpyDeprecationWarning):
+                    print(f"stubpy: warning: {item.message}", file=sys.stderr)
+                else:
+                    warnings.warn_explicit(item.message, item.category, item.filename, item.lineno)
 
 
 def config_from_args(args: argparse.Namespace) -> Config:
@@ -70,8 +88,7 @@ def config_from_args(args: argparse.Namespace) -> Config:
     if getattr(args, "extend_exclude", None):
         changes["extend_exclude"] = (*base.extend_exclude, *args.extend_exclude)
     if getattr(args, "allow_imports", None):
-        current = base.imports if isinstance(base.imports, tuple) else ()
-        changes["imports"] = (*current, *args.allow_imports)
+        changes["allow_imports"] = (*base.allow_imports, *args.allow_imports)
     if getattr(args, "deny_imports", None):
         changes["deny_imports"] = (*base.deny_imports, *args.deny_imports)
     cfg = base.replace(**changes)

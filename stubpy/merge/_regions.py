@@ -57,6 +57,21 @@ def _marker(line: str) -> tuple[str, str, str] | None:
     return m.group(1), m.group(3).lower(), kind
 
 
+def _respelled(line: str) -> str:
+    """*line* with an ``auto-generated`` marker written as the current ``# stubpy: generated`` spelling.
+
+    Examples
+    --------
+    >>> _respelled("    # stubpy: auto-generated end\n")
+    '    # stubpy: generated end\n'
+    """
+    m = _MARKER_RE.match(line.rstrip("\r\n"))
+    if m is None or not (m.group(2) or "").lower().startswith("auto"):
+        return line
+    ending = line[len(line.rstrip("\r\n")):]
+    return f"{line[:m.end(1)]}# stubpy: generated {m.group(3).lower()}{ending}"
+
+
 def _regions(lines: list[str]) -> list[_Region]:
     """The generated regions and manual blocks, in order.
 

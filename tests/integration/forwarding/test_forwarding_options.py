@@ -195,7 +195,7 @@ class TestIncrementalMode:
 
 
 class TestResolveKwargsFlag:
-    """``resolve_kwargs=False`` / ``--no-resolve-kwargs`` keeps **kwargs as-is."""
+    """``forward_kwargs=False`` / ``--no-forward-kwargs`` keeps **kwargs as-is."""
 
     def test_kwargs_preserved_when_flag_false(self, tmp_path):
         src = tmp_path / "mod.py"
@@ -207,7 +207,7 @@ class TestResolveKwargsFlag:
         )
         from stubpy.config import Config
         from stubpy.state.context import StubContext
-        ctx = StubContext(config=Config(resolve_kwargs=False))
+        ctx = StubContext(config=Config(forward_kwargs=False))
         stub = render_module(str(src), ctx)
         child_part = stub.split("class Child")[1]
         assert "**kwargs" in child_part
@@ -229,7 +229,7 @@ class TestResolveKwargsFlag:
         assert "color: str" in child_part
         assert "size: float" in child_part
 
-    def test_resolve_kwargs_false_in_toml(self, tmp_path):
+    def test_forward_kwargs_false_in_toml(self, tmp_path):
         pkg = tmp_path / "pkg"
         pkg.mkdir()
         (pkg / "__init__.py").write_text("")
@@ -239,7 +239,7 @@ class TestResolveKwargsFlag:
             "class B(A):\n"
             "    def f(self, **kwargs) -> None: ...\n"
         )
-        (pkg / "stubpy.toml").write_text("resolve_kwargs = false\n")
+        (pkg / "stubpy.toml").write_text("forward_kwargs = false\n")
         sys.argv = ["stubpy", str(pkg), "-o", str(tmp_path / "stubs")]
         from stubpy.cli import main
         main()
@@ -247,7 +247,7 @@ class TestResolveKwargsFlag:
         b_part = stub.split("class B")[1]
         assert "**kwargs" in b_part
 
-    def test_cli_no_resolve_kwargs_flag(self, tmp_path):
+    def test_cli_no_forward_kwargs_flag(self, tmp_path):
         src = tmp_path / "mod.py"
         src.write_text(
             "class A:\n"
@@ -255,7 +255,7 @@ class TestResolveKwargsFlag:
             "class B(A):\n"
             "    def f(self, **kwargs) -> None: ...\n"
         )
-        sys.argv = ["stubpy", str(src), "--no-resolve-kwargs"]
+        sys.argv = ["stubpy", str(src), "--no-forward-kwargs"]
         from stubpy.cli import main
         main()
         stub = src.with_suffix(".pyi").read_text()
@@ -263,7 +263,7 @@ class TestResolveKwargsFlag:
         assert "**kwargs" in b_part
         assert "x: int" not in b_part
 
-    def test_resolve_args_false(self, tmp_path):
+    def test_forward_args_false(self, tmp_path):
         src = tmp_path / "mod.py"
         src.write_text(
             "def process(*items: str, gamma: float = 1.0) -> list: ...\n\n"
@@ -272,7 +272,7 @@ class TestResolveKwargsFlag:
         )
         from stubpy.config import Config
         from stubpy.state.context import StubContext
-        ctx = StubContext(config=Config(resolve_args=False))
+        ctx = StubContext(config=Config(forward_args=False))
         stub = render_module(str(src), ctx)
         batch_part = stub.split("def batch")[1]
         assert "*items" in batch_part
@@ -288,7 +288,7 @@ class TestResolveKwargsFlag:
         )
         from stubpy.config import Config
         from stubpy.state.context import StubContext
-        ctx = StubContext(config=Config(resolve_kwargs=False, resolve_args=False))
+        ctx = StubContext(config=Config(forward_kwargs=False, forward_args=False))
         stub = render_module(str(src), ctx)
         child_part = stub.split("class Child")[1]
         assert "*args" in child_part
