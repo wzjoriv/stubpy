@@ -187,7 +187,7 @@ class Binder:
         import from its public home; module-qualified when this module defines a different class of that name."""
         ctx = self.ctx
         qualname = _true_qualname(obj)
-        module = public_home(getattr(obj, "__module__", None), qualname, obj)
+        module = public_home(getattr(obj, "__module__", None), qualname, obj, ctx.module_name if ctx is not None else None)
         if ctx is None:
             name = qualname if isinstance(qualname, str) and "<" not in qualname else getattr(obj, "__name__", None)
             return Binding(name) if name is not None else None

@@ -296,7 +296,7 @@ def star_bound_names(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols)
     return found
 
 
-def public_home(module: Any, qualname: Any, obj: Any) -> Any:
+def public_home(module: Any, qualname: Any, obj: Any, here: str | None = None) -> Any:
     """*module*, or the nearest module without private parts that exposes *obj* under *qualname*.
 
     Tries the public ancestors of *module* first (``scipy.sparse.linalg._interface`` gives
@@ -304,7 +304,9 @@ def public_home(module: Any, qualname: Any, obj: Any) -> Any:
     ``numpy._typing._array_like.NDArray`` is ``numpy.typing.NDArray``), then a top-level ``_pyX`` as ``X``
     (``_pydatetime`` gives ``datetime``), then the public modules of the same package that re-export it when *module* is private
     (``pkg._internal._meta.Meta`` imported by ``pkg.meta`` gives ``pkg.meta``). *module* itself when no public
-    module exposes *obj*.
+    module exposes *obj*. A public *module* gives way to its shortest ancestor package that binds *obj* as
+    *qualname* and lists it in its ``__all__``, if any (``pkg.core.Group`` re-exported by ``pkg`` gives ``pkg``),
+    unless that package contains *here*, the module being stubbed.
 
     Examples
     --------
@@ -315,6 +317,29 @@ def public_home(module: Any, qualname: Any, obj: Any) -> Any:
     if not isinstance(module, str) or not isinstance(qualname, str):
         return module
     parts = module.split(".")
+    if not any(part.startswith("_") for part in parts) and "." not in qualname:
+        return next((m for m in (".".join(parts[:i]) for i in range(1, len(parts)))
+                     if _binds(sys.modules.get(m), qualname, obj) and not _within(here, m)), None) or _public_home(module, qualname, obj, parts)
+    return _public_home(module, qualname, obj, parts)
+
+
+def _within(here: str | None, package: str) -> bool:
+    return here is not None and (here == package or here.startswith(package + "."))
+
+
+def _binds(module: Any, name: str, obj: Any) -> bool:
+    """True when the loaded *module* holds *obj* as *name* in its namespace (no lazy ``__getattr__``) and its
+    ``__all__``, if any, lists *name*."""
+    try:
+        if module is None or obj is None or vars(module).get(name) is not obj:
+            return False
+    except Exception:
+        return False
+    names = runtime_all(module)
+    return names is None or name in names
+
+
+def _public_home(module: str, qualname: str, obj: Any, parts: list[str]) -> str:
     as_written = [".".join(parts[:i]) for i in range(len(parts), 0, -1)]
     stripped = [".".join(p.lstrip("_") for p in parts[:i]) for i in range(len(parts), 0, -1)]
     pure = [module[3:]] if module.startswith("_py") and "." not in module else []
