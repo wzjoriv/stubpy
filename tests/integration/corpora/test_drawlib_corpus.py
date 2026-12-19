@@ -1253,3 +1253,12 @@ def test_names_import_from_the_same_home_in_both_modes(rel, line, mode, corpus, 
     """A name the stub adds comes from its shortest public re-export; the source's own import is kept."""
     root = (corpus if mode == "all" else source_only)[1]
     assert line in _stub(root, rel).splitlines()
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_function_shadowing_its_submodule_is_not_written_as_the_module(fixture, request):
+    _, root = request.getfixturevalue(fixture)
+    init = _stub(root, "shade/__init__.pyi")
+    assert "swirl as swirl" in init
+    assert not re.search(r"^from \. import .*\bswirl\b", init, re.M)
+    assert "def swirl(" in _stub(root, "shade/swirl.pyi")

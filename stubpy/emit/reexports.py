@@ -56,7 +56,8 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
     ``__all__``, when a package ``__init__`` imports it relatively. A star
     import from a module that declares ``__all__`` becomes one re-export
     per name (``ctx.star_exports``); other star imports are kept. Names the
-    module also defines are skipped, so
+    module also defines are skipped, and only the last import of a name counts
+    (``from . import f`` then ``from .f import f`` binds the function), so
     ``try: from fast import f / except ImportError: def f(): ...`` keeps
     one definition.
 
@@ -84,8 +85,12 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
     defined = _defined_names(ast_symbols, ctx)
     lines: list[str] = []
     seen: set[str] = set()
-    for imp in ast_symbols.imports:
+    last_binding = {imp.local: i for i, imp in enumerate(ast_symbols.imports)
+                    if imp.name != "*" and imp.module != "__future__" and not imp.branch}
+    for i, imp in enumerate(ast_symbols.imports):
         if imp.module == "__future__" or imp.branch:
+            continue
+        if imp.name != "*" and last_binding[imp.local] != i:
             continue
         if imp.name == "*":
             names = ctx.star_exports.get(imp.module or "")
