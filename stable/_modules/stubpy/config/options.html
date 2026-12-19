@@ -193,7 +193,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.24.0</span>
+  <span class="sidebar-versions-label">1.25.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
@@ -315,7 +315,7 @@
 
 <span class="n">_BOOL_FIELDS</span> <span class="o">=</span> <span class="p">(</span>
     <span class="s2">"include_private"</span><span class="p">,</span> <span class="s2">"respect_all"</span><span class="p">,</span> <span class="s2">"include_docstrings"</span><span class="p">,</span> <span class="s2">"infer_types"</span><span class="p">,</span>
-    <span class="s2">"resolve_kwargs"</span><span class="p">,</span> <span class="s2">"resolve_args"</span><span class="p">,</span> <span class="s2">"verbose"</span><span class="p">,</span> <span class="s2">"strict"</span><span class="p">,</span> <span class="s2">"array_metadata"</span><span class="p">,</span> <span class="s2">"cache"</span><span class="p">,</span> <span class="s2">"stub_package"</span><span class="p">,</span> <span class="s2">"typecheck"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">,</span>
+    <span class="s2">"resolve_kwargs"</span><span class="p">,</span> <span class="s2">"resolve_args"</span><span class="p">,</span> <span class="s2">"inherit_types"</span><span class="p">,</span> <span class="s2">"forwarded_docs"</span><span class="p">,</span> <span class="s2">"verbose"</span><span class="p">,</span> <span class="s2">"strict"</span><span class="p">,</span> <span class="s2">"array_metadata"</span><span class="p">,</span> <span class="s2">"cache"</span><span class="p">,</span> <span class="s2">"stub_package"</span><span class="p">,</span> <span class="s2">"typecheck"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">,</span>
     <span class="s2">"isolate_imports"</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">_LIST_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"exclude"</span><span class="p">,</span> <span class="s2">"extend_exclude"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">,</span> <span class="s2">"modules"</span><span class="p">)</span>
@@ -385,6 +385,16 @@
 <span class="sd">    resolve_args : bool</span>
 <span class="sd">        Expand ``*args`` into the positional parameters it is forwarded to.</span>
 <span class="sd">        Defaults to ``True``.</span>
+<span class="sd">    inherit_types : bool</span>
+<span class="sd">        Give an untyped parameter or return of a method override the type of</span>
+<span class="sd">        the first base method up the MRO that has one.  Defaults to ``True``.</span>
+<span class="sd">    forwarded_docs : bool</span>
+<span class="sd">        Add the descriptions of expanded ``*args`` / ``**kwargs`` parameters,</span>
+<span class="sd">        taken from the docstring they are documented in, to the stub</span>
+<span class="sd">        function's docstring, in that docstring's style.  Defaults to ``True``.</span>
+<span class="sd">    forwarded_docs_limit : int</span>
+<span class="sd">        The most entries ``forwarded_docs`` adds to one docstring; above it a</span>
+<span class="sd">        See Also reference to the source is added instead.  Defaults to ``15``.</span>
 <span class="sd">    union_style : UnionStyle or str</span>
 <span class="sd">        ``"modern"`` (``X | None``) or ``"legacy"`` (``Optional[X]``).</span>
 <span class="sd">        Defaults to ``"modern"``.</span>
@@ -486,6 +496,9 @@
     <span class="n">merge</span><span class="p">:</span> <span class="n">Merge</span> <span class="o">=</span> <span class="n">Merge</span><span class="o">.</span><span class="n">AUTO</span>
     <span class="n">resolve_kwargs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">resolve_args</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">inherit_types</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">forwarded_docs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">forwarded_docs_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">15</span>
     <span class="n">union_style</span><span class="p">:</span> <span class="n">UnionStyle</span> <span class="o">=</span> <span class="n">UnionStyle</span><span class="o">.</span><span class="n">MODERN</span>
     <span class="n">alias_style</span><span class="p">:</span> <span class="n">AliasStyle</span> <span class="o">=</span> <span class="n">AliasStyle</span><span class="o">.</span><span class="n">LEGACY</span>
     <span class="n">version_branches</span><span class="p">:</span> <span class="n">VersionBranches</span> <span class="o">=</span> <span class="n">VersionBranches</span><span class="o">.</span><span class="n">EMIT</span>
@@ -522,6 +535,7 @@
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"deny_imports"</span><span class="p">,</span> <span class="n">coerce_patterns</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">deny_imports</span><span class="p">,</span> <span class="s2">"deny_imports"</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"import_timeout"</span><span class="p">,</span> <span class="n">_timeout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">import_timeout</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"line_length"</span><span class="p">,</span> <span class="n">_line_length</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">line_length</span><span class="p">))</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"forwarded_docs_limit"</span><span class="p">,</span> <span class="n">_count</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">forwarded_docs_limit</span><span class="p">,</span> <span class="s2">"forwarded_docs_limit"</span><span class="p">))</span>
 
 <div class="viewcode-block" id="Config.from_dict">
 <a class="viewcode-back" href="../../../reference/api/config.html#stubpy.Config.from_dict">[docs]</a>
@@ -676,6 +690,15 @@
     <span class="k">if</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"line_length must be &gt;= 0 (0 turns it off), not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""*value* as a count of at least ``0``."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be an integer, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be &gt;= 0, not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">value</span>
 </pre></div>
         </article>
       </div>
@@ -708,7 +731,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=59156893"></script>
+</div><script src="../../../_static/documentation_options.js?v=3ddab8d7"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

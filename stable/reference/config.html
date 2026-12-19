@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.24.0</span>
+  <span class="sidebar-versions-label">1.25.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -481,56 +481,77 @@ at once. Where the file is found and how values are read is in
 <td><p><code class="docutils literal notranslate"><span class="pre">--resolve-args</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code></p></td>
 <td><p>Expand <code class="docutils literal notranslate"><span class="pre">*args</span></code> into the positional parameters it is forwarded to.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-union-style"><code class="docutils literal notranslate"><span class="pre">union_style</span></code></p>
+<tr class="row-even"><td><p id="config-inherit-types"><code class="docutils literal notranslate"><span class="pre">inherit_types</span></code></p>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--inherit-types</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-inherit-types</span></code></p></td>
+<td><p>Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; <code class="docutils literal notranslate"><span class="pre">false</span></code> turns it off. See <a class="reference internal" href="../guides/hints.html#hints-inherited-types"><span class="std std-ref">Types from the overridden method</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p id="config-forwarded-docs"><code class="docutils literal notranslate"><span class="pre">forwarded_docs</span></code></p>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--forwarded-docs</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-forwarded-docs</span></code></p></td>
+<td><p>Add the descriptions of expanded parameters to the function’s docstring, in its style. See <a class="reference internal" href="../guides/forwarding.html#forwarded-docs"><span class="std std-ref">Descriptions of forwarded parameters</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p id="config-forwarded-docs-limit"><code class="docutils literal notranslate"><span class="pre">forwarded_docs_limit</span></code></p>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">15</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--forwarded-docs-limit</span></code></p></td>
+<td><p>Most entries <code class="docutils literal notranslate"><span class="pre">forwarded_docs</span></code> adds to one docstring; above it, a See Also reference to the source is added instead.</p></td>
+</tr>
+<tr class="row-odd"><td><p id="config-union-style"><code class="docutils literal notranslate"><span class="pre">union_style</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;modern&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;modern&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--union-style</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">modern</span></code> writes <code class="docutils literal notranslate"><span class="pre">X</span> <span class="pre">|</span> <span class="pre">None</span></code>; <code class="docutils literal notranslate"><span class="pre">legacy</span></code> writes <code class="docutils literal notranslate"><span class="pre">Optional[X]</span></code> and <code class="docutils literal notranslate"><span class="pre">Union[X,</span> <span class="pre">Y]</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-alias-style"><code class="docutils literal notranslate"><span class="pre">alias_style</span></code></p>
+<tr class="row-even"><td><p id="config-alias-style"><code class="docutils literal notranslate"><span class="pre">alias_style</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pep695&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--alias-style</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">legacy</span></code> writes <code class="docutils literal notranslate"><span class="pre">X:</span> <span class="pre">TypeAlias</span> <span class="pre">=</span> <span class="pre">...</span></code>; <code class="docutils literal notranslate"><span class="pre">pep695</span></code> writes <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X</span> <span class="pre">=</span> <span class="pre">...</span></code>; <code class="docutils literal notranslate"><span class="pre">auto</span></code> picks <code class="docutils literal notranslate"><span class="pre">pep695</span></code> on Python 3.12+.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-version-branches"><code class="docutils literal notranslate"><span class="pre">version_branches</span></code></p>
+<tr class="row-odd"><td><p id="config-version-branches"><code class="docutils literal notranslate"><span class="pre">version_branches</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;emit&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;resolve&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;emit&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--version-branches</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">emit</span></code> copies <code class="docutils literal notranslate"><span class="pre">sys.version_info</span></code> / <code class="docutils literal notranslate"><span class="pre">sys.platform</span></code> blocks with every branch; <code class="docutils literal notranslate"><span class="pre">resolve</span></code> keeps only the branch the running interpreter takes.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-line-length"><code class="docutils literal notranslate"><span class="pre">line_length</span></code></p>
+<tr class="row-even"><td><p id="config-line-length"><code class="docutils literal notranslate"><span class="pre">line_length</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">88</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--line-length</span></code></p></td>
 <td><p>Columns a <code class="docutils literal notranslate"><span class="pre">def</span></code> may use on one line; a longer signature gets one parameter per line. Without a stubpy setting, ruff’s <code class="docutils literal notranslate"><span class="pre">line-length</span></code> is used. <code class="docutils literal notranslate"><span class="pre">0</span></code> splits every signature with more than two parameters.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-target-python"><code class="docutils literal notranslate"><span class="pre">target_python</span></code></p>
+<tr class="row-odd"><td><p id="config-target-python"><code class="docutils literal notranslate"><span class="pre">target_python</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;3.10&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--target-python</span></code></p></td>
 <td><p>Oldest Python the stubs must import on. <code class="docutils literal notranslate"><span class="pre">typing</span></code> names added later (<code class="docutils literal notranslate"><span class="pre">Self</span></code>, <code class="docutils literal notranslate"><span class="pre">override</span></code>, <code class="docutils literal notranslate"><span class="pre">TypeIs</span></code>, …) are imported from <code class="docutils literal notranslate"><span class="pre">typing_extensions</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-include-docstrings"><code class="docutils literal notranslate"><span class="pre">include_docstrings</span></code></p>
+<tr class="row-even"><td><p id="config-include-docstrings"><code class="docutils literal notranslate"><span class="pre">include_docstrings</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--include-docstrings</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-include-docstrings</span></code></p></td>
 <td><p>Use each symbol’s docstring as its stub body instead of <code class="docutils literal notranslate"><span class="pre">...</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-infer-types"><code class="docutils literal notranslate"><span class="pre">infer_types</span></code></p>
+<tr class="row-odd"><td><p id="config-infer-types"><code class="docutils literal notranslate"><span class="pre">infer_types</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--infer-types</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-infer-types</span></code></p></td>
 <td><p>Fill missing parameter and return types from NumPy, Google or Sphinx docstrings. See <a class="reference internal" href="../guides/hints.html"><span class="doc">Fill in missing signatures and types</span></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-array-metadata"><code class="docutils literal notranslate"><span class="pre">array_metadata</span></code></p>
+<tr class="row-even"><td><p id="config-array-metadata"><code class="docutils literal notranslate"><span class="pre">array_metadata</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
@@ -773,7 +794,7 @@ at once. Where the file is found and how values are read is in
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=59156893"></script>
+</div><script src="../_static/documentation_options.js?v=3ddab8d7"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

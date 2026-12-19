@@ -2,7 +2,8 @@
 ====================================
 
 After this page you know which forwarding calls stubpy follows, what the stub looks like for
-each, and how to turn the expansion off.
+each, how the descriptions of the expanded parameters reach the docstring, and how to turn the
+expansion off.
 
 When a function takes ``*args`` or ``**kwargs`` and passes them on, the caller can supply
 whatever the callee accepts. stubpy finds the callee and writes those parameters into the
@@ -291,12 +292,89 @@ Other callees and call shapes
       def g(a, **kwargs):
           inner(a, **{k: v for k, v in kwargs.items()})   # computed dictionary: unchanged, WARNING
 
+.. _forwarded-docs:
+
+Descriptions of forwarded parameters
+------------------------------------
+
+An expanded parameter also brings its description from the docstring that documents it, so
+an editor's hover shows it on the caller. The entry is added to the parameter section of the
+function's own docstring, in that docstring's style: NumPy (``Parameters``), Google (``Args:``)
+or Sphinx (``:param name:`` / ``:type name:``). The source may use another style; it is read
+into a neutral form and written in the target's.
+
+.. code-block:: python
+
+   # paint.py
+   class Brush:
+       def __init__(self, color: str = "black", width: float = 1.0):
+           """A brush.
+
+           Parameters
+           ----------
+           color : str
+               Paint colour.
+           width : int
+               Stroke width in pixels.
+           """
+
+   class Crayon(Brush):
+       def __init__(self, wax: str = "soft", **kwargs):
+           """A wax crayon.
+
+           Args:
+               wax (str): Wax hardness.
+           """
+           super().__init__(**kwargs)
+
+``stubpy render paint.py`` (``Brush`` unchanged):
+
+.. code-block:: python
+
+   class Crayon(Brush):
+       def __init__(
+           self,
+           wax: str = "soft",
+           *,
+           color: str = "black",
+           width: float = 1.0,
+       ) -> None:
+           """A wax crayon.
+
+           Args:
+               wax (str): Wax hardness.
+               color (str): Paint colour.
+               width: Stroke width in pixels.
+           """
+
+The rules:
+
+* Only parameters the function does not document itself are added, in signature order, before
+  an existing ``*args`` / ``**kwargs`` entry, which is kept.
+* Each entry comes from the nearest docstring that documents it: a ``super()`` chain looks at
+  every ancestor method on the way before the one that defines the parameter, and an
+  ``__init__`` also at its class docstring.
+* The documented type is kept only when it says what the stub's annotation says (``width : int``
+  above is not ``float``, so only the description is written).
+* A function without a docstring, or without sections, gets a new section in the style of the
+  source docstring.
+* A docstring that mixes styles, uses Epydoc, or whose parameter section stubpy cannot read
+  cleanly is left exactly as written.
+* Above :ref:`forwarded_docs_limit <config-forwarded_docs_limit>` entries (15), none are added;
+  a See Also entry (``.. seealso::`` in Sphinx) names the source instead.
+
+The docstring is written whether or not :ref:`include_docstrings <config-include_docstrings>` is
+on, since the stub's docstring is what an editor shows. ``stubpy docstrings`` keeps these entries
+and does not report them as out of date (see :doc:`compiled`). The same result comes with
+``--no-import``.
+
 Turn the expansion off
 ----------------------
 
 ``resolve_kwargs = false`` (``--no-resolve-kwargs``) keeps ``**kwargs`` as written;
 ``resolve_args = false`` (``--no-resolve-args``) does the same for ``*args``. The two are
-independent.
+independent. ``forwarded_docs = false`` (``--no-forwarded-docs``) keeps the expansion and
+leaves the docstrings as written.
 
 .. code-block:: python
 
@@ -344,4 +422,4 @@ independent.
 
 
 See also: :doc:`../explanation/forwarding-advanced`, :doc:`extending` (forwarding targets chosen at
-runtime), :ref:`resolve_kwargs <config-resolve_kwargs>`.
+runtime), :ref:`resolve_kwargs <config-resolve_kwargs>`, :ref:`forwarded_docs <config-forwarded_docs>`.
