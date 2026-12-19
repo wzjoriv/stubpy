@@ -12,7 +12,9 @@ from typing import Any
 
 import typer
 
+from ._output import FAILED, USAGE, flags, say
 from .config import ConfigError, project_name, root_path, tomllib, typed
+from .paths import shown
 
 __all__ = ["register", "entries"]
 
@@ -38,8 +40,12 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     out = Path(root_path(typed(cfg, "out", str, "", WHERE)))
     agent = typed(cfg, "user_agent", str, f"{project_name()}-dev", WHERE)
 
+    @flags
     def licenses(all_: bool = typer.Option(False, "--all", help="Download again even if the file exists.")) -> None:
         """Download the licence texts the catalogue lists."""
+        if not catalogue.is_file():
+            typer.echo(f"{shown(catalogue)}: no such file (catalogue in [{WHERE}])", err=True)
+            raise typer.Exit(USAGE)
         out.mkdir(parents=True, exist_ok=True)
         failed = 0
         for item in entries(catalogue):
@@ -48,7 +54,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                 continue
             path = out / f"{item['id']}.txt"
             if path.is_file() and not all_:
-                print(f"  have  {item['id']}")
+                say(f"  have  {item['id']}")
                 continue
             try:
                 with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": agent}),
@@ -59,8 +65,8 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
                 print(f"  FAIL  {item['id']}: {exc}", file=sys.stderr)
                 continue
             path.write_text(text, encoding="utf-8")
-            print(f"  got   {item['id']}  ({len(text):,} chars)")
+            say(f"  got   {item['id']}  ({len(text):,} chars)")
         if failed:
-            raise typer.Exit(1)
+            raise typer.Exit(FAILED)
 
     app.command("licenses")(licenses)

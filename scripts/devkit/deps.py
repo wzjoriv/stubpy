@@ -16,6 +16,7 @@ from typing import Any
 
 import typer
 
+from ._output import FAILED, command_line, detail, flags, say, status
 from .config import REQUIRES as CORE
 from .config import settings
 
@@ -122,6 +123,7 @@ def missing(reqs: list[str]) -> list[str]:
 def register(app: typer.Typer) -> None:
     """Add the ``deps`` command (always available)."""
 
+    @flags
     def deps(
         install: bool = typer.Option(False, "--install", help="pip install every requirement into this interpreter."),
         check: bool = typer.Option(False, "--check", help="Exit 1 when a requirement is not installed."),
@@ -130,21 +132,23 @@ def register(app: typer.Typer) -> None:
         by_source = requirements()
         reqs = merged(by_source)
         for source, items in by_source.items():
-            typer.echo(f"{source}: {', '.join(items) or '-'}")
+            say(f"{source}: {', '.join(items) or '-'}")
         outside = externals()
         for source, programs in outside.items():
-            typer.echo(f"{source} (external): {', '.join(programs)}")
-        typer.echo("")
-        typer.echo("dev = [" + ", ".join(f'"{r}"' for r in reqs) + "]")
+            say(f"{source} (external): {', '.join(programs)}")
+        say()
+        say("dev = [" + ", ".join(f'"{r}"' for r in reqs) + "]")
         if programs := absent_programs():
             typer.echo(f"not on PATH: {', '.join(programs)}", err=True)
         if install:
-            raise typer.Exit(subprocess.call([sys.executable, "-m", "pip", "install", *reqs]))
+            cmd = [sys.executable, "-m", "pip", "install", *reqs]
+            detail(command_line(cmd))
+            raise typer.Exit(status(subprocess.call(cmd)))
         if check:
             absent = missing(reqs)
             if absent:
                 typer.echo(f"missing: {', '.join(absent)}", err=True)
-                raise typer.Exit(1)
-            typer.echo("all requirements installed")
+                raise typer.Exit(FAILED)
+            say("all requirements installed")
 
     app.command("deps")(deps)

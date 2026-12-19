@@ -11,6 +11,7 @@ from typing import Annotated, Any
 import typer
 
 from . import deps, doctor
+from ._output import USAGE
 from ._version import __version__
 from .config import ConfigError, project_name, section, settings, typed
 from .paths import ROOT, SCRIPTS
@@ -70,7 +71,7 @@ def _missing_package(app: typer.Typer, key: str, exc: ImportError) -> None:
     def unavailable() -> None:
         typer.echo(f"devkit: [tool.devkit.{key}] needs {exc.name or exc}: python scripts/dev.py deps --install",
                    err=True)
-        raise typer.Exit(2)
+        raise typer.Exit(USAGE)
 
     unavailable.__doc__ = f"Unavailable: {exc.name or exc} is not installed (dev.py deps --install)."
     app.command(key.replace("_", "-"), context_settings={"ignore_unknown_options": True,
@@ -89,7 +90,7 @@ class _App(typer.Typer):
             return super().__call__(*args, **kwargs)
         except ConfigError as exc:
             typer.echo(f"devkit: {exc}", err=True)
-            raise SystemExit(2) from None
+            raise SystemExit(USAGE) from None
 
 
 def _populate(app: _App) -> None:
@@ -119,7 +120,7 @@ def _show_version(value: bool) -> None:
 
 def _warn_unknown() -> None:
     """Warn about unknown ``[tool.devkit]`` keys and tables (``doctor`` lists them itself)."""
-    if sys.argv[1:2] == ["doctor"]:
+    if sys.argv[1:2] == ["doctor"] or {"-q", "--quiet"}.intersection(sys.argv[1:]):
         return
     try:
         lines = doctor.unknown_settings()

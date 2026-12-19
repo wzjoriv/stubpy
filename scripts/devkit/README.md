@@ -49,7 +49,8 @@ python scripts/dev.py check        # ruff, then pytest
 ```
 
 `doctor` exits 1 when something is missing or invalid. A key or table the devkit does not know (a typo)
-is a warning in every command, and a missing or invalid `pyproject.toml` is one line and exit 2.
+is a warning in every command, and a missing or invalid `pyproject.toml` is one line and exit 2 (see
+[Exit codes and flags](#exit-codes-and-flags)).
 
 ## Tools
 
@@ -57,7 +58,7 @@ The full description and a commented snippet of each table are in [NOTES.md](NOT
 
 | Table | Commands | Keys | Does |
 | --- | --- | --- | --- |
-| `check` | `check [--no-docs] [--keep-pythonpath]` | `lint`, `tests`, `docs`, `docs_out`, `hooks`, `omp_threads` | lint, tests, docs build with warnings as errors, own checks |
+| `check` | `check [--no-docs] [--keep-pythonpath]` | `lint`, `tests`, `docs`, `docs_out`, `hooks`, `omp_threads`, `lint_command`, `tests_command`, `docs_command` | lint, tests, docs build with warnings as errors, own checks; each step's command can be replaced |
 | `docs` | `docs [--clean] [--open] [--no-steps]` | `source`, `out`, `before` | build the Sphinx docs after the project's steps |
 | `docs_i18n` | `docs-i18n update\|status\|export\|fill\|check\|build` | `languages` (required), `source`, `locales`, `templates`, `out`, `source_language`, `skip`, `glossary`, `reuse`, `about` | translate Sphinx docs: gettext catalogues, JSON for translators, markup checks, a language menu |
 | `build` | `build [--no-steps]`, `release` | `spec`, `dist` (required), `keep`, `zip`, `version`, `before` | PyInstaller build keeping the data files beside it, and a zip without them |
@@ -76,14 +77,23 @@ The project's own commands: `[tool.devkit] tools = ["module:attribute", ...]`, i
 (a `typer.Typer` becomes a command group, a function a command). Steps run by a tool (`before`, `hooks`) are
 `"module:function"` strings in its table. See Extensions in [NOTES.md](NOTES.md).
 
-## Changes for projects coming from an older copy
+## Exit codes and flags
 
-- `[tool.devkit.pyi]` is now `[tool.devkit.stub]` and runs stubpy (1.7 or later). Move `packages`,
-  `import_root` and `overrides` to `[tool.stubpy.docstrings]`; `pyi sync` / `check` / `list` become
-  `stub docstrings sync` / `check` / `list`, and `stub docstrings verify` compares names and parameters
-  (run it after `sync`). The old table name is reported as an error.
-- `[tool.devkit.check] omp_threads` defaults to 0 (leave `OMP_NUM_THREADS` as it is); set it to keep a value.
-- A build's data files are set aside in `build/kept-data-files` while PyInstaller runs.
+Every command exits with one of three codes:
+
+| Code | Meaning |
+| --- | --- |
+| 0 | ok |
+| 1 | a check found problems (failing tests, stale files, missing packages, a failed download or build) |
+| 2 | a usage or configuration error (bad option, unknown tier, invalid setting, missing `pyproject.toml`, a tool or file that is not there) |
+
+Every command that prints takes `-q`/`--quiet` (only problems; `check` and `test` show a step's output only when
+it fails) and `-v`/`--verbose` (also each command run). Both together is a usage error. Unknown keys are a warning
+(hidden by `-q`), not an error.
+
+## Migrating from an older copy
+
+See [Migration](NOTES.md#migration) in NOTES.md.
 
 ## Development
 
