@@ -116,7 +116,7 @@ Sub-package map
      - Compiled-module support: detection, runtime introspection, binding-tool signatures,
        C API and Cython sources, docstring sync.
    * - ``stubpy.merge``
-     - Incremental-update markers; ``_regions`` finds the generated regions of a stub, ``_manual`` keeps
+     - Merge markers; ``_regions`` finds the generated regions of a stub, ``_manual`` keeps
        the hand-written ones.
    * - ``stubpy.hint``, ``stubpy.extend``
      - The user-facing decorators and the advanced namespace.

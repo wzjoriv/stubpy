@@ -360,7 +360,7 @@ The rules:
   source docstring.
 * A docstring that mixes styles, uses Epydoc, or whose parameter section stubpy cannot read
   cleanly is left exactly as written.
-* Above :ref:`forwarded_docs_limit <config-forwarded_docs_limit>` entries (15), none are added;
+* Above :ref:`forward_docs_limit <config-forward_docs_limit>` entries (15), none are added;
   a See Also entry (``.. seealso::`` in Sphinx) names the source instead.
 
 The docstring is written whether or not :ref:`include_docstrings <config-include_docstrings>` is
@@ -371,9 +371,9 @@ and does not report them as out of date (see :doc:`compiled`). The same result c
 Turn the expansion off
 ----------------------
 
-``resolve_kwargs = false`` (``--no-resolve-kwargs``) keeps ``**kwargs`` as written;
-``resolve_args = false`` (``--no-resolve-args``) does the same for ``*args``. The two are
-independent. ``forwarded_docs = false`` (``--no-forwarded-docs``) keeps the expansion and
+``forward_kwargs = false`` (``--no-forward-kwargs``) keeps ``**kwargs`` as written;
+``forward_args = false`` (``--no-forward-args``) does the same for ``*args``. The two are
+independent. ``forward_docs = false`` (``--no-forward-docs``) keeps the expansion and
 leaves the docstrings as written.
 
 .. code-block:: python
@@ -386,7 +386,7 @@ leaves the docstrings as written.
        def __init__(self, c: str, **kwargs):
            super().__init__(**kwargs)
 
-``stubpy render multi.py --no-resolve-kwargs``:
+``stubpy render multi.py --no-forward-kwargs``:
 
 .. code-block:: python
 
@@ -422,4 +422,4 @@ leaves the docstrings as written.
 
 
 See also: :doc:`../explanation/forwarding-advanced`, :doc:`extending` (forwarding targets chosen at
-runtime), :ref:`resolve_kwargs <config-resolve_kwargs>`, :ref:`forwarded_docs <config-forwarded_docs>`.
+runtime), :ref:`forward_kwargs <config-forward_kwargs>`, :ref:`forward_docs <config-forward_docs>`.

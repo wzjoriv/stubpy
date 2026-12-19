@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.27.1</span>
+  <span class="sidebar-versions-label">1.28.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -225,7 +225,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="incremental.html">Merge with existing stubs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="merge.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -331,8 +331,8 @@ for the run and restores it afterwards.</p>
 </section>
 <section id="import-policy">
 <h2>Import policy<a class="headerlink" href="#import-policy" title="Link to this heading">¶</a></h2>
-<p><a class="reference internal" href="../reference/config.html#config-imports"><span class="std std-ref">imports</span></a> and <a class="reference internal" href="../reference/config.html#config-deny-imports"><span class="std std-ref">deny_imports</span></a> set which modules
-may be imported:</p>
+<p><a class="reference internal" href="../reference/config.html#config-imports"><span class="std std-ref">imports</span></a>, <a class="reference internal" href="../reference/config.html#config-allow-imports"><span class="std std-ref">allow_imports</span></a> and
+<a class="reference internal" href="../reference/config.html#config-deny-imports"><span class="std std-ref">deny_imports</span></a> set which modules may be imported:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -354,12 +354,14 @@ may be imported:</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code></p></td>
 <td><p>Nothing is imported or executed; the stub comes from the source alone.</p></td>
 </tr>
-<tr class="row-odd"><td><p>a list, <code class="docutils literal notranslate"><span class="pre">[&quot;mypkg&quot;,</span> <span class="pre">&quot;numpy&quot;]</span></code></p></td>
-<td><p>The standard library plus those names.</p></td>
-</tr>
 </tbody>
 </table>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">allow_imports</span></code> (<code class="docutils literal notranslate"><span class="pre">--allow-import</span></code>) lists names allowed on top of the standard library:
+<code class="docutils literal notranslate"><span class="pre">allow_imports</span> <span class="pre">=</span> <span class="pre">[&quot;mypkg&quot;,</span> <span class="pre">&quot;numpy&quot;]</span></code> imports the standard library and those names only.
+It narrows <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> to that set; with <code class="docutils literal notranslate"><span class="pre">imports</span> <span class="pre">=</span> <span class="pre">&quot;none&quot;</span></code> nothing is imported still. Before
+1.28.0 this was written as a list in <code class="docutils literal notranslate"><span class="pre">imports</span></code>, which still works with a deprecation warning
+until 1.30.0; giving both is an error.</p>
 <p><code class="docutils literal notranslate"><span class="pre">deny_imports</span></code> lists names that are never imported, whatever <code class="docutils literal notranslate"><span class="pre">imports</span></code> says; deny wins over
 allow. A name is a dotted module name: <code class="docutils literal notranslate"><span class="pre">pkg</span></code> covers <code class="docutils literal notranslate"><span class="pre">pkg</span></code> and its submodules, and <code class="docutils literal notranslate"><span class="pre">pkg.*</span></code>
 means the same. The parents of an allowed name are allowed too, since importing <code class="docutils literal notranslate"><span class="pre">pkg.sub</span></code>
@@ -369,15 +371,15 @@ needs <code class="docutils literal notranslate"><span class="pre">pkg</span></c
 <label aria-controls="sd-tab-item-0-content" class="sd-tab-label" for="sd-tab-item-0">
 pyproject.toml</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.stubpy]</span>
-<span class="n">imports</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mypkg"</span><span class="p">]</span><span class="w">        </span><span class="c1"># the standard library and mypkg, nothing third-party</span>
-<span class="n">deny_imports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mypkg.gui"</span><span class="p">]</span>
+<span class="n">allow_imports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mypkg"</span><span class="p">]</span><span class="w">       </span><span class="c1"># the standard library and mypkg, nothing third-party</span>
+<span class="n">deny_imports</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mypkg.gui"</span><span class="p">]</span>
 </pre></div>
 </div>
 </div>
 <input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
 <label aria-controls="sd-tab-item-1-content" class="sd-tab-label" for="sd-tab-item-1">
 CLI</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>src/mypkg<span class="w"> </span>--imports<span class="w"> </span>stdlib<span class="w"> </span>--allow-import<span class="w"> </span>mypkg<span class="w"> </span>--deny-import<span class="w"> </span>mypkg.gui
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>src/mypkg<span class="w"> </span>--allow-import<span class="w"> </span>mypkg<span class="w"> </span>--deny-import<span class="w"> </span>mypkg.gui
 <span class="gp">$ </span>stubpy<span class="w"> </span>src/mypkg<span class="w"> </span>--no-import<span class="w">       </span><span class="c1"># same as --imports none</span>
 </pre></div>
 </div>
@@ -393,7 +395,7 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <p>While a module loads, a <code class="docutils literal notranslate"><span class="pre">sys.meta_path</span></code> guard refuses every module outside the policy,
 whether the target imports it directly or through another import, compiled extensions
 included. The policy covers the targets themselves: with <code class="docutils literal notranslate"><span class="pre">&quot;stdlib&quot;</span></code> your own package is not
-imported either, so use <code class="docutils literal notranslate"><span class="pre">imports</span> <span class="pre">=</span> <span class="pre">[&quot;mypkg&quot;]</span></code> to import it and nothing third-party. Modules
+imported either, so use <code class="docutils literal notranslate"><span class="pre">allow_imports</span> <span class="pre">=</span> <span class="pre">[&quot;mypkg&quot;]</span></code> to import it and nothing third-party. Modules
 already imported before the run are not affected, and the guard is removed afterwards.</p>
 <p>A target whose import is blocked, directly or through one of its imports, is stubbed from its
 source with an INFO diagnostic:</p>
@@ -550,7 +552,7 @@ policy that leaves the module out, to make the warning go away.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=5d056c39"></script>
+</div><script src="../_static/documentation_options.js?v=81c7a160"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

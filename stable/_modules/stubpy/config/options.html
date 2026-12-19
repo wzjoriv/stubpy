@@ -193,7 +193,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.27.1</span>
+  <span class="sidebar-versions-label">1.28.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
@@ -224,7 +224,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../sections/better-stubs.html">Better stubs</a><input aria-label="Toggle navigation of Better stubs" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../guides/hints.html">Fill in missing signatures and types</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../guides/incremental.html">Merge with existing stubs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/merge.html">Merge with existing stubs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../guides/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 </li>
@@ -312,11 +312,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">._choices</span><span class="w"> </span><span class="kn">import</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="n">Merge</span><span class="p">,</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="n">VersionBranches</span><span class="p">,</span> <span class="n">_Choice</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._docstrings</span><span class="w"> </span><span class="kn">import</span> <span class="n">DocstringTargets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImportPolicy</span><span class="p">,</span> <span class="n">coerce_imports</span><span class="p">,</span> <span class="n">coerce_patterns</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._renamed</span><span class="w"> </span><span class="kn">import</span> <span class="n">unknown_option_message</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._renamed</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEPRECATED_OPTIONS</span><span class="p">,</span> <span class="n">unknown_option_message</span><span class="p">,</span> <span class="n">use_current_names</span><span class="p">,</span> <span class="n">warn_deprecated</span>
 
 <span class="n">_BOOL_FIELDS</span> <span class="o">=</span> <span class="p">(</span>
     <span class="s2">"include_private"</span><span class="p">,</span> <span class="s2">"respect_all"</span><span class="p">,</span> <span class="s2">"include_docstrings"</span><span class="p">,</span> <span class="s2">"infer_types"</span><span class="p">,</span>
-    <span class="s2">"resolve_kwargs"</span><span class="p">,</span> <span class="s2">"resolve_args"</span><span class="p">,</span> <span class="s2">"inherit_types"</span><span class="p">,</span> <span class="s2">"forwarded_docs"</span><span class="p">,</span> <span class="s2">"verbose"</span><span class="p">,</span> <span class="s2">"strict"</span><span class="p">,</span> <span class="s2">"array_metadata"</span><span class="p">,</span> <span class="s2">"cache"</span><span class="p">,</span> <span class="s2">"stub_package"</span><span class="p">,</span> <span class="s2">"typecheck"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">,</span>
+    <span class="s2">"forward_kwargs"</span><span class="p">,</span> <span class="s2">"forward_args"</span><span class="p">,</span> <span class="s2">"types_from_base"</span><span class="p">,</span> <span class="s2">"forward_docs"</span><span class="p">,</span> <span class="s2">"verbose"</span><span class="p">,</span> <span class="s2">"strict"</span><span class="p">,</span> <span class="s2">"array_metadata"</span><span class="p">,</span> <span class="s2">"cache"</span><span class="p">,</span> <span class="s2">"stub_package"</span><span class="p">,</span> <span class="s2">"typecheck"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">,</span>
     <span class="s2">"isolate_imports"</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">_LIST_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"exclude"</span><span class="p">,</span> <span class="s2">"extend_exclude"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">,</span> <span class="s2">"modules"</span><span class="p">)</span>
@@ -339,14 +339,18 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    imports : str or sequence of str</span>
+<span class="sd">    imports : str</span>
 <span class="sd">        Which modules stubpy may import (execute): ``"all"`` (the default),</span>
-<span class="sd">        ``"none"`` (source analysis only, nothing is executed), ``"stdlib"``,</span>
-<span class="sd">        or a list of dotted names (``pkg`` or ``pkg.*``, each with its</span>
-<span class="sd">        submodules) allowed on top of the standard library.  A target whose</span>
-<span class="sd">        import is blocked, directly or through one of its imports, is stubbed</span>
-<span class="sd">        from its source with an INFO.  This limits import-time side effects;</span>
-<span class="sd">        it is not a security sandbox.</span>
+<span class="sd">        ``"none"`` (source analysis only, nothing is executed) or</span>
+<span class="sd">        ``"stdlib"``.  A target whose import is blocked, directly or through</span>
+<span class="sd">        one of its imports, is stubbed from its source with an INFO.  This</span>
+<span class="sd">        limits import-time side effects; it is not a security sandbox.  A</span>
+<span class="sd">        list is deprecated: it is read as *allow_imports*.</span>
+<span class="sd">    allow_imports : sequence of str</span>
+<span class="sd">        Dotted names (``pkg`` or ``pkg.*``, each with its submodules) allowed</span>
+<span class="sd">        on top of the standard library: when set, ``"all"`` becomes the</span>
+<span class="sd">        standard library plus these.  ``imports = "none"`` still imports</span>
+<span class="sd">        nothing.  Defaults to none.</span>
 <span class="sd">    deny_imports : sequence of str</span>
 <span class="sd">        Dotted names (``pkg`` or ``pkg.*``) never imported, whatever</span>
 <span class="sd">        *imports* allows.  Defaults to none.</span>
@@ -380,21 +384,21 @@
 <span class="sd">        overwrites as usual; ``"always"`` merges into every stub (a new stub</span>
 <span class="sd">        is wrapped in generated markers, one without markers is left alone);</span>
 <span class="sd">        ``"never"`` overwrites.  Defaults to ``"auto"``.</span>
-<span class="sd">    resolve_kwargs : bool</span>
+<span class="sd">    forward_kwargs : bool</span>
 <span class="sd">        Expand ``**kwargs`` into the parameters it is forwarded to.</span>
 <span class="sd">        Defaults to ``True``.</span>
-<span class="sd">    resolve_args : bool</span>
+<span class="sd">    forward_args : bool</span>
 <span class="sd">        Expand ``*args`` into the positional parameters it is forwarded to.</span>
 <span class="sd">        Defaults to ``True``.</span>
-<span class="sd">    inherit_types : bool</span>
+<span class="sd">    types_from_base : bool</span>
 <span class="sd">        Give an untyped parameter or return of a method override the type of</span>
 <span class="sd">        the first base method up the MRO that has one.  Defaults to ``True``.</span>
-<span class="sd">    forwarded_docs : bool</span>
+<span class="sd">    forward_docs : bool</span>
 <span class="sd">        Add the descriptions of expanded ``*args`` / ``**kwargs`` parameters,</span>
 <span class="sd">        taken from the docstring they are documented in, to the stub</span>
 <span class="sd">        function's docstring, in that docstring's style.  Defaults to ``True``.</span>
-<span class="sd">    forwarded_docs_limit : int</span>
-<span class="sd">        The most entries ``forwarded_docs`` adds to one docstring; above it a</span>
+<span class="sd">    forward_docs_limit : int</span>
+<span class="sd">        The most entries ``forward_docs`` adds to one docstring; above it a</span>
 <span class="sd">        See Also reference to the source is added instead.  Defaults to ``15``.</span>
 <span class="sd">    union_style : UnionStyle or str</span>
 <span class="sd">        ``"modern"`` (``X | None``) or ``"legacy"`` (``Optional[X]``).</span>
@@ -487,6 +491,7 @@
 <span class="sd">    'legacy'</span>
 <span class="sd">    """</span>
     <span class="n">imports</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"all"</span>
+    <span class="n">allow_imports</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">deny_imports</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">import_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
     <span class="n">isolate_imports</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
@@ -495,11 +500,11 @@
     <span class="n">include_docstrings</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">infer_types</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">merge</span><span class="p">:</span> <span class="n">Merge</span> <span class="o">=</span> <span class="n">Merge</span><span class="o">.</span><span class="n">AUTO</span>
-    <span class="n">resolve_kwargs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">resolve_args</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">inherit_types</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">forwarded_docs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">forwarded_docs_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">15</span>
+    <span class="n">forward_kwargs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">forward_args</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">types_from_base</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">forward_docs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">forward_docs_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">15</span>
     <span class="n">union_style</span><span class="p">:</span> <span class="n">UnionStyle</span> <span class="o">=</span> <span class="n">UnionStyle</span><span class="o">.</span><span class="n">MODERN</span>
     <span class="n">alias_style</span><span class="p">:</span> <span class="n">AliasStyle</span> <span class="o">=</span> <span class="n">AliasStyle</span><span class="o">.</span><span class="n">LEGACY</span>
     <span class="n">version_branches</span><span class="p">:</span> <span class="n">VersionBranches</span> <span class="o">=</span> <span class="n">VersionBranches</span><span class="o">.</span><span class="n">EMIT</span>
@@ -533,10 +538,11 @@
             <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"output_dir"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"docstrings"</span><span class="p">,</span> <span class="n">DocstringTargets</span><span class="o">.</span><span class="n">coerce</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">docstrings</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"imports"</span><span class="p">,</span> <span class="n">coerce_imports</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">imports</span><span class="p">))</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"allow_imports"</span><span class="p">,</span> <span class="n">coerce_patterns</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">allow_imports</span><span class="p">,</span> <span class="s2">"allow_imports"</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"deny_imports"</span><span class="p">,</span> <span class="n">coerce_patterns</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">deny_imports</span><span class="p">,</span> <span class="s2">"deny_imports"</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"import_timeout"</span><span class="p">,</span> <span class="n">_timeout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">import_timeout</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"line_length"</span><span class="p">,</span> <span class="n">_line_length</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">line_length</span><span class="p">))</span>
-        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"forwarded_docs_limit"</span><span class="p">,</span> <span class="n">_count</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">forwarded_docs_limit</span><span class="p">,</span> <span class="s2">"forwarded_docs_limit"</span><span class="p">))</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"forward_docs_limit"</span><span class="p">,</span> <span class="n">_count</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">forward_docs_limit</span><span class="p">,</span> <span class="s2">"forward_docs_limit"</span><span class="p">))</span>
 
 <div class="viewcode-block" id="Config.from_dict">
 <a class="viewcode-back" href="../../../reference/api/config.html#stubpy.Config.from_dict">[docs]</a>
@@ -544,7 +550,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">from_dict</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Config</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Build a config from a mapping such as a ``[tool.stubpy]`` table.</span>
 
-<span class="sd">        Keys are field names; dashes are read as underscores.</span>
+<span class="sd">        Keys are field names; dashes are read as underscores.  A deprecated</span>
+<span class="sd">        name is read as its replacement with a :class:`DeprecationWarning`.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -576,6 +583,10 @@
         <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="bp">cls</span><span class="p">)]</span>
         <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">problems</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="ne">Exception</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">use_current_names</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
@@ -607,7 +618,9 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">import_policy</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ImportPolicy</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""The :class:`ImportPolicy` of ``imports`` and ``deny_imports``."""</span>
+<span class="w">        </span><span class="sd">"""The :class:`ImportPolicy` of ``imports``, ``allow_imports`` and ``deny_imports``."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">allow_imports</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">imports</span> <span class="o">!=</span> <span class="s2">"none"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">ImportPolicy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">allow_imports</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">deny_imports</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ImportPolicy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">imports</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">deny_imports</span><span class="p">)</span>
 
     <span class="nd">@property</span>
@@ -647,17 +660,18 @@
 <span class="sd">        &gt;&gt;&gt; Config().replace(include_private=True).include_private</span>
 <span class="sd">        True</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">changes</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">use_current_names</span><span class="p">(</span><span class="n">changes</span><span class="p">))</span></div>
 </div>
 
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_checked_init</span><span class="p">(</span><span class="n">init</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Wrap the generated ``__init__`` so an unknown keyword gets the rename or "did you mean" text."""</span>
+<span class="w">    </span><span class="sd">"""Wrap the generated ``__init__``: deprecated keywords warn, unknown ones get the rename or "did you mean" text."""</span>
     <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="n">Config</span><span class="p">)]</span>
 
     <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">init</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">Config</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">kwargs</span> <span class="o">=</span> <span class="n">use_current_names</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">unknown_option_message</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">names</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"Unknown stubpy option"</span><span class="p">,</span> <span class="s2">"Unexpected Config keyword"</span><span class="p">))</span>
@@ -667,6 +681,19 @@
 
 
 <span class="n">Config</span><span class="o">.</span><span class="fm">__init__</span> <span class="o">=</span> <span class="n">_checked_init</span><span class="p">(</span><span class="n">Config</span><span class="o">.</span><span class="fm">__init__</span><span class="p">)</span>  <span class="c1"># type: ignore[method-assign]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_deprecated_property</span><span class="p">(</span><span class="n">old</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">property</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A read-only alias of the field *new* that warns."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">Config</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="n">warn_deprecated</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="nb">property</span><span class="p">(</span><span class="n">get</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Deprecated alias of :attr:`</span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s2">`."</span><span class="p">)</span>
+
+
+<span class="k">for</span> <span class="n">_old</span><span class="p">,</span> <span class="n">_new</span> <span class="ow">in</span> <span class="n">DEPRECATED_OPTIONS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">setattr</span><span class="p">(</span><span class="n">Config</span><span class="p">,</span> <span class="n">_old</span><span class="p">,</span> <span class="n">_deprecated_property</span><span class="p">(</span><span class="n">_old</span><span class="p">,</span> <span class="n">_new</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_timeout</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
@@ -747,7 +774,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=5d056c39"></script>
+</div><script src="../../../_static/documentation_options.js?v=81c7a160"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
