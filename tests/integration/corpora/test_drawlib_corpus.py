@@ -1095,6 +1095,16 @@ def test_function_a_stacked_decorator_factory_replaces_takes_its_class(corpus, s
     assert ("loose: Group\n" if imports == "all" else "def loose(context: object) -> None: ...") in stub
 
 
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_function_a_plain_decorator_annotated_with_a_class_replaces_takes_that_class(corpus, source_only, imports):
+    stub = _stub((corpus if imports == "all" else source_only)[1], "commands.pyi")
+    assert "run: Command\n" in stub and "bundle: Group\n" in stub
+
+
+def test_function_under_a_factory_annotated_with_a_class_stays_a_def_without_imports(source_only):
+    assert "def tool(context: object) -> None: ..." in _stub(source_only[1], "commands.pyi")
+
+
 @pytest.mark.parametrize("mode", ["corpus", "source_only"])
 def test_aliases_of_a_private_package_stay_names_in_its_modules(mode, request):
     text = _stub(request.getfixturevalue(mode)[1], "_internal/walk.pyi")

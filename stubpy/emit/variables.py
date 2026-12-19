@@ -170,8 +170,9 @@ def _runtime_type(sym: VariableSymbol) -> type | None:
 
 
 def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
-    """The ``name: R`` line for a ``def`` an outermost ``@factory(...)`` replaces, without importing: the factory's
-    ``Callable[[...], R]`` return with ``R`` a class of the source; ``None`` otherwise.
+    """The ``name: R`` line for a ``def`` its outermost decorator replaces, without importing: ``R`` is a class of the
+    source that a plain ``@decorator`` returns, or the ``Callable[[...], R]`` an ``@factory(...)`` returns; ``None``
+    otherwise.
 
     Examples
     --------
@@ -184,7 +185,7 @@ def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
 
     info = sym.ast_info
     place = FromCall.of_decorator(info.decorators[0]) if info is not None and info.decorators else None
-    if ctx.module_namespace or sym.live_func is not None or place is None or not place.applied:
+    if ctx.module_namespace or sym.live_func is not None or place is None:
         return None
     found = _static_member(place, ctx)
     member, needed = found if found is not None else (None, {})

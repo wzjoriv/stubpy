@@ -346,3 +346,14 @@ def test_module_that_installs_a_compiled_module_in_its_place_is_stubbed_as_that_
     native = (stubs / "_geometry.pyi").read_text(encoding="utf-8")
     assert "class Point" in shim and "def distance(" in shim and "import sys" not in shim
     assert shim.split("class Point")[1] == native.split("class Point")[1]
+
+
+def test_source_only_c_functions_read_their_pydoc_strvar_docstrings(stubs, tmp_path):
+    report = stubpy.generate(PACKAGE, tmp_path, config=stubpy.Config(imports="none"))
+    assert report.ok, report.summary()
+    source_only = next(tmp_path.rglob("_scanline.pyi")).read_text(encoding="utf-8").splitlines()
+    imported = _read(stubs, "_scanline.pyi").splitlines()
+    for name in ("fill_polygons", "polygon_area", "version"):
+        line = next(x for x in imported if x.startswith(f"def {name}("))
+        assert line in source_only
+    assert "def blend_rows(rows, order: tuple, fill=None) -> object: ..." in source_only

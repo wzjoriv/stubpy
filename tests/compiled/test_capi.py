@@ -494,3 +494,18 @@ static PyMethodDef t[] = {{"a", a, METH_NOARGS, NULL}, {"b", b, METH_NOARGS, NUL
 """
     sigs = read_c_source(src).signatures
     assert [sigs[n].returns for n in "abcd"] == ["Shape", "Shape", "Shape", None]
+
+
+def test_method_docs_from_pydoc_strvar_and_pydoc_str():
+    found = read_c_source(textwrap.dedent('''\
+        PyDoc_STRVAR(scale_doc,
+        "scale(x: float) -> float\\n\\n"
+        "Scale \\"x\\".");
+        static PyObject *scale(PyObject *m, PyObject *arg) { return PyFloat_FromDouble(1.0); }
+        static PyObject *ping(PyObject *m, PyObject *unused) { Py_RETURN_NONE; }
+        static PyMethodDef methods[] = {
+            {"scale", scale, METH_O, scale_doc},
+            {"ping", ping, METH_NOARGS, PyDoc_STR("ping()\\n--\\n\\nPing.")},
+            {NULL}};
+        '''))
+    assert found.docs == {"scale": 'scale(x: float) -> float\n\nScale "x".', "ping": "ping()\n--\n\nPing."}
