@@ -7,7 +7,7 @@ import ast
 import inspect
 from typing import Any
 
-from stubpy.analysis.harvest.models import FunctionInfo, NonLiteralDefault, RawParam
+from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, NonLiteralDefault, RawParam
 
 from .index import SourceModule
 
@@ -25,11 +25,23 @@ class InferredType(str):
 
 
 class SourceHints(dict):
-    """Empty hints marking parameters whose annotation and default are source text written in *module*."""
+    """Empty hints marking parameters whose annotation and default are source text written in *module*.
 
-    def __init__(self, module: SourceModule | None = None) -> None:
+    *docs* holds ``(name, docstring)`` pairs that may document the parameters, nearest first.
+    """
+
+    def __init__(self, module: SourceModule | None = None, docs: tuple[tuple[str, str], ...] = ()) -> None:
         super().__init__()
         self.module = module
+        self.docs = docs
+
+
+def source_docs(name: str, info: FunctionInfo, owner: ClassInfo | None = None) -> tuple[tuple[str, str], ...]:
+    """The docstrings of *info* (named *name*) and, for ``__init__``, of its class *owner*."""
+    docs = [(name, info.docstring)]
+    if owner is not None and info.name == "__init__":
+        docs.append((owner.name, owner.docstring))
+    return tuple((n, d) for n, d in docs if d)
 
 
 def literal_default(text: str) -> Any:

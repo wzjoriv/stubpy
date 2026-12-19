@@ -37,6 +37,7 @@ from stubpy.state.diagnostics import Stage
 from ._defs.ast_params import build_ast_only_params
 from ._defs.branch_overloads import branch_overloads
 from ._defs.forwarded import forwarded_overloads
+from ._defs.forwarded_docs import forwarded_docstring, own_param_names
 from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
 from ._defs.inherited import Inherited, live_inherited
 from ._defs.layout import format_def, hinted_def
@@ -52,7 +53,7 @@ from .annotations import format_param
 from .annotations.params import raw_key
 from .annotations.source import hint_text, return_text, signature_text
 from .decorators import decorator_base_name, stub_decorators
-from .docstrings import make_docstring_body
+from .docstrings import docstring_block, make_docstring_body
 from .signature import (
     generic_name,
     infer_default_type,
@@ -381,6 +382,11 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
         inherited=_inherited_param(inherited, p, h, own, raw_anns, ds_types),
     ))
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
+    fn = unwrap_callable(unwrap_descriptor(raw))
+    doc = forwarded_docstring(getattr(fn, "__doc__", None), params_with_hints, own_param_names(fn, method_info),
+                              param_strs, ctx, cls, method_name)
+    if doc is not None:
+        body = docstring_block(doc, indent + "    ")
     n_params = len(param_strs) - len(self_prefix)
     lines.extend(format_def(indent, keyword, generic_name(method_name, method_info), param_strs, ret_part, n_params, body,
                             type_ignore=_type_ignore(cls, method_name, method_info)))

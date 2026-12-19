@@ -23,7 +23,7 @@ from .._merge import (
 )
 from ._lookup import ClassRef, FuncRef, PartialRef, Ref, Resolver, method_ref
 from ._mro import Opaque, static_mro
-from ._raw import SourceHints, literal_default, own_params
+from ._raw import SourceHints, literal_default, own_params, source_docs
 from ._special import kind_of, synthesised_init, typeddict_keys
 from ._stdlib import stdlib_params
 from .index import SourceIndex, SourceModule
@@ -44,7 +44,7 @@ class StaticResolver:
         ``TD`` for a *callee*.
         """
         info = ref.info
-        hints = SourceHints(ref.module)
+        hints = SourceHints(ref.module, source_docs(info.name, info))
         params = own_params(info, method=False)
         if _is_unpack(params) and (callee or not info.kwargs_forwarded_to):
             return self._unpacked(ref.module, params, hints) if callee else [(p, hints) for p in params]
@@ -90,7 +90,7 @@ class StaticResolver:
                     return self.method(parent, name, _seen)
             return None
         info = ref.info
-        hints = SourceHints(cref.module)
+        hints = SourceHints(cref.module, source_docs(f"{cref.info.name}.{name}", info, cref.info))
         params = own_params(info, method=True)
         has_kw, has_pos = has_kind(params, VAR_KW), has_kind(params, VAR_POS)
         if not has_kw and not has_pos:
@@ -168,6 +168,7 @@ class StaticResolver:
         """Merge ancestor parameters into the variadics, as :func:`stubpy.resolve._mro.walk_mro` does."""
         caller = info
         args_open = still_pos
+        docs: tuple[tuple[str, str], ...] = ()
         for i, parent in enumerate(mro[1:], start=1):
             if isinstance(parent, Opaque):
                 if parent.defines(name):
@@ -185,7 +186,9 @@ class StaticResolver:
             site = call_site(caller, target, forwards_args=args_open)
             site = dataclasses.replace(site, forwards_args=site.forwards_args and args_open)
             parent_params = own_params(pref.info, method=True)
-            resolved, keep_kw = bind_call_site([(p, SourceHints(parent.module)) for p in parent_params], site)
+            docs += source_docs(f"{parent.info.name}.{name}", pref.info, parent.info)
+            hints = SourceHints(parent.module, docs)
+            resolved, keep_kw = bind_call_site([(p, hints) for p in parent_params], site)
             args_open = site.forwards_args and resolved_has_kind(resolved, VAR_POS)
             merge_concrete_params(merged, seen_names, resolved)
             still_kw = still_kw and (keep_kw or resolved_has_kind(resolved, VAR_KW))

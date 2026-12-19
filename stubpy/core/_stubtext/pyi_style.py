@@ -236,7 +236,7 @@ def _wanted(prev: ast.stmt, cur: ast.stmt, top: bool, existing: int) -> int:
         if isinstance(prev, ast.ClassDef) or isinstance(cur, ast.ClassDef):
             return 1
         if prev_def and cur_def:
-            return 0
+            return 0 if _stub_body(prev) else 1
         if prev_def or cur_def:
             return 1
         return min(existing, 1)
@@ -245,6 +245,12 @@ def _wanted(prev: ast.stmt, cur: ast.stmt, top: bool, existing: int) -> int:
     if prev_def and (cur_def or not isinstance(cur, ast.ClassDef)):
         return 0
     return min(existing, 1)
+
+
+def _stub_body(node: ast.stmt) -> bool:
+    """True for a ``def`` whose body is only ``...`` (a docstring body gets a blank line after it)."""
+    body = getattr(node, "body", [])
+    return len(body) == 1 and isinstance(body[0], ast.Expr) and getattr(body[0].value, "value", None) is Ellipsis
 
 
 def _one_line(node: ast.stmt) -> bool:

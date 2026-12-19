@@ -168,7 +168,7 @@ def test_async_generator_is_a_plain_def(corpus):
     text = _stub(root, "io/_async.pyi")
     assert "async def write_async(" in text
     assert "async def aiter_chunks" not in text and "def aiter_chunks(" in text
-    assert "-> AsyncIterator[str]: ..." in text
+    assert "-> AsyncIterator[str]:" in text
 
 
 def test_type_checking_branch_wins(corpus):
@@ -1150,3 +1150,50 @@ def test_docstring_typed_base_and_the_switch(imports, tmp_path):
     off = tmp_path / "off"
     stubpy.generate(str(CORPUS / "brushes"), str(off), config=Config(imports=imports, inherit_types=False))
     assert "def stroke(self, length, *points" in one_line(next(off.rglob("strokes.pyi")).read_text(encoding="utf-8"))
+
+
+def _init_doc(root: Path, cls: str) -> str:
+    return _section(_stub(root, "inks.pyi"), f"class {cls}(").partition(") -> None:")[2]
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_forwarded_parameters_bring_their_descriptions_in_the_target_style(corpus, source_only, imports):
+    root = (corpus if imports == "all" else source_only)[1]
+    assert ("softness : float\n            Edge blur, from 0 to 1.\n        color : str\n            Paint colour, as a CSS "
+            "name.\n        width\n            Stroke width in pixels.\n        **kwargs\n") in _init_doc(root, "SoftBrush")
+    assert ("flow (int): Ink flow level.\n            nib (str): Nib shape.\n            ink (str): Ink colour.\n"
+            in _init_doc(root, "FountainPen"))
+    assert (":param glow: Fluorescent ink.\n        :param tip: Tip size in millimetres.\n        :type tip: float\n"
+            "        :param scented: Whether the ink smells.\n" in _init_doc(root, "Highlighter"))
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_forwarded_descriptions_cross_styles_and_come_from_the_nearest_hop(corpus, source_only, imports):
+    root = (corpus if imports == "all" else source_only)[1]
+    assert ("wax (str): Wax hardness.\n            color (str): Paint colour, as a CSS name.\n"
+            "            width: Stroke width in pixels.\n" in _init_doc(root, "Crayon"))
+    stick = _init_doc(root, "Stick")
+    assert "grain : int\n            Grain size.\n        color : str\n            Always a shade of grey here." in stick
+    assert "width\n            Stroke width in pixels." in stick and "Paint colour" not in stick
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_unclear_target_docstrings_stay_as_they_are(corpus, source_only, imports):
+    root = (corpus if imports == "all" else source_only)[1]
+    assert _init_doc(root, "Spray").startswith(" ...")
+    assert _init_doc(root, "Sponge").startswith(" ...")
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_too_many_forwarded_entries_become_a_see_also_reference(corpus, source_only, imports):
+    root = (corpus if imports == "all" else source_only)[1]
+    roller = _init_doc(root, "RollerStamp")
+    assert "See Also\n        --------\n        Stamp.__init__ : Documents the forwarded parameters." in roller
+    assert "a0" not in roller and "Pattern rows" not in roller
+
+
+def test_forwarded_docs_can_be_turned_off():
+    text = stubpy.render(CORPUS / "inks.py", config=Config(forwarded_docs=False)).text
+    assert '"""' not in text
+    capped = stubpy.render(CORPUS / "inks.py", config=Config(forwarded_docs_limit=1)).text
+    assert "Brush : Documents the forwarded parameters." in _section(capped, "class SoftBrush(")

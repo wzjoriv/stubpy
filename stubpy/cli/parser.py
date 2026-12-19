@@ -184,6 +184,11 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
             text="expand *args into the positional parameters it forwards to (default: on)")
     _switch(content, "--inherit-types", field="inherit_types",
             text="give untyped method overrides the types of the base method they override (default: on)")
+    _switch(content, "--forwarded-docs", field="forwarded_docs",
+            text="add the descriptions of expanded *args / **kwargs parameters to the docstring (default: on)")
+    content.add_argument("--forwarded-docs-limit", dest="forwarded_docs_limit", metavar="N", type=int,
+                         help="most forwarded entries added to one docstring; above it a See Also reference "
+                              "is added instead (default: 15)")
     _switch(content, "--array-metadata", field="array_metadata",
             text="keep nanobind ndarray shape / order / device as Annotated[NDArray[...], dict(...)] (default: off)")
     content.add_argument("--union-style", choices=[s.value for s in UnionStyle],

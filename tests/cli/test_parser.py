@@ -13,6 +13,7 @@ PAIRS = {
     "prune": "prune", "strict": "strict", "include-docstrings": "include_docstrings", "infer-types": "infer_types",
     "verbose": "verbose", "array-metadata": "array_metadata", "stub-package": "stub_package",
     "respect-all": "respect_all", "resolve-kwargs": "resolve_kwargs", "resolve-args": "resolve_args",
+    "forwarded-docs": "forwarded_docs",
 }
 
 
@@ -31,6 +32,11 @@ def test_no_flag_undoes_the_config_file(tmp_path):
     args = build_parser().parse_args(["generate", str(tmp_path), "--no-include-private"])
     cfg = config_from_args(args)
     assert cfg.include_private is False and cfg.strict is True
+
+
+def test_forwarded_docs_limit():
+    assert _cfg("--forwarded-docs-limit", "3").forwarded_docs_limit == 3
+    assert _cfg().forwarded_docs_limit == 15
 
 
 def test_short_verbose():

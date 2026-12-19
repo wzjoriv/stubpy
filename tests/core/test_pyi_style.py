@@ -42,3 +42,8 @@ def test_long_union_is_parenthesized_and_long_lists_explode():
 def test_long_import_wraps():
     line = "from pkg.module import " + ", ".join(f"name{i}" for i in range(15)) + "\n"
     assert pyi_style(line).startswith("from pkg.module import (\n    name0,\n")
+
+
+def test_blank_line_after_a_top_level_def_with_a_docstring_body():
+    text = 'def f() -> None:\n    """Doc."""\ndef g() -> None: ...\ndef h() -> None: ...\n'
+    assert pyi_style(text) == 'def f() -> None:\n    """Doc."""\n\ndef g() -> None: ...\ndef h() -> None: ...\n'

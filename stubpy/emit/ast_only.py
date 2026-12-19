@@ -14,6 +14,7 @@ from stubpy.state.context import StubContext
 
 from ._defs.ast_params import params_from_raw
 from ._defs.branch_overloads import branch_overloads
+from ._defs.forwarded_docs import forwarded_docstring, own_param_names
 from ._defs.inferred import documented_types, inferred_return_text
 from ._defs.inherited import static_inherited
 from ._defs.layout import format_def, hinted_def
@@ -137,6 +138,9 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
         or isinstance(p.annotation, str) or p.name in documented.params else inherited.param(p),
     ))
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
+    doc = forwarded_docstring(minfo.docstring, params_with_hints, own_param_names(None, minfo), param_strs, ctx)
+    if doc is not None:
+        body = docstring_block(doc, indent + "    ")
 
     n_params = len(param_strs) - len(self_prefix)
     lines.extend(format_def(indent, keyword, generic_name(minfo.name, minfo), param_strs, ret_part, n_params, body,

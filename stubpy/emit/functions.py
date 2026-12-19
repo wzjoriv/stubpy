@@ -23,6 +23,7 @@ from stubpy.state.context import StubContext
 from ._defs.ast_params import build_ast_only_params
 from ._defs.bound_typevars import substitute_bound_typevars
 from ._defs.branch_overloads import branch_overloads
+from ._defs.forwarded_docs import forwarded_docstring, own_param_names
 from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
 from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
@@ -174,6 +175,11 @@ def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
         inferred_type=infer_default_type(p, types),
     ))
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
+    fn = unwrap_callable(live_fn) if live_fn is not None else None
+    own_doc = getattr(fn, "__doc__", None) if fn is not None else sym.ast_info.docstring if sym.ast_info else None
+    doc = forwarded_docstring(own_doc, params_with_hints, own_param_names(fn, sym.ast_info), param_strs, ctx)
+    if doc is not None:
+        body = docstring_block(doc, "    ")
     return "\n".join(decorators + format_def(
         "", keyword, generic_name(sym.name, sym.ast_info), param_strs, ret_part, len(param_strs), body,
         type_ignore=sym.ast_info.type_ignore if sym.ast_info is not None else None))

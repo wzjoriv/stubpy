@@ -163,6 +163,18 @@ help does not list them.
      - :ref:`inherit_types <config-inherit_types>`
      - Give untyped method overrides the types of the method they override (the default); ``--no-inherit-types`` leaves them untyped.
 
+   * - .. _cli-forwarded-docs:
+
+       ``--forwarded-docs``, ``--no-forwarded-docs``
+     - :ref:`forwarded_docs <config-forwarded_docs>`
+     - Add the descriptions of expanded parameters to the docstring (the default).
+
+   * - .. _cli-forwarded-docs-limit:
+
+       ``--forwarded-docs-limit N``
+     - :ref:`forwarded_docs_limit <config-forwarded_docs_limit>`
+     - Most forwarded entries added to one docstring before a See Also reference replaces them.
+
    * - .. _cli-union-style:
 
        ``--union-style {modern,legacy}``
