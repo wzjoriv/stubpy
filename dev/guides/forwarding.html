@@ -311,7 +311,8 @@
           <section id="args-and-kwargs-expansion">
 <h1><code class="docutils literal notranslate"><span class="pre">*args</span></code> and <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> expansion<a class="headerlink" href="#args-and-kwargs-expansion" title="Link to this heading">¶</a></h1>
 <p>After this page you know which forwarding calls stubpy follows, what the stub looks like for
-each, and how to turn the expansion off.</p>
+each, how the descriptions of the expanded parameters reach the docstring, and how to turn the
+expansion off.</p>
 <p>When a function takes <code class="docutils literal notranslate"><span class="pre">*args</span></code> or <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> and passes them on, the caller can supply
 whatever the callee accepts. stubpy finds the callee and writes those parameters into the
 stub, so editors and type checkers see them. Parameters reached through <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> are
@@ -562,11 +563,81 @@ signature is left as written:</p>
 </div>
 </div>
 </details></section>
+<section id="descriptions-of-forwarded-parameters">
+<span id="forwarded-docs"></span><h2>Descriptions of forwarded parameters<a class="headerlink" href="#descriptions-of-forwarded-parameters" title="Link to this heading">¶</a></h2>
+<p>An expanded parameter also brings its description from the docstring that documents it, so
+an editor’s hover shows it on the caller. The entry is added to the parameter section of the
+function’s own docstring, in that docstring’s style: NumPy (<code class="docutils literal notranslate"><span class="pre">Parameters</span></code>), Google (<code class="docutils literal notranslate"><span class="pre">Args:</span></code>)
+or Sphinx (<code class="docutils literal notranslate"><span class="pre">:param</span> <span class="pre">name:</span></code> / <code class="docutils literal notranslate"><span class="pre">:type</span> <span class="pre">name:</span></code>). The source may use another style; it is read
+into a neutral form and written in the target’s.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># paint.py</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Brush</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"black"</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""A brush.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        color : str</span>
+<span class="sd">            Paint colour.</span>
+<span class="sd">        width : int</span>
+<span class="sd">            Stroke width in pixels.</span>
+<span class="sd">        """</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Crayon</span><span class="p">(</span><span class="n">Brush</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">wax</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"soft"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""A wax crayon.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            wax (str): Wax hardness.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">render</span> <span class="pre">paint.py</span></code> (<code class="docutils literal notranslate"><span class="pre">Brush</span></code> unchanged):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Crayon</span><span class="p">(</span><span class="n">Brush</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">wax</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"soft"</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"black"</span><span class="p">,</span>
+        <span class="n">width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""A wax crayon.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            wax (str): Wax hardness.</span>
+<span class="sd">            color (str): Paint colour.</span>
+<span class="sd">            width: Stroke width in pixels.</span>
+<span class="sd">        """</span>
+</pre></div>
+</div>
+<p>The rules:</p>
+<ul class="simple">
+<li><p>Only parameters the function does not document itself are added, in signature order, before
+an existing <code class="docutils literal notranslate"><span class="pre">*args</span></code> / <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> entry, which is kept.</p></li>
+<li><p>Each entry comes from the nearest docstring that documents it: a <code class="docutils literal notranslate"><span class="pre">super()</span></code> chain looks at
+every ancestor method on the way before the one that defines the parameter, and an
+<code class="docutils literal notranslate"><span class="pre">__init__</span></code> also at its class docstring.</p></li>
+<li><p>The documented type is kept only when it says what the stub’s annotation says (<code class="docutils literal notranslate"><span class="pre">width</span> <span class="pre">:</span> <span class="pre">int</span></code>
+above is not <code class="docutils literal notranslate"><span class="pre">float</span></code>, so only the description is written).</p></li>
+<li><p>A function without a docstring, or without sections, gets a new section in the style of the
+source docstring.</p></li>
+<li><p>A docstring that mixes styles, uses Epydoc, or whose parameter section stubpy cannot read
+cleanly is left exactly as written.</p></li>
+<li><p>Above <a class="reference internal" href="../reference/config.html#config-forwarded-docs-limit"><span class="std std-ref">forwarded_docs_limit</span></a> entries (15), none are added;
+a See Also entry (<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">seealso::</span></code> in Sphinx) names the source instead.</p></li>
+</ul>
+<p>The docstring is written whether or not <a class="reference internal" href="../reference/config.html#config-include-docstrings"><span class="std std-ref">include_docstrings</span></a> is
+on, since the stub’s docstring is what an editor shows. <code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">docstrings</span></code> keeps these entries
+and does not report them as out of date (see <a class="reference internal" href="compiled.html"><span class="doc">Stub compiled modules</span></a>). The same result comes with
+<code class="docutils literal notranslate"><span class="pre">--no-import</span></code>.</p>
+</section>
 <section id="turn-the-expansion-off">
 <h2>Turn the expansion off<a class="headerlink" href="#turn-the-expansion-off" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">resolve_kwargs</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-resolve-kwargs</span></code>) keeps <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> as written;
 <code class="docutils literal notranslate"><span class="pre">resolve_args</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-resolve-args</span></code>) does the same for <code class="docutils literal notranslate"><span class="pre">*args</span></code>. The two are
-independent.</p>
+independent. <code class="docutils literal notranslate"><span class="pre">forwarded_docs</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-forwarded-docs</span></code>) keeps the expansion and
+leaves the docstrings as written.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># multi.py</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Base</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span> <span class="o">...</span>
@@ -607,7 +678,7 @@ importing the standard library is always allowed. A base that cannot be found st
 walk. See <a class="reference internal" href="../explanation/source-and-runtime.html"><span class="doc">Source and runtime</span></a> and <a class="reference internal" href="../explanation/architecture.html"><span class="doc">Architecture</span></a>.</p>
 </div>
 </details><p>See also: <a class="reference internal" href="../explanation/forwarding-advanced.html"><span class="doc">Advanced forwarding</span></a>, <a class="reference internal" href="extending.html"><span class="doc">Extend stubpy</span></a> (forwarding targets chosen at
-runtime), <a class="reference internal" href="../reference/config.html#config-resolve-kwargs"><span class="std std-ref">resolve_kwargs</span></a>.</p>
+runtime), <a class="reference internal" href="../reference/config.html#config-resolve-kwargs"><span class="std std-ref">resolve_kwargs</span></a>, <a class="reference internal" href="../reference/config.html#config-forwarded-docs"><span class="std std-ref">forwarded_docs</span></a>.</p>
 </section>
 </section>
 
@@ -674,6 +745,7 @@ runtime), <a class="reference internal" href="../reference/config.html#config-re
 <li><a class="reference internal" href="#pre-bound-arguments-with-args-kwargs">Pre-bound arguments with <code class="docutils literal notranslate"><span class="pre">*args,</span> <span class="pre">**kwargs</span></code></a></li>
 <li><a class="reference internal" href="#forwarding-args">Forwarding <code class="docutils literal notranslate"><span class="pre">*args</span></code></a></li>
 <li><a class="reference internal" href="#other-callees-and-call-shapes">Other callees and call shapes</a></li>
+<li><a class="reference internal" href="#descriptions-of-forwarded-parameters">Descriptions of forwarded parameters</a></li>
 <li><a class="reference internal" href="#turn-the-expansion-off">Turn the expansion off</a></li>
 </ul>
 </li>
