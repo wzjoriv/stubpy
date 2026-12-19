@@ -14,6 +14,7 @@ from ._binder import MISSING, Binder
 from ._modern import modern_type_text
 from ._scope import qualify_shadowed
 from ._source_names import bind_own_imports, binds_in_stub, root_names
+from ._style import style_text
 from ._text import TypeText, accept, staged
 
 Step = Literal["source", "runtime", "fallback"]
@@ -138,7 +139,9 @@ def _aliased(source: SourceText, ctx: StubContext, *, require_alias: bool) -> Ty
 
     if not isinstance(source.home, dict):
         return None
-    return aliased_type_text(source.text, source.home, ctx, require_alias=require_alias)
+    text = source.text if require_alias else style_text(source.text, ctx)
+    found = aliased_type_text(text, source.home, ctx, require_alias=require_alias)
+    return None if found is None else TypeText(style_text(found.text, ctx), found.imports)
 
 
 def evaluated(text: str | None, home: Mapping[str, Any] | None) -> Any:
@@ -159,8 +162,6 @@ def evaluated(text: str | None, home: Mapping[str, Any] | None) -> Any:
 
 def _unbound(source: SourceText, ctx: StubContext) -> TypeText | None:
     """*source* bound through the module's own imports; ``None`` when a name in it does not bind."""
-    from ..annotations.style import style_text
-
     if not source.text:
         return None
     text = style_text(source.text, ctx)

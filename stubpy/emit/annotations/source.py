@@ -36,7 +36,6 @@ from ..typetext import (
 )
 from .private_aliases import inline_private_aliases, is_hidden_alias
 from .registry import annotation_to_str
-from .style import restyle
 
 
 def raw_text(owner: Any, key: str) -> str | None:
@@ -166,14 +165,12 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
                       require_alias: bool = True) -> TypeText | None:
     """:func:`aliased_text` as a :class:`TypeText`: *ctx* is left untouched.
 
-    Without *require_alias*, any text whose names all bind is kept (styled first, so that the names
-    ``union_style`` writes are bound too).
+    Without *require_alias*, any text whose names all bind is kept. :func:`~stubpy.emit.typetext.render_type`
+    applies ``union_style`` before (so that the names it writes are bound too) and after.
     """
     if not text:
         return None
     with staged(ctx) as stage:
-        if not require_alias:
-            text = restyle(text, getattr(ctx.config, "union_style", "modern") == "modern")
         text = inline_private_aliases(text, namespace, ctx)
         if text is None:
             return None
@@ -202,7 +199,7 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
                 return None
             bindings[name] = found
         text = respelled(text, bindings)
-    return TypeText(restyle(text, getattr(ctx.config, "union_style", "modern") == "modern"), stage.imports)
+    return TypeText(text, stage.imports)
 
 
 def _parameterized(name: str, obj: Any, namespace: dict[str, Any], ctx: StubContext) -> bool:
