@@ -338,7 +338,7 @@ unless the word is an existing path or an importable module.
 
    $ stubpy render broken.py
    failed broken.py
-       [ERROR] (ast_pass) broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)
+       [ERROR] broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)
    $ echo $?
    1
 

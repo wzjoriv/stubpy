@@ -629,7 +629,7 @@ was kept. A mistyped command (<code class="docutils literal notranslate"><span c
 unless the word is an existing path or an importable module.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>render<span class="w"> </span>broken.py
 <span class="go">failed broken.py</span>
-<span class="go">    [ERROR] (ast_pass) broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)</span>
+<span class="go">    [ERROR] broken.py: Source does not parse on this Python version: SyntaxError: invalid syntax (broken.py, line 3)</span>
 <span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
 <span class="go">1</span>
 </pre></div>
