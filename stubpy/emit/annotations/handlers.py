@@ -24,15 +24,14 @@ from ..typetext import (
     MemberType,
     SourceText,
     accept,
-    bind_own_imports,
     binds_in_stub,
     evaluated,
+    own_text,
     render_type,
 )
 from .defaults import builtin_type_name, literal_arg, name_in_scope
 from .private_aliases import alias_home, inlining, unresolved
 from .registry import annotation_to_str, builtin_handler
-from .style import restyle
 
 _UnionType = getattr(_builtin_types, "UnionType", None)
 
@@ -63,10 +62,6 @@ def _optional_alias(non_none: list[Any], ctx: StubContext, modern: bool) -> str 
 _QUOTED = re.compile(r"""(['"])([\w.\[\], |]*)\1""")
 
 
-def _modern(ctx: StubContext) -> bool:
-    return getattr(ctx.config, "union_style", "modern") == "modern"
-
-
 @builtin_handler(lambda a: isinstance(a, str))
 def _handle_str_forward_ref(annotation: Any, ctx: StubContext) -> str:
     """String annotations (forward references, PEP 563 text), with ``union_style`` applied.
@@ -75,9 +70,9 @@ def _handle_str_forward_ref(annotation: Any, ctx: StubContext) -> str:
     """
     whole = _QUOTED.fullmatch(annotation)
     if whole:
-        return bind_own_imports(restyle(whole.group(2), _modern(ctx)), ctx)
+        return own_text(whole.group(2), ctx)
     holds_values = "Literal" in annotation or "(" in annotation  # Literal['a'], Annotated[..., dict(order='C')]
-    return bind_own_imports(restyle(annotation if holds_values else _QUOTED.sub(r"\2", annotation), _modern(ctx)), ctx)
+    return own_text(annotation if holds_values else _QUOTED.sub(r"\2", annotation), ctx)
 
 
 @builtin_handler(lambda a: isinstance(a, typing.ForwardRef))
@@ -85,7 +80,7 @@ def _handle_forward_ref(annotation: Any, ctx: StubContext) -> str:
     """:class:`typing.ForwardRef` objects; one inside an inlined private alias binds in that alias's module."""
     home = alias_home()
     if home is None:
-        return bind_own_imports(annotation.__forward_arg__, ctx)
+        return own_text(annotation.__forward_arg__, ctx, styled=False)
     text = annotation.__forward_arg__
     runtime = evaluated(text, home)
     member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home),

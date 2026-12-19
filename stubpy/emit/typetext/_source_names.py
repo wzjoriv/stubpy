@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from stubpy.state.context import StubContext
 
 from ._binder import OUTER_IMPORTS, Binder
+from ._style import style_text
 
 
 def root_names(text: str) -> set[str] | None:
@@ -37,6 +38,17 @@ def bind_own_imports(text: str, ctx: StubContext | None) -> str:
     if ctx is not None:
         Binder(ctx).record_written(root_names(text.strip().lstrip("@")) or ())
     return text
+
+
+def own_text(text: str, ctx: StubContext, *, styled: bool = True) -> str:
+    """*text* (with ``union_style`` applied, unless not *styled*) bound through the module's own imports.
+
+    Examples
+    --------
+    >>> own_text("Optional[int]", None)
+    'int | None'
+    """
+    return bind_own_imports(style_text(text, ctx) if styled else text, ctx)
 
 
 def type_param_names(params: Iterable[str]) -> frozenset[str]:
