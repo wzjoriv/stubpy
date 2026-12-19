@@ -11,6 +11,7 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
 from stubpy._constants import TARGET_MODULE_PREFIX, TYPING_BACKPORTS, TYPING_CANDIDATES
+from stubpy.analysis.exports import public_home
 from stubpy.analysis.origins import relative_module
 from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
@@ -166,6 +167,9 @@ def _imported(b: Binder, k: Known) -> Any:
     if origin is None or not _exported(*origin, ctx):
         return None
     target, there = origin
+    defined = getattr(sys.modules.get(target), "__dict__", {}).get(there, MISSING)
+    if defined is not MISSING:
+        target = public_home(target, there, defined, ctx.module_name)
     source = relative_module(target, ctx.module_name, "__path__" in ctx.module_namespace)
     return Binding(k.name, f"from {source} import {there}" + (f" as {k.name}" if there != k.name else ""))
 
