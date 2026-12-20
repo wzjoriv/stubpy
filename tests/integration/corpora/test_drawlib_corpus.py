@@ -1365,3 +1365,12 @@ def test_a_base_class_imported_then_deleted_stays_in_its_module(fixture, request
     root = request.getfixturevalue(fixture)[1]
     assert "class Compat(__switches):" in _stub(root, "flags/__init__.pyi")
     assert "class __switches:" in _stub(root, "flags/_base.pyi")
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_value_typed_by_an_overloaded_call_gets_each_variant(fixture, request):
+    text = one_line(_stub(request.getfixturevalue(fixture)[1], "joints.pyi"))
+    joined = "source: Node, target: Node, /, *, bend: float = 0.0, **kwargs: Any) -> Edge: ..."
+    drawn = "x1: float, y1: float, x2: float, y2: float, *, width: float = 1.0) -> Segment: ..."
+    assert f"@overload def segment({joined} @overload def segment({drawn}" in text
+    assert f"@overload def segment(self, {joined} @overload def segment(self, {drawn}" in text

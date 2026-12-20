@@ -24,6 +24,7 @@ from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
 from ._nameable import nameable_class
+from ._presets.assignments import called_value_lines
 from .annotations.source import signature_text
 from .partials import generate_partial_stub, generate_static_partial_stub, partial_annotation
 from .typetext import MemberKind, MemberType, SourceText, accept, evaluated, render_type
@@ -40,7 +41,8 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     becomes ``Incomplete``; anything else untyped returns ``""``.  A bare ``Final``
     keeps an ``= ...`` initializer, which it needs to be valid. A ``functools.partial``
     becomes a ``def`` with the parameters left open (``partial[T]`` without a
-    live module).
+    live module). ``name = helper(target)`` whose *helper* returns a class with a ``__call__`` becomes its
+    ``@overload`` variants.
 
     Parameters
     ----------
@@ -78,6 +80,9 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
                 return stub
         type_str = written_type(MemberKind.VARIABLE, partial, ctx) or None
 
+    if type_str is None and sym.ast_info is not None and getattr(sym.ast_info, "call", None) is not None and (
+            lines := called_value_lines(sym.name, sym.ast_info.value_repr, ctx)):
+        return "\n".join(lines)
     if type_str is None and (alias := _implicit_alias(sym, ctx)) is not None:
         bind_written_names(["TypeAlias"], ctx)
         return f"{sym.name}: TypeAlias = {alias}"
