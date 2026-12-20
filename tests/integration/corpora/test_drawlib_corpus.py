@@ -1309,3 +1309,50 @@ def test_star_of_a_module_without_all_reexports_its_imports_from_their_home(corp
 
 def test_untyped_value_a_package_all_lists_through_a_star_is_kept(source_only):
     assert "solid: Switch" in _stub(source_only[1], "relay/points.pyi").splitlines()
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_overload_imported_for_type_checkers_only_stays_typing_overload(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "tools/pickers.pyi")
+    assert "from typing import overload" in stub and stub.count("@overload") == 2
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_callable_attribute_bound_to_a_function_is_declared_once(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "tools/handlers.pyi")
+    assert "    press: Callable[..., None]" in stub and "    loads: Callable[[str], Any]" in stub
+    assert "def press" not in stub and "def loads" not in stub
+
+
+def test_class_rebound_by_an_import_is_not_imported_too(corpus):
+    stub = _stub(corpus[1], "tools/events.pyi")
+    assert "class Event(NamedTuple):" in stub and "import Event" not in stub
+
+
+def test_names_written_through_modules_bind_in_the_stub(corpus):
+    stub = _stub(corpus[1], "tools/panel.pyi")
+    assert "def name_of(func: types.FunctionType | types.MethodType | partial) -> str: ..." in stub
+    assert 'mode: typing.Literal["fast", "exact"] | None = None' in stub
+    assert "def wrap(target: _drawlib_elements_base.Element | list, size: int = 1) -> Element: ..." in stub
+    assert "fmt." not in stub and "def describe(func: Callback | None = None) -> str: ..." in stub
+    assert "import drawlib.tools.handlers" in stub
+
+
+def test_names_written_through_modules_bind_without_importing(source_only):
+    stub = _stub(source_only[1], "tools/panel.pyi")
+    assert "fmt." not in stub and "def describe(func: Callback | None = None) -> str: ..." in stub
+    assert "import drawlib.tools.handlers" in stub
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_all_extended_in_a_loop_reexports_the_runtime_names(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "tools/__init__.pyi")
+    assert "from .handlers import Tool as Tool" in stub and "from .pickers import Picker as Picker" in stub
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
+def test_pep695_bounds_import_their_names(corpus, source_only):
+    for _, root in (corpus, source_only):
+        text = _stub(root, f"_internal/{PEP695_MODULE}.pyi")
+        assert "from collections.abc import Callable, Hashable, Iterable, Iterator" in text
+        assert "class Keyed[K: Hashable]: ..." in text and "def keep[F: Callable[..., object]](func: F) -> F: ..." in text

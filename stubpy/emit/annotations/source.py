@@ -29,6 +29,7 @@ from ..typetext import (
     bind_written_in,
     evaluated,
     harvested_source,
+    reachable_chains,
     render_type,
     respelled,
     staged,
@@ -192,13 +193,15 @@ def aliased_type_text(text: str | None, namespace: dict[str, Any], ctx: StubCont
         bindings: dict[str, Binding] = {}
         for name, obj in objects.items():
             if obj is MISSING and name in ctx.bindings:  # written by an inlined private alias, bound in its home
-                bindings[name] = ctx.bindings[name]
+                bindings[name] = Binding(name, ctx.bindings[name].statement)  # keyed by root: ``types`` of ``types.X``
                 continue
             found = _bind(name, obj, namespace, ctx) if obj is not MISSING else _bind_unevaluated(name, namespace, ctx)
             if found is None or (not require_alias and not _written_by_stub(found, obj, ctx)):
                 return None
             bindings[name] = found
-        text = respelled(text, bindings)
+        text = reachable_chains(respelled(text, bindings), namespace, ctx)
+        if text is None:
+            return None
     return TypeText(text, stage.imports)
 
 

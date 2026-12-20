@@ -94,7 +94,7 @@ def _generate_overload_variant(sym: FunctionSymbol, group: OverloadGroup, ctx: S
     lines = _variant_decorators(sym, ctx)
     doc = sym.ast_info.docstring if sym.ast_info is not None and ctx.config.include_docstrings else None
     body = docstring_block(doc, "    ") if doc else "..."
-    lines.extend(format_def("", keyword, generic_name(sym.name, sym.ast_info), param_strs, ret_part, len(param_strs),
+    lines.extend(format_def("", keyword, generic_name(sym.name, sym.ast_info, ctx), param_strs, ret_part, len(param_strs),
                             body))
     return "\n".join(lines)
 

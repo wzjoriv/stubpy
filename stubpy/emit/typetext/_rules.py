@@ -115,6 +115,8 @@ def _defined_here(b: Binder, k: Known) -> Any:
         stmt = ctx.import_map.get(k.name)
         if stmt is None and here is MISSING:
             return None
+        if stmt is None and _star_only(k.name, ctx):
+            return NEXT  # a star import binds only what the other stub exports: import the name itself
         return Binding(k.name, stmt if stmt is not None and not stmt.endswith("*") else None)
     return NEXT
 
@@ -228,6 +230,14 @@ def _static_here(name: str, there: SourceModule, ctx: StubContext) -> bool | str
     if there.name == here.name or home is None or home == _home(name, here) or not _identifiers(home):
         return True
     return home
+
+
+def _star_only(name: str, ctx: StubContext) -> bool:
+    """True when the module's source binds *name* only through a star import."""
+    from ._static_names import _local_names
+
+    here = ctx.source_module
+    return "*" in ctx.import_map and here is not None and name not in _local_names(here)
 
 
 def _ctx(b: Binder) -> StubContext:

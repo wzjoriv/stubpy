@@ -230,3 +230,25 @@ def test_unbuilt_pyx_stub_gets_property_and_method_types(tmp_path):
     assert "def width(self) -> int: ..." in text
     assert "def pixels(self) -> numpy.typing.NDArray[numpy.uint8]: ..." in text
     assert "def count(n: int, flag: bool = False) -> int | None: ..." in text
+
+
+def test_name_bound_by_a_star_import_from_outside_the_run_is_imported_by_name(tmp_path):
+    """A type checker without a stub for the starred package sees none of its names: import each one used."""
+    root = write_tree(tmp_path, {
+        "vendor_star/__init__.py": "from vendor_star.tree import Listener, Walker\n",
+        "vendor_star/tree.py": "class Listener: ...\nclass Walker: ...\n",
+        "gen_star/__init__.py": "",
+        "gen_star/parser.py": textwrap.dedent('''\
+            from vendor_star import *
+
+
+            class Parser:
+                class RuleContext:
+                    def enter(self, listener: Listener) -> None:
+                        pass
+        '''),
+    })
+    result = stubpy.render(root / "gen_star" / "parser.py")
+    assert result.ok, result.diagnostics
+    assert "from vendor_star import Listener" in result.text
+    assert "listener: Listener" in result.text

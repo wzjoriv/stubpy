@@ -11,6 +11,7 @@ from typing import Any, Literal
 from stubpy.state.context import StubContext
 
 from ._binder import MISSING, Binder
+from ._chains import reachable_chains
 from ._modern import modern_type_text
 from ._scope import qualify_shadowed
 from ._source_names import bind_own_imports, binds_in_stub, root_names
@@ -169,7 +170,8 @@ def _unbound(source: SourceText, ctx: StubContext) -> TypeText | None:
         return None
     with staged(ctx) as stage:
         bind_own_imports(text, ctx)
-    return stage.result(text)
+        reached = reachable_chains(text, ctx.module_namespace or None, ctx)
+    return stage.result(reached) if reached is not None else None
 
 
 def _runtime(annotation: Any, ctx: StubContext) -> TypeText:

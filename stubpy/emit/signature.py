@@ -11,8 +11,10 @@ from typing import Any
 from stubpy._constants import KW_ONLY, POS_KW, POS_ONLY, UNINFORMATIVE_DEFAULT_TYPES, VAR_POS
 from stubpy.emit._constants import KW_SEP_NAME, POS_SEP_NAME
 from stubpy.resolve import ParamWithHints
+from stubpy.state.context import StubContext
 
 from .annotations.defaults import NonLiteralDefault
+from .typetext import bind_written_name
 
 
 def insert_kw_separator(params_with_hints: list[ParamWithHints]) -> list[ParamWithHints]:
@@ -166,7 +168,7 @@ def structural_return(info: Any) -> str:
     return getattr(info, "structural_return", None) or ""
 
 
-def generic_name(name: str, info: object) -> str:
+def generic_name(name: str, info: object, ctx: StubContext | None = None) -> str:
     """Return *name* with its PEP 695 type parameters when the source declares any.
 
     Parameters
@@ -175,6 +177,8 @@ def generic_name(name: str, info: object) -> str:
         The function or class name.
     info : object
         The AST info, whose ``type_params`` list is read.
+    ctx : StubContext, optional
+        The stub being written, which imports the names of the parameters' bounds and defaults.
 
     Returns
     -------
@@ -190,7 +194,12 @@ def generic_name(name: str, info: object) -> str:
     'first'
     """
     params = getattr(info, "type_params", None)
-    return f"{name}[{', '.join(params)}]" if params else name
+    if not params:
+        return name
+    for param in params:
+        for part in param.replace("=", ":").split(":")[1:]:  # ``T: Bound = Default``
+            bind_written_name(part.strip(), ctx)
+    return f"{name}[{', '.join(params)}]"
 
 
 def receiver_text(name: str, annotation: str) -> str:

@@ -1,12 +1,12 @@
 """PEP 695 spellings of shared aliases. Imported only on Python 3.12+."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Hashable, Iterable, Iterator
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ._typing import ElementId
 
-__all__ = ["Index", "Matrix6", "Pair", "Slot", "Stack", "Table", "first", "last", "zipped"]
+__all__ = ["Index", "Keyed", "Matrix6", "Pair", "Slot", "Stack", "Table", "first", "keep", "last", "zipped"]
 
 type Pair[T] = tuple[T, T]
 type Matrix6 = tuple[float, float, float, float, float, float]
@@ -67,6 +67,15 @@ def zipped[A, B](keys: list[A], values: list[B]) -> dict[A, B]:
 
 # Its value names a type-checking-only import, so reading the live value raises NameError.
 type Index = dict[str, ElementId]
+
+
+class Keyed[K: Hashable]:
+    """A class whose parameter bound names an import nothing else in the module uses."""
+
+
+def keep[F: Callable[..., object]](func: F) -> F:
+    """A decorator whose parameter bound is the only use of ``Callable``."""
+    return func
 
 
 import sys  # noqa: E402
