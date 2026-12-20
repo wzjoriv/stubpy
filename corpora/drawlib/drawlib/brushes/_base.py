@@ -1,7 +1,7 @@
-"""Base brushes: one typed, one documented in its docstring, one generic."""
+"""Base brushes: one typed, one documented in its docstring, one generic, one overloaded."""
 from __future__ import annotations
 
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, overload
 
 from ..color import Color
 
@@ -53,3 +53,16 @@ class Stamp(Generic[T]):
     def imprint_all(self, values: list[T]) -> list[T]:
         """Print each value."""
         return values
+
+
+class Nozzle:
+    """A brush whose spray is overloaded on its argument."""
+
+    @overload
+    def spray(self, mist: int) -> int: ...
+
+    @overload
+    def spray(self, mist: str) -> str: ...
+
+    def spray(self, mist: int | str) -> int | str:
+        return mist

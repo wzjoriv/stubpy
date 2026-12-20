@@ -73,6 +73,8 @@ def live_inherited(cls: type, name: str, ctx: StubContext) -> Inherited | None:
 
     def find(param: inspect.Parameter | None) -> TypeText | None:
         for base, fn in _live_bases(cls, name):
+            if _overloaded(fn):
+                return None
             sig = signature_of(fn)
             if sig is None:
                 continue
@@ -103,6 +105,11 @@ def _live_bases(cls: type, name: str) -> Iterator[tuple[type, Any]]:
         fn = unwrap_callable(unwrap_descriptor(vars(base)[name]))
         if inspect.isfunction(fn):
             yield base, fn
+
+
+def _overloaded(fn: Any) -> bool:
+    get_overloads = getattr(typing, "get_overloads", None)
+    return get_overloads is not None and bool(get_overloads(fn))
 
 
 def _live_documented(fn: Any, param: inspect.Parameter | None, ctx: StubContext) -> TypeText | None:
@@ -159,10 +166,12 @@ def static_inherited(minfo: FunctionInfo, owner: ClassInfo | None, ctx: StubCont
     for klass in static_mro(resolver, cref)[1:]:
         found = method_ref(klass, minfo.name) if isinstance(klass, ClassRef) else None
         if found is not None:
-            bases.append((klass, found.info))
+            bases.append((klass, found.info, bool(found.overloads)))
 
     def find(param: inspect.Parameter | None) -> TypeText | None:
-        for klass, info in bases:
+        for klass, info, overloaded in bases:
+            if overloaded:
+                return None
             if param is None:
                 text = info.raw_return_annotation
             else:

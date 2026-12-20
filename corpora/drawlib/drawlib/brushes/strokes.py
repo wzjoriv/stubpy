@@ -1,7 +1,7 @@
 """Overrides that leave out their types."""
 from __future__ import annotations
 
-from ._base import Brush, DocBrush, Stamp
+from ._base import Brush, DocBrush, Nozzle, Stamp
 
 
 class Pen(Brush):
@@ -50,3 +50,10 @@ class SealStamp(Stamp[int]):
 
     def imprint_all(self, values):
         return values
+
+
+class FineNozzle(Nozzle):
+    """An untyped override of an overloaded base, which gives no single signature to take."""
+
+    def spray(self, mist):
+        return mist
