@@ -539,6 +539,9 @@
 <span class="sd">        ``__all__.remove(...)``); only the runtime ``__all__`` is then trustworthy.</span>
 <span class="sd">    imports : list of ImportInfo</span>
 <span class="sd">        Top-level imports, in source order.</span>
+<span class="sd">    deleted_imports : list of ImportInfo</span>
+<span class="sd">        Imports a later top-level ``del`` removes: not part of the module, but what it read from them (a base</span>
+<span class="sd">        class) still has to exist in the imported module's stub.</span>
 <span class="sd">    skip_file : bool</span>
 <span class="sd">        ``True`` when the file starts with a ``# stubpy: ignore`` directive.</span>
 <span class="sd">    type_checking_lines : list of tuple of int</span>
@@ -559,6 +562,7 @@
     <span class="n">all_spliced</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">all_dynamic</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">imports</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ImportInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">deleted_imports</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ImportInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">skip_file</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">type_checking_lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
 
