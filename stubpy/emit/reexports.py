@@ -12,6 +12,8 @@ from stubpy._names import hidden
 from stubpy.analysis.exports import public_home, star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ImportInfo
 from stubpy.analysis.origins import origin_of, relative_module
+from stubpy.resolve.static import origin
+from stubpy.resolve.static import public_home as static_public_home
 from stubpy.state.context import StubContext
 
 
@@ -142,6 +144,8 @@ def _star_names(imp: ImportInfo, defined: set[str], ctx: StubContext) -> list[st
 def _star_line(module: str, name: str, public: bool, ctx: StubContext, is_package: bool) -> str:
     """The re-export of *name*, which ``from module import *`` binds: from *module*, or from where it is defined
     when *module* (without ``__all__``, so its stub does not re-export its own imports) only imports it."""
+    if public and not ctx.module_namespace:
+        return _static_star_line(module, name, ctx, is_package) or f"from {module} import {name} as {name}"
     star = _resolved(module, ctx, is_package) if public and ctx.module_namespace else None
     value = getattr(sys.modules.get(star or ""), name, None)
     if isinstance(value, types.ModuleType) and value.__name__ != f"{star}.{name}" and _identifiers(value.__name__):
@@ -155,6 +159,37 @@ def _star_line(module: str, name: str, public: bool, ctx: StubContext, is_packag
     if any(p.startswith("_") for p in home.split(".")):
         home = public_home(home, there, getattr(sys.modules.get(home), there, None))
     return f"from {relative_module(home, ctx.module_name, is_package)} import {there} as {name}"
+
+
+def _static_star_line(module: str, name: str, ctx: StubContext, is_package: bool) -> str | None:
+    """:func:`_star_line` from source only: *name* that *module* only imports, from where it is defined."""
+    index, current = ctx.source_index, getattr(ctx, "source_module", None)
+    star = index.import_from(current, module) if index is not None and current is not None else None
+    if star is None or star.path == current.path:
+        return None
+    imp = next((i for i in reversed(star.symbols.imports)
+                if i.local == name and i.name != "*" and not i.branch), None)
+    if imp is None:
+        return None
+    if imp.module is None:
+        return f"import {imp.name} as {name}" if _identifiers(imp.name) else None
+    defining = origin(index, star, name)
+    if defining is not None and defining.name != star.name:
+        home = defining.name
+        if any(p.startswith("_") for p in home.split(".")):
+            home = static_public_home(index, defining, imp.name, ctx.module_name)
+    else:
+        home = _resolved_from(imp.module, star.package)
+    if home is None or not _identifiers(home):
+        return None
+    return f"from {relative_module(home, ctx.module_name, is_package)} import {imp.name} as {name}"
+
+
+def _resolved_from(module: str, package: str) -> str | None:
+    try:
+        return importlib.util.resolve_name(module, package) if module.startswith(".") else module
+    except (ImportError, ValueError):
+        return None
 
 
 def _identifiers(dotted: str) -> bool:
