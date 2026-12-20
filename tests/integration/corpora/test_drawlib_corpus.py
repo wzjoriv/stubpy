@@ -1300,10 +1300,12 @@ def test_value_of_a_generic_decorator_factory_keeps_no_unsolved_type_variables(c
     assert "held: Incomplete" in text and "Callable[P, R]" not in text
 
 
-def test_star_of_a_module_without_all_reexports_its_imports_from_their_home(corpus):
-    lines = _stub(corpus[1], "relay/__init__.pyi").splitlines()
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_star_of_a_module_without_all_reexports_its_imports_from_their_home(fixture, request):
+    lines = _stub(request.getfixturevalue(fixture)[1], "relay/__init__.pyi").splitlines()
     assert "from .base import Lamp as Lamp" in lines
-    assert "from .points import Switch as Switch, flip as flip" in lines
+    assert any(ln.endswith("points import Switch as Switch, flip as flip") for ln in lines)
+    assert not any(ln.startswith("from .base import") and "Switch" in ln for ln in lines)
     assert "import copy as copy" in lines and "from functools import reduce as reduce" in lines
 
 
