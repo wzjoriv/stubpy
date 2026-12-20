@@ -146,6 +146,7 @@ class ASTHarvester(ast.NodeVisitor):
         r.functions = [f for f in r.functions if f.name not in names]
         r.variables = [v for v in r.variables if v.name not in names]
         r.typevar_decls = [t for t in r.typevar_decls if t.name not in names]
+        r.deleted_imports += [i for i in r.imports if i.local in names]
         r.imports = [i for i in r.imports if i.local not in names]
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
