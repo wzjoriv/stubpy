@@ -210,7 +210,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
     if info is not None and info.type_params:
         bases = [b for b in bases if not b.startswith("Generic[")]
     base_str = f"({', '.join(bases)})" if bases else ""
-    lines.append(f"class {generic_name(cls.__name__, info)}{base_str}:")
+    lines.append(f"class {generic_name(cls.__name__, info, ctx)}{base_str}:")
 
     own_annotations: dict = get_own_annotations(cls)
     skip = branched_names(info)
@@ -247,7 +247,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
 
     fields = {line.strip().split(":", 1)[0] for line in field_lines if ":" in line and not line.strip().startswith("@")}
     skip = skip | set(presets)  # written from source, overloads included; the runtime sees the bound target
-    method_stubs = _method_stubs(cls, info, is_dc, ctx, skip | {n for n in fields if _is_property(cls, n)})
+    method_stubs = _method_stubs(cls, info, is_dc, ctx, skip | {n for n in fields if n in own_annotations or _is_property(cls, n)})
     if info is not None and not is_enum(cls):
         extra_fields, extra_methods = _declared_only(cls, info, fields | skip | set(own_annotations), ctx)
         field_lines.extend(extra_fields)

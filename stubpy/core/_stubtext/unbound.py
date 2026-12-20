@@ -166,6 +166,9 @@ def _edits(tree: ast.Module, bound: set[str]) -> tuple[list[_Edit], set[str]]:
             edits.append(_Edit(*_span(expr), text))
 
     for node in ast.walk(tree):
+        for param in getattr(node, "type_params", None) or ():
+            types(getattr(param, "bound", None))
+            types(getattr(param, "default_value", None))
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             a = node.args
             for arg in [*a.posonlyargs, *a.args, *a.kwonlyargs, a.vararg, a.kwarg]:

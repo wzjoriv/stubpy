@@ -128,15 +128,32 @@ class Binder:
         """The statement binding *name* in the stub: the source's own import, else stubpy's supplied home."""
         ctx = self.ctx
         assert ctx is not None
-        table = ctx.symbol_table
-        if table is not None and type(table.get(name)).__name__ in _STUB_DEFINED:
+        if self._stub_defines(name):
             return None  # the stub defines it (an import of the same name would be a redefinition)
         stmt = self._source_statement(name)
         if stmt is not None:
             return stmt
-        if name in _SUPPLIED_HOMES and not _defined_here(name, ctx):
+        if name in _SUPPLIED_HOMES and (self._standard_import(name) or not _defined_here(name, ctx)):
             return f"from {_SUPPLIED_HOMES[name]} import {name}"
         return None
+
+    def _stub_defines(self, name: str) -> bool:
+        table = self.ctx.symbol_table if self.ctx is not None else None
+        return table is not None and type(table.get(name)).__name__ in _STUB_DEFINED
+
+    def _source_defines(self, name: str) -> bool:
+        """True when the stub writes a ``class`` / ``def`` *name* from this module's own source, outside any branch."""
+        table = self.ctx.symbol_table if self.ctx is not None else None
+        sym = table.get(name) if table is not None else None
+        info = getattr(sym, "ast_info", None)
+        return type(sym).__name__ in _STUB_DEFINED and info is not None and not getattr(info, "branch", ())
+
+    def _standard_import(self, name: str) -> bool:
+        """True when the source imports *name* from a standard home (a ``TYPE_CHECKING`` one included), so its
+        type is that home's whatever the runtime binds."""
+        stmt = self.ctx.import_map.get(name, "") if self.ctx is not None else ""
+        parts = stmt.split()
+        return len(parts) > 1 and parts[0] == "from" and parts[1].split(".")[0] in _STANDARD_HOMES
 
     def _source_statement(self, name: str) -> str | None:
         """The source's own import of *name*, past re-exporting modules; ``None`` for a star import, or for a
@@ -161,6 +178,8 @@ class Binder:
         log = STAGE_LOG.get()
         if log is not None and log[0] is ctx:
             log[1].append((root, binding, overwrite))
+        if ctx is not None and binding.statement is not None and self._source_defines(root):
+            return  # the stub's own def binds it; an import too would be a redefinition
         if ctx is not None and not overwrite and binding.statement is not None:
             source = self._source_statement(root)
             if source is not None:  # the source's own binding beats a fallback
@@ -204,6 +223,9 @@ class Binder:
             return Binding(name) if name is not None else None
         if not isinstance(qualname, str) or not isinstance(module, str) or "<" in qualname:
             return None
+        own = getattr(obj, "__module__", None)
+        if module != own and isinstance(own, str) and not _home_exports(module, qualname.split(".")[0], ctx):
+            module = own  # the public module binds it at run time, but its stub does not re-export it
         from ._rules import Known, walk
 
         return walk(self, Known(qualname.split(".")[0], obj, qualname=qualname, home=module))
@@ -256,8 +278,33 @@ class Binder:
             current, package = (here.name, here.is_package) if here is not None else (
                 ctx.module_name, "__path__" in ctx.module_namespace)
             source = relative_module(parent, current, package)
-            return Binding(f"{tail}.{qualname}", f"from {source} import {tail}")
-        return Binding(f"{tail}.{qualname}", f"import {tail}")
+            stmt = f"from {source} import {tail}"
+        else:
+            stmt = f"import {tail}"
+        if self._taken(tail, stmt, module):
+            alias = "_" + module.replace(".", "_")
+            return Binding(f"{alias}.{qualname}", f"import {module} as {alias}")
+        return Binding(f"{tail}.{qualname}", stmt)
+
+    def _taken(self, root: str, stmt: str, module: str) -> bool:
+        """True when the stub already binds *root* to something other than *module* (imported by *stmt*)."""
+        ctx = self.ctx
+        assert ctx is not None
+        bound = ctx.extra_imports.get(root) or ctx.import_map.get(root)
+        if bound is not None and bound != stmt:
+            return True
+        here = ctx.module_namespace.get(root, MISSING) if ctx.module_namespace else MISSING
+        if here is not MISSING and getattr(here, "__name__", None) != module:
+            return True
+        return self._stub_defines(root)
+
+
+def _home_exports(module: str, name: str, ctx: StubContext) -> bool:
+    """False when *module* is a module of the run whose stub will not bind *name* for importers."""
+    from ._chains import exports
+
+    loaded = sys.modules.get(module)
+    return loaded is None or exports(loaded, name, ctx) is not False
 
 
 def _from_import(stmt: str | None) -> tuple[str, str] | None:

@@ -185,5 +185,5 @@ def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
     if doc is not None:
         body = docstring_block(doc, "    ")
     return "\n".join(decorators + format_def(
-        "", keyword, generic_name(sym.name, sym.ast_info), param_strs, ret_part, len(param_strs), body,
+        "", keyword, generic_name(sym.name, sym.ast_info, ctx), param_strs, ret_part, len(param_strs), body,
         type_ignore=sym.ast_info.type_ignore if sym.ast_info is not None else None))

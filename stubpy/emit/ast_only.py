@@ -143,7 +143,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
         body = docstring_block(doc, indent + "    ")
 
     n_params = len(param_strs) - len(self_prefix)
-    lines.extend(format_def(indent, keyword, generic_name(minfo.name, minfo), param_strs, ret_part, n_params, body,
+    lines.extend(format_def(indent, keyword, generic_name(minfo.name, minfo, ctx), param_strs, ret_part, n_params, body,
                             type_ignore=minfo.type_ignore))
     return lines
 
@@ -391,7 +391,7 @@ def _class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str) -> str:
     bases = [b for b in (_stub_base(b, ctx) for b in ci.bases) if b is not None]
     base_str = f"({', '.join(bases)})" if bases else ""
     lines: list[str] = [f"{indent}@{bind_written_name(d, ctx)}" for d in stub_decorators(ci.decorators)]
-    lines.append(f"{indent}class {generic_name(ci.name, ci)}{base_str}:")
+    lines.append(f"{indent}class {generic_name(ci.name, ci, ctx)}{base_str}:")
     inner = indent + "    "
 
     body = attribute_lines(ci, ctx, inner)

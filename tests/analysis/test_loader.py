@@ -133,6 +133,23 @@ class TestModuleLoader:
             with pytest.raises(ModuleLoadError, match="ldpkg_bad failed to import: ValueError: nope"):
                 loader.load(pkg / "m.py")
 
+    def test_a_build_of_the_file_itself_is_not_a_replacement(self, tmp_path, monkeypatch):
+        """A mypyc package imports each module from its ``.pyd`` beside the ``.py``: the source is stubbed."""
+        import types
+
+        from stubpy.analysis.loader import ModuleLoader
+        pkg = tmp_path / "ldpkg_mypyc"
+        pkg.mkdir()
+        (pkg / "__init__.py").write_text("")
+        (pkg / "m.py").write_text("X = 1\n")
+        built = types.ModuleType("ldpkg_mypyc.m")
+        built.__file__ = str(pkg / "m.cp311-win_amd64.pyd")
+        monkeypatch.setattr(ModuleLoader, "_import_dotted", lambda self, path, target: built)
+        with ModuleLoader(pkg) as loader:
+            loaded = loader.load(pkg / "m.py")
+            assert loader.replacement(pkg / "m.py") is None
+            assert loaded.module.X == 1
+
 
 def test_a_rewrite_with_the_same_size_and_mtime_is_read_afresh(tmp_path):
     import os

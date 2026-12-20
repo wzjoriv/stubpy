@@ -82,7 +82,10 @@ class ImportSet:
 
     def lines(self) -> list[str]:
         """Return the plain imports, then one sorted line per module in the module order above."""
-        plain = sorted({_plain(e) for e in self._entries.values() if e.module is None}, key=_plain_key)
+        dotted = {e.name.split(".")[0] for e in self._entries.values() if e.module is None and "." in e.name
+                  and not e.asname}  # ``import pkg.sub`` binds ``pkg`` too
+        plain = sorted({_plain(e) for e in self._entries.values() if e.module is None
+                        and (e.asname or "." in e.name or e.name not in dotted)}, key=_plain_key)
         grouped: dict[str, set[str]] = {}
         for e in self._entries.values():
             if e.module is not None:

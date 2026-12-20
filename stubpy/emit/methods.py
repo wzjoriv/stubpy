@@ -388,6 +388,6 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     if doc is not None:
         body = docstring_block(doc, indent + "    ")
     n_params = len(param_strs) - len(self_prefix)
-    lines.extend(format_def(indent, keyword, generic_name(method_name, method_info), param_strs, ret_part, n_params, body,
+    lines.extend(format_def(indent, keyword, generic_name(method_name, method_info, ctx), param_strs, ret_part, n_params, body,
                             type_ignore=_type_ignore(cls, method_name, method_info)))
     return "\n".join(lines)
