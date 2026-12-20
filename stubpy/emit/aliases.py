@@ -126,7 +126,7 @@ def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
         return ""
     home = ctx.module_namespace or None
     runtime = sym.live_obj if home is not None and sym.live_obj is not None else MISSING
-    if isinstance(runtime, str) or getattr(runtime, "__value__", MISSING) is not MISSING:
+    if isinstance(runtime, str) or type(runtime).__name__ == "TypeAliasType":
         runtime = MISSING  # a string alias value or a ``type`` statement: its text is the value
     member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home), runtime=runtime,
                         fallback=SourceText(text))
