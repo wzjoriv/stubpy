@@ -257,6 +257,17 @@ class ASTHarvester(ast.NodeVisitor):
         elif isinstance(node.value, ast.Call) and getattr(node.value.func, "id", None) in self._all_mutators:
             self._extend_all(None)  # numpy's extend_all(module) appends to the global __all__
 
+    def visit_For(self, node: ast.For) -> None:
+        """A loop that touches ``__all__`` (``for m in mods: __all__.extend(m.__all__)``) makes it dynamic.
+
+        Parameters
+        ----------
+        node : ast.For
+            The loop.
+        """
+        if any(isinstance(n, ast.Name) and n.id == "__all__" for n in ast.walk(node)):
+            self._extend_all(None)
+
     def _extend_all(self, extra: tuple[list[str], list[str]] | None) -> None:
         """Add *extra* to ``__all__``, or mark it dynamic when the change could not be read."""
         if self.result.all_exports is None:

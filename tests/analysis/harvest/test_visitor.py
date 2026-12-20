@@ -263,6 +263,10 @@ class TestAllExports:
         syms = ast_harvest('__all__ = []')
         assert syms.all_exports == []
 
+    def test_all_extended_in_a_loop_is_dynamic(self):
+        syms = ast_harvest('__all__ = ["f"]\nfor m in (a, b):\n    __all__.extend(m.__all__)\n')
+        assert syms.all_dynamic
+
 
 class TestIfTypechecking:
     def test_if_type_checking_visited(self):

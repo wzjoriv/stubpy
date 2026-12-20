@@ -159,21 +159,26 @@ def bind_names(names: list[str], there: SourceModule, ctx: StubContext, *, liste
     return True
 
 
+def bound_text(text: str, there: SourceModule, ctx: StubContext) -> str | None:
+    """*text*, written in *there*, spelled as it binds in the caller's stub with its imports recorded, else ``None``."""
+    names = names_in(text)
+    found = name_bindings(names, there, ctx) if names is not None else None
+    if found is None:
+        return None
+    binder = Binder(ctx)
+    for binding in found.values():
+        binder.record(binding)
+    return respelled(text, found)
+
+
 def bind_foreign(p: inspect.Parameter, h: dict, ctx: StubContext) -> ParamWithHints:
     """Make a parameter written in another module valid in this stub: import its names or drop them."""
     there = h.module if isinstance(h, SourceHints) else None
     if there is None or there is ctx.source_module:
         return p, h
     if isinstance(p.annotation, str):
-        names = names_in(p.annotation)
-        found = name_bindings(names, there, ctx) if names is not None else None
-        if found is None:
-            p = p.replace(annotation=inspect.Parameter.empty)
-        else:
-            binder = Binder(ctx)
-            for binding in found.values():
-                binder.record(binding)
-            p = p.replace(annotation=respelled(p.annotation, found))
+        text = bound_text(p.annotation, there, ctx)
+        p = p.replace(annotation=inspect.Parameter.empty if text is None else text)
     if isinstance(p.default, NonLiteralDefault) and repr(p.default) != "...":
         names = names_in(repr(p.default))
         if names is None or not bind_names(names, there, ctx, listed=True):

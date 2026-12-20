@@ -30,11 +30,17 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
         current = index.module_at(path)
         if current is None:
             continue
+        listed = set(current.symbols.all_exports or ())
         for imp in current.symbols.imports:
-            if imp.module is None or imp.name == "*":
+            if imp.module is None or imp.name == "*" and not listed:
                 continue
             there = index.import_path(current, imp.module)
-            if there in wanted and there != path and index.harvested(there) is not None:
+            symbols = index.harvested(there) if there in wanted and there != path else None
+            if symbols is None:
+                continue
+            if imp.name != "*":
                 found.setdefault(there, set()).add(imp.name)
+            elif names := listed & {v.name for v in symbols.variables}:
+                found.setdefault(there, set()).update(names)  # re-exported by the star, listed in __all__
     index.requested = found
     return found

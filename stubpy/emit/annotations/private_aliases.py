@@ -118,14 +118,27 @@ def _value_text(obj: Any, module: str, ctx: StubContext) -> str:
     return accept(found, ctx) or ""
 
 
+class _Substitute(ast.NodeTransformer):
+    """Replace the type variables of an alias value, by name, with the arguments it is given."""
+
+    def __init__(self, args: dict[str, ast.expr]) -> None:
+        self.args = args
+
+    def visit_Name(self, node: ast.Name) -> ast.expr:
+        return self.args.get(node.id, node)
+
+
 class _Inliner(ast.NodeTransformer):
     """Replace names of private aliases with their rendered values, noting whether any changed."""
 
     def __init__(self, namespace: dict[str, Any], ctx: StubContext) -> None:
         self.namespace, self.ctx, self.changed = namespace, ctx, False
 
-    def _swap(self, node: ast.expr) -> ast.expr:
+    def _swap(self, node: ast.expr, args: list[ast.expr] | None = None) -> ast.expr:
         obj, module = _private_value(node, self.namespace, self.ctx)
+        params = getattr(obj, "__parameters__", ()) if obj is not _MISSING else ()
+        if args is not None and len(args) != len(params):
+            return node
         text = _value_text(obj, module, self.ctx) if obj is not _MISSING else ""
         try:
             value = ast.parse(text, mode="eval").body if text else None
@@ -133,11 +146,26 @@ class _Inliner(ast.NodeTransformer):
             value = None
         if value is None:
             return node
+        if args is not None:
+            value = _Substitute({getattr(p, "__name__", ""): a for p, a in zip(params, args, strict=True)}).visit(value)
         self.changed = True
         return value
 
     def visit_Name(self, node: ast.Name) -> ast.expr:
         return self._swap(node)
+
+    def visit_Subscript(self, node: ast.Subscript) -> ast.expr:
+        """A generic alias given arguments is inlined with them in place of its type variables."""
+        node.slice = self.visit(node.slice)
+        if isinstance(node.value, (ast.Name, ast.Attribute)):
+            args = list(node.slice.elts) if isinstance(node.slice, ast.Tuple) else [node.slice]
+            swapped = self._swap(node.value, args)
+            if swapped is not node.value:
+                return swapped
+            if _private_value(node.value, self.namespace, self.ctx)[0] is not _MISSING:
+                return node
+        node.value = self.visit(node.value)
+        return node
 
     def visit_Attribute(self, node: ast.Attribute) -> ast.expr:
         swapped = self._swap(node)

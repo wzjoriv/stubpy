@@ -3,13 +3,15 @@ Re-exported imports: the ``from .x import Name as Name`` lines of a module's pub
 """
 from __future__ import annotations
 
+import importlib.util
 import sys
+import types
 
 from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy._names import hidden
-from stubpy.analysis.exports import star_bound_names
+from stubpy.analysis.exports import public_home, star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ImportInfo
-from stubpy.analysis.origins import relative_module
+from stubpy.analysis.origins import origin_of, relative_module
 from stubpy.state.context import StubContext
 
 
@@ -85,27 +87,29 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
     defined = _defined_names(ast_symbols, ctx)
     lines: list[str] = []
     seen: set[str] = set()
-    last_binding = {imp.local: i for i, imp in enumerate(ast_symbols.imports)
-                    if imp.name != "*" and imp.module != "__future__" and not imp.branch}
+    starred_at = {i: _star_names(imp, defined, ctx) for i, imp in enumerate(ast_symbols.imports)
+                  if imp.name == "*" and imp.module != "__future__" and not imp.branch}
+    last_binding: dict[str, int] = {}
+    for i, imp in enumerate(ast_symbols.imports):
+        if imp.module != "__future__" and not imp.branch:
+            last_binding.update(dict.fromkeys(starred_at.get(i) or () if imp.name == "*" else [imp.local], i))
     for i, imp in enumerate(ast_symbols.imports):
         if imp.module == "__future__" or imp.branch:
             continue
         if imp.name != "*" and last_binding[imp.local] != i:
             continue
         if imp.name == "*":
-            names = ctx.star_exports.get(imp.module or "")
-            public = ctx.star_public.get(imp.module or "")
-            if names is None and public is not None and defined.intersection(public):
-                names = public  # the stub redefines some of them: name the rest instead of a star
+            names = starred_at[i]
             if names is None:
                 line = f"from {imp.module} import *"
             else:
+                public = names is ctx.star_public.get(imp.module or "")
                 for name in names:
-                    if name in defined or name in seen or name.startswith("__"):
+                    if name in defined or name in seen or name.startswith("__") or last_binding[name] != i:
                         continue
                     seen.add(name)
                     if ctx.all_exports is None or not ctx.config.respect_all or name in ctx.all_exports:
-                        lines.append(f"from {imp.module} import {name} as {name}")
+                        lines.append(_star_line(imp.module or "", name, public, ctx, is_package))
                 continue
         elif imp.local in defined or imp.local in seen or not _is_exported(imp, ctx, is_package):
             continue
@@ -124,6 +128,57 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
         if line is not None and line not in lines:
             lines.append(line)
     return lines
+
+
+def _star_names(imp: ImportInfo, defined: set[str], ctx: StubContext) -> list[str] | None:
+    """The names ``from m import *`` is written out as, or ``None`` to keep the star."""
+    names = ctx.star_exports.get(imp.module or "")
+    public = ctx.star_public.get(imp.module or "")
+    if names is None and public is not None and defined.intersection(public):
+        names = public  # the stub redefines some of them: name the rest instead of a star
+    return names
+
+
+def _star_line(module: str, name: str, public: bool, ctx: StubContext, is_package: bool) -> str:
+    """The re-export of *name*, which ``from module import *`` binds: from *module*, or from where it is defined
+    when *module* (without ``__all__``, so its stub does not re-export its own imports) only imports it."""
+    star = _resolved(module, ctx, is_package) if public and ctx.module_namespace else None
+    value = getattr(sys.modules.get(star or ""), name, None)
+    if isinstance(value, types.ModuleType) and value.__name__ != f"{star}.{name}" and _identifiers(value.__name__):
+        return f"import {value.__name__} as {name}"
+    origin = origin_of(star, name) if star is not None else None
+    if star is not None and (origin is None or origin[0] == star):
+        origin = _defined_at(star, name)  # bound by a star import of its own, or defined there
+    if origin is None or origin[0] == star or origin[0].startswith(TARGET_MODULE_PREFIX) or not _identifiers(origin[0]):
+        return f"from {module} import {name} as {name}"
+    home, there = origin
+    if any(p.startswith("_") for p in home.split(".")):
+        home = public_home(home, there, getattr(sys.modules.get(home), there, None))
+    return f"from {relative_module(home, ctx.module_name, is_package)} import {there} as {name}"
+
+
+def _identifiers(dotted: str) -> bool:
+    return all(p.isidentifier() for p in dotted.split("."))
+
+
+def _defined_at(module: str, name: str) -> tuple[str, str] | None:
+    """``(home, name)`` for a class or function *module* binds by a star import, from its ``__module__``."""
+    obj = getattr(sys.modules.get(module), name, None)
+    home = getattr(obj, "__module__", None)
+    if obj is None or not isinstance(home, str) or getattr(sys.modules.get(home), name, None) is not obj:
+        return None
+    return home, name
+
+
+def _resolved(module: str, ctx: StubContext, is_package: bool) -> str | None:
+    """The absolute name of *module*, as the module being written imports it."""
+    if not module.startswith("."):
+        return module
+    package = ctx.module_name if is_package else ctx.module_name.rpartition(".")[0]
+    try:
+        return importlib.util.resolve_name(module, package)
+    except (ImportError, ValueError):
+        return None
 
 
 def _runtime_reexport(name: str, ctx: StubContext, is_package: bool) -> str | None:
