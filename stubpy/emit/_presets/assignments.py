@@ -1,5 +1,6 @@
 """
-Class attributes assigned ``helper(target)`` where *helper* builds a ParamSpec descriptor, or ``staticmethod(fn)``,
+Class attributes and module values assigned ``helper(target)`` where *helper* builds a ParamSpec descriptor or a
+callable with an overloaded ``__call__``, or ``staticmethod(fn)``,
 stubbed as methods.
 """
 from __future__ import annotations
@@ -174,9 +175,11 @@ def _foreign(raw: RawParam, there: SourceModule, ctx: StubContext) -> RawParam:
     return dataclasses.replace(raw, annotation_str=ann, default_repr=default)
 
 
-def _variants(target: object, ctx: StubContext) -> tuple[list[FunctionInfo], int, str | None] | None:
+def _variants(target: object, ctx: StubContext, written: str | None = None
+              ) -> tuple[list[FunctionInfo], int, str | None] | None:
     """The signatures a call of *target* has (each ``@overload``, else the implementation), how many leading
-    parameters the call itself fills (``self`` of a class's ``__init__``), and the return of a class target."""
+    parameters the call itself fills (``self`` of a class's ``__init__``), and the return of a class target: as
+    *written* in the stubbed module when it binds there, else by its name in its own module."""
     if isinstance(target, FuncRef) and target.owner is None:
         return target.overloads or [target.info], 0, None
     if not isinstance(target, ClassRef):
@@ -184,17 +187,18 @@ def _variants(target: object, ctx: StubContext) -> tuple[list[FunctionInfo], int
     init = resolver_of(ctx.source_index).names.inherited_method(target, "__init__")
     if init is None:
         return None
-    name = target.info.name
-    there = target.module
-    if there is not ctx.source_module and not bind_names([name], there, ctx):
-        return None
+    name = bound_text(written, ctx.source_module, ctx) if written and ctx.source_module is not None else None
+    if name is None:
+        name = target.info.name
+        if target.module is not ctx.source_module and not bind_names([name], target.module, ctx):
+            return None
     return init.overloads or [init.info], 1, name
 
 
 def _signature(attr_name: str, variant: FunctionInfo, there: SourceModule, drop: int, ret: str | None,
-               decorators: list[str], ctx: StubContext) -> FunctionInfo | None:
+               decorators: list[str], ctx: StubContext, bound: bool = True) -> FunctionInfo | None:
     """*variant* renamed *attr_name* without its first *drop* parameters, returning *ret* (None: its own);
-    a ``self`` receiver leads unless *decorators* make it a static method."""
+    a ``self`` receiver leads when *bound*, unless *decorators* make it a static method."""
     raw = list(variant.raw_params)
     if len(raw) < drop or any(p.kind not in _POSITIONAL for p in raw[:drop]):
         return None
@@ -203,6 +207,8 @@ def _signature(attr_name: str, variant: FunctionInfo, there: SourceModule, drop:
     if ret is None and variant.raw_return_annotation is not None:
         own = _foreign(RawParam("return", "POSITIONAL_OR_KEYWORD", variant.raw_return_annotation), there, ctx)
         own = own.annotation_str
+    if not bound:
+        decorators = [*decorators, "staticmethod"]  # no receiver; the module-level caller drops the line
     if "staticmethod" not in decorators:
         receiver = "POSITIONAL_ONLY" if any(p.kind == "POSITIONAL_ONLY" for p in raw) else "POSITIONAL_OR_KEYWORD"
         raw = [RawParam("self", receiver), *raw]
@@ -213,43 +219,86 @@ def _signature(attr_name: str, variant: FunctionInfo, there: SourceModule, drop:
         is_overload=False)
 
 
-def _emit(attr_name: str, target: object, drop: int, ret: str | None, decorators: list[str], ctx: StubContext,
-          indent: str) -> list[str] | None:
-    found = _variants(target, ctx)
+def _expanded(attr_name: str, target: object, drop: int, ret: str | None, decorators: list[str],
+              ctx: StubContext, bound: bool = True, written: str | None = None) -> list[FunctionInfo] | None:
+    """One signature per variant of *target*, as :func:`_signature` writes it."""
+    found = _variants(target, ctx, written)
     if found is None:
         return None
     variants, filled, made = found
-    if made is not None:
-        ret = ret or made
     there = target.module  # type: ignore[attr-defined]
-    if len(variants) > 1:
-        Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)
-        decorators = ["overload", *decorators]
-    methods = [_signature(attr_name, v, there, drop + filled, ret, decorators, ctx) for v in variants]
-    if any(m is None for m in methods):
+    methods = [_signature(attr_name, v, there, drop + filled, ret or made, decorators, ctx, bound) for v in variants]
+    return None if any(m is None for m in methods) else methods  # type: ignore[return-value]
+
+
+def _emit(attr_name: str, methods: list[FunctionInfo] | None, ctx: StubContext, indent: str) -> list[str] | None:
+    if not methods:
         return None
-    return [line for m in methods for line in emit_method_from_ast(m, ctx, indent)]  # type: ignore[arg-type]
+    if len(methods) > 1:
+        Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)
+        methods = [dataclasses.replace(m, decorators=["overload", *m.decorators]) for m in methods]
+    return [line for m in methods for line in emit_method_from_ast(m, ctx, indent)]
 
 
-def _method(attr_name: str, value: str, owner: ClassRef, ctx: StubContext, indent: str) -> list[str] | None:
+def _forwards(variant: FunctionInfo, spec: str) -> bool:
+    """Whether *variant* is ``(self, *args: P.args, **kwargs: P.kwargs)``."""
+    kinds = [(p.kind, p.annotation_str) for p in variant.raw_params[1:]]
+    return kinds == [("VAR_POSITIONAL", f"{spec}.args"), ("VAR_KEYWORD", f"{spec}.kwargs")]
+
+
+def _called(attr_name: str, found: _Descriptor, target: object, written: str | None, bound: bool,
+            ctx: StubContext) -> list[FunctionInfo] | None:
+    """The signatures of a ``D[P, R]`` value with a ``__call__``: each variant of it, with ``P`` expanded to
+    *target* (*written* in the stubbed module) and ``R`` its return; *bound* leads each with ``self``."""
+    calls = resolver_of(ctx.source_index).names.inherited_method(found.ref, "__call__")
+    if calls is None or found.drop:
+        return None
+    out: list[FunctionInfo] = []
+    for variant in calls.overloads or [calls.info]:
+        if _forwards(variant, found.spec):
+            expanded = _expanded(attr_name, target, 0, None, [], ctx, bound, written)
+            if variant.raw_return_annotation != found.result:
+                return None
+            if expanded is None:
+                return None
+            out.extend(expanded)
+            continue
+        texts = [p.annotation_str or "" for p in variant.raw_params] + [variant.raw_return_annotation or ""]
+        if any({found.spec, found.result} & set(names_in(t) or []) for t in texts):
+            return None
+        method = _signature(attr_name, variant, calls.module, 1, None, [], ctx, bound)
+        if method is None:
+            return None
+        out.append(method)
+    return out
+
+
+def _method(attr_name: str, value: str, module: SourceModule, owner: ClassRef | None, ctx: StubContext,
+            indent: str) -> list[str] | None:
+    """The stub of ``attr_name = func(target)``: a method of *owner*, or a module function without one."""
     node = _parse(value)
     if not isinstance(node, ast.Call) or len(node.args) != 1 or node.keywords or isinstance(node.args[0], ast.Starred):
         return None
     names = resolver_of(ctx.source_index).names
-    target = names.expression(owner.module, ast.unparse(node.args[0]), None)
+    written = ast.unparse(node.args[0]) if module is ctx.source_module else None
+    target = names.expression(module, ast.unparse(node.args[0]), None)
     func = ast.unparse(node.func)
-    if func == "staticmethod" and names.dotted(owner.module, func) is None:
-        return _emit(attr_name, target, 0, None, ["staticmethod"], ctx, indent) if isinstance(
-            target, FuncRef) else None
-    found = _descriptor(owner.module, func, ctx)
-    get = _instance_get(found.ref) if found is not None else None
-    if get is None or found is None:
+    if owner is not None and func == "staticmethod" and names.dotted(module, func) is None:
+        return _emit(attr_name, _expanded(attr_name, target, 0, None, ["staticmethod"], ctx), ctx, indent) if (
+            isinstance(target, FuncRef)) else None
+    found = _descriptor(module, func, ctx)
+    if found is None:
+        return None
+    get = _instance_get(found.ref)
+    if get is None:
+        return _emit(attr_name, _called(attr_name, found, target, written, owner is not None, ctx), ctx, indent)
+    if owner is None:
         return None
     ret = _return_text(found, get, owner, ctx)
     if ret is None or (ret == "" and isinstance(target, FuncRef) and target.info.raw_return_annotation is None and
                        not target.overloads):
         return None
-    return _emit(attr_name, target, found.drop, ret or None, [], ctx, indent)
+    return _emit(attr_name, _expanded(attr_name, target, found.drop, ret or None, [], ctx), ctx, indent)
 
 
 def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: StubContext,
@@ -260,8 +309,10 @@ def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: Stu
     ``Callable[Concatenate[..., P], R]``; ``D.__get__`` returns ``Callable[P, Y]`` on an instance. The member gets
     *target*'s parameters after those ``Concatenate`` consumes, one ``@overload`` per variant of *target*, and
     returns ``Y``: *target*'s own return when ``Y`` is ``R``, else resolved through the class's generic bases. A
-    class *target* stands for its ``__init__`` and returns the class. Everything is read from source, so
-    *target*'s module need not be importable.
+    class *target* stands for its ``__init__`` and returns the class. A ``D`` without ``__get__`` but with a
+    ``__call__`` gives one ``@overload`` per ``__call__`` variant, bound as a method: ``(*args: P.args, **kwargs:
+    P.kwargs) -> R`` expands to *target*'s variants. Everything is read from source, so *target*'s module need not
+    be importable.
     """
     module, index = ctx.source_module, ctx.source_index
     if info is None or module is None or index is None:
@@ -273,9 +324,22 @@ def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: Stu
         if hidden(attr.name, ctx.config):
             continue
         try:
-            lines = _method(attr.name, attr.value_repr, ClassRef(module, info), ctx, indent)
+            lines = _method(attr.name, attr.value_repr, module, ClassRef(module, info), ctx, indent)
         except (AttributeError, IndexError, ValueError):
             lines = None
         if lines:
             out[attr.name] = lines
     return out
+
+
+def called_value_lines(name: str, value: str | None, ctx: StubContext) -> list[str] | None:
+    """The ``def`` stub of a module value ``name = helper(target)`` whose *helper* returns a ``D[P, R]`` with a
+    ``__call__``: one ``@overload`` per variant, ``P`` and ``R`` solved by *target*; None otherwise."""
+    module, index = ctx.source_module, ctx.source_index
+    if module is None or index is None or not (value or "").endswith(")"):
+        return None
+    try:
+        lines = _method(name, value or "", module, None, ctx, "")
+    except (AttributeError, IndexError, ValueError):
+        return None
+    return [line for line in lines if line != "@staticmethod"] if lines else None
