@@ -146,3 +146,26 @@ def test_a_rewrite_with_the_same_size_and_mtime_is_read_afresh(tmp_path):
     src.write_text("def f(x: str) -> int: ...\n")
     os.utime(src, ns=(old.st_atime_ns, old.st_mtime_ns))
     assert "x: str" in stubpy.render(str(src)).text
+
+
+def test_a_source_compiled_in_place_is_stubbed_from_the_source(tmp_path, monkeypatch):
+    """mypyc and Cython leave ``mod.<abi>.pyd`` next to ``mod.py``: the build drops the generic bases."""
+    import importlib.machinery
+    import sys
+    import types
+
+    import stubpy
+
+    pkg = tmp_path / "ldpkg_inplace"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "box.py").write_text(
+        "from typing import Generic, TypeVar\nT = TypeVar('T')\n"
+        "class Box(Generic[T]):\n    def get(self) -> T: ...\n"
+    )
+    built = types.ModuleType("ldpkg_inplace.box")
+    built.__file__ = str(pkg / f"box{importlib.machinery.EXTENSION_SUFFIXES[0]}")
+    built.Box = type("Box", (), {})
+    monkeypatch.setitem(sys.modules, "ldpkg_inplace.box", built)
+    text = stubpy.render(str(pkg / "box.py")).text
+    assert "class Box(Generic[T]):" in text and "def get(self) -> T: ..." in text

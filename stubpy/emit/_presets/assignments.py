@@ -14,7 +14,7 @@ from stubpy.resolve.static import ClassRef, FuncRef, SourceModule
 from stubpy.state.context import StubContext
 
 from .._members.instance_attrs import get_type, type_params
-from .._source.static import bind_names, names_in, resolver_of
+from .._source.static import bind_names, bound_text, names_in, resolver_of
 from ..ast_only import emit_method_from_ast
 
 _POSITIONAL = ("POSITIONAL_ONLY", "POSITIONAL_OR_KEYWORD")
@@ -164,8 +164,7 @@ def _foreign(raw: RawParam, there: SourceModule, ctx: StubContext) -> RawParam:
         return raw
     ann, default = raw.annotation_str, raw.default_repr
     if ann is not None:
-        names = names_in(ann)
-        ann = ann if names is not None and bind_names(names, there, ctx) else None
+        ann = bound_text(ann, there, ctx)
     if default is not None:
         try:
             ast.literal_eval(default)

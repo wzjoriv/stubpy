@@ -55,6 +55,36 @@ class LoadedModule(NamedTuple):
     replaced_by: types.ModuleType | None = None
 
 
+def _compiled_from(module_file: Path, source: Path) -> bool:
+    """Whether *module_file* is *source* built in place, as mypyc and Cython leave it next to the ``.py``."""
+    return is_extension_file(module_file) and module_file.parent == source.parent \
+        and module_stem(module_file) == source.stem
+
+
+def _source_twin(path: Path, name: str) -> types.ModuleType | None:
+    """Run the ``.py`` *path* of compiled module *name* as plain Python, or ``None`` when it does not run.
+
+    Its classes and functions then carry the generic bases and annotations the build drops.
+    ``sys.modules`` keeps the compiled module.
+    """
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    compiled = sys.modules.get(name)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException as exc:
+        if isinstance(exc, KeyboardInterrupt):
+            raise
+        return None
+    finally:
+        if compiled is not None:
+            sys.modules[name] = compiled
+    return module
+
+
 def _extension_or_builtin(module: Any) -> bool:
     """Return ``True`` for modules that cannot be safely re-imported once dropped."""
     spec = getattr(module, "__spec__", None)
@@ -217,6 +247,9 @@ class ModuleLoader:
             module_file = getattr(module, "__file__", None)
             if isinstance(module, types.ModuleType) and module_file and same_file(module_file, path):
                 loaded = LoadedModule(module, path, target.name)
+            elif isinstance(module, types.ModuleType) and module_file and not extension \
+                    and _compiled_from(Path(module_file), path):
+                loaded = LoadedModule(_source_twin(path, target.name) or module, path, target.name)
             elif extension:
                 raise ModuleLoadError(
                     f"Importing {target.name!r} gives {module_file or 'a module without a file'}, not {path}",

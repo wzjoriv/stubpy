@@ -6,12 +6,20 @@ from __future__ import annotations
 import ast
 import functools
 import inspect
+import sys
 import types as _builtin_types
 from typing import Any
 
 from stubpy.analysis.harvest.models import FromCall
 from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup, VariableSymbol
-from stubpy.emit.typetext import MISSING, Binder, bind_written_name, bind_written_names, written_type
+from stubpy.emit.typetext import (
+    MISSING,
+    TYPEVARS,
+    Binder,
+    bind_written_name,
+    bind_written_names,
+    written_type,
+)
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -19,6 +27,8 @@ from ._nameable import nameable_class
 from .annotations.source import signature_text
 from .partials import generate_partial_stub, generate_static_partial_stub, partial_annotation
 from .typetext import MemberKind, MemberType, SourceText, accept, evaluated, render_type
+
+_TYPEVAR_KINDS = frozenset({"TypeVar", "ParamSpec", "TypeVarTuple"})
 
 
 def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
@@ -219,10 +229,22 @@ def _call_member(sym: VariableSymbol, ctx: StubContext) -> tuple[MemberType, dic
         fn = evaluated(place.callee, ctx.module_namespace)
         home = getattr(inspect.unwrap(fn), "__globals__", None) if callable(fn) else None
         text = _element(raw_text(fn, "return"), place) if isinstance(home, dict) else None
-        if text is None:
+        if text is None or _free_typevars(text, home, ctx):
             return None
-        return MemberType(MemberKind.VARIABLE, source=SourceText(text, home), runtime=evaluated(text, home)), {}
+        value = evaluated(text, home)
+        return MemberType(MemberKind.VARIABLE, source=SourceText(text, home), runtime=value), {}
     return _static_member(place, ctx)
+
+
+def _free_typevars(text: str, home: dict[str, Any], ctx: StubContext) -> bool:
+    """Whether return *text*, written in *home*, names a type variable: the call's arguments solve it."""
+    from ._source.static import names_in
+    from .typetext import harvested_source
+
+    names = set(names_in(text) or ())
+    there = harvested_source(sys.modules.get(home.get("__name__", "")), ctx)
+    declared = {d.name for d in there.symbols.typevar_decls if d.kind in _TYPEVAR_KINDS} if there is not None else set()
+    return bool(names & declared) or any(isinstance(home.get(n), TYPEVARS) for n in names)
 
 
 def _static_member(place: FromCall, ctx: StubContext) -> tuple[MemberType, dict[str, str]] | None:
@@ -240,6 +262,8 @@ def _static_member(place: FromCall, ctx: StubContext) -> tuple[MemberType, dict[
         text = _applied(text)
     names = names_in(text) if text else None
     if not isinstance(ref, FuncRef) or names is None:
+        return None
+    if {d.name for d in ref.module.symbols.typevar_decls if d.kind in _TYPEVAR_KINDS} & set(names):
         return None
     needed = {} if ref.module is module else name_imports(names, ref.module, ctx)
     if text is None or needed is None:

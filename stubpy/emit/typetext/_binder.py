@@ -113,6 +113,17 @@ class Binder:
             if stmt is not None:
                 self.record_import(name, stmt, overwrite=stmt == self._source_statement(name))
 
+    def typing_home_over_local(self, name: str) -> str | None:
+        """The module of the typing name *name* when the stub defines a class or function of that name, else ``None``.
+
+        A handler writes such a name for the typing object, so the stub spells it ``typing.Literal``.
+        """
+        table = self.ctx.symbol_table if self.ctx is not None else None
+        home = _SUPPLIED_HOMES.get(name)
+        if table is None or home is None or type(table.get(name)).__name__ not in _STUB_DEFINED:
+            return None
+        return home
+
     def _written(self, name: str) -> str | None:
         """The statement binding *name* in the stub: the source's own import, else stubpy's supplied home."""
         ctx = self.ctx

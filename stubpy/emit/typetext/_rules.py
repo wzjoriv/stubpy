@@ -95,7 +95,10 @@ def _typing_name(b: Binder, k: Known) -> Any:
         meant = isinstance(k.origin, dict) and k.name not in k.origin
     else:
         meant = getattr(k.obj, "__module__", "") in _TYPING_HOMES
-    return Binding(k.name, b._written(k.name)) if meant else NEXT
+    if not meant:
+        return NEXT
+    home = b.typing_home_over_local(k.name)
+    return Binding(f"{home}.{k.name}", f"import {home}") if home is not None else Binding(k.name, b._written(k.name))
 
 
 def _defined_here(b: Binder, k: Known) -> Any:

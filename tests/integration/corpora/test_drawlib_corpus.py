@@ -1280,3 +1280,32 @@ def test_local_class_values_are_typed_by_their_public_base(corpus, source_only):
     for root in (corpus[1], source_only[1]):
         text = _stub(root, "sinks_local.pyi")
         assert "sink: Sink" in text and "deep: Sink" in text and "Any" not in text
+
+
+def test_private_generic_alias_given_arguments_is_written_with_them(corpus):
+    stub = one_line(_stub(corpus[1], "relay/encode.pyi"))
+    assert "encoder: Callable[[int], bytes], fallback: Callable[[T], bytes] | None = None)" in stub
+    assert ") -> Callable[[str], bytes]: ..." in stub and "][" not in stub
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_copied_signature_spells_a_typing_name_the_module_shadows(fixture, request):
+    text = _stub(request.getfixturevalue(fixture)[1], "relay/encode.pyi")
+    assert 'def run(x: float, mode: typing.Literal["up", "down"] = "up") -> float: ...' in text
+    assert "import typing" in text.splitlines()
+
+
+def test_value_of_a_generic_decorator_factory_keeps_no_unsolved_type_variables(corpus):
+    text = _stub(corpus[1], "relay/encode.pyi")
+    assert "held: Incomplete" in text and "Callable[P, R]" not in text
+
+
+def test_star_of_a_module_without_all_reexports_its_imports_from_their_home(corpus):
+    lines = _stub(corpus[1], "relay/__init__.pyi").splitlines()
+    assert "from .base import Lamp as Lamp" in lines
+    assert "from .points import Switch as Switch, flip as flip" in lines
+    assert "import copy as copy" in lines and "from functools import reduce as reduce" in lines
+
+
+def test_untyped_value_a_package_all_lists_through_a_star_is_kept(source_only):
+    assert "solid: Switch" in _stub(source_only[1], "relay/points.pyi").splitlines()
