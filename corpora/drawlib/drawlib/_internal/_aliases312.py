@@ -1,8 +1,12 @@
 """PEP 695 spellings of shared aliases. Imported only on Python 3.12+."""
 
 from collections.abc import Iterable, Iterator
+from typing import TYPE_CHECKING
 
-__all__ = ["Matrix6", "Pair", "Slot", "Stack", "Table", "first", "last", "zipped"]
+if TYPE_CHECKING:
+    from ._typing import ElementId
+
+__all__ = ["Index", "Matrix6", "Pair", "Slot", "Stack", "Table", "first", "last", "zipped"]
 
 type Pair[T] = tuple[T, T]
 type Matrix6 = tuple[float, float, float, float, float, float]
@@ -59,6 +63,10 @@ class Slot[V]:
 def zipped[A, B](keys: list[A], values: list[B]) -> dict[A, B]:
     """A generic function whose parameter names no other declaration in this module uses."""
     return dict(zip(keys, values))
+
+
+# Its value names a type-checking-only import, so reading the live value raises NameError.
+type Index = dict[str, ElementId]
 
 
 import sys  # noqa: E402

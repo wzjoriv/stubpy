@@ -215,6 +215,15 @@ def test_pep695_generics(corpus):
 
 
 @pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
+def test_pep695_alias_naming_a_type_checking_import(corpus):
+    report, root = corpus
+    text = _stub(root, f"_internal/{PEP695_MODULE}.pyi")
+    assert "Index: TypeAlias = dict[str, ElementId]" in text
+    assert "from ._typing import ElementId" in text
+    assert not [d for r in report.results for d in r.diagnostics if "emission failed" in d.message]
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax needs Python 3.12+")
 def test_pep695_parameters_bind_where_they_are_declared(corpus, source_only):
     for _, root in (corpus, source_only):
         text = _stub(root, f"_internal/{PEP695_MODULE}.pyi")
