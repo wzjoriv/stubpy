@@ -1358,3 +1358,10 @@ def test_pep695_bounds_import_their_names(corpus, source_only):
         text = _stub(root, f"_internal/{PEP695_MODULE}.pyi")
         assert "from collections.abc import Callable, Hashable, Iterable, Iterator" in text
         assert "class Keyed[K: Hashable]: ..." in text and "def keep[F: Callable[..., object]](func: F) -> F: ..." in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_a_base_class_imported_then_deleted_stays_in_its_module(fixture, request):
+    root = request.getfixturevalue(fixture)[1]
+    assert "class Compat(__switches):" in _stub(root, "flags/__init__.pyi")
+    assert "class __switches:" in _stub(root, "flags/_base.pyi")

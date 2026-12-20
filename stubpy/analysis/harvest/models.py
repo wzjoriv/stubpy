@@ -237,6 +237,9 @@ class ASTSymbols:
         ``__all__.remove(...)``); only the runtime ``__all__`` is then trustworthy.
     imports : list of ImportInfo
         Top-level imports, in source order.
+    deleted_imports : list of ImportInfo
+        Imports a later top-level ``del`` removes: not part of the module, but what it read from them (a base
+        class) still has to exist in the imported module's stub.
     skip_file : bool
         ``True`` when the file starts with a ``# stubpy: ignore`` directive.
     type_checking_lines : list of tuple of int
@@ -257,5 +260,6 @@ class ASTSymbols:
     all_spliced: list[str] = field(default_factory=list)
     all_dynamic: bool = False
     imports: list[ImportInfo] = field(default_factory=list)
+    deleted_imports: list[ImportInfo] = field(default_factory=list)
     skip_file: bool = False
     type_checking_lines: list[tuple[int, int]] = field(default_factory=list)

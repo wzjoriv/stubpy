@@ -31,7 +31,7 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
         if current is None:
             continue
         listed = set(current.symbols.all_exports or ())
-        for imp in current.symbols.imports:
+        for imp in [*current.symbols.imports, *current.symbols.deleted_imports]:
             if imp.module is None or imp.name == "*" and not listed:
                 continue
             there = index.import_path(current, imp.module)
