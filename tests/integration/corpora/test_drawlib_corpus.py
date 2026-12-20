@@ -1183,6 +1183,7 @@ def test_untyped_overrides_inherit_base_types(mode, request):
     seal = _section(text, "class SealStamp(")
     assert "def imprint(self, value: int) -> int" in seal
     assert "def imprint_all(self, values): ..." in seal
+    assert "def spray(self, mist): ..." in _section(text, "class FineNozzle(")
 
 
 @pytest.mark.parametrize("imports", ["all", "none"])
