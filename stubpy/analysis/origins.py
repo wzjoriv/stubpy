@@ -110,22 +110,58 @@ def origin_of(module_name: str, name: str, _depth: int = 0) -> tuple[str, str] |
         return None
     if name not in vars(module):
         return None
-    stmt = _module_imports(module).get(name)
-    if stmt is None:
+    if _module_imports(module).get(name) is None:
         return module_name, name
+    found = imported_from(module_name, name)
+    if found is None:
+        return None
+    target, there = found
+    if _defined_here(module, name, target, there):
+        return module_name, name
+    return origin_of(target, there, _depth + 1) or (target, there)
+
+
+def imported_from(module_name: str, name: str) -> tuple[str, str] | None:
+    """``(module, name_there)`` of the ``from module import name_there`` that binds *name* in the loaded module
+    *module_name*, one hop only; ``None`` when no such statement binds it.
+
+    Examples
+    --------
+    >>> import json
+    >>> imported_from("json", "JSONDecodeError")
+    ('json.decoder', 'JSONDecodeError')
+    """
+    module = sys.modules.get(module_name)
+    stmt = _module_imports(module).get(name) if module is not None else None
+    if stmt is None:
+        return None
     try:
         node = ast.parse(stmt).body[0]
     except (SyntaxError, IndexError):
         return None
     if not isinstance(node, ast.ImportFrom):
         return None
-    alias = node.names[0]
     relative = "." * node.level + (node.module or "")
     try:
         target = importlib.util.resolve_name(relative, module.__package__ or "") if node.level else relative
     except (ImportError, ValueError):
         return None
-    return origin_of(target, alias.name, _depth + 1) or (target, alias.name)
+    return target, node.names[0].name
+
+
+def _defined_here(module: _builtin_types.ModuleType, name: str, target: str, there: str) -> bool:
+    """True when *module* defines *name* itself after its import of it from *target* failed or was replaced
+    (PyPy has no ``_functools.reduce``, so ``functools`` keeps its own)."""
+    value = vars(module)[name]
+    try:
+        if vars(sys.modules[target]).get(there) is value:
+            return False
+    except (KeyError, TypeError):
+        pass
+    try:
+        return getattr(value, "__module__", None) == module.__name__
+    except Exception:
+        return False
 
 
 def relative_module(target: str, current: str, current_is_package: bool) -> str:

@@ -12,7 +12,7 @@ from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy._names import hidden
 from stubpy.analysis.exports import harvest_file, public_home, star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ImportInfo
-from stubpy.analysis.origins import origin_of, relative_module
+from stubpy.analysis.origins import imported_from, origin_of, relative_module
 from stubpy.emit.typetext import exports
 from stubpy.resolve.static import origin
 from stubpy.resolve.static import public_home as static_public_home
@@ -159,10 +159,21 @@ def _star_line(module: str, name: str, public: bool, ctx: StubContext, is_packag
         return f"from {module} import {name} as {name}"
     home, there = origin
     if any(p.startswith("_") for p in home.split(".")):
-        home = public_home(home, there, getattr(sys.modules.get(home), there, None))
+        home = _public_star_home(star, name, home, there)
     if _feeds_back(home, there, ctx):
         return f"from {module} import {name} as {name}"
     return f"from {relative_module(home, ctx.module_name, is_package)} import {there} as {name}"
+
+
+def _public_star_home(star: str, name: str, home: str, there: str) -> str:
+    """A public module for *name*, which *star* binds and the private *home* defines as *there*: the module
+    *star* imports it from when that one is public and binds the same object, else :func:`public_home`."""
+    value = getattr(sys.modules.get(star), name, None)
+    source = imported_from(star, name)
+    if source is not None and source[1] == there and not any(p.startswith("_") for p in source[0].split(".")) \
+            and value is not None and getattr(sys.modules.get(source[0]), there, None) is value:
+        return source[0]
+    return public_home(home, there, value)
 
 
 def _static_star_line(module: str, name: str, ctx: StubContext, is_package: bool) -> str | None:

@@ -211,7 +211,8 @@ def _made_function(module: _builtin_types.ModuleType | None, name: str, module_n
     if any(i.annotation_str for i in infos):
         return None
     if isinstance(value, _builtin_types.MethodType) and isinstance(value.__func__, _builtin_types.FunctionType) \
-            and not isinstance(value.__self__, (type, _builtin_types.ModuleType)):
+            and isinstance(getattr(value.__func__, "__code__", None), _builtin_types.CodeType) \
+            and not isinstance(value.__self__, (type, _builtin_types.ModuleType)):  # PyPy's built-ins lack Python code
         return value  # ``get = _REGISTRY.get``: a bound method of a module-level instance is a function here
     if not isinstance(value, _builtin_types.FunctionType):
         return None
