@@ -14,5 +14,6 @@ class aliases, Generic / ParamSpec / Concatenate, Protocol and ABC, dataclasses
 `singledispatch`, module `__getattr__`, `TYPE_CHECKING` and
 `sys.version_info` branches, a version-guarded PEP 695 module, an optional
 skia import, async helpers, registry dispatch, `open()` and template
-forwarding, `#` inside string defaults, and hidden or non-identifier files that
+forwarding, `#` inside string defaults, module aliases imported from a private
+sibling that only imports them, and hidden or non-identifier files that
 default excludes skip.

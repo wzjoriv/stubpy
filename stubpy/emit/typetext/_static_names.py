@@ -16,6 +16,7 @@ from stubpy.resolve.static import SourceModule, origin, public_home
 from stubpy.state.context import StubContext
 
 from ._binder import Binder, Binding, is_imported
+from ._reexported import through_reexports
 
 _WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 
@@ -121,7 +122,7 @@ def _statement(name: str, there: SourceModule, ctx: StubContext, *, listed: bool
             return f"import {imp.name}" + (f" as {imp.asname}" if imp.asname else "")
         source = relative_module(_home_of(imp.name, there, ctx, imp.module), here.name, here.is_package)
         alias = f" as {name}" if imp.name != name else ""
-        return f"from {source} import {imp.name}{alias}"
+        return through_reexports(f"from {source} import {imp.name}{alias}", ctx)
     if stub_defines(name, there, ctx, listed=listed):
         return f"from {relative_module(_home_of(name, there, ctx), here.name, here.is_package)} import {name}"
     return None

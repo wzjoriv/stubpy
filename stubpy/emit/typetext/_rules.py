@@ -25,6 +25,7 @@ from ._binder import (
     aliases_typing_form,
     harvested_source,
 )
+from ._reexported import through_reexports
 
 if TYPE_CHECKING:
     from ._binder import Binder
@@ -108,7 +109,10 @@ def _defined_here(b: Binder, k: Known) -> Any:
             return Binding(k.qualname)
         return NEXT
     if isinstance(k.origin, SourceModule):
-        return Binding(k.name, ctx.import_map.get(k.name)) if _static_here(k.name, k.origin, ctx) is True else NEXT
+        if _static_here(k.name, k.origin, ctx) is not True:
+            return NEXT
+        stmt = ctx.import_map.get(k.name)
+        return Binding(k.name, through_reexports(stmt, ctx) if stmt is not None else None)
     here = ctx.module_namespace.get(k.name, MISSING)
     same = here is k.obj and here is not MISSING
     if (here is MISSING or same) and (k.origin is ctx.module_namespace or same):
@@ -117,7 +121,9 @@ def _defined_here(b: Binder, k: Known) -> Any:
             return None
         if stmt is None and _star_only(k.name, ctx):
             return NEXT  # a star import binds only what the other stub exports: import the name itself
-        return Binding(k.name, stmt if stmt is not None and not stmt.endswith("*") else None)
+        if stmt is None or stmt.endswith("*"):
+            return Binding(k.name)
+        return Binding(k.name, through_reexports(stmt, ctx))
     return NEXT
 
 
@@ -181,7 +187,8 @@ def _imported(b: Binder, k: Known) -> Any:
     if defined is not MISSING:
         target = public_home(target, there, defined, ctx.module_name)
     source = relative_module(target, ctx.module_name, "__path__" in ctx.module_namespace)
-    return Binding(k.name, f"from {source} import {there}" + (f" as {k.name}" if there != k.name else ""))
+    stmt = f"from {source} import {there}" + (f" as {k.name}" if there != k.name else "")
+    return Binding(k.name, through_reexports(stmt, ctx))
 
 
 def _static_star(b: Binder, k: Known) -> Any:
