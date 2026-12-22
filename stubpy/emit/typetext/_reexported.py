@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ast
 
+from stubpy._names import hidden
 from stubpy.state.context import StubContext
 
 _MAX_HOPS = 8
@@ -14,8 +15,9 @@ _MAX_HOPS = 8
 def through_reexports(stmt: str, ctx: StubContext) -> str:
     """Return *stmt*, a one-name ``from`` import, pointed past modules that merely import the name.
 
-    A module that defines the name, lists it in ``__all__`` or imports it as ``X as X`` exports it;
-    anything else is followed to its origin. Statements outside the run's source index are kept.
+    A module that defines the name, lists it in ``__all__``, imports it as ``X as X`` or is a package without
+    ``__all__`` importing it relatively exports it; anything else, a module alias (``import a.b as c``) among
+    them, is followed to its origin. Statements outside the run's source index are kept.
 
     Examples
     --------
@@ -44,7 +46,7 @@ def through_reexports(stmt: str, ctx: StubContext) -> str:
         if _defines(symbols, name) or name in (symbols.all_exports or []):
             break
         imp = next((i for i in reversed(symbols.imports) if i.local == name and i.name != "*"), None)
-        if imp is None or imp.asname == imp.name or imp.branch:
+        if imp is None or imp.asname == imp.name or imp.branch or _package_public(imp, owner, ctx):
             break
         if imp.module is None:
             return _plain(imp.name, imp.asname, bound)
@@ -52,6 +54,12 @@ def through_reexports(stmt: str, ctx: StubContext) -> str:
     if not changed:
         return stmt
     return f"from {module_text} import {name}" + (f" as {bound}" if bound != name else "")
+
+
+def _package_public(imp, owner, ctx: StubContext) -> bool:
+    """True when *owner*'s stub re-exports *imp*: a package without ``__all__`` importing a public name relatively."""
+    return (owner.is_package and owner.symbols.all_exports is None and (imp.module or "").startswith(".")
+            and not hidden(imp.local, ctx.config))
 
 
 def _defines(symbols, name: str) -> bool:

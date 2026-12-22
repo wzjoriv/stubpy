@@ -1374,3 +1374,10 @@ def test_value_typed_by_an_overloaded_call_gets_each_variant(fixture, request):
     drawn = "x1: float, y1: float, x2: float, y2: float, *, width: float = 1.0) -> Segment: ..."
     assert f"@overload def segment({joined} @overload def segment({drawn}" in text
     assert f"@overload def segment(self, {joined} @overload def segment(self, {drawn}" in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+@pytest.mark.parametrize("rel", ["runs.pyi", "strides.pyi"])
+def test_module_alias_a_sibling_only_imports_is_imported_from_its_module(rel, fixture, request):
+    lines = _stub(request.getfixturevalue(fixture)[1], rel).splitlines()
+    assert "import collections.abc as cabc" in lines and not any("_seqs" in ln for ln in lines)
