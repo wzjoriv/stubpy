@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import textwrap
 import typing
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -73,7 +74,7 @@ def live_inherited(cls: type, name: str, ctx: StubContext) -> Inherited | None:
 
     def find(param: inspect.Parameter | None) -> TypeText | None:
         for base, fn in _live_bases(cls, name):
-            if _overloaded(fn):
+            if _overloaded(base, fn):
                 return None
             sig = signature_of(fn)
             if sig is None:
@@ -107,9 +108,24 @@ def _live_bases(cls: type, name: str) -> Iterator[tuple[type, Any]]:
             yield base, fn
 
 
-def _overloaded(fn: Any) -> bool:
+def _overloaded(base: type, fn: Any) -> bool:
+    """Whether *base* declares ``@overload`` variants of *fn*: from the overload registry (Python 3.11+), else
+    from *base*'s source."""
     get_overloads = getattr(typing, "get_overloads", None)
-    return get_overloads is not None and bool(get_overloads(fn))
+    if get_overloads is not None:
+        return bool(get_overloads(fn))
+    try:
+        tree = ast.parse(textwrap.dedent(inspect.getsource(base)))
+    except (OSError, TypeError, SyntaxError):
+        return False
+    body = tree.body[0].body if tree.body and isinstance(tree.body[0], ast.ClassDef) else []
+    return any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn.__name__
+               and any(_is_overload(d) for d in node.decorator_list) for node in body)
+
+
+def _is_overload(decorator: ast.expr) -> bool:
+    return (isinstance(decorator, ast.Name) and decorator.id == "overload") or (
+        isinstance(decorator, ast.Attribute) and decorator.attr == "overload")
 
 
 def _live_documented(fn: Any, param: inspect.Parameter | None, ctx: StubContext) -> TypeText | None:
