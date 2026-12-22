@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "devkit"
-version = "1.1.1"
+version = "1.1.2"
 description = "Project-agnostic developer tools behind one typer app, configured by [tool.devkit] in pyproject.toml."
 readme = "README.md"
 requires-python = ">=3.10"
