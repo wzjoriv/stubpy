@@ -186,3 +186,25 @@ def test_a_source_compiled_in_place_is_stubbed_from_the_source(tmp_path, monkeyp
     monkeypatch.setitem(sys.modules, "ldpkg_inplace.box", built)
     text = stubpy.render(str(pkg / "box.py")).text
     assert "class Box(Generic[T]):" in text and "def get(self) -> T: ..." in text
+
+
+def test_members_a_build_adds_are_not_stubbed(tmp_path, monkeypatch):
+    """mypyc adds ``__new__``, ``__getstate__`` and ``__setstate__`` to the classes it compiles."""
+    import importlib.machinery
+    import sys
+    import types
+
+    import stubpy
+
+    pkg = tmp_path / "ldpkg_added"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "box.py").write_text("class Box:\n    def get(self) -> int: ...\n")
+    added = dict.fromkeys(("__new__", "__getstate__", "__setstate__"), lambda *args: None)
+    built = types.ModuleType("ldpkg_added.box")
+    built.__file__ = str(pkg / f"box{importlib.machinery.EXTENSION_SUFFIXES[0]}")
+    built.Box = type("Box", (), {"__module__": "ldpkg_added.box", **added})
+    monkeypatch.setitem(sys.modules, "ldpkg_added.box", built)
+    text = stubpy.render(str(pkg / "box.py")).text
+    assert "def get(self) -> int: ..." in text
+    assert not any(name in text for name in added)
