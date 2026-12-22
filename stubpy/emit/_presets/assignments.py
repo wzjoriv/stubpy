@@ -1,12 +1,13 @@
 """
 Class attributes and module values assigned ``helper(target)`` where *helper* builds a ParamSpec descriptor or a
-callable with an overloaded ``__call__``, or ``staticmethod(fn)``,
+callable with an overloaded ``__call__``, or ``staticmethod(fn)`` / ``classmethod(fn)``,
 stubbed as methods.
 """
 from __future__ import annotations
 
 import ast
 import dataclasses
+import re
 
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, RawParam
@@ -175,6 +176,39 @@ def _foreign(raw: RawParam, there: SourceModule, ctx: StubContext) -> RawParam:
     return dataclasses.replace(raw, annotation_str=ann, default_repr=default)
 
 
+def _as_class(variant: FunctionInfo, target: FuncRef, written: str | None,
+              ctx: StubContext) -> FunctionInfo | None:
+    """Classmethod *variant* with ``Self`` and the type variable of ``cls`` naming the class it is read from."""
+    receiver = variant.raw_params[0].annotation_str or ""
+    found = re.fullmatch(r"""["']?(?:[Tt]ype\[)(\w+)\]["']?""", receiver)
+    names = [r"(?:typing(?:_extensions)?\.)?Self"]
+    if found and _kind(target.module, found[1], ctx) == "TypeVar":
+        names.append(found[1])
+    pattern = re.compile(rf"(?<![\w.])(?:{'|'.join(names)})\b")
+    texts = [variant.raw_return_annotation, *(p.annotation_str for p in variant.raw_params[1:])]
+    if not any(pattern.search(t) for t in texts if t):
+        return variant
+    owner = (written or "").rpartition(".")[0] or target.owner.info.name  # type: ignore[union-attr]
+    name = bound_text(owner, ctx.source_module, ctx) if ctx.source_module is not None else None
+    if name is None:
+        return None
+    raw = [dataclasses.replace(p, annotation_str=pattern.sub(name, p.annotation_str)) if p.annotation_str else p
+           for p in variant.raw_params]
+    ret = variant.raw_return_annotation
+    return dataclasses.replace(variant, raw_params=raw, raw_return_annotation=pattern.sub(name, ret) if ret else ret)
+
+
+def _method_variants(target: FuncRef, written: str | None, ctx: StubContext) -> tuple[list[FunctionInfo], int] | None:
+    """The signatures of a static or class method read from its class, and the leading parameters that fills."""
+    variants = target.overloads or [target.info]
+    if "staticmethod" in target.info.decorators:
+        return variants, 0
+    if "classmethod" not in target.info.decorators or not all(v.raw_params for v in variants):
+        return None
+    bound = [_as_class(v, target, written, ctx) for v in variants]
+    return None if any(v is None for v in bound) else (bound, 1)  # type: ignore[return-value]
+
+
 def _variants(target: object, ctx: StubContext, written: str | None = None
               ) -> tuple[list[FunctionInfo], int, str | None] | None:
     """The signatures a call of *target* has (each ``@overload``, else the implementation), how many leading
@@ -198,7 +232,7 @@ def _variants(target: object, ctx: StubContext, written: str | None = None
 def _signature(attr_name: str, variant: FunctionInfo, there: SourceModule, drop: int, ret: str | None,
                decorators: list[str], ctx: StubContext, bound: bool = True) -> FunctionInfo | None:
     """*variant* renamed *attr_name* without its first *drop* parameters, returning *ret* (None: its own);
-    a ``self`` receiver leads when *bound*, unless *decorators* make it a static method."""
+    a ``self`` receiver leads when *bound*, unless *decorators* make it a static or class method."""
     raw = list(variant.raw_params)
     if len(raw) < drop or any(p.kind not in _POSITIONAL for p in raw[:drop]):
         return None
@@ -209,7 +243,7 @@ def _signature(attr_name: str, variant: FunctionInfo, there: SourceModule, drop:
         own = own.annotation_str
     if not bound:
         decorators = [*decorators, "staticmethod"]  # no receiver; the module-level caller drops the line
-    if "staticmethod" not in decorators:
+    if not {"staticmethod", "classmethod"} & set(decorators):
         receiver = "POSITIONAL_ONLY" if any(p.kind == "POSITIONAL_ONLY" for p in raw) else "POSITIONAL_OR_KEYWORD"
         raw = [RawParam("self", receiver), *raw]
     return dataclasses.replace(
@@ -274,7 +308,7 @@ def _called(attr_name: str, found: _Descriptor, target: object, written: str | N
 
 
 def _method(attr_name: str, value: str, module: SourceModule, owner: ClassRef | None, ctx: StubContext,
-            indent: str) -> list[str] | None:
+            indent: str, live: bool = False) -> list[str] | None:
     """The stub of ``attr_name = func(target)``: a method of *owner*, or a module function without one."""
     node = _parse(value)
     if not isinstance(node, ast.Call) or len(node.args) != 1 or node.keywords or isinstance(node.args[0], ast.Starred):
@@ -283,9 +317,16 @@ def _method(attr_name: str, value: str, module: SourceModule, owner: ClassRef | 
     written = ast.unparse(node.args[0]) if module is ctx.source_module else None
     target = names.expression(module, ast.unparse(node.args[0]), None)
     func = ast.unparse(node.func)
-    if owner is not None and func == "staticmethod" and names.dotted(module, func) is None:
-        return _emit(attr_name, _expanded(attr_name, target, 0, None, ["staticmethod"], ctx), ctx, indent) if (
-            isinstance(target, FuncRef)) else None
+    if owner is not None and func in ("staticmethod", "classmethod") and names.dotted(module, func) is None:
+        if not isinstance(target, FuncRef) or (live and (func == "classmethod" or target.owner is not None)):
+            return None  # an imported class keeps what its runtime shows
+        if target.owner is None:
+            return _emit(attr_name, _expanded(attr_name, target, 0, None, [func], ctx), ctx, indent)
+        found = None if func == "classmethod" else _method_variants(target, written, ctx)
+        if found is None:
+            return None
+        methods = [_signature(attr_name, v, target.module, found[1], None, [func], ctx) for v in found[0]]
+        return None if None in methods else _emit(attr_name, methods, ctx, indent)  # type: ignore[arg-type]
     found = _descriptor(module, func, ctx)
     if found is None:
         return None
@@ -302,8 +343,12 @@ def _method(attr_name: str, value: str, module: SourceModule, owner: ClassRef | 
 
 
 def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: StubContext,
-                            indent: str = "    ") -> dict[str, list[str]]:
-    """Method stubs for attributes assigned ``helper(target)`` that build a ParamSpec descriptor, or ``staticmethod(fn)``.
+                            indent: str = "    ", live: bool = False) -> dict[str, list[str]]:
+    """Method stubs for attributes assigned ``helper(target)`` that build a ParamSpec descriptor, or wrap a function.
+
+    ``staticmethod(fn)`` takes a module function, or a static or class method of a class (without its ``cls``);
+    ``classmethod(fn)`` takes a module function. With *live*, ``classmethod(fn)`` and methods of
+    a class are left to the imported module.
 
     *helper* is the descriptor class or a function returning ``D[P]`` / ``D[P, R]`` from a
     ``Callable[Concatenate[..., P], R]``; ``D.__get__`` returns ``Callable[P, Y]`` on an instance. The member gets
@@ -324,7 +369,7 @@ def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: Stu
         if hidden(attr.name, ctx.config):
             continue
         try:
-            lines = _method(attr.name, attr.value_repr, module, ClassRef(module, info), ctx, indent)
+            lines = _method(attr.name, attr.value_repr, module, ClassRef(module, info), ctx, indent, live)
         except (AttributeError, IndexError, ValueError):
             lines = None
         if lines:

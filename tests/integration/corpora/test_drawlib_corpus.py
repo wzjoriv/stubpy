@@ -1400,3 +1400,11 @@ def test_property_alias_is_a_property_of_its_own_name(fixture, request):
     text = _stub(request.getfixturevalue(fixture)[1], "elements/shapes/_path.pyi")
     assert "@property\n    def data(self) -> PathData: ..." in text and "@data.setter\n    def data(self, value:" in text
     assert "@d.setter\n    def data" not in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_borrowed_class_and_module_functions_keep_their_signatures(fixture, request):
+    text = one_line(_section(_stub(request.getfixturevalue(fixture)[1], "captions.pyi"), "class CaptionDesk:"))
+    assert "@staticmethod def blank(content: str) -> Caption:" in text
+    assert "@classmethod def sized(cls: type, size: float = 1.0) -> str:" in text
+
