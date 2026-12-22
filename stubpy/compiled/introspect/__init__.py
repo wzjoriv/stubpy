@@ -129,9 +129,12 @@ def _function_symbol(name: str, obj: Any, scope: Scope, lineno: int) -> Any:
 
 
 def _unhomed(cls: type) -> bool:
-    """True for a compiled class claiming ``builtins`` that is no builtin (PyO3 classes without a ``module=``):
-    it can only belong to the module that holds it."""
-    return cls.__module__ == "builtins" and getattr(builtins, cls.__name__, None) is not cls
+    """True for a compiled class claiming ``builtins`` that is no builtin (PyO3 classes without a ``module=``), or
+    a module that is not loaded (a C type named ``"pkg.Name"`` for a ``pkg`` the extension is not part of): it can
+    only belong to the module that holds it."""
+    if cls.__module__ == "builtins":
+        return getattr(builtins, cls.__name__, None) is not cls
+    return isinstance(cls.__module__, str) and cls.__module__ not in sys.modules
 
 
 def build_compiled_table(

@@ -6,12 +6,14 @@ from __future__ import annotations
 import importlib.util
 import sys
 import types
+from pathlib import Path
 
 from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy._names import hidden
-from stubpy.analysis.exports import public_home, star_bound_names
+from stubpy.analysis.exports import harvest_file, public_home, star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ImportInfo
 from stubpy.analysis.origins import origin_of, relative_module
+from stubpy.emit.typetext import exports
 from stubpy.resolve.static import origin
 from stubpy.resolve.static import public_home as static_public_home
 from stubpy.state.context import StubContext
@@ -158,6 +160,8 @@ def _star_line(module: str, name: str, public: bool, ctx: StubContext, is_packag
     home, there = origin
     if any(p.startswith("_") for p in home.split(".")):
         home = public_home(home, there, getattr(sys.modules.get(home), there, None))
+    if _feeds_back(home, there, ctx):
+        return f"from {module} import {name} as {name}"
     return f"from {relative_module(home, ctx.module_name, is_package)} import {there} as {name}"
 
 
@@ -218,14 +222,38 @@ def _resolved(module: str, ctx: StubContext, is_package: bool) -> str | None:
 
 def _runtime_reexport(name: str, ctx: StubContext, is_package: bool) -> str | None:
     """``from home import name as name`` for a class or function ``__all__`` lists that the module only receives at
-    run time (zmq.backend fills ``globals()`` from the selected backend); ``None`` when it has no importable home."""
+    run time (zmq.backend fills ``globals()`` from the selected backend); ``None`` when it has no importable home.
+
+    The home is the object's ``__module__``, else a module this one imports that binds the same object under *name*
+    (a ufunc has no ``__module__``). A home whose stub does not bind the name is skipped, and so is one that gets the
+    name from this module, as importing it back would be a cycle.
+    """
     obj = ctx.module_namespace.get(name) if ctx.module_namespace else None
     if obj is None or not (isinstance(obj, type) or callable(obj)):
         return None
-    home = getattr(obj, "__module__", None)
-    module = sys.modules.get(home) if isinstance(home, str) else None
-    if module is None or home == ctx.module_name or getattr(module, name, None) is not obj:
+    own = getattr(obj, "__module__", None)
+    if own == ctx.module_name:
         return None
-    if home.startswith(TARGET_MODULE_PREFIX) or not all(p.isidentifier() for p in home.split(".")):
+    homes = [own] if isinstance(own, str) else []
+    homes += [m.__name__ for m in ctx.module_namespace.values() if isinstance(m, types.ModuleType)]
+    home = next((h for h in homes if h != ctx.module_name and getattr(sys.modules.get(h), name, None) is obj
+                 and exports(sys.modules[h], name, ctx) is not False and not _feeds_back(h, name, ctx)), None)
+    if home is None or home.startswith(TARGET_MODULE_PREFIX) or not _identifiers(home):
         return None
     return f"from {relative_module(home, ctx.module_name, is_package)} import {name} as {name}"
+
+
+def _feeds_back(home: str, name: str, ctx: StubContext) -> bool:
+    """True when *home* gets *name* from the module being written: its imports lead here, or it is a package above
+    this module whose source does not define the name (a package re-exports its submodules)."""
+    here = ctx.module_name
+    found = origin_of(home, name)
+    if found is not None and found[0] == here:
+        return True
+    if not here.startswith(home + "."):
+        return False
+    file = getattr(sys.modules.get(home), "__file__", None)
+    symbols = harvest_file(Path(file)) if isinstance(file, str) and file.endswith(".py") else None
+    if symbols is None:
+        return True
+    return name not in {d.name for group in (symbols.classes, symbols.functions, symbols.variables) for d in group}

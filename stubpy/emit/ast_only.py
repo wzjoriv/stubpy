@@ -234,7 +234,7 @@ def method_lines(ci: ClassInfo, ctx: StubContext, indent: str, owner: ClassInfo 
 
 def _method_aliases(ci: ClassInfo, ctx: StubContext) -> list[FunctionInfo]:
     """The class-body aliases of methods (``__call__ = apply``, ``name = Base.method``), each as the aliased
-    method renamed; overloads come along."""
+    method renamed; overloads and a property's setter and deleter (``@c.setter``) come along."""
     own: dict[str, list[FunctionInfo]] = {}
     for m in ci.methods:
         own.setdefault(m.name, []).append(m)
@@ -244,9 +244,16 @@ def _method_aliases(ci: ClassInfo, ctx: StubContext) -> list[FunctionInfo]:
             continue
         variants = _aliased(attr.value_repr or "", own, ctx)
         if variants:
-            own[attr.name] = [dataclasses.replace(v, name=attr.name) for v in variants]
+            own[attr.name] = [_renamed(v, attr.name) for v in variants]
             aliases.extend(v for v in own[attr.name] if not v.hint_ignore)
     return aliases
+
+
+def _renamed(method: FunctionInfo, name: str) -> FunctionInfo:
+    """*method* as *name*, its accessor decorators too (``@coeffs.setter`` becomes ``@c.setter``)."""
+    decorators = [f"{name}.{d.partition('.')[2]}" if d.partition(".")[0] == method.name else d
+                  for d in method.decorators]
+    return dataclasses.replace(method, name=name, decorators=decorators)
 
 
 def _aliased(value: str, own: dict[str, list[FunctionInfo]], ctx: StubContext) -> list[FunctionInfo]:
@@ -264,7 +271,11 @@ def _aliased(value: str, own: dict[str, list[FunctionInfo]], ctx: StubContext) -
     else:
         return []
     overloads = [m for m in found if m.is_overload]
-    return overloads or found[-1:]
+    getter = next((i for i in range(len(found) - 1, -1, -1) if "property" in found[i].decorators), None)
+    if overloads or getter is None:
+        return overloads or found[-1:]
+    accessors = {f"{found[getter].name}.{part}" for part in ("setter", "deleter")}
+    return [found[getter], *(m for m in found[getter + 1:] if accessors & set(m.decorators))]
 
 
 def _nested_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:

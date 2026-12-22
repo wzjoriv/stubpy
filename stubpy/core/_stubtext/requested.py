@@ -3,10 +3,12 @@ Names each module of a run must keep in its stub because a sibling module import
 """
 from __future__ import annotations
 
+import importlib.util
 from collections.abc import Iterable
 from pathlib import Path
 
-from stubpy.resolve.static import SourceIndex
+from stubpy.analysis.extension_files import is_extension_file, module_stem
+from stubpy.resolve.static import SourceIndex, SourceModule, dotted_name
 
 from .._parsed import parse_file
 
@@ -25,6 +27,7 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
             index.record(path, symbols)
             if parsed is not None:
                 index.parsed[path] = parsed
+    extensions = {dotted_name(p.with_name(module_stem(p) + ".py")): p for p in paths if is_extension_file(p)}
     found: dict[Path, set[str]] = {}
     for path in paths:
         current = index.module_at(path)
@@ -37,6 +40,9 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
             there = index.import_path(current, imp.module)
             symbols = index.harvested(there) if there in wanted and there != path else None
             if symbols is None:
+                extension = extensions.get(_absolute(imp.module, current) or "")
+                if extension is not None and imp.name != "*":
+                    found.setdefault(extension, set()).add(imp.name)  # its stub keeps the name, private or not
                 continue
             if imp.name != "*":
                 found.setdefault(there, set()).add(imp.name)
@@ -44,3 +50,10 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
                 found.setdefault(there, set()).update(names)  # re-exported by the star, listed in __all__
     index.requested = found
     return found
+
+
+def _absolute(module: str, current: SourceModule) -> str | None:
+    try:
+        return importlib.util.resolve_name(module, current.package) if module.startswith(".") else module
+    except (ImportError, ValueError):
+        return None
