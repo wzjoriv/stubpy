@@ -520,3 +520,5 @@ For projects coming from an older copy of the devkit.
   after `--` (`dev.py test tier -- -v`). Exit codes are 0, 1 and 2 everywhere (see the README): a program a
   command runs (PyInstaller, Sphinx, pip, pytest) that fails now gives 1, not its own code, and a missing
   input (no `dist` for `release`, no licence catalogue, a runner or `diagrams` tool that is not found) gives 2.
+- 1.1.1: `logo build` asks svgwriter for PNGs with `pixels=` (its current option); an svgwriter that only
+  knows `size=` fails. `tests/test_logo.py` renders every asset against the installed svgwriter.
