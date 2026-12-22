@@ -195,6 +195,7 @@ def finalise_variadics(
             pos_hints = _renamed(fwd_hints, forwarded.name, pos_param.name)
             is_typed = True
         if still_var_pos or is_typed:
+            pos_param, pos_hints = _unclashed(pos_param, pos_hints, merged)
             insert_at = next(
                 (i for i, (p, _) in enumerate(merged) if p.kind in (KW_ONLY, VAR_KW)),
                 len(merged),
@@ -204,9 +205,23 @@ def finalise_variadics(
     if still_var_kw:
         kw_param = next((p for p in own_params if p.kind == VAR_KW), None)
         if kw_param:
-            merged.append((kw_param, own_hints))
+            merged.append(_unclashed(kw_param, own_hints, merged))
 
     return merged
+
+
+def _unclashed(param: inspect.Parameter, hints: Any, merged: list[ParamWithHints]) -> ParamWithHints:
+    """*param* (``*args`` or ``**kwargs``) renamed when an expanded parameter took its name.
+
+    Callers never spell a variadic's name, so ``(*, font=None, **font)`` becomes ``(*, font=None, **font_)``.
+    """
+    taken = {p.name for p, _ in merged}
+    name = param.name
+    while name in taken:
+        name += "_"
+    if name == param.name:
+        return param, hints
+    return param.replace(name=name), _renamed(hints, param.name, name)
 
 
 def _renamed(hints: Any, old: str, new: str) -> Any:
