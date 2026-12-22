@@ -8,9 +8,10 @@ import ast
 from stubpy._constants import ENUM_BASE_NAMES
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
-from stubpy.resolve.static import literal_default
+from stubpy.resolve.static import FuncRef, literal_default
 from stubpy.state.context import StubContext
 
+from .._source.static import bound_text, resolver_of
 from ..annotations.defaults import ELLIPSIS, render_default
 from ..annotations.source import declared_type, return_text, signature_text
 from ..decorators import decorator_base_name
@@ -101,11 +102,20 @@ def _property_lines(attr: VariableInfo, ci: ClassInfo, ctx: StubContext, indent:
 
 
 def getter_type(fget: ast.expr | None, ci: ClassInfo, ctx: StubContext) -> str:
-    """The return type of the method *fget* names, or that a lambda *fget* calls as ``self.method(...)``."""
+    """The return type of the method *fget* names (``getter`` or ``Cls.getter``), or that a lambda *fget* calls as
+    ``self.method(...)``."""
     if isinstance(fget, ast.Lambda) and isinstance(fget.body, ast.Call) and isinstance(fget.body.func, ast.Attribute):
         target = fget.body.func.attr
     elif isinstance(fget, ast.Name):
         target = fget.id
+    elif isinstance(fget, ast.Attribute) and ctx.source_module is not None and ctx.source_index is not None:
+        ref = resolver_of(ctx.source_index).names.expression(ctx.source_module, ast.unparse(fget), None)
+        if not isinstance(ref, FuncRef) or ref.owner is None or ref.info.raw_return_annotation is None:
+            return ""
+        ret: str | None = ref.info.raw_return_annotation
+        if ref.module is not ctx.source_module:
+            ret = bound_text(ref.info.raw_return_annotation, ref.module, ctx)
+        return return_text(ret, ctx) if ret is not None else ""
     else:
         return ""
     method = next((m for m in ci.methods if m.name == target and not m.is_overload), None)

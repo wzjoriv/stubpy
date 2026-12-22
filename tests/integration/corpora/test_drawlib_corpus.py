@@ -1408,3 +1408,35 @@ def test_borrowed_class_and_module_functions_keep_their_signatures(fixture, requ
     assert "@staticmethod def blank(content: str) -> Caption:" in text
     assert "@classmethod def sized(cls: type, size: float = 1.0) -> str:" in text
 
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_borrowed_class_method_names_the_class_it_is_read_from(fixture, request):
+    text = one_line(_section(_stub(request.getfixturevalue(fixture)[1], "captions.pyi"), "class CaptionDesk:"))
+    assert "@staticmethod def titled(content: str) -> Caption:" in text
+    assert "@staticmethod def framed(content: str) -> Caption:" in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_borrowed_instance_method_keeps_self_as_a_parameter(fixture, request):
+    text = one_line(_section(_stub(request.getfixturevalue(fixture)[1], "captions.pyi"), "class CaptionDesk:"))
+    assert "@staticmethod def width(self: Caption, scale: float = 1.0):" in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_property_of_another_class_method_keeps_its_return(fixture, request):
+    text = one_line(_section(_stub(request.getfixturevalue(fixture)[1], "captions.pyi"), "class CaptionDesk:"))
+    assert "@property def length(self) -> int:" in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_alias_of_another_class_method_is_static_and_bound(fixture, request):
+    text = one_line(_section(_stub(request.getfixturevalue(fixture)[1], "captions.pyi"), "class CaptionDesk:"))
+    assert "@staticmethod def plain(content: str) -> Caption:" in text
+    assert "def plain(cls" not in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_borrowed_overloaded_class_method_keeps_every_variant(fixture, request):
+    text = one_line(_section(_stub(request.getfixturevalue(fixture)[1], "captions.pyi"), "class CaptionDesk:"))
+    assert ("@overload @staticmethod def parse(raw: str) -> Caption: ... "
+            "@overload @staticmethod def parse(raw: bytes) -> Caption: ...") in text
