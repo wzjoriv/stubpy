@@ -226,12 +226,12 @@ def _class_import(k: Known, ctx: StubContext) -> Binding | None:
 
 def _static_here(name: str, there: SourceModule, ctx: StubContext) -> bool | str | None:
     """For a name the harvested current module defines: ``True`` when it means the same as where it was written,
-    else the module to qualify it by (``_errors``); ``None`` when the current module does not define it."""
+    else the module to qualify it by (``_errors``); ``None`` when the current module does not define it, or has no
+    source (a compiled module whose ``.pyx`` names a ``cimport``-only type)."""
     from ._static_names import _home, _local_names
 
     here = ctx.source_module
-    assert here is not None
-    if name not in _local_names(here):
+    if here is None or name not in _local_names(here):
         return None
     home = _home(name, there)
     if there.name == here.name or home is None or home == _home(name, here) or not _identifiers(home):

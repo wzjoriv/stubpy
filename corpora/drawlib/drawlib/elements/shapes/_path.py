@@ -51,6 +51,8 @@ class Path(Shape, tag="path"):
             value = value.build()
         self.attributes["d"] = value if isinstance(value, PathData) else PathData(value)
 
+    data = d
+
     @classmethod
     def from_points(cls, points: Iterable[tuple[float, float]], *, closed: bool = False, **kwargs: Any) -> Self:
         builder = PathBuilder()

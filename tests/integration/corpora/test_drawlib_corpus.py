@@ -1387,3 +1387,16 @@ def test_module_alias_a_sibling_only_imports_is_imported_from_its_module(rel, fi
 def test_forwarded_kwargs_never_reuse_the_variadic_name(fixture, request):
     text = one_line(_stub(request.getfixturevalue(fixture)[1], "captions.pyi"))
     assert "font: str | None = None" in text and "**font_: Any" in text and "**font:" not in text
+
+
+def test_runtime_only_names_are_imported_from_a_module_that_does_not_import_them_back(corpus):
+    lines = _stub(corpus[1], "kinds/table.pyi").splitlines()
+    assert "from ._make import Dot as Dot, halfway as halfway" in lines
+    assert not any(ln.startswith("from . import") for ln in lines)
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_property_alias_is_a_property_of_its_own_name(fixture, request):
+    text = _stub(request.getfixturevalue(fixture)[1], "elements/shapes/_path.pyi")
+    assert "@property\n    def data(self) -> PathData: ..." in text and "@data.setter\n    def data(self, value:" in text
+    assert "@d.setter\n    def data" not in text
