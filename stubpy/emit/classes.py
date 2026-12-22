@@ -236,7 +236,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
     if not is_enum(cls):
         field_lines.extend(live_attribute_lines(cls, own_annotations, ctx, info, skip))
         declared = declared_names(field_lines, info) | set(own_annotations)
-        presets = preset_assignment_lines(info, declared, ctx, live=True)
+        presets = preset_assignment_lines(info, declared, ctx)
         field_lines.extend(source_attribute_lines(info, declared | set(presets), ctx))
         field_lines.extend(line for lines in presets.values() for line in lines)
 

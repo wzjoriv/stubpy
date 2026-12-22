@@ -267,7 +267,7 @@ def _aliased(value: str, own: dict[str, list[FunctionInfo]], ctx: StubContext) -
     elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and ctx.symbol_table is not None:
         sym = ctx.symbol_table.get_class(node.value.id)
         methods = sym.ast_info.methods if sym is not None and sym.ast_info is not None else []
-        found = [m for m in methods if m.name == node.attr]
+        found = [m for m in methods if m.name == node.attr and "classmethod" not in m.decorators]  # bound to it: a preset
     else:
         return []
     overloads = [m for m in found if m.is_overload]
