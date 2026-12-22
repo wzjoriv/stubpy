@@ -1381,3 +1381,9 @@ def test_value_typed_by_an_overloaded_call_gets_each_variant(fixture, request):
 def test_module_alias_a_sibling_only_imports_is_imported_from_its_module(rel, fixture, request):
     lines = _stub(request.getfixturevalue(fixture)[1], rel).splitlines()
     assert "import collections.abc as cabc" in lines and not any("_seqs" in ln for ln in lines)
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_forwarded_kwargs_never_reuse_the_variadic_name(fixture, request):
+    text = one_line(_stub(request.getfixturevalue(fixture)[1], "captions.pyi"))
+    assert "font: str | None = None" in text and "**font_: Any" in text and "**font:" not in text
