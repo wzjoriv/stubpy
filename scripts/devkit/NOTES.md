@@ -522,3 +522,5 @@ For projects coming from an older copy of the devkit.
   input (no `dist` for `release`, no licence catalogue, a runner or `diagrams` tool that is not found) gives 2.
 - 1.1.1: `logo build` asks svgwriter for PNGs with `pixels=` (its current option); an svgwriter that only
   knows `size=` fails. `tests/test_logo.py` renders every asset against the installed svgwriter.
+- 1.1.2: icon PNGs ask for `pixels=(n, n)`, so they stay square whatever the logo page shape (svgwriter 2.49
+  reads a single int as the longer side).
