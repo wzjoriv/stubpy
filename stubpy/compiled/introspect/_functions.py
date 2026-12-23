@@ -140,8 +140,13 @@ def use_hand_params(info: FunctionInfo, label: str, scope: Scope, *, receiver: s
         if mapped:
             p.annotation_str = mapped
             p.inferred_type_str = None
+            if p.default_repr == "None" and not _ADMITS_NONE.search(mapped):
+                p.default_repr = "..."  # the stub's type leaves out the binding's None default
             info.raw_arg_annotations[key] = mapped
             info.raw_arg_inferred_types.pop(p.name, None)
+
+
+_ADMITS_NONE = re.compile(r"\b(?:None|Optional|Any|object)\b")
 
 
 def _key(p: RawParam) -> str:

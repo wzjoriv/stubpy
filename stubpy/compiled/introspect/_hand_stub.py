@@ -63,6 +63,21 @@ def sibling_aliases(module: types.ModuleType) -> dict[str, str]:
     return found
 
 
+_TYPE_PARAM_KINDS = ("TypeVar", "ParamSpec", "TypeVarTuple")
+
+
+def sibling_typevars(module: types.ModuleType) -> dict[str, tuple[str, str]]:
+    """``{name: (kind, declaration)}`` for the module-level ``T = TypeVar(...)`` (or ``ParamSpec`` /
+    ``TypeVarTuple``) assignments in the stub beside *module*; empty without one."""
+    tree = _sibling_tree(module)
+    found: dict[str, tuple[str, str]] = {}
+    for node in tree.body if tree is not None else ():
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                and isinstance(node.value, ast.Call) and (kind := _last_name(node.value.func)) in _TYPE_PARAM_KINDS):
+            found[node.targets[0].id] = (kind, ast.unparse(node.value))
+    return found
+
+
 def sibling_bases(module: types.ModuleType) -> dict[str, list[str]]:
     """``{qualified class name: base texts}`` for each class the stub beside *module* declares; empty without one."""
     tree = _sibling_tree(module)
