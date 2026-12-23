@@ -4,8 +4,10 @@ Module-level variable stubs.
 from __future__ import annotations
 
 import ast
+import builtins
 import functools
 import inspect
+import re
 import sys
 import types as _builtin_types
 from typing import Any
@@ -69,8 +71,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     if isinstance(sym.live_value, functools.partial):
         return generate_partial_stub(sym.name, sym.live_value, ctx)
     if sym.name in MODULE_HOOK_SIGNATURES and not sym.annotation_str:
-        params, ret = MODULE_HOOK_SIGNATURES[sym.name]
-        return f"def {sym.name}({params}) -> {bind_written_name(ret, ctx) if ret == 'Any' else ret}: ..."
+        return _module_hook(sym.name, ctx)
     raw = sym.annotation_str or None
     type_str = signature_text(MemberKind.VARIABLE, raw, ctx.module_namespace or None, ctx) or None
     if type_str is not None and type_str.rpartition(".")[2] == "Final":
@@ -121,6 +122,30 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
             return ""
 
     return f"{sym.name}: {type_str}"
+
+
+def _module_hook(name: str, ctx: StubContext) -> str:
+    """``def __getattr__(name: str) -> Any: ...`` / ``def __dir__() -> list[str]: ...``, each builtin named
+    ``builtins.X`` where the module binds its name (``def list(...)``, ``class str``)."""
+    params, ret = MODULE_HOOK_SIGNATURES[name]
+    bound = set(ctx.module_namespace or ())
+    if ctx.source_module is not None:
+        symbols = ctx.source_module.symbols
+        bound |= {d.name for group in (symbols.classes, symbols.functions, symbols.variables) for d in group}
+        bound |= {i.local for i in symbols.imports}
+
+    def text(t: str) -> str:
+        if t == "Any":
+            return bind_written_name("Any", ctx)
+        def qualified(m: re.Match[str]) -> str:
+            if m[0] in bound and hasattr(builtins, m[0]):
+                Binder(ctx).record_import("builtins", "import builtins", overwrite=False)
+                return f"builtins.{m[0]}"
+            return m[0]
+        return re.sub(r"\b[A-Za-z_]\w*\b", qualified, t)
+
+    written = ", ".join(f"{p}: {text(t)}" for p, t in params)
+    return f"def {name}({written}) -> {text(ret)}: ..."
 
 
 def _class_value(sym: VariableSymbol, target: str, ctx: StubContext) -> str:
