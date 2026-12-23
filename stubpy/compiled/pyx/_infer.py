@@ -150,6 +150,24 @@ def _block(stmts: list[tuple[int, str]], start: int, indent: int) -> list[str]:
     return out
 
 
+def _top_level(stmts: list[tuple[int, str]], start: int, indent: int) -> list[str]:
+    """The statements directly in the block opened at *start* (nested blocks left out)."""
+    body = [(ind, line) for ind, line in stmts[start + 1:]]
+    end = next((k for k, (ind, _) in enumerate(body) if ind <= indent), len(body))
+    body = body[:end]
+    return [line for ind, line in body if ind == body[0][0]] if body else []
+
+
+def _unfinished(top: list[str]) -> bool:
+    """True for a body a subclass is meant to fill: only a docstring / ``pass`` / ``...``, or one that ends in a
+    ``raise`` (``raise NotImplementedError``); its return type is left out, as for Python source."""
+    if not top:
+        return False
+    stub = all(line in ("pass", "...") or line[:1] in "\"'" or line[:2].lower() in ('r"', "r'", 'u"', "u'")
+               for line in top)
+    return stub or top[-1] == "raise" or top[-1].startswith("raise ")
+
+
 def _target(module: PyxModule, owner: str | None, name: str) -> PyxFunction | None:
     """Return the function *name* of *module*, or the method *name* of class *owner*."""
     if owner is None:
@@ -210,5 +228,7 @@ def infer_returns(module: PyxModule, text: str) -> PyxModule:
         if target is None or target.returns or target.name == "__init__":
             continue
         body = _Body(target, _block(stmts, i, indent), fields.get(owner or "", {}), numpy, classes)
+        if not any(body.returns) and _unfinished(_top_level(stmts, i, indent)):
+            continue
         target.returns = body.result()
     return module

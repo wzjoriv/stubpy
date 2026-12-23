@@ -195,6 +195,18 @@ PYX = textwrap.dedent('''\
 
     def maybe(int n):
         return n if n else "none"
+
+    cdef class Handler:
+        def hook(self, ctx):
+            """Override to add headers; return a dict."""
+
+        def required(self, ctx):
+            """Override me."""
+            raise NotImplementedError
+
+        def check(self, int n):
+            if n:
+                raise ValueError(n)
 ''')
 
 
@@ -212,6 +224,9 @@ def _returns(name: str) -> str | None:
     ("count", "int | None"),
     ("unknown", None),
     ("maybe", "int | str"),
+    ("Handler.hook", None),  # a body for subclasses to fill gives no ``-> None`` they would have to match
+    ("Handler.required", None),
+    ("Handler.check", "None"),
 ])
 def test_pyx_return_inference(name, expected):
     assert _returns(name) == expected
