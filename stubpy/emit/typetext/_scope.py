@@ -8,6 +8,7 @@ import io
 import tokenize
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 
 from stubpy.state.context import StubContext
 
@@ -28,17 +29,53 @@ def module_scope(ctx: StubContext) -> Iterator[None]:
         SHADOWED.reset(token)
 
 
+NESTED: ContextVar[tuple[StubContext, dict[str, str]] | None] = ContextVar("stubpy_nested", default=None)
+
+
 @contextmanager
-def class_scope(members: Iterable[str], ctx: StubContext | None) -> Iterator[None]:
-    """Write a class body with its *members* in scope (a nested class does not see its outer class's)."""
+def class_scope(members: Iterable[str], ctx: StubContext | None, nested: dict[str, str] | None = None,
+                ) -> Iterator[None]:
+    """Write a class body with its *members* in scope (a nested class does not see its outer class's).
+
+    *nested* maps the names of the class's own nested classes to their dotted names in the module
+    (``Ctx`` -> ``Renderer.Ctx``), which :func:`nested_qualified` writes in the body's annotations.
+    """
     outer = SHADOWED.get()
     module = outer[1] if outer is not None and outer[0] is ctx else frozenset()
     token = SHADOWED.set((ctx, module, frozenset(members))) if ctx is not None else None
+    inner = NESTED.set((ctx, dict(nested or {}))) if ctx is not None else None
     try:
         yield
     finally:
+        if inner is not None:
+            NESTED.reset(inner)
         if token is not None:
             SHADOWED.reset(token)
+
+
+def nested_qualified(text: str | None, ctx: StubContext) -> str | None:
+    """*text* with each bare name of a nested class of the class being written spelled by its dotted name in the
+    module (``cache: _Cache`` -> ``cache: Renderer._Cache``), so it binds like any module-level name."""
+    scope = NESTED.get()
+    if not text or scope is None or scope[0] is not ctx or not scope[1] or not any(n in text for n in scope[1]):
+        return text
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return text
+    lines = text.splitlines(keepends=True)
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line))
+    swaps, previous = [], ""
+    for tok in tokens:
+        if tok.type == tokenize.NAME and tok.string in scope[1] and previous != ".":
+            swaps.append((starts[tok.start[0] - 1] + tok.start[1], starts[tok.end[0] - 1] + tok.end[1], tok.string))
+        if tok.type not in (tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT):
+            previous = tok.string
+    for start, end, name in reversed(swaps):
+        text = text[:start] + scope[1][name] + text[end:]
+    return text
 
 
 def shadowed_names(ctx: StubContext) -> frozenset[str]:

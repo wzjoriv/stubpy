@@ -21,11 +21,12 @@ from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
 from ._defs.reads import with_reads
 from ._defs.variadic_notes import warn_dynamic_kwargs
-from ._members.ast_attributes import attribute_lines, with_type_ignores
+from ._members.ast_attributes import attribute_lines, nested_alias_lines, with_type_ignores
 from ._members.attrs import attrs_field_lines, attrs_init_lines
 from ._members.dunders import dunder_param_types, dunder_return
 from ._members.inherited_property import inherited_accessor
 from ._members.instance_attrs import declared_names, source_attribute_lines
+from ._members.listed_members import used_nested
 from ._source.ast_branches import branch_groups, branch_lines, unbranched
 from ._source.static import static_params
 from .annotations import format_param
@@ -42,6 +43,17 @@ def _swapped(owner: ClassInfo | None, old: FunctionInfo, new: FunctionInfo) -> C
     if owner is None:
         return None
     return dataclasses.replace(owner, methods=[new if m is old else m for m in owner.methods])
+
+
+def _qualified(owner: ClassInfo, ctx: StubContext) -> str:
+    """*owner*'s dotted name in its module (``Outer.Inner``), so a nested class is named from any scope."""
+    pending = [(c, c.name) for c in ctx.source_module.symbols.classes] if ctx.source_module is not None else []
+    while pending:
+        cls, dotted = pending.pop()
+        if cls is owner or (cls.name, cls.lineno) == (owner.name, owner.lineno):
+            return dotted
+        pending.extend((c, f"{dotted}.{c.name}") for c in cls.classes)
+    return owner.name
 
 
 def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = "    ",
@@ -109,7 +121,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     ret_str = ret_str or (
         structural_return(minfo) or (ASYNC_ITERATOR_RETURN if minfo.is_async_generator else "")
     ) or (dunder_return(minfo.name) if owner is not None else "") or inferred_return_text(
-        minfo, ctx, owner.name if owner is not None else None)
+        minfo, ctx, _qualified(owner, ctx) if owner is not None else None)
     ret_str = ret_str or documented.returns or ""
 
     raw_params = list(minfo.raw_params)
@@ -279,9 +291,10 @@ def _aliased(value: str, own: dict[str, list[FunctionInfo]], ctx: StubContext) -
 
 
 def _nested_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
+    used = used_nested(ci)
     return [
         emit_class_from_ast(nested, ctx, indent) for nested in ci.classes
-        if not nested.hint_ignore and not hidden(nested.name, ctx.config)
+        if not nested.hint_ignore and (not hidden(nested.name, ctx.config) or nested.name in used)
     ]
 
 
@@ -401,7 +414,11 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
     <BLANKLINE>
         def f(self) -> str: ...
     """
-    with class_scope(ast_member_names(ci), ctx):
+    dotted = _qualified(ci, ctx)
+    nested = {c.name: f"{dotted}.{c.name}" for c in ci.classes}
+    nested |= {a.name: nested[a.value_repr] for a in ci.attributes
+               if a.annotation_str is None and a.value_repr in nested and a.value_repr != a.name}
+    with class_scope(ast_member_names(ci), ctx, nested):
         return _class_from_ast(ci, ctx, indent)
 
 
@@ -432,6 +449,8 @@ def _class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str) -> str:
         if len(body) > 1:
             body.insert(1, "")
     body.extend(_nested_lines(ci, ctx, inner))
+    if aliases := nested_alias_lines(ci, ctx, inner):
+        body.extend(["", *aliases])
     methods = attrs_init_lines(ci, ctx, inner) + method_lines(ci, ctx, inner)
     if body and methods:
         body.append("")

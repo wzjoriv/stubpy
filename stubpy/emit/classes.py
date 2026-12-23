@@ -27,7 +27,7 @@ from ._members.class_attrs import enum_member_lines, live_attribute_lines, mixin
 from ._members.class_branches import branched_names, live_branch_lines
 from ._members.declarable_names import bare_final_default, declarable
 from ._members.instance_attrs import declared_names, source_attribute_lines
-from ._members.listed_members import public_nested, stub_method_names
+from ._members.listed_members import nested_aliases, public_nested, stub_method_names
 from ._presets.assignments import preset_assignment_lines
 from .annotations.source import declared_type, member_text, written_annotation
 from .ast_only import ast_member_names, emit_class_from_ast, emit_method_from_ast
@@ -121,6 +121,7 @@ def _method_stubs(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubConte
         textwrap.indent(generate_class_stub(c, ctx), "    ") for c in public_nested(cls, info, ctx)
         if c.__name__ not in skip
     ]
+    stubs += [f"    {line}" for line in nested_aliases(cls, ctx) if line.partition(":")[0] not in skip]
     overloads: dict[str, list] = {}
     for m in info.methods if info is not None else []:
         if m.is_overload:
@@ -209,8 +210,18 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
     <BLANKLINE>
         def __init__(self, x: float) -> None: ...
     """
-    with class_scope(_member_names(cls, class_ast_info(cls, ctx)), ctx):
+    with class_scope(_member_names(cls, class_ast_info(cls, ctx)), ctx, _nested_names(cls)):
         return _class_stub(cls, ctx)
+
+
+def _nested_names(cls: type) -> dict[str, str]:
+    """``{name: dotted name}`` of the classes *cls*'s body binds (``Ctx`` -> ``Renderer.Ctx``)."""
+    qualname = getattr(cls, "__qualname__", "")
+    if "<locals>" in qualname:
+        return {}
+    prefix = qualname + "."
+    return {k: f"{qualname}.{v.__name__}" for k, v in vars(cls).items()
+            if issubclass(type(v), type) and getattr(v, "__qualname__", "") == prefix + v.__name__}
 
 
 def _member_names(cls: type, info: ClassInfo | None) -> set[str]:

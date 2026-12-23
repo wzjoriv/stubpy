@@ -41,6 +41,14 @@ def _base_names(ci: ClassInfo) -> set[str]:
     return {b.split("[")[0].rpartition(".")[2] for b in ci.bases}
 
 
+def nested_alias_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
+    """``Alias: TypeAlias = Inner`` for each name *ci*'s body binds to one of its nested classes (``BMP = Plane``)."""
+    nested = {c.name for c in ci.classes}
+    return [f"{indent}{a.name}: {bind_written_name('TypeAlias', ctx)} = {a.value_repr}" for a in ci.attributes
+            if a.annotation_str is None and a.value_repr in nested and a.value_repr != a.name
+            and not hidden(a.name, ctx.config)]
+
+
 def with_type_ignores(lines: list[str], ci: ClassInfo | None) -> list[str]:
     """*lines* with the source's ``# type: ignore[...]`` kept on each annotated attribute's line."""
     ignores = {a.name: a.type_ignore for a in ci.attributes if a.type_ignore} if ci is not None else {}
@@ -97,6 +105,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     )
     lines: list[str] = []
     members: dict[str, str] = {}
+    nested = {c.name for c in ci.classes}
     for attr in ci.attributes:
         name = attr.name
         if disables_hash(name, attr.annotation_str, attr.value_repr):
@@ -114,6 +123,8 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
                             ctx)
             default = " = ..." if keeps_defaults and attr.value_repr is not None else bare_final_default(text, attr.value_repr)
             lines.append(f"{indent}{name}: {text}{default}")
+        elif attr.annotation_str is None and attr.value_repr in nested and attr.value_repr != name:
+            continue  # written after the nested classes by nested_alias_lines
         elif (prop := _property_lines(attr, ci, ctx, indent)) is not None:
             lines.extend(prop)
         elif attr.inferred_type_str and attr.inferred_type_str != "None":
