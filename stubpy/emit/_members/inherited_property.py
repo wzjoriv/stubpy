@@ -13,7 +13,7 @@ from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
 from ..annotations.source import signature_text
-from ..typetext import MemberKind, written_type
+from ..typetext import MemberKind, written_decorator, written_type
 
 _ACCESSOR_RE = re.compile(r"^([\w.]+)\.(\w+)\.(setter|deleter)$")
 
@@ -28,7 +28,8 @@ def inherited_accessor(minfo: FunctionInfo, ci: ClassInfo, ctx: StubContext,
         if any(m.name == minfo.name and "property" in m.decorators for m in ci.methods):
             return None
         ret = _getter_return(match.group(1), minfo.name, ctx)
-        getter = [f"{indent}@property", f"{indent}def {minfo.name}(self){f' -> {ret}' if ret else ''}: ..."]
+        getter = [f"{indent}@{written_decorator('property', ctx)}",
+                  f"{indent}def {minfo.name}(self){f' -> {ret}' if ret else ''}: ..."]
         decorators = list(minfo.decorators)
         decorators[i] = f"{minfo.name}.{match.group(3)}"
         return getter, dataclasses.replace(minfo, decorators=decorators)

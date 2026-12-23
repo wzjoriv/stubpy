@@ -538,7 +538,17 @@ def test_untyped_namedtuple_and_bare_final(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "runtime.pyi")
         assert 'TagInfo = namedtuple("TagInfo", "value name")' in stub
+        assert 'TagSpan = namedtuple("TagSpan", "start, stop")' in stub
+        assert 'TagMark = namedtuple("TagMark", "where")' in stub
         assert "    source: Final = ..." in stub
+
+
+def test_typing_overload_is_qualified_when_the_module_binds_overload_to_something_else(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "typed_rows.pyi")
+        assert "@overload\n" not in stub and "from .extending import overload" not in stub
+        assert "import typing\n" in stub
+        assert stub.count("@typing.overload\n") == 4 and "def rows_len(rows: Rows) -> int: ..." in stub
 
 
 def test_decorator_made_same_named_class_and_descriptor_dunders(corpus):
@@ -1600,3 +1610,12 @@ def test_a_cython_extension_type_argument_defaulting_to_none_admits_none(corpus,
     for _, root in (corpus, source_only):
         assert "def mix(kernel: Kernel, other: Kernel | None = None, scale: float = 1.0) -> float: ..." in _stub(
             root, "blur.pyi")
+
+
+def test_builtin_decorators_are_qualified_where_a_class_member_hides_them(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "runtime.pyi")
+        tally = _section(stub, "class Tally")
+        assert "    @builtins.property\n    def total(self) -> int: ..." in tally
+        assert "    @builtins.classmethod\n    def empty(cls) -> Tally: ..." in tally
+        assert "    property: str\n" in tally and "import builtins" in stub

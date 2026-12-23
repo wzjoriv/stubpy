@@ -4,7 +4,7 @@ A function that only forwards ``*args`` (and ``**kwargs``) to an ``@overload``-e
 from __future__ import annotations
 
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
-from stubpy.emit.typetext import Binder, MemberKind, written_type
+from stubpy.emit.typetext import MemberKind, is_overload_line, overload_decorator, written_type
 from stubpy.resolve.static import ClassRef, FuncRef, SourceHints, own_params, static_mro
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -88,9 +88,8 @@ def forwarded_python_overloads(info: FunctionInfo | None, ctx: StubContext, inde
         if ret:
             ret = return_text(ret, ctx) if ret is info.raw_return_annotation else written_type(MemberKind.RETURN, ret, ctx)
         ret_part = f" -> {ret}" if ret else ""
-        lines.append(f"{indent}@overload")
+        lines.append(f"{indent}{overload_decorator(ctx)}")
         lines += format_def(indent, keyword, info.name, prefix + strs, ret_part, len(strs))
-    Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)
     ctx.diagnostics.info(Stage.RESOLVE, info.name, f"forwards to {target} with {len(callee.overloads)} overloads; "
                          "copied as @overload variants")
     return lines
@@ -105,7 +104,7 @@ def under_each_overload(decorators: list[str], variants: list[str]) -> list[str]
     out: list[str] = []
     for line in variants:
         out.append(line)
-        if line.strip() == "@overload":
+        if is_overload_line(line):
             indent = line[: len(line) - len(line.lstrip())]
             out += [f"{indent}{d.strip()}" for d in decorators]
     return out

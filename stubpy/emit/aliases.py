@@ -216,13 +216,15 @@ def _unquoted_type_args(call: str) -> str:
     "TypeVar('T', int, date, bound=Base)"
     >>> _unquoted_type_args("NewType('UserId', int)")
     "NewType('UserId', int)"
+    >>> _unquoted_type_args("namedtuple('P', 'x, y')")
+    "namedtuple('P', 'x, y')"
     """
     try:
         node = ast.parse(call, mode="eval").body
     except SyntaxError:
         return call
-    if not isinstance(node, ast.Call) or not node.args:
-        return call
+    if not isinstance(node, ast.Call) or not node.args or ast.unparse(node.func).endswith("namedtuple"):
+        return call  # namedtuple("P", "x, y") holds field names, not types
     changed = False
 
     def unquote(value: ast.expr) -> ast.expr:

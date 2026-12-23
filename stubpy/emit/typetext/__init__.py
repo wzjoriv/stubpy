@@ -13,12 +13,19 @@ from ._source_names import bind_own_imports, binds_in_stub, own_text, root_names
 from ._static_names import bind_written_in, name_bindings, name_imports, respelled, written_in
 from ._style import restyle, style_text
 from ._text import TypeText, accept, staged
-from ._written import bind_written_name, bind_written_names, rebind
+from ._written import (
+    bind_written_name,
+    bind_written_names,
+    is_overload_line,
+    overload_decorator,
+    rebind,
+    written_decorator,
+)
 
 __all__ = [
     "MISSING", "TYPEVARS", "Binder", "Binding", "MemberKind", "MemberType", "SourceText", "TypeText", "accept", "aliases_typing_form", "bind_own_imports",
     "binds_in_stub", "class_scope", "cython_module", "exports", "module_scope", "nested_bare", "nested_qualified",
-    "bind_written_in", "bind_written_name", "bind_written_names", "rebind", "evaluated", "harvested_source", "name_bindings", "name_imports", "own_text", "public_home", "reachable_chains", "render_type", "respelled", "restyle", "root_names", "staged", "style_text",
+    "bind_written_in", "bind_written_name", "bind_written_names", "is_overload_line", "overload_decorator", "rebind", "evaluated", "harvested_source", "name_bindings", "name_imports", "own_text", "public_home", "reachable_chains", "render_type", "respelled", "restyle", "root_names", "staged", "style_text", "written_decorator",
     "through_reexports",
     "written_in", "written_type",
 ]

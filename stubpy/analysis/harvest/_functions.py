@@ -51,7 +51,8 @@ def harvest_function_node(
         is_async=is_async,
         is_async_generator=is_async_generator,
         decorators=decorators,
-        is_overload=any(n in _OVERLOAD_NAMES for n in decorator_names),
+        is_overload=any(n in _OVERLOAD_NAMES and not isinstance(d, ast.Call)  # ``@overload(len)``: a factory
+                        for n, d in zip(decorator_names, decorator_nodes, strict=True)),
         raw_arg_annotations=annotations,
         raw_return_annotation=unparse(node.returns),
         kwargs_forwarded_to=forwarding.kw_targets,

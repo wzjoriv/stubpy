@@ -21,7 +21,14 @@ from stubpy.emit._constants import (
     METHOD_OUTER_DECORATORS,
     POS_SEP_NAME,
 )
-from stubpy.emit.typetext import Binder, MemberKind, TypeText, accept, bind_written_name, rebind
+from stubpy.emit.typetext import (
+    Binder,
+    MemberKind,
+    TypeText,
+    accept,
+    rebind,
+    written_decorator,
+)
 from stubpy.resolve import (
     get_hints_for_method,
     get_raw_params,
@@ -146,7 +153,7 @@ def _source_decorators(method_info: FunctionInfo | None, indent: str, kinds: fro
     """Return the decorator lines of the given *kinds* taken from the source, in source order."""
     if method_info is None:
         return []
-    return [f"{indent}@{bind_written_name(d, ctx)}" for d in stub_decorators(method_info.decorators)
+    return [f"{indent}@{written_decorator(d, ctx)}" for d in stub_decorators(method_info.decorators)
             if decorator_base_name(d) in kinds]
 
 
@@ -321,11 +328,11 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     is_sta = isinstance(raw, staticmethod) and not implicit
     lines: list[str] = _source_decorators(method_info, indent, METHOD_OUTER_DECORATORS, ctx)
     if is_cls and not implicit:
-        lines.append(f"{indent}@classmethod")
+        lines.append(f"{indent}@{written_decorator('classmethod', ctx)}")
     elif is_sta:
-        lines.append(f"{indent}@staticmethod")
+        lines.append(f"{indent}@{written_decorator('staticmethod', ctx)}")
     if is_abstract:
-        lines.append(f"{indent}@{bind_written_name('abstractmethod', ctx)}")
+        lines.append(f"{indent}@{written_decorator('abstractmethod', ctx)}")
     lines.extend(_source_decorators(method_info, indent, METHOD_INNER_DECORATORS, ctx))
 
     is_agen = is_async_generator(raw)

@@ -191,6 +191,8 @@ def fetch(source: StrOrURL) -> bytes:
 
 
 TagInfo = namedtuple("TagInfo", "value name")
+TagSpan = namedtuple("TagSpan", "start, stop")  # comma-separated field names (numba)
+TagMark = namedtuple("TagMark", "where")
 
 
 class Selection:
@@ -606,3 +608,22 @@ class Shelf:
     class Row:
         def cells(self) -> list[int]:
             return []
+
+
+class Tally:
+    """A member named ``property`` hides the builtin in the class body a stub writes, though not at run time."""
+
+    property: str
+    classmethod: str
+
+    def __init__(self) -> None:
+        self.property = "total"
+        self.classmethod = "sum"
+
+    @property
+    def total(self) -> int:
+        return 0
+
+    @classmethod
+    def empty(cls) -> "Tally":
+        return cls()

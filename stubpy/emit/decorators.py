@@ -104,6 +104,8 @@ def stub_decorator(text: str) -> str | None:
     True
     >>> stub_decorator("value.setter")
     'value.setter'
+    >>> stub_decorator("overload(len)") is None
+    True
     """
     node = _parse(text)
     call = node if isinstance(node, ast.Call) else None
@@ -127,6 +129,8 @@ def stub_decorator(text: str) -> str | None:
         return None  # a library's own deprecation helper (matplotlib's ``_api.deprecated("3.8", alternative=...)``)
     if call is not None and base in _KEEP_ARGUMENTS:
         return ast.unparse(ast.Call(func=ast.Name(id=base), args=call.args, keywords=call.keywords))
+    if call is not None and (call.args or call.keywords):
+        return None  # a library's own factory sharing the name (numba's ``@overload(len)`` registers an implementation)
     return base
 
 
