@@ -178,3 +178,18 @@ def test_type_variables_declared_only_in_the_stub_are_declared(tmp_path):
     text, _ = _render(module)
     assert '_T = TypeVar("_T", int, float)' in text and "class Span(Generic[_T]):" in text
     assert "def overlaps(self, other: Span[_T]) -> bool: ..." in text
+
+
+def test_classes_declared_only_in_the_stub_are_written(tmp_path):
+    (tmp_path / "fakeext.pyi").write_text(
+        "from collections.abc import Sequence\nfrom typing import Any\n\n"
+        "class Core:\n    def __getitem__(self, index: int) -> float: ...\n    def take(self, xs: Sequence[int]) -> None: ...\n"
+        "    def __getattr__(self, name: str) -> Any: ...\n\nclass _Hidden: ...\n\n"
+        "class Span:\n    def overlaps(self, other: Span) -> bool: ...\n\ndef new() -> Core: ...\n", encoding="utf-8")
+    module = fake_module(Span=Span, new=FakeBuiltin("new", "new()"))
+    module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
+    text, _ = _render(module)
+    assert "class Core:\n    def __getitem__(self, index: int) -> float: ...\n" in text
+    assert "def __getattr__(self, name: str) -> Any: ..." in text and "def new() -> Core: ..." in text
+    assert "_Hidden" not in text and text.count("class Span") == 1
+    assert "from collections.abc import Sequence" in text and "def take(self, xs: Sequence[int]) -> None: ..." in text

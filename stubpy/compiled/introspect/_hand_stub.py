@@ -10,6 +10,7 @@ from pathlib import Path
 
 from stubpy.analysis import vfs
 from stubpy.analysis.extension_files import module_stem
+from stubpy.analysis.harvest import ClassInfo, ast_harvest
 from stubpy.analysis.imports import scan_import_statements
 
 
@@ -76,6 +77,19 @@ def sibling_typevars(module: types.ModuleType) -> dict[str, tuple[str, str]]:
                 and isinstance(node.value, ast.Call) and (kind := _last_name(node.value.func)) in _TYPE_PARAM_KINDS):
             found[node.targets[0].id] = (kind, ast.unparse(node.value))
     return found
+
+
+def sibling_classes(module: types.ModuleType) -> dict[str, ClassInfo]:
+    """The module-level classes the stub beside *module* declares, by name; empty without one.
+
+    A binding may never bind some of its types as module attributes (Pillow's ``_imaging.ImagingCore``, the type
+    of the objects its functions return), while the stub declares them for other modules to annotate with.
+    """
+    text = _sibling_text(module)
+    try:
+        return {c.name: c for c in ast_harvest(text).classes} if text is not None else {}
+    except (SyntaxError, ValueError):
+        return {}
 
 
 def sibling_bases(module: types.ModuleType) -> dict[str, list[str]]:

@@ -38,6 +38,7 @@ from ._hand_stub import (
     sibling_aliases,
     sibling_annotations,
     sibling_bases,
+    sibling_classes,
     sibling_ignores,
     sibling_imports,
     sibling_params,
@@ -209,7 +210,8 @@ def build_compiled_table(
              or _claimed_elsewhere(obj, name))
     }
     typevars = {k: v for k, v in sibling_typevars(module).items() if k not in namespace}
-    mapper = TypeMapper(name, {*namespace, *typevars}, sibling_imports(module), namespace, set(local_classes.values()))
+    hand_classes = {k: v for k, v in sibling_classes(module).items() if k not in namespace}
+    mapper = TypeMapper(name, {*namespace, *typevars, *hand_classes}, sibling_imports(module), namespace, set(local_classes.values()))
     scope = Scope(name, mapper, diagnostics if diagnostics is not None else DiagnosticCollector(),
                   include_docstrings=include_docstrings, include_private=include_private,
                   hand={**capi_attribute_types(module), **pyx_attribute_types(module), **sibling_annotations(module)},
@@ -251,6 +253,9 @@ def build_compiled_table(
                 else:
                     ann = value_type(obj, mapper, local_classes)
                     _add(table, VariableSymbol(key, lineno, annotation_str=ann), visible)
+            for key, info in hand_classes.items():  # declared only in the stub beside the module
+                _add(table, ClassSymbol(key, 0, ast_info=info),
+                     (include_private or not key.startswith("_")) and (exported is None or key in exported))
             for key, (kind, declaration) in typevars.items():  # declared only in the stub beside the module
                 table.add(AliasSymbol(key, 0, ast_info=TypeVarInfo(name=key, lineno=0, kind=kind, source_str=declaration)))
                 mapper(declaration)
