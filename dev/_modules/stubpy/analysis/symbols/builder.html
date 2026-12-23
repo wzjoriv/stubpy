@@ -309,7 +309,12 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_builtin_types</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">ENUM_BASE_NAMES</span><span class="p">,</span> <span class="n">MODULE_DUNDER_TYPES</span><span class="p">,</span> <span class="n">UNINFORMATIVE_VALUE_TYPES</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._constants</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ENUM_BASE_NAMES</span><span class="p">,</span>
+    <span class="n">MODULE_DUNDER_TYPES</span><span class="p">,</span>
+    <span class="n">MODULE_HOOK_SIGNATURES</span><span class="p">,</span>
+    <span class="n">UNINFORMATIVE_VALUE_TYPES</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.analysis._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">HIDDEN_MODULE_DUNDERS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.analysis.exports</span><span class="w"> </span><span class="kn">import</span> <span class="n">star_bound_names</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.analysis.harvest.models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -646,7 +651,7 @@
             <span class="n">inferred</span> <span class="o">=</span> <span class="n">_instance_of_local_class</span><span class="p">(</span><span class="n">vi</span><span class="o">.</span><span class="n">value_repr</span><span class="p">,</span> <span class="n">local_classes</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">(),</span> <span class="n">local_enums</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">())</span>
         <span class="k">if</span> <span class="n">inferred</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">vi</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">MODULE_DUNDER_TYPES</span><span class="p">:</span>
             <span class="n">inferred</span> <span class="o">=</span> <span class="n">MODULE_DUNDER_TYPES</span><span class="p">[</span><span class="n">vi</span><span class="o">.</span><span class="n">name</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">inferred</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">vi</span><span class="o">.</span><span class="n">annotation_str</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">diagnostics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">inferred</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">vi</span><span class="o">.</span><span class="n">annotation_str</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">diagnostics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">vi</span><span class="o">.</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">MODULE_HOOK_SIGNATURES</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">live_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">t</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">live_value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
             <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">UNINFORMATIVE_VALUE_TYPES</span><span class="p">:</span>
