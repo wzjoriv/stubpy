@@ -98,6 +98,8 @@ class FunctionInfo:
         Names bound by imports inside the body.
     is_stub_body : bool
         The body is only a docstring, ``pass``, ``...`` or ``raise NotImplementedError``.
+    raises_not_implemented : bool
+        The body is an optional docstring and ``raise NotImplementedError``: it forwards nothing.
     hint_signature, hint_returns : str or None
         Text of a ``@hint.signature(...)`` / ``@hint.returns(...)`` decorator.
     hint_ignore : bool
@@ -148,6 +150,7 @@ class FunctionInfo:
     selected: tuple[str, str] | None = None
     local_imports: dict[str, LocalImport] = field(default_factory=dict)
     is_stub_body: bool = False
+    raises_not_implemented: bool = False
     hint_signature: str | None = None
     hint_returns: str | None = None
     hint_ignore: bool = False

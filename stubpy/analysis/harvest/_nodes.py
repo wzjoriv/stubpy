@@ -68,6 +68,13 @@ def is_stub_body(body: list[ast.stmt]) -> bool:
     return True
 
 
+def raises_not_implemented(body: list[ast.stmt]) -> bool:
+    """Return ``True`` when *body* is an optional docstring and ``raise NotImplementedError`` (called or not)."""
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+        body = body[1:]
+    return len(body) == 1 and isinstance(body[0], ast.Raise) and is_stub_body(body)
+
+
 def is_main_guard(test: ast.expr) -> bool:
     """Return ``True`` for the test of ``if __name__ == "__main__":``."""
     return (

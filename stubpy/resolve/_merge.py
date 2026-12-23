@@ -14,6 +14,7 @@ from stubpy.analysis.harvest.models import ConsumedHints, FunctionInfo, NonLiter
 
 ParamWithHints = tuple[inspect.Parameter, dict[str, Any]]
 
+_CONSTRUCTORS = frozenset({"__init__", "__new__", "__init_subclass__"})
 _KIND_ORDER = {POS_ONLY: 0, POS_KW: 1, VAR_POS: 2, KW_ONLY: 3, VAR_KW: 4}
 
 
@@ -81,6 +82,19 @@ def bind_call_site(resolved: list[ParamWithHints], site: CallSite) -> tuple[list
             continue
         out.append((p, h))
     return out, keep_kw
+
+
+def demotes_positional(name: str, params: list[inspect.Parameter], resolved: list[ParamWithHints]) -> bool:
+    """Whether binding made one of *params*' positional-or-keyword parameters keyword-only, in an override of
+    method *name* the base's signature binds.
+
+    An override that keeps ``*args`` and takes them so would put them after it: incompatible with the base.
+    Constructors are not checked against their bases, so ``__init__(self, *a, **kw)`` still takes them.
+    """
+    if name in _CONSTRUCTORS:
+        return False
+    kinds = {p.name: p.kind for p, _ in resolved}
+    return any(p.kind == POS_KW and kinds.get(p.name) == KW_ONLY for p in params)
 
 
 def consumed_params(info: FunctionInfo | None, seen: set[str]) -> list[ParamWithHints]:

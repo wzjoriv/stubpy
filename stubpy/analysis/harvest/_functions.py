@@ -10,7 +10,7 @@ from ._calls import scan_forwarding
 from ._hints import HintNames, split_hints
 from ._inferred_returns import inferred_return
 from ._local_imports import scan_local_imports
-from ._nodes import children, decorator_name, is_stub_body, type_params, unparse
+from ._nodes import children, decorator_name, is_stub_body, raises_not_implemented, type_params, unparse
 from ._params import build_raw_params, collect_annotations, infer_default_types
 from ._reads import scan_reads
 from ._returns import own_nodes, structural_return
@@ -70,6 +70,7 @@ def harvest_function_node(
         dispatch=scan_dispatch(node),
         local_imports=scan_local_imports(node) if forwarding.kw_targets + forwarding.pos_targets else {},
         is_stub_body=is_stub_body(node.body),
+        raises_not_implemented=raises_not_implemented(node.body),
         raw_arg_inferred_types=inferred,
         raw_inferred_return=returned,
         inferred_return_class=returned_class,
