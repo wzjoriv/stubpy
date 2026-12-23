@@ -8,6 +8,8 @@ import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from stubpy.analysis import vfs
+from stubpy.analysis.exports import harvest_file
 from stubpy.analysis.extension_files import is_extension_file, module_stem
 from stubpy.analysis.harvest import ASTSymbols, FunctionInfo, ImportInfo
 from stubpy.resolve.static import SourceIndex, SourceModule, dotted_name
@@ -36,7 +38,7 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
     extensions = {dotted_name(p.with_name(module_stem(p) + ".py")): p for p in paths if is_extension_file(p)}
     found: dict[Path, set[str]] = {}
     for path in paths:
-        current = index.module_at(path)
+        current = _hand_stub(path) if is_extension_file(path) else index.module_at(path)
         if current is None:
             continue
         listed = set(current.symbols.all_exports or ())
@@ -59,6 +61,13 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
                 found.setdefault(there, set()).update(names)  # re-exported by the star, listed in __all__
     index.requested = found
     return found
+
+
+def _hand_stub(path: Path) -> SourceModule | None:
+    """The hand-written ``.pyi`` beside the extension at *path*, whose annotations its stub takes."""
+    stub = path.with_name(module_stem(path) + ".pyi")
+    symbols = harvest_file(stub) if vfs.is_file(stub) else None
+    return SourceModule(stub, dotted_name(stub), symbols) if symbols is not None else None
 
 
 def _attribute_imports(symbols: ASTSymbols, imports: list[ImportInfo]) -> list[tuple[str, str]]:

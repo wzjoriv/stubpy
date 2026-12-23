@@ -42,3 +42,16 @@ def test_private_names_reached_as_module_attributes_are_requested(tmp_path):
     )
     found = requested_names([pkg / "front.py", pkg / "base.py", ext], SourceIndex())
     assert found == {(pkg / "base.py").resolve(): {"_Base", "_Other"}, ext.resolve(): {"_State"}}
+
+
+def test_private_names_a_hand_stub_beside_an_extension_imports_are_requested(tmp_path):
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "_typing.py").write_text("from ._shapes import _ShapeLike as _ShapeLike\n")
+    (pkg / "_shapes.py").write_text("_ShapeLike = tuple[int, ...]\n")
+    ext = pkg / "_native.cp311-win_amd64.pyd"
+    ext.write_bytes(b"")
+    (pkg / "_native.pyi").write_text("from pkg._typing import _ShapeLike\n\ndef run(shape: _ShapeLike) -> None: ...\n")
+    found = requested_names([pkg / "_typing.py", pkg / "_shapes.py", ext], SourceIndex())
+    assert found[(pkg / "_typing.py").resolve()] == {"_ShapeLike"}
