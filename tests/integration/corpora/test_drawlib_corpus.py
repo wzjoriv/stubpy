@@ -548,7 +548,8 @@ def test_typing_overload_is_qualified_when_the_module_binds_overload_to_somethin
         stub = _stub(root, "typed_rows.pyi")
         assert "@overload\n" not in stub and "from .extending import overload" not in stub
         assert "import typing\n" in stub
-        assert stub.count("@typing.overload\n") == 4 and "def rows_len(rows: Rows) -> int: ..." in stub
+        assert stub.count("@typing.overload\n") == 5 and "def rows_len(rows: Rows) -> int: ..." in stub
+        assert "    @typing.overload  # type: ignore[override]\n    def pick(self, i: str) -> int: ..." in stub
 
 
 def test_decorator_made_same_named_class_and_descriptor_dunders(corpus):

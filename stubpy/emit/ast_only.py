@@ -114,6 +114,8 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     body = docstring_block(minfo.docstring, indent + "    ") if ctx.config.include_docstrings else "..."
 
     lines = [f"{indent}@{written_decorator(dec, ctx)}" for dec in decorators]
+    if lines and minfo.decorator_type_ignore:
+        lines[0] += f"  {minfo.decorator_type_ignore}"  # where type checkers report an overload
     hinted = hinted_def(indent, keyword, minfo.name, minfo.hint_signature, ctx, body) if minfo.hint_signature else None
     if hinted is not None:
         return lines + hinted

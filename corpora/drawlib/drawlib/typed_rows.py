@@ -14,6 +14,21 @@ class Rows:
     def __getitem__(self, i):
         return 0 if isinstance(i, int) else []
 
+    def pick(self, i: int) -> int:
+        """The row at *i*."""
+        return 0
+
+
+class NamedRows(Rows):
+    """Rows also picked by name: a deliberate override its first ``@overload`` line silences."""
+
+    @pt.overload  # type: ignore[override]
+    def pick(self, i: str) -> int: ...
+    @pt.overload
+    def pick(self, i: bytes) -> int: ...
+    def pick(self, i):
+        return 0
+
 
 @pt.overload
 def first(rows: Rows, n: None = None) -> int: ...

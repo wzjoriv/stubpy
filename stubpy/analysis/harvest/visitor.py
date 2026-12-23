@@ -529,13 +529,19 @@ _TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[[^\]]*\])?")
 
 def _note_type_ignores(lines: list[str], functions: list[FunctionInfo], classes: list[ClassInfo],
                        variables: list[VariableInfo]) -> None:
-    """Record the ``# type: ignore[...]`` comment on each ``def`` line and annotated assignment, in nested classes
-    too (the AST drops comments)."""
+    """Record the ``# type: ignore[...]`` comment on each ``def`` line, first decorator line and annotated
+    assignment, in nested classes too (the AST drops comments)."""
     for info in [*functions, *(v for v in variables if v.annotation_str is not None)]:
         line = lines[info.lineno - 1] if 0 < info.lineno <= len(lines) else ""
         found = _TYPE_IGNORE.search(line)
         if found:
             info.type_ignore = found.group(0)
+        top = info.lineno - 1
+        while top > 0 and lines[top - 1].lstrip().startswith("@"):
+            top -= 1
+        found = _TYPE_IGNORE.search(lines[top]) if isinstance(info, FunctionInfo) and top < info.lineno - 1 else None
+        if found:
+            info.decorator_type_ignore = found.group(0)
     for cls in classes:
         _note_type_ignores(lines, cls.methods, cls.classes, cls.attributes)
 
