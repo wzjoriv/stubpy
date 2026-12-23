@@ -29,7 +29,10 @@ def _is_synthesized(cls: type, name: str) -> bool:
 
 
 def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubContext) -> list[str]:
-    """Return the methods to stub, dropping private ones, generated dataclass methods and enum internals."""
+    """Return the methods to stub, dropping private ones, generated dataclass methods and enum internals.
+
+    Members of an in-place build the source body does not bind (Cython's ``__reduce_cython__``) are dropped too.
+    """
     names = [
         n for n in methods_defined_on(cls)
         if (ctx.config.include_private or not is_private_name(n)) and not _typing_synthesized(cls, n)
@@ -37,7 +40,7 @@ def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubC
     source_names = {m.name for m in info.methods} if info is not None else None
     if info is not None and source_names is not None:  # added at run time (pandas setattrs from a set): sorted
         written = source_names | {a.name for a in info.attributes}  # aliases keep their place in the body
-        names = [n for n in names if n in written] + sorted(n for n in names if n not in written)
+        names = [n for n in names if n in written] + ([] if ctx.from_build else sorted(n for n in names if n not in written))
     if info is not None:
         assigned = {a.name for a in info.attributes} - source_names
         names = [n for n in names if n not in assigned or descriptor_function(cls, n) is not None

@@ -208,3 +208,32 @@ def test_members_a_build_adds_are_not_stubbed(tmp_path, monkeypatch):
     text = stubpy.render(str(pkg / "box.py")).text
     assert "def get(self) -> int: ..." in text
     assert not any(name in text for name in added)
+
+
+def test_members_a_build_adds_are_not_stubbed_when_the_source_cannot_run(tmp_path, monkeypatch):
+    """The build is stubbed instead (zmq's ``_zmq.py`` fails on ``import cython``): only the members the source binds."""
+    import importlib.machinery
+    import sys
+    import types
+
+    import stubpy
+
+    pkg = tmp_path / "ldpkg_unrunnable"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "box.py").write_text(
+        "import ldpkg_missing\nclass Base:\n    def b(self) -> int: ...\n"
+        "class Box(Base):\n    def get(self) -> int: ...\n    @property\n    def size(self) -> int: ...\n"
+    )
+    added = dict.fromkeys(("__new__", "__setstate__", "__reduce_cython__"), lambda *args: None)
+    built = types.ModuleType("ldpkg_unrunnable.box")
+    built.__file__ = str(pkg / f"box{importlib.machinery.EXTENSION_SUFFIXES[0]}")
+    built.Base = type("Base", (), {"__module__": built.__name__, "b": lambda self: 0, **added})
+    getset = vars(types.FunctionType)["__code__"]  # what Cython makes of a ``@property``
+    built.Box = type("Box", (built.Base,), {"__module__": built.__name__, "get": lambda self: 0, "size": getset,
+                                            **added})
+    monkeypatch.setitem(sys.modules, "ldpkg_unrunnable.box", built)
+    text = stubpy.render(str(pkg / "box.py")).text
+    assert "def get(self) -> int: ..." in text and "def b(self) -> int: ..." in text
+    assert "@property\n    def size(self) -> int: ..." in text
+    assert not any(name in text for name in added) and "GetSetDescriptorType" not in text

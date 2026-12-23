@@ -64,6 +64,9 @@ class StubContext:
     module_namespace : dict
         ``__dict__`` of the loaded module, used to look up forwarding
         targets.  Empty when the module was not imported.
+    from_build : bool
+        The loaded module is the in-place build of the source, which did not run a second time;
+        a class then keeps only the members its source body binds.
     module_name : str
         ``__name__`` of the target module (synthetic for loose scripts).
     import_map : dict
@@ -112,6 +115,7 @@ class StubContext:
     star_exports: dict[str, list[str]] = field(default_factory=dict)
     star_public: dict[str, list[str]] = field(default_factory=dict)
     module_namespace: dict[str, Any] = field(default_factory=dict)
+    from_build: bool = False
     module_name: str = ""
     import_map: dict[str, str] = field(default_factory=dict)
     extra_imports: dict[str, str] = field(default_factory=dict)

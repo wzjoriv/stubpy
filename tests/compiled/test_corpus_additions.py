@@ -133,28 +133,35 @@ def test_broken_parent_stubs_alongside_a_native_sibling(tmp_path):
 
 
 @pytest.fixture
-def multi_platform(tmp_path):
+def pattern_package(tmp_path):
+    """An empty ``rasterlib`` package holding the built ``_pattern``, with the corpus's ``rasterlib`` set aside."""
     built = _built("_pattern")
     if built is None:
         pytest.skip("rasterlib is not built for this interpreter")
     pkg = tmp_path / "rasterlib"
     pkg.mkdir()
     (pkg / "__init__.py").write_text("")
-    shutil.copy(PACKAGE / "_pattern.pyx", pkg / "_pattern.pyx")
     shutil.copy(built, pkg / built.name)
+    saved = {n: m for n, m in sys.modules.items() if n == "rasterlib" or n.startswith("rasterlib.")}
+    for name in saved:
+        del sys.modules[name]
+    yield pkg, built
+    for name in [n for n in sys.modules if n == "rasterlib" or n.startswith("rasterlib.")]:
+        del sys.modules[name]
+    sys.modules.update(saved)
+
+
+@pytest.fixture
+def multi_platform(pattern_package):
+    pkg, built = pattern_package
+    shutil.copy(PACKAGE / "_pattern.pyx", pkg / "_pattern.pyx")
     fakes = []
     for suffix in OTHER_PLATFORMS:
         if suffix not in importlib.machinery.EXTENSION_SUFFIXES:
             fake = pkg / f"_pattern{suffix}"
             fake.write_bytes(b"not a real extension")
             fakes.append(fake)
-    saved = {n: m for n, m in sys.modules.items() if n == "rasterlib" or n.startswith("rasterlib.")}
-    for name in saved:
-        del sys.modules[name]
-    yield pkg, built, fakes
-    for name in [n for n in sys.modules if n == "rasterlib" or n.startswith("rasterlib.")]:
-        del sys.modules[name]
-    sys.modules.update(saved)
+    return pkg, built, fakes
 
 
 def test_picks_the_build_for_the_running_interpreter(multi_platform, tmp_path):
@@ -206,3 +213,15 @@ def test_built_class_member_named_like_a_builtin_qualifies_the_builtin(multi_pla
     pkg, built, _ = multi_platform
     text = stubpy.render(pkg / built.name).text
     assert "def raw(self) -> builtins.bytes: ..." in _tile_members(text) and "import builtins" in text
+
+
+def test_a_source_that_cannot_run_again_keeps_only_its_own_members(pattern_package):
+    """The pure-Python-mode ``_pattern.py`` next to its build fails on a ``cython.cimports`` line."""
+    pkg, _ = pattern_package
+    shutil.copy(PACKAGE.parent / "in_place" / "_pattern.py", pkg / "_pattern.py")
+    text = stubpy.render(pkg / "_pattern.py").text
+    tile = _tile_members(text)
+    for added in ("__new__", "__reduce__", "__reduce_cython__", "__setstate__", "__setstate_cython__"):
+        assert added not in tile
+    assert "GetSetDescriptorType" not in text and "cython_function_or_method" not in text
+    assert "@property\n    def width(self) -> int: ..." in tile and "def fill(" in tile
