@@ -7,6 +7,7 @@ from __future__ import annotations
 import ast
 
 from stubpy._names import hidden
+from stubpy.resolve.static import SourceIndex, SourceModule
 from stubpy.state.context import StubContext
 
 _MAX_HOPS = 8
@@ -25,12 +26,22 @@ def through_reexports(stmt: str, ctx: StubContext) -> str:
     'import os'
     """
     index, here = ctx.source_index, ctx.source_module
+    if index is None or here is None or not stmt.lstrip().startswith("from "):
+        return stmt
+    key = (here.path, stmt, len(index._by_path))
+    found = index.reexports.get(key)
+    if found is None:
+        found = index.reexports[key] = _through(stmt, index, here, ctx)
+    return found
+
+
+def _through(stmt: str, index: SourceIndex, here: SourceModule, ctx: StubContext) -> str:
     try:
         nodes = ast.parse(stmt.strip()).body
     except SyntaxError:
         return stmt
     node = nodes[0] if len(nodes) == 1 else None
-    if index is None or here is None or not isinstance(node, ast.ImportFrom) or len(node.names) != 1:
+    if not isinstance(node, ast.ImportFrom) or len(node.names) != 1:
         return stmt
     alias = node.names[0]
     if alias.name == "*":
