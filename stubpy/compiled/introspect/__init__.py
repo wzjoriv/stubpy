@@ -256,6 +256,8 @@ def build_compiled_table(
             for key, info in hand_classes.items():  # declared only in the stub beside the module
                 _add(table, ClassSymbol(key, 0, ast_info=info),
                      (include_private or not key.startswith("_")) and (exported is None or key in exported))
+                for decorator in info.decorators:  # ``@type_check_only``: imported as the stub beside it does
+                    mapper(decorator)
             for key, (kind, declaration) in typevars.items():  # declared only in the stub beside the module
                 table.add(AliasSymbol(key, 0, ast_info=TypeVarInfo(name=key, lineno=0, kind=kind, source_str=declaration)))
                 mapper(declaration)
