@@ -156,6 +156,23 @@ def _method_stubs(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubConte
     return stubs
 
 
+def _inlined_fields(cls: type, taken: set[str], ctx: StubContext) -> list[str]:
+    """Field lines of the bases no stub can name: their annotations and plain class values, which exist on *cls*."""
+    lines: list[str] = []
+    for base in unnameable_ancestors(cls, ctx):
+        annotations = get_own_annotations(base)
+        for name, ann in annotations.items():
+            if name in taken or name in vars(cls) or not declarable(name) or (
+                    name.startswith("_") and not name.startswith("__") and not ctx.config.include_private):
+                continue
+            taken.add(name)
+            lines.append(f"    {name}: {declared_type(member_text(MemberKind.ATTRIBUTE, base, None, ann, ctx), ctx)}")
+        found = live_attribute_lines(base, annotations, ctx, None, taken | set(vars(cls)))
+        taken.update(line.strip().split(":", 1)[0] for line in found if ":" in line)
+        lines.extend(found)
+    return lines
+
+
 def generate_class_stub(cls: type, ctx: StubContext) -> str:
     """Generate the full stub block for a live class.
 
@@ -243,6 +260,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
         presets = preset_assignment_lines(info, declared, ctx)
         field_lines.extend(source_attribute_lines(info, declared | set(presets), ctx))
         field_lines.extend(line for lines in presets.values() for line in lines)
+        field_lines.extend(_inlined_fields(cls, declared_names(field_lines, info) | set(own_annotations) | skip, ctx))
 
     if include_docs:
         cls_doc_body = make_docstring_body(cls, "    ")
