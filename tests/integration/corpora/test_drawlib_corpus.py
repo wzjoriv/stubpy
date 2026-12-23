@@ -1620,3 +1620,12 @@ def test_builtin_decorators_are_qualified_where_a_class_member_hides_them(corpus
         assert "    @builtins.property\n    def total(self) -> int: ..." in tally
         assert "    @builtins.classmethod\n    def empty(cls) -> Tally: ..." in tally
         assert "    property: str\n" in tally and "import builtins" in stub
+
+
+def test_abstract_subclasses_name_their_metaclass(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "passes.pyi")
+        assert "class FramePass(Pass, metaclass=ABCMeta):" in stub
+        assert "class LateStage(Stage, metaclass=ABCMeta):" in stub
+        assert "class Clear(FramePass):" in stub and "class Stage(ABC):" in stub
+        assert "from abc import ABC, ABCMeta, abstractmethod" in stub

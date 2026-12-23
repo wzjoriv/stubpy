@@ -35,6 +35,7 @@ from ._members.dunders import dunder_param_types, dunder_return
 from ._members.inherited_property import inherited_accessor
 from ._members.instance_attrs import declared_names, source_attribute_lines
 from ._members.listed_members import used_nested
+from ._source.abstract import abstract_metaclass
 from ._source.ast_branches import branch_groups, branch_lines, unbranched
 from ._source.static import static_params
 from .annotations import format_param
@@ -449,6 +450,10 @@ def _class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str) -> str:
     groups = branch_groups(ci)
     ci = unbranched(ci) if groups else ci
     bases = [b for b in (_stub_base(b, ctx) for b in ci.bases) if b is not None]
+    meta = abstract_metaclass(ci, ctx)
+    if meta is not None:
+        Binder(ctx).record_import(meta, f"from abc import {meta}", overwrite=False)
+        bases.append(f"metaclass={meta}")
     base_str = f"({', '.join(bases)})" if bases else ""
     lines: list[str] = [f"{indent}@{written_decorator(d, ctx)}" for d in stub_decorators(ci.decorators)]
     lines.append(f"{indent}class {generic_name(ci.name, ci, ctx)}{base_str}:")
