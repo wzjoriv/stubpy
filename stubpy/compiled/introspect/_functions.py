@@ -49,6 +49,7 @@ class Scope:
     hand: dict[str, str] = field(default_factory=dict)
     hand_bases: dict[str, list[str]] = field(default_factory=dict)
     hand_params: dict[str, dict[str, str]] = field(default_factory=dict)
+    hand_ignores: dict[str, str] = field(default_factory=dict)
     pyx: dict[str, tuple[Signature, str | None]] = field(default_factory=dict)
     variadic_generic: bool = False
 
@@ -230,6 +231,7 @@ def callable_infos(name: str, obj: Any, scope: Scope, *, owner: type | None = No
         info.is_overload = overloaded
         if not overloaded:
             use_hand_params(info, label, scope, receiver=receiver)
+            info.type_ignore = scope.hand_ignores.get(label, info.type_ignore)
             if label in scope.hand_params or info.raw_return_annotation in (None, "Any"):
                 info.raw_return_annotation = scope.hand_type(label) or info.raw_return_annotation
         if info.raw_return_annotation is None:
