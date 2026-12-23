@@ -37,3 +37,8 @@ class Kernel:
     def weight(self, x: cy.int, y: cy.int) -> cy.double:
         """The weight at ``(x, y)``."""
         return 1.0 / (self.size * self.size)
+
+
+def mix(kernel: Kernel, other: Kernel = None, scale: cy.double = 1.0) -> cy.double:
+    """Mix two kernels; Cython lets ``other`` (an extension type) be None."""
+    return scale if other is None else scale * kernel.size / other.size

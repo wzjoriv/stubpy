@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from ._binder import MISSING, TYPEVARS, Binder, Binding, aliases_typing_form, harvested_source, public_home
 from ._chains import exports, reachable_chains
+from ._cython import cython_module
 from ._reexported import through_reexports
 from ._render import MemberKind, MemberType, SourceText, evaluated, render_type, written_type
 from ._scope import class_scope, module_scope, nested_bare, nested_qualified
@@ -16,7 +17,7 @@ from ._written import bind_written_name, bind_written_names, rebind
 
 __all__ = [
     "MISSING", "TYPEVARS", "Binder", "Binding", "MemberKind", "MemberType", "SourceText", "TypeText", "accept", "aliases_typing_form", "bind_own_imports",
-    "binds_in_stub", "class_scope", "exports", "module_scope", "nested_bare", "nested_qualified",
+    "binds_in_stub", "class_scope", "cython_module", "exports", "module_scope", "nested_bare", "nested_qualified",
     "bind_written_in", "bind_written_name", "bind_written_names", "rebind", "evaluated", "harvested_source", "name_bindings", "name_imports", "own_text", "public_home", "reachable_chains", "render_type", "respelled", "restyle", "root_names", "staged", "style_text",
     "through_reexports",
     "written_in", "written_type",
