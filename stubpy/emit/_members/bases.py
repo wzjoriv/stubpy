@@ -4,6 +4,7 @@ Base-class lists of a live class: bases, metaclass and class keywords.
 from __future__ import annotations
 
 import sys
+import types
 import typing
 from typing import Any
 
@@ -81,7 +82,8 @@ def _unnameable_base(base: type, cls: type, ctx: StubContext) -> bool:
     """True when no stub can name *base*: built inside another function (tornado's ``abstract_base_test``), or
     built at run time under a name its module does not bind (Django's ``BaseManager.from_queryset``).
 
-    A base built in the same function as *cls*, or bound to some name in the module being stubbed, is nameable.
+    A base built in the same function as *cls*, bound to some name in the module being stubbed, or a builtin
+    type :mod:`types` names (``type(importlib)`` is ``types.ModuleType``, whose qualname ``builtins`` lacks) is nameable.
     """
     qualname = getattr(base, "__qualname__", "")
     if not isinstance(qualname, str):
@@ -96,6 +98,8 @@ def _unnameable_base(base: type, cls: type, ctx: StubContext) -> bool:
     found: Any = module
     for part in qualname.split("."):
         found = getattr(found, part, None)
+    if found is None and any(v is base for v in vars(types).values()):
+        return False
     return found is None  # bound to something else (a decorator's replacement): the stub still defines the name
 
 
