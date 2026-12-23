@@ -1,5 +1,7 @@
 """Blur kernels in Cython's pure Python mode: plain Python with Cython installed, compiled when cythonized."""
 import cython as cy
+from cython import bint
+from cython import double as real
 
 
 def box_blur(pixels: cy.float[:, ::1], radius: cy.int = 1, wrap: cy.bint = False) -> cy.double:
@@ -16,6 +18,11 @@ def gamma(value: cy.double, exponent: cy.float = 2.2) -> cy.double:
 def channel_count(fmt: cy.uchar, raw: cy.p_char = None) -> cy.ulonglong:
     """Channels in the pixel format ``fmt``; ``raw`` is a C buffer only compiled code passes."""
     return fmt & 7
+
+
+def threshold(value: real, cut: real = 0.5, strict: bint = False) -> bint:
+    """True when ``value`` is past ``cut``; names imported from ``cython`` work as the module alias does."""
+    return value > cut if strict else value >= cut
 
 
 class Kernel:

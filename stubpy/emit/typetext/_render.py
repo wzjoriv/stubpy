@@ -12,7 +12,7 @@ from stubpy.state.context import StubContext
 
 from ._binder import MISSING, Binder
 from ._chains import reachable_chains
-from ._cython import SUPPLIED, cython_aliases, pure_cython_text
+from ._cython import SUPPLIED, cython_aliases, cython_names, pure_cython_text
 from ._modern import modern_type_text
 from ._scope import qualify_shadowed
 from ._source_names import bind_own_imports, binds_in_stub, root_names
@@ -118,8 +118,8 @@ def _pure_cython(member: MemberType, ctx: StubContext) -> tuple[MemberType, set[
 
     Rewritten text no longer evaluates in its home, so it is bound through the module's imports instead.
     """
-    aliases = cython_aliases(ctx)
-    if not aliases:
+    aliases, names = cython_aliases(ctx), cython_names(ctx)
+    if not aliases and not names:
         return member, set()
     supplied: set[str] = set()
 
@@ -127,7 +127,7 @@ def _pure_cython(member: MemberType, ctx: StubContext) -> tuple[MemberType, set[
         nonlocal supplied
         if text is None:
             return None
-        new, used = pure_cython_text(text.text, aliases)
+        new, used = pure_cython_text(text.text, aliases, names)
         if new == text.text:
             return text
         supplied |= used
