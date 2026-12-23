@@ -9,7 +9,12 @@ import inspect
 import types as _builtin_types
 from typing import Any
 
-from stubpy._constants import ENUM_BASE_NAMES, MODULE_DUNDER_TYPES, UNINFORMATIVE_VALUE_TYPES
+from stubpy._constants import (
+    ENUM_BASE_NAMES,
+    MODULE_DUNDER_TYPES,
+    MODULE_HOOK_SIGNATURES,
+    UNINFORMATIVE_VALUE_TYPES,
+)
 from stubpy.analysis._constants import HIDDEN_MODULE_DUNDERS
 from stubpy.analysis.exports import star_bound_names
 from stubpy.analysis.harvest.models import (
@@ -343,7 +348,7 @@ def _variable_symbol(
             inferred = _instance_of_local_class(vi.value_repr, local_classes or set(), local_enums or set())
         if inferred is None and vi.name in MODULE_DUNDER_TYPES:
             inferred = MODULE_DUNDER_TYPES[vi.name]
-    if inferred is None and vi.annotation_str is None and diagnostics is not None:
+    if inferred is None and vi.annotation_str is None and diagnostics is not None and vi.name not in MODULE_HOOK_SIGNATURES:
         if live_value is not None:
             t = type(live_value).__name__
             if t in UNINFORMATIVE_VALUE_TYPES:

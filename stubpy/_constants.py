@@ -125,6 +125,12 @@ DEFAULT_EXCLUDE: tuple[str, ...] = (
 #: Marker for an inferred ``return self`` / ``return cls(...)``; emitted as ``Self`` or the class name
 SELF_RETURN = "Self"
 
+MODULE_HOOK_SIGNATURES: dict[str, tuple[str, str]] = {
+    "__getattr__": ("name: str", "Any"),
+    "__dir__": ("", "list[str]"),
+}
+"""PEP 562 module hooks: ``(parameters, return)`` written for one bound to a value (``__dir__ = make_dir()``)."""
+
 MODULE_DUNDER_TYPES: dict[str, str] = {
     "__version__": "str",
     "__author__": "str",
