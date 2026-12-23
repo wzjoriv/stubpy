@@ -1532,3 +1532,9 @@ def test_a_type_ignore_on_an_annotated_class_attribute_is_kept(corpus, source_on
         section = _section(_stub(root, "queries.pyi"), "class DynamicImpl")
         assert "query_class: type[Appender]  # type: ignore[assignment]" in section
         assert "extra: Any\n" in section
+
+
+def test_module_hooks_bound_to_values_are_written_as_defs(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "hooks.pyi")
+        assert "def __dir__() -> list[str]: ..." in stub and "def __getattr__(name: str) -> Any: ..." in stub

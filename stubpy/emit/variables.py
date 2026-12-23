@@ -10,6 +10,7 @@ import sys
 import types as _builtin_types
 from typing import Any
 
+from stubpy._constants import MODULE_HOOK_SIGNATURES
 from stubpy.analysis.harvest.models import FromCall
 from stubpy.analysis.symbols.models import ClassSymbol, FunctionSymbol, OverloadGroup, VariableSymbol
 from stubpy.emit.typetext import (
@@ -67,6 +68,9 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     """
     if isinstance(sym.live_value, functools.partial):
         return generate_partial_stub(sym.name, sym.live_value, ctx)
+    if sym.name in MODULE_HOOK_SIGNATURES and not sym.annotation_str:
+        params, ret = MODULE_HOOK_SIGNATURES[sym.name]
+        return f"def {sym.name}({params}) -> {bind_written_name(ret, ctx) if ret == 'Any' else ret}: ..."
     raw = sym.annotation_str or None
     type_str = signature_text(MemberKind.VARIABLE, raw, ctx.module_namespace or None, ctx) or None
     if type_str is not None and type_str.rpartition(".")[2] == "Final":
