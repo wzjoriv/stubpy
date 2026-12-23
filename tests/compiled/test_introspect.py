@@ -192,9 +192,9 @@ class TestEnumDefaults:
     def test_enum_of_another_module_is_qualified_and_imported(self):
         from .fakes import FakeBuiltin
 
-        pick = FakeBuiltin("pick", "pick(c: other.Color = <Color.RED: 0>) -> None\n")
+        pick = FakeBuiltin("pick", "pick(c: re.RegexFlag = <RegexFlag.IGNORECASE: 2>) -> None\n")
         text, _ = _render(fake_module(pick=pick))
-        assert "def pick(c: other.Color = other.Color.RED) -> None: ..." in text and "import other\n" in text
+        assert "def pick(c: re.RegexFlag = re.RegexFlag.IGNORECASE) -> None: ..." in text and "import re\n" in text
 
 
 def test_enum_defaults_resolve_without_the_annotation_naming_the_enum():

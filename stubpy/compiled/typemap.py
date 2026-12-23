@@ -161,6 +161,8 @@ class TypeMapper(ast.NodeTransformer):
         own = self.module_name.split(".")
         if parts[:len(own)] == own and len(parts) > len(own):
             return _name_chain(parts[len(own):])
+        if not self._findable_root(parts[0]):
+            return ast.Name(id="Any", ctx=ast.Load())  # a Cython cimport alias (``cnp.dtype``): no module to import
         split = module_of(parts)
         module, rest = ".".join(parts[:split]), parts[split:]
         if module in _BARE_MODULES and len(rest) == 1 and rest[0] not in self.local_names:
@@ -169,6 +171,15 @@ class TypeMapper(ast.NodeTransformer):
             return ast.Name(id=rest[0], ctx=ast.Load())
         add_module_import(self.imports, module)
         return node
+
+    def _findable_root(self, name: str) -> bool:
+        """True when *name* is bound in the module, loaded, or a top-level module the finders locate."""
+        if name in self.local_names or name in self.namespace or name in sys.modules:
+            return True
+        try:
+            return importlib.util.find_spec(name) is not None
+        except (ImportError, ValueError, AttributeError):
+            return False
 
     def visit_Subscript(self, node: ast.Subscript) -> ast.expr:
         """``Literal[...]`` values and ``Annotated[T, ...]`` metadata keep their strings; types are mapped."""

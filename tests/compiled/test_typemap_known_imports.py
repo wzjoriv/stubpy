@@ -16,10 +16,10 @@ def test_module_imported_through_another_module_is_imported_directly():
     assert mapper.imports == {"abc_mod": "import importlib.abc as abc_mod"}
 
 
-def test_unknown_root_still_guesses_a_module():
+def test_unknown_root_is_any_instead_of_an_import_that_cannot_resolve():
     mapper = TypeMapper("pkg._ext")
-    mapper("npt.NDArray")
-    assert mapper.imports == {"npt": "import npt"}
+    assert mapper("npt.NDArray") == "Any"
+    assert "npt" not in mapper.imports
 
 
 def test_foreign_type_alias_becomes_an_import():

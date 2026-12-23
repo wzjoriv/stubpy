@@ -103,3 +103,9 @@ class TestBindingTypeText:
         sigs = docstring_signatures("sample", doc)
         assert [s.names for s in sigs] == [("self", "t", "spread")]
         assert strip_signature_lines("sample", doc) == "The color at t."
+
+
+def test_a_root_no_finder_locates_is_any(mapper):
+    assert mapper("cnp.dtype") == "Any"  # a Cython ``cimport numpy as cnp`` alias in an embedded signature
+    assert "cnp" not in mapper.imports
+    assert mapper("json.decoder.JSONDecoder") == "json.decoder.JSONDecoder"
