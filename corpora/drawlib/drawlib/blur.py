@@ -1,0 +1,32 @@
+"""Blur kernels in Cython's pure Python mode: plain Python with Cython installed, compiled when cythonized."""
+import cython as cy
+
+
+def box_blur(pixels: cy.float[:, ::1], radius: cy.int = 1, wrap: cy.bint = False) -> cy.double:
+    """Blur ``pixels`` in place with a square kernel; return the kernel weight."""
+    side: cy.Py_ssize_t = 2 * radius + 1
+    return 1.0 / (side * side)
+
+
+def gamma(value: cy.double, exponent: cy.float = 2.2) -> cy.double:
+    """``value`` raised to ``1 / exponent``."""
+    return value ** (1.0 / exponent)
+
+
+def channel_count(fmt: cy.uchar, raw: cy.p_char = None) -> cy.ulonglong:
+    """Channels in the pixel format ``fmt``; ``raw`` is a C buffer only compiled code passes."""
+    return fmt & 7
+
+
+class Kernel:
+    """A square kernel of one size."""
+
+    size: cy.int
+
+    def __init__(self, size: cy.int, weights: cy.double[:]) -> None:
+        self.size = size
+        self.weights = weights
+
+    def weight(self, x: cy.int, y: cy.int) -> cy.double:
+        """The weight at ``(x, y)``."""
+        return 1.0 / (self.size * self.size)

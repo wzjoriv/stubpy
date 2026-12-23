@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from stubpy.state.context import StubContext
 
 from ._binder import MISSING, Binder
 from ._chains import reachable_chains
+from ._cython import SUPPLIED, cython_aliases, pure_cython_text
 from ._modern import modern_type_text
 from ._scope import qualify_shadowed
 from ._source_names import bind_own_imports, binds_in_stub, root_names
@@ -65,7 +66,8 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
     binds where it was written (text of an unknown home is taken unbound); for other kinds, or with
     *alias_only*, only when it also names an alias (see :func:`~stubpy.emit.annotations.source.aliased_type_text`). The fallback, like source text of an unknown home, is bound the
     same way but kept only when every name in it binds in the stub (see :func:`~._source_names.binds_in_stub`). The
-    first non-empty text wins; an empty one is kept only when no later step gives text.
+    first non-empty text wins; an empty one is kept only when no later step gives text. In a module that imports
+    ``cython``, its pure-mode types are first written as the Python types they convert to (``cython.int`` as ``int``).
 
     Parameters
     ----------
@@ -94,6 +96,51 @@ def render_type(member: MemberType, ctx: StubContext, *, order: Sequence[Step] =
     >>> render_type(member, ctx).text
     'int | str'
     """
+    member, supplied = _pure_cython(member, ctx)
+    if not supplied:
+        return _steps(member, ctx, order, alias_only, incomplete)
+    with staged(ctx):
+        for name in supplied:
+            Binder(ctx).record_import(name, SUPPLIED[name], overwrite=False)
+        found = _steps(member, ctx, order, alias_only, incomplete)
+    if found is None:
+        return None
+    kept = root_names(found.text) or set()
+    with staged(ctx) as stage:
+        accept(found, ctx)
+        for name in supplied & kept:
+            Binder(ctx).record_import(name, SUPPLIED[name], overwrite=False)
+    return stage.result(found.text)
+
+
+def _pure_cython(member: MemberType, ctx: StubContext) -> tuple[MemberType, set[str]]:
+    """*member* with the Cython pure-mode types of its texts as Python types, and the supplied names they use.
+
+    Rewritten text no longer evaluates in its home, so it is bound through the module's imports instead.
+    """
+    aliases = cython_aliases(ctx)
+    if not aliases:
+        return member, set()
+    supplied: set[str] = set()
+
+    def mapped(text: SourceText | None) -> SourceText | None:
+        nonlocal supplied
+        if text is None:
+            return None
+        new, used = pure_cython_text(text.text, aliases)
+        if new == text.text:
+            return text
+        supplied |= used
+        return SourceText(new)
+
+    source, fallback = mapped(member.source), mapped(member.fallback)
+    if source is member.source and fallback is member.fallback:
+        return member, supplied
+    return replace(member, source=source, fallback=fallback), supplied
+
+
+def _steps(member: MemberType, ctx: StubContext, order: Sequence[Step], alias_only: bool,
+           incomplete: bool) -> TypeText | None:
     bound = member.kind in _BOUND_KINDS and not alias_only
     empty: TypeText | None = None
     for step in order:

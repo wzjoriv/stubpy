@@ -8,7 +8,7 @@ import re
 
 from ._arrays import NB_NDARRAY, nanobind_array
 
-__all__ = ["C_TYPES", "normalize_type", "default_text", "split_top", "matching_paren", "c_return_type"]
+__all__ = ["BUFFER_TYPE", "C_TYPES", "normalize_type", "default_text", "split_top", "matching_paren", "c_return_type"]
 
 C_TYPES: dict[str, str] = {
     "double": "float",
@@ -20,11 +20,27 @@ C_TYPES: dict[str, str] = {
     "short": "int",
     "char": "int",
     "unsigned": "int",
+    "unsigned char": "int",
+    "unsigned short": "int",
     "unsigned int": "int",
     "unsigned long": "int",
     "unsigned long long": "int",
+    "signed char": "int",
+    "signed short": "int",
+    "signed int": "int",
+    "signed long": "int",
+    "signed long long": "int",
     "size_t": "int",
+    "ssize_t": "int",
+    "ptrdiff_t": "int",
     "Py_ssize_t": "int",
+    "Py_hash_t": "int",
+    "Py_UCS4": "str",
+    "Py_UNICODE": "str",
+    "float complex": "complex",
+    "double complex": "complex",
+    "long double complex": "complex",
+    "complex": "complex",
     "bint": "bool",
     "bool": "bool",
     "object": "object",

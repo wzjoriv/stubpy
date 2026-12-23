@@ -225,3 +225,22 @@ def test_a_source_that_cannot_run_again_keeps_only_its_own_members(pattern_packa
         assert added not in tile
     assert "GetSetDescriptorType" not in text and "cython_function_or_method" not in text
     assert "@property\n    def width(self) -> int: ..." in tile and "def fill(" in tile
+
+
+def test_pure_mode_cython_types_become_python_types(pattern_package):
+    pkg, _ = pattern_package
+    shutil.copy(PACKAGE.parent / "in_place" / "_pattern.py", pkg / "_pattern.py")
+    for config in (None, stubpy.Config(imports="none")):
+        text = stubpy.render(pkg / "_pattern.py", config=config).text
+        assert "cython" not in text
+        assert "def set_num_threads(n: int) -> None: ..." in text and "bilinear: bool = True" in text
+        assert "def __init__(self, tile: Buffer) -> None: ..." in text and "from typing_extensions import Buffer" in text
+
+
+def test_pure_mode_source_without_its_build_gets_python_types(tmp_path):
+    pkg = tmp_path / "rasterlib"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    shutil.copy(PACKAGE.parent / "in_place" / "_pattern.py", pkg / "_pattern.py")
+    text = stubpy.render(pkg / "_pattern.py", config=stubpy.Config(imports="none")).text
+    assert "cython" not in text and "out: Buffer," in text and "inv: Buffer," in text
