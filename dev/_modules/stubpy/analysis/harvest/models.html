@@ -398,6 +398,8 @@
 <span class="sd">        Names bound by imports inside the body.</span>
 <span class="sd">    is_stub_body : bool</span>
 <span class="sd">        The body is only a docstring, ``pass``, ``...`` or ``raise NotImplementedError``.</span>
+<span class="sd">    raises_not_implemented : bool</span>
+<span class="sd">        The body is an optional docstring and ``raise NotImplementedError``: it forwards nothing.</span>
 <span class="sd">    hint_signature, hint_returns : str or None</span>
 <span class="sd">        Text of a ``@hint.signature(...)`` / ``@hint.returns(...)`` decorator.</span>
 <span class="sd">    hint_ignore : bool</span>
@@ -448,6 +450,7 @@
     <span class="n">selected</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">local_imports</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">LocalImport</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
     <span class="n">is_stub_body</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">raises_not_implemented</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">hint_signature</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">hint_returns</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">hint_ignore</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
