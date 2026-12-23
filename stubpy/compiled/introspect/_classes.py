@@ -228,12 +228,28 @@ def _homeless_ancestors(cls: type, scope: Scope) -> list[type]:
     return found
 
 
+def _hand_bases(cls: type, scope: Scope) -> list[str] | None:
+    """The bases the hand-written stub gives *cls*, mapped; ``None`` when it does not declare the class or a base
+    does not map."""
+    texts = scope.hand_bases.get(cls.__qualname__)
+    if texts is None:
+        return None
+    mapped = [scope.mapper(t) for t in texts]
+    if any(not m or ("Any" in m and "Any" not in t) for m, t in zip(mapped, texts, strict=True)):
+        return None
+    return [m for m in mapped if m]
+
+
 def _bases(cls: type, scope: Scope) -> list[str]:
     """Base classes other than ``object`` and the binding's own root types (``pybind11_object``).
 
     A base this module defines under its own name is written by that name. One no stub can name is replaced by
-    its bases (a ``namedtuple`` by ``NamedTuple``, its fields declared on the class).
+    its bases (a ``namedtuple`` by ``NamedTuple``, its fields declared on the class). When a hand-written stub
+    beside the module declares the class, its bases are used instead, since its member types are written for them.
     """
+    written = _hand_bases(cls, scope)
+    if written is not None:
+        return written
     out = []
     for base in cls.__bases__:
         if base is object or base.__module__ in BINDING_ROOT_MODULES:

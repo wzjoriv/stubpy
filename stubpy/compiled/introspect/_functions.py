@@ -47,6 +47,7 @@ class Scope:
     include_docstrings: bool = False
     include_private: bool = False
     hand: dict[str, str] = field(default_factory=dict)
+    hand_bases: dict[str, list[str]] = field(default_factory=dict)
     pyx: dict[str, tuple[Signature, str | None]] = field(default_factory=dict)
     variadic_generic: bool = False
 
