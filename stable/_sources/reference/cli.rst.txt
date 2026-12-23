@@ -316,7 +316,8 @@ Defaults are listed with each key in :doc:`config`.
 What is printed
 ---------------
 
-Each line starts with a lower-case label: ``wrote``, ``would write`` (``--dry-run``),
+Each line starts with a lower-case label: ``wrote`` (a new or changed stub; one already on disk
+with the same text is left untouched and only counted as unchanged), ``would write`` (``--dry-run``),
 ``removed`` and ``orphan`` (``--prune``), ``stale`` and ``missing`` (``check``) on stdout;
 ``failed``, ``failed (strict)`` (a warning under ``--strict``), ``skipped`` and ``warning`` on
 stderr, followed by the diagnostics. ``--verbose`` prints every diagnostic and ``-q`` errors
@@ -325,6 +326,7 @@ only. The run ends with one summary line, the same shape for every command:
 .. code-block:: text
 
    Generated 2 stubs, 0 failed, 1 skipped (# stubpy: ignore).
+   Generated 881 stubs (879 unchanged), 0 failed.
    Would write 1 stub, 0 failed.
    Checked 3 stubs: 1 stale, 1 missing, 0 failed.
    Run 'stubpy generate' with the same arguments to update them; add --diff to see the changes
