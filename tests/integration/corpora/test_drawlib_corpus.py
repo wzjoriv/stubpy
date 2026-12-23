@@ -1629,3 +1629,10 @@ def test_abstract_subclasses_name_their_metaclass(corpus, source_only):
         assert "class LateStage(Stage, metaclass=ABCMeta):" in stub
         assert "class Clear(FramePass):" in stub and "class Stage(ABC):" in stub
         assert "from abc import ABC, ABCMeta, abstractmethod" in stub
+
+
+def test_a_name_a_package_has_only_through_a_star_import_is_exported_by_the_module_the_star_reads(corpus, source_only):
+    for _, root in (corpus, source_only):
+        sources = _stub(root, "feeds/sources.pyi")
+        assert "from ._base import Filtered as Filtered" in sources or "import Filtered as Filtered" in sources
+        assert "from drawlib.feeds import Filtered" in _stub(root, "feeds/readers.pyi")
