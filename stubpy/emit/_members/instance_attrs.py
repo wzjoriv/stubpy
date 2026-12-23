@@ -7,7 +7,7 @@ import ast
 
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
-from stubpy.resolve.static import ClassRef, SourceModule, static_mro
+from stubpy.resolve.static import ClassRef, SourceModule, generic_params, static_mro
 from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
@@ -54,6 +54,61 @@ def _unbound(name: str, kinds: dict[str, str], info: ClassInfo) -> str:
     """What an unresolved type parameter becomes: ``...`` for a ParamSpec (``Callable[..., R]``), else ``Any``."""
     spec = kinds.get(name) == "ParamSpec" or any(p.startswith(f"**{name}") for p in info.type_params)
     return "..." if spec else "Any"
+
+
+def typevar_kind(module: SourceModule, name: str, ctx: StubContext, depth: int = 0) -> str | None:
+    """``TypeVar`` / ``ParamSpec`` / ``TypeVarTuple`` for *name* in *module*, following imports (``from ._typing import P``)."""
+    decl = next((t for t in module.symbols.typevar_decls if t.name == name), None)
+    if decl is not None:
+        return decl.kind
+    imp = next((i for i in reversed(module.symbols.imports) if i.local == name and i.name != "*"), None)
+    if imp is None or imp.module is None or depth > 8:
+        return None
+    there = ctx.source_index.import_from(module, imp.module) if ctx.source_index is not None else None
+    return typevar_kind(there, imp.name, ctx, depth + 1) if there is not None else None
+
+
+def _class_bound(info: ClassInfo, module: SourceModule) -> set[str]:
+    """The type variables *info* binds: its ``Generic`` / ``Protocol`` / PEP 695 parameters and those its
+    subscripted bases name (``class C(Box[T])``)."""
+    bound = set(generic_params(ClassRef(module, info)))
+    for base in info.bases:
+        if "[" in base:
+            bound.update(names_in(base.partition("[")[2].rpartition("]")[0]) or ())
+    return bound
+
+
+def free_typevars_as_any(text: str, info: ClassInfo, ctx: StubContext) -> str:
+    """*text* with the type variables *info* does not bind replaced: ``Any``, or ``...`` for a ParamSpec (all of
+    *text* is ``Any`` for a TypeVarTuple).
+
+    An instance attribute typed from a method's parameter (``self.box = box`` with ``box: Box[T]``) names the
+    method's type variable, which a class-level declaration cannot.
+    """
+    module = ctx.source_module
+    names = names_in(text) if module is not None else None
+    if not names:
+        return text
+    bound = _class_bound(info, module)
+    own = {p.split(":")[0].split("=")[0].strip().lstrip("*"): p for m in info.methods for p in m.type_params}
+    namespace = ctx.module_namespace or {}
+    kinds: dict[str, str] = {}
+    for name in set(names) - bound:
+        if name in own:
+            kinds[name] = "ParamSpec" if own[name].startswith("**") else "TypeVar"
+        elif name in namespace:
+            if type(namespace[name]).__name__ in _TYPE_VAR_KINDS:
+                kinds[name] = type(namespace[name]).__name__
+        else:
+            kind = typevar_kind(module, name, ctx)
+            if kind in _TYPE_VAR_KINDS:
+                kinds[name] = kind
+    if not kinds:
+        return text
+    if "TypeVarTuple" in kinds.values():
+        return "Any"
+    found = _substitute(text, {n: "..." if k == "ParamSpec" else "Any" for n, k in kinds.items()})
+    return found if found is not None else text
 
 
 def _substitute(text: str, mapping: dict[str, str]) -> str | None:
@@ -211,7 +266,8 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
     inherited = (_inherited_names(info, ctx) | {a.name for a in info.attributes}) if untyped else set()
     for attr in info.instance_attributes:
         if attr.annotation_str is not None or attr.name not in inherited:
-            add(attr.name, attr.annotation_str or "Any", written=attr.annotation_str is not None)
+            text = free_typevars_as_any(attr.annotation_str, info, ctx) if attr.annotation_str else "Any"
+            add(attr.name, text, written=attr.annotation_str is not None)
     for name in info.slots:
         add(name, "Any")
     return lines

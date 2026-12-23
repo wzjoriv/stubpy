@@ -1500,3 +1500,20 @@ def test_private_base_reached_as_a_sibling_attribute_is_kept_in_the_sibling(fixt
 def test_unnameable_base_gives_its_fields_as_well_as_its_methods(corpus):
     text = _section(_stub(corpus[1], "presets.pyi"), "class Preset")
     assert "size: int" in text and "LABEL: str" in text and "def scale(self, factor: float) -> float: ..." in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_attribute_typed_from_a_method_type_variable_is_any_unless_the_class_binds_it(fixture, request):
+    text = _stub(request.getfixturevalue(fixture)[1], "trays.pyi")
+    assert "    box: Box[Any]\n    label: str\n" in _section(text, "class Tray:")
+    assert "inner: Box[Any]" in _section(text, "class DeepTray(")
+    assert "box: Box[_T]" in _section(text, "class TypedTray(") and "from typing import Any," in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_variadics_never_take_a_base_s_positional_parameters_as_keyword_only(fixture, request):
+    text = _stub(request.getfixturevalue(fixture)[1], "trays.pyi")
+    assert "def drop(self, *args: object, **kwargs: object) -> NoReturn: ..." in _section(text, "class SealedTray(")
+    assert "def drop(self, *args, **kwargs)" in _section(text, "class LooseTray(")
+    assert "def drop(self, *args, **kwargs)" in _section(text, "class KeyedTray(")
+    assert "def drop(self, *args, **kwargs)" in _section(text, "class StubTray(")

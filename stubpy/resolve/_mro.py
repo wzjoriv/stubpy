@@ -8,7 +8,14 @@ import dataclasses
 from stubpy._constants import VAR_KW, VAR_POS
 
 from ._cached_facts import function_info_of
-from ._merge import ParamWithHints, bind_call_site, call_site, merge_concrete_params, resolved_has_kind
+from ._merge import (
+    ParamWithHints,
+    bind_call_site,
+    call_site,
+    demotes_positional,
+    merge_concrete_params,
+    resolved_has_kind,
+)
 from .hints import get_raw_params
 
 
@@ -16,11 +23,11 @@ def _super_target(caller: object, method_name: str, parent: type) -> str | None:
     """Return the forwarding-target name the caller uses for *parent*'s method, or ``None`` if it has none.
 
     ``super().m(**kw)`` is recorded as ``m`` and ``Parent.m(self, **kw)`` as
-    ``Parent.m``.  Returns *method_name* when the caller's source is unknown
-    or a stub-like body (``...``), which is taken to forward to its parent.
+    ``Parent.m``.  Returns *method_name* when the caller's source is unknown or a stub-like body (``...``), which
+    is taken to forward to its parent; a body that only raises ``NotImplementedError`` forwards nothing.
     """
     info = function_info_of(caller)
-    if info is None or info.is_stub_body:
+    if info is None or (info.is_stub_body and not info.raises_not_implemented):
         return method_name
     targets = info.kwargs_forwarded_to + info.args_forwarded_to
     for name in (f"{parent.__name__}.{method_name}", method_name):
@@ -52,7 +59,8 @@ def walk_mro(
 
     Each level's call site (``super().m(a, b, **kw)``) binds its arguments
     before the next ancestor's params are absorbed; a level that does not
-    forward its variadics stops the walk.  *merged* and *seen_names* are
+    forward its variadics stops the walk, and so does one whose positional parameters would follow a kept
+    ``*args`` as keyword-only (outside constructors).  *merged* and *seen_names* are
     updated in place; returns the updated ``(still_var_kw, still_var_pos)``.
     """
     caller = cls.__dict__.get(method_name)
@@ -75,6 +83,8 @@ def walk_mro(
         site = call_site(function_info_of(caller), target, forwards_args=args_open)
         site = dataclasses.replace(site, forwards_args=site.forwards_args and args_open)
         resolved, keep_kw = bind_call_site([(p, parent_hints) for p in parent_params], site)
+        if still_var_pos and not site.forwards_args and demotes_positional(method_name, parent_params, resolved):
+            break
         args_open = site.forwards_args and resolved_has_kind(resolved, VAR_POS)
         merge_concrete_params(merged, seen_names, resolved)
 

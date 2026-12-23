@@ -15,7 +15,7 @@ from stubpy.emit.typetext import Binder
 from stubpy.resolve.static import ClassRef, FuncRef, SourceModule
 from stubpy.state.context import StubContext
 
-from .._members.instance_attrs import get_type, type_params
+from .._members.instance_attrs import get_type, type_params, typevar_kind
 from .._source.static import bind_names, bound_text, names_in, resolver_of
 from ..ast_only import emit_method_from_ast
 
@@ -49,18 +49,6 @@ def _spec_split(text: str | None) -> tuple[str, int, str] | None:
         inner = _args(first)
         return inner[-1].id, len(inner) - 1, ast.unparse(result)
     return None
-
-
-def _kind(module: SourceModule, name: str, ctx: StubContext, depth: int = 0) -> str | None:
-    """``TypeVar`` / ``ParamSpec`` / ``TypeVarTuple`` for *name* in *module*, following imports (``from ._typing import P``)."""
-    decl = next((t for t in module.symbols.typevar_decls if t.name == name), None)
-    if decl is not None:
-        return decl.kind
-    imp = next((i for i in reversed(module.symbols.imports) if i.local == name and i.name != "*"), None)
-    if imp is None or imp.module is None or depth > 8:
-        return None
-    there = ctx.source_index.import_from(module, imp.module) if ctx.source_index is not None else None
-    return _kind(there, imp.name, ctx, depth + 1) if there is not None else None
 
 
 @dataclasses.dataclass
@@ -136,11 +124,11 @@ def _return_text(found: _Descriptor, get: FunctionInfo, owner: ClassRef, ctx: St
     if not isinstance(node, ast.Subscript) or _head(node) != "Callable" or len(_args(node)) != 2:
         return None
     spec, result = (ast.unparse(a) for a in _args(node))
-    if spec != found.spec or _kind(desc.module, spec, ctx) != "ParamSpec":
+    if spec != found.spec or typevar_kind(desc.module, spec, ctx) != "ParamSpec":
         return None
     if result == found.result:
         return ""
-    if _kind(desc.module, result, ctx) != "TypeVar":
+    if typevar_kind(desc.module, result, ctx) != "TypeVar":
         names = names_in(result)
         ok = names is not None and (desc.module is ctx.source_module or bind_names(names, desc.module, ctx))
         return result if ok else None
@@ -188,7 +176,7 @@ def _as_class(variant: FunctionInfo, target: FuncRef, written: str | None,
     receiver = variant.raw_params[0].annotation_str or ""
     found = re.fullmatch(r"""["']?(?:[Tt]ype\[)(\w+)\]["']?""", receiver)
     names = [r"(?:typing(?:_extensions)?\.)?Self"]
-    if found and _kind(target.module, found[1], ctx) == "TypeVar":
+    if found and typevar_kind(target.module, found[1], ctx) == "TypeVar":
         names.append(found[1])
     pattern = re.compile(rf"(?<![\w.])(?:{'|'.join(names)})\b")
     texts = [variant.raw_return_annotation, *(p.annotation_str for p in variant.raw_params[1:])]

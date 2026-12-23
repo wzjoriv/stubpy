@@ -16,6 +16,7 @@ from .._merge import (
     call_site,
     concrete_own,
     consumed_params,
+    demotes_positional,
     finalise_variadics,
     has_kind,
     merge_concrete_params,
@@ -189,6 +190,8 @@ class StaticResolver:
             docs += source_docs(f"{parent.info.name}.{name}", pref.info, parent.info)
             hints = SourceHints(parent.module, docs)
             resolved, keep_kw = bind_call_site([(p, hints) for p in parent_params], site)
+            if still_pos and not site.forwards_args and demotes_positional(name, parent_params, resolved):
+                break
             args_open = site.forwards_args and resolved_has_kind(resolved, VAR_POS)
             merge_concrete_params(merged, seen_names, resolved)
             still_kw = still_kw and (keep_kw or resolved_has_kind(resolved, VAR_KW))
@@ -259,7 +262,7 @@ def _is_unpack(params: list) -> bool:
 
 def _super_target(caller: FunctionInfo, method_name: str, parent_name: str) -> str | None:
     """Return the target name *caller* uses for the parent's method, as the runtime walk does."""
-    if caller.is_stub_body:
+    if caller.is_stub_body and not caller.raises_not_implemented:
         return method_name
     targets = caller.kwargs_forwarded_to + caller.args_forwarded_to
     for name in (f"{parent_name}.{method_name}", method_name):
