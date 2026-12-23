@@ -151,3 +151,30 @@ def test_a_type_ignore_on_a_stub_def_is_kept(tmp_path):
     module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
     text, _ = _render(module)
     assert "def combine(self, other: int) -> int: ...  # type: ignore[override]" in text
+
+
+def test_a_none_default_the_stub_type_leaves_out_is_written_as_ellipsis(tmp_path):
+    (tmp_path / "fakeext.pyi").write_text(
+        "def tune(tol: float = ..., seed: int | None = ...) -> None: ...\n", encoding="utf-8")
+    module = fake_module(tune=FakeBuiltin("tune", "tune(tol=None, seed=None)"))
+    module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
+    text, _ = _render(module)
+    assert "def tune(tol: float = ..., seed: int | None = None) -> None: ..." in text
+
+
+class Span:
+    overlaps = FakeBuiltin("overlaps", "overlaps(self, other)")
+
+
+Span.__module__ = "fakeext"
+
+
+def test_type_variables_declared_only_in_the_stub_are_declared(tmp_path):
+    (tmp_path / "fakeext.pyi").write_text(
+        "from typing import Generic, TypeVar\n\n_T = TypeVar('_T', int, float)\n\n"
+        "class Span(Generic[_T]):\n    def overlaps(self, other: Span[_T]) -> bool: ...\n", encoding="utf-8")
+    module = fake_module(Span=Span)
+    module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
+    text, _ = _render(module)
+    assert '_T = TypeVar("_T", int, float)' in text and "class Span(Generic[_T]):" in text
+    assert "def overlaps(self, other: Span[_T]) -> bool: ..." in text

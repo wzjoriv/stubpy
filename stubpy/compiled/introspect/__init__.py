@@ -41,6 +41,7 @@ from ._hand_stub import (
     sibling_ignores,
     sibling_imports,
     sibling_params,
+    sibling_typevars,
 )
 from ._values import clear_instances, value_type
 
@@ -207,7 +208,8 @@ def build_compiled_table(
         and (_defined_here(obj, name) or _named_after_parent(obj, name) or _unhomed(obj)
              or _claimed_elsewhere(obj, name))
     }
-    mapper = TypeMapper(name, set(namespace), sibling_imports(module), namespace, set(local_classes.values()))
+    typevars = {k: v for k, v in sibling_typevars(module).items() if k not in namespace}
+    mapper = TypeMapper(name, {*namespace, *typevars}, sibling_imports(module), namespace, set(local_classes.values()))
     scope = Scope(name, mapper, diagnostics if diagnostics is not None else DiagnosticCollector(),
                   include_docstrings=include_docstrings, include_private=include_private,
                   hand={**capi_attribute_types(module), **pyx_attribute_types(module), **sibling_annotations(module)},
@@ -249,6 +251,9 @@ def build_compiled_table(
                 else:
                     ann = value_type(obj, mapper, local_classes)
                     _add(table, VariableSymbol(key, lineno, annotation_str=ann), visible)
+            for key, (kind, declaration) in typevars.items():  # declared only in the stub beside the module
+                table.add(AliasSymbol(key, 0, ast_info=TypeVarInfo(name=key, lineno=0, kind=kind, source_str=declaration)))
+                mapper(declaration)
             if scope.variadic_generic:
                 info = TypeVarInfo(name=VARIADIC_PARAMS, lineno=0, kind="TypeVarTuple",
                                    source_str=f"TypeVarTuple({VARIADIC_PARAMS!r})")
