@@ -1572,3 +1572,11 @@ def test_a_name_left_out_of_all_stays_when_a_sibling_reaches_it_through_the_modu
     root = (corpus if mode == "all" else source_only)[1]
     assert "Visited: TypeAlias = Visitable" in _stub(root, "visits.pyi")
     assert "class Walk(visits.Visited):" in _stub(root, "visit_users.pyi")
+
+
+@pytest.mark.parametrize("mode", ["all", "none"])
+def test_a_receiver_keeps_its_name_when_a_parameter_is_called_self(corpus, source_only, mode):
+    stub = _stub((corpus if mode == "all" else source_only)[1], "callbacks.pyi")
+    assert "def __call__(s, self: Any, /) -> _T_co: ..." in stub
+    assert "def __call__(s, self: Any, value: int, /) -> None: ..." in stub
+    assert "def reset(self, x: int) -> None: ..." in stub

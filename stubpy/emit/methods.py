@@ -57,6 +57,7 @@ from .docstrings import docstring_block, make_docstring_body
 from .signature import (
     generic_name,
     infer_default_type,
+    receiver_name,
     receiver_text,
     render_params,
     structural_return,
@@ -147,6 +148,15 @@ def _source_decorators(method_info: FunctionInfo | None, indent: str, kinds: fro
         return []
     return [f"{indent}@{bind_written_name(d, ctx)}" for d in stub_decorators(method_info.decorators)
             if decorator_base_name(d) in kinds]
+
+
+def _receiver_name(raw: Any, default: str) -> str:
+    """The name the stub gives the receiver of *raw*: see :func:`receiver_name`."""
+    sig = signature_of(unwrap_descriptor(raw))
+    params = list(sig.parameters.values()) if sig is not None else []
+    if not params or params[0].kind not in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD):
+        return default
+    return receiver_name(default, params[0].name, [p.name for p in params[1:]])
 
 
 def _receiver(raw: Any, method_info: FunctionInfo | None, default: str, ctx: StubContext) -> str:
@@ -341,8 +351,8 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     params_with_hints = with_reads(_method_params(cls, method_name, ctx, method_info), method_info)
     if not params_with_hints:
         params_with_hints = protocol_params(method_name)
+    receiver = _receiver_name(raw, "cls" if is_cls else "self")
     if not is_sta:
-        receiver = "cls" if is_cls else "self"
         params_with_hints = [(p, h) for p, h in params_with_hints if p.name != receiver]
     warn_dynamic_kwargs(f"{cls.__name__}.{method_name}", params_with_hints, method_info, ctx)
     note_compiled_overloads(
@@ -372,7 +382,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
 
     _note_unannotated(cls, method_name, params_with_hints, raw_anns, ds_types, ctx)
 
-    self_prefix = [] if is_sta else [_receiver(raw, method_info, "cls" if is_cls else "self", ctx)]
+    self_prefix = [] if is_sta else [_receiver(raw, method_info, receiver, ctx)]
     protocol = dunder_param_types(method_name, [p for p, _ in params_with_hints])
     param_strs = self_prefix + render_params(params_with_hints, lambda p, h: format_param(
         p, h, ctx,
