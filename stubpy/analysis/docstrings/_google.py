@@ -11,19 +11,9 @@ from .models import DocstringTypes, ParamDoc
 
 _GOOGLE_SECTION = re.compile(r"^(?P<indent>\s*)(?P<title>[A-Za-z][A-Za-z ]*?):\s*$")
 
-_GOOGLE_PARAM = re.compile(
-    r"^\s+\*{0,2}(?P<name>\w+)\s*\((?P<type>[^()]*(?:\([^()]*\)[^()]*)*?)\)(?:\s*,\s*optional)?\s*:"
-)
-
 _GOOGLE_RETURN = re.compile(
     r"^\s+(?P<type>[A-Za-z_][A-Za-z0-9_\[\], |.]*?)\s*:"
 )
-
-_PARAM_SECTIONS = (
-    "args", "arguments", "parameters", "params",
-    "keyword args", "keyword arguments", "other parameters",
-)
-
 
 def _split_sections(lines: list[str]) -> dict[str, list[str]]:
     """Split *lines* into sections keyed by lower-cased ``Title:`` at the base indentation."""
@@ -57,14 +47,9 @@ def parse_google(doc: str) -> DocstringTypes:
     result = DocstringTypes()
     sections = _split_sections(doc.expandtabs(4).splitlines())
 
-    for section_name in _PARAM_SECTIONS:
-        for line in sections.get(section_name, []):
-            m = _GOOGLE_PARAM.match(line)
-            if m:
-                pname = m.group("name").strip()
-                ptype = clean_type(m.group("type").strip())
-                if pname and ptype and pname not in result.params:
-                    result.params[pname] = ptype
+    for name, entry in scan_google(doc.expandtabs(4).splitlines(), strict=False).entries.items():
+        if ptype := clean_type(entry.type):
+            result.params[name] = ptype
 
     for section_name in ("returns", "return", "yields", "yield"):
         for line in sections.get(section_name, []):
@@ -99,8 +84,11 @@ def google_titles(lines: list[str]) -> list[int]:
             if (m := _GOOGLE_TITLE.match(line)) and m["title"].strip().lower() in _GOOGLE_SECTIONS]
 
 
-def scan_google(lines: list[str]) -> Section:
-    """The parameter entries of the ``Args:`` sections of *lines*; raises ``Unsure`` on a layout unsafe to edit."""
+def scan_google(lines: list[str], strict: bool = True) -> Section:
+    """The parameter entries of the ``Args:`` sections of *lines*.
+
+    A layout unsafe to edit raises ``Unsure``, or with *strict* off has its odd lines skipped.
+    """
     titles = google_titles(lines)
     entries: dict[str, ParamDoc] = {}
     insert_at, indent = None, ""
@@ -112,7 +100,9 @@ def scan_google(lines: list[str]) -> Section:
         if n + 1 < len(titles) and titles[n + 1] < end:
             end = titles[n + 1]
         if end == start + 1 and end < len(lines) and not _GOOGLE_TITLE.match(lines[end]):
-            raise Unsure
+            if strict:
+                raise Unsure
+            continue
         width = None
         head: tuple[list[str], str] | None = None
         first, body = "", []
@@ -130,7 +120,11 @@ def scan_google(lines: list[str]) -> Section:
                 continue
             m = _GOOGLE_ENTRY.match(line.strip())
             if depth != width or m is None:
-                raise Unsure
+                if strict:
+                    raise Unsure
+                add_entry(entries, head, body, first)
+                head, first, body = None, "", []
+                continue
             add_entry(entries, head, body, first)
             head, first, body, last = ([m["name"].lstrip("*")], m["type"] or ""), m["text"].strip(), [], i
             if m["name"].startswith("*") and starred is None:

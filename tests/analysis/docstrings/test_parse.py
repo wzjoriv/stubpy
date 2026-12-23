@@ -394,3 +394,15 @@ class TestProseAndLayouts:
     ])
     def test_prose(self, raw, expected):
         assert clean_type(raw) == expected
+
+
+@pytest.mark.parametrize("doc, expected", [
+    ("Draw.\n\nArgs:\n    opts: Keys:\n        size (int): S.\n    x (float): X.", {"x": "float"}),
+    ("Parameters\n----------\nx : int\n    X.\n\nParameters\n----------\nx : str\n    X.", {"x": "int"}),
+    (":param x: X.\n:type x: Dict[str,\n    int]", {"x": "Dict[str, int]"}),
+    (":param list of int x: X.", {"x": "list[int]"}),
+    ("Parameters\n----------\nnot an entry!\nx : int\n    X.", {"x": "int"}),
+    (":type c: int", {"c": "int"}),
+])
+def test_types_come_from_the_section_scanners(doc, expected):
+    assert parse_docstring_types(doc).params == expected
