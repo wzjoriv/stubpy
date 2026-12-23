@@ -13,8 +13,10 @@ import tempfile
 from pathlib import Path
 
 from stubpy.config.options import Config
+from stubpy.resolve.static import SourceIndex
 from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
+from .._stubtext.requested import requested_names
 from ..results import StubResult
 
 CACHE_FILE = "stubs.json"
@@ -40,10 +42,32 @@ class RunCache:
         self.hits = 0
         self._digests: dict[Path, str] = {}
         self._imports: dict[Path, set[str]] = {}
+        self._scanned: dict[str, list] = {}  # path -> [digest, imported names], kept across runs
+        self._requested: dict[str, dict[str, list[str]]] = {}  # group key -> {path: requested names}, last run
+        self._requested_now: dict[str, dict[str, list[str]]] = {}
         with contextlib.suppress(OSError, ValueError):
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(data, dict) and data.get("salt") == self.salt and isinstance(data.get("stubs"), dict):
                 self.entries = data["stubs"]
+                self._scanned = data.get("imports") if isinstance(data.get("imports"), dict) else {}
+                self._requested = data.get("requested") if isinstance(data.get("requested"), dict) else {}
+
+    def requested(self, sources: list[Path], index: SourceIndex) -> dict[Path, set[str]]:
+        """:func:`requested_names` of *sources*, reused while no file of them changed, so an unchanged run
+        parses nothing."""
+        paths = sorted(Path(s).resolve() for s in sources)
+        h = hashlib.sha256(self.salt.encode())
+        for path in paths:
+            h.update(str(path).encode() + b"\0" + self._digest(path).encode())
+        key = h.hexdigest()
+        names = self._requested.get(key)
+        if isinstance(names, dict):
+            found = {Path(p): set(n) for p, n in names.items()}
+            index.requested = found
+        else:
+            found = requested_names(paths, index)
+        self._requested_now[key] = {str(p): sorted(n) for p, n in found.items()}
+        return found
 
     def key(self, source: Path, modules: dict[str, Path]) -> str:
         """The digest of *source* and every module of *modules* it imports, directly or not."""
@@ -88,7 +112,8 @@ class RunCache:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump({"salt": self.salt, "stubs": self.entries}, f)
+                json.dump({"salt": self.salt, "stubs": self.entries, "imports": self._scanned,
+                           "requested": self._requested_now}, f)
             os.replace(tmp, self.path)
 
     def _digest(self, path: Path) -> str:
@@ -102,7 +127,12 @@ class RunCache:
     def _local_imports(self, path: Path, module: str, modules: dict[str, Path]) -> set[str]:
         """The names in *modules* that the source at *path* (module *module*) imports."""
         if path not in self._imports:
-            self._imports[path] = _imports(path, module, path.name == "__init__.py")
+            digest, kept = self._digest(path), self._scanned.get(str(path))
+            if isinstance(kept, list) and len(kept) == 2 and kept[0] == digest:
+                self._imports[path] = set(kept[1])
+            else:
+                self._imports[path] = _imports(path, module, path.name == "__init__.py")
+                self._scanned[str(path)] = [digest, sorted(self._imports[path])]
         found = set()
         for name in self._imports[path]:
             while name and name not in modules:
