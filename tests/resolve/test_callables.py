@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import functools
+import inspect
 import sys
 
 import pytest
@@ -121,3 +122,16 @@ def test_signature_survives_undefined_annotation():
     exec(compile("def f(x: Undefined) -> int: ...", "<test>", "exec", dont_inherit=True), namespace)
     sig = signature_of(namespace["f"])
     assert sig is not None and list(sig.parameters) == ["x"]
+
+
+def test_plain_functions_unwrap_without_static_lookups(monkeypatch):
+    def inner(x): ...
+
+    @functools.wraps(inner)
+    def outer(*args, **kwargs): ...
+
+    calls = []
+    real = inspect.getattr_static
+    monkeypatch.setattr(inspect, "getattr_static", lambda *a: calls.append(a[1]) or real(*a))
+    assert unwrap_callable(outer) is inner
+    assert "__wrapped__" not in calls and "__code__" not in calls

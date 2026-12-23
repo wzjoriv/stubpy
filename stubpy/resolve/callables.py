@@ -8,6 +8,7 @@ import contextvars
 import functools
 import inspect
 import sys
+import types
 import typing
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -125,7 +126,8 @@ def unwrap_callable(obj: Any) -> Any:
             if py_func is not None and callable(py_func):
                 obj = py_func
                 continue
-        wrapped = _attr(obj, "__wrapped__")
+        plain = type(obj) is types.FunctionType  # a function keeps __wrapped__ in its __dict__
+        wrapped = obj.__dict__.get("__wrapped__") if plain else _attr(obj, "__wrapped__")
         if wrapped is not None and callable(wrapped):
             obj = wrapped
             continue
@@ -139,9 +141,13 @@ def unwrap_callable(obj: Any) -> Any:
 
 def _paramspec_target(fn: Any) -> Any:
     """Return the one function a ``(*args: P.args, **kwargs: P.kwargs)`` closure wraps, else ``None``."""
-    annotations = _attr(fn, "__annotations__") if inspect.isfunction(fn) else None
-    code = _attr(fn, "__code__")
-    if not isinstance(annotations, dict) or code is None or not code.co_flags & inspect.CO_VARARGS:
+    if not inspect.isfunction(fn):
+        return None
+    code = fn.__code__
+    if not code.co_flags & inspect.CO_VARARGS:
+        return None
+    annotations = _attr(fn, "__annotations__")
+    if not isinstance(annotations, dict):
         return None
     varargs = code.co_varnames[code.co_argcount + code.co_kwonlyargcount]
     annotation = annotations.get(varargs)
