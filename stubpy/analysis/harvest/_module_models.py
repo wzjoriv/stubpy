@@ -80,6 +80,8 @@ class VariableInfo:
         The version branches enclosing the assignment; ``()`` when unconditional.
     call : FromCall or None
         The call whose result the name takes: ``x = f(...)``, ``a, *b = f(...)`` or a decorator.
+    type_ignore : str or None
+        The ``# type: ignore[...]`` comment on the statement's first line, kept on the stub's line.
 
     Examples
     --------
@@ -93,6 +95,7 @@ class VariableInfo:
     inferred_type_str: str | None = None
     branch: Branch = ()
     call: FromCall | None = None
+    type_ignore: str | None = None
 
 
 @dataclass(frozen=True)

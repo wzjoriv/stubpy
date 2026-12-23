@@ -21,7 +21,7 @@ from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
 from ._defs.reads import with_reads
 from ._defs.variadic_notes import warn_dynamic_kwargs
-from ._members.ast_attributes import attribute_lines
+from ._members.ast_attributes import attribute_lines, with_type_ignores
 from ._members.attrs import attrs_field_lines, attrs_init_lines
 from ._members.dunders import dunder_param_types, dunder_return
 from ._members.inherited_property import inherited_accessor
@@ -425,6 +425,7 @@ def _class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str) -> str:
     presets = preset_assignment_lines(ci, declared_names(body, ci), ctx, inner)
     body += source_attribute_lines(ci, declared_names(body, ci) | set(presets), ctx, inner)
     body += [line for lines in presets.values() for line in lines]
+    body = with_type_ignores(body, ci)
     if ctx.config.include_docstrings and ci.docstring and ci.docstring.strip():
         doc = docstring_block(ci.docstring, inner)
         body.insert(0, f"{inner}{doc}")
