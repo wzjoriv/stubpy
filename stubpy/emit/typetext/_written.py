@@ -72,6 +72,12 @@ def overload_decorator(ctx: StubContext | None) -> str:
 
 
 def is_overload_line(line: str) -> bool:
-    """True for an ``@overload`` line, bare or module-qualified (``@typing.overload``)."""
+    """True for an ``@overload`` line, bare or module-qualified (``@typing.overload``).
+
+    Examples
+    --------
+    >>> is_overload_line("    @overload"), is_overload_line("@typing.overload"), is_overload_line("@overloaded")
+    (True, True, False)
+    """
     text = line.strip()
-    return text.startswith("@") and text.rpartition(".")[2] == "overload"
+    return text.startswith("@") and text[1:].rpartition(".")[2] == "overload"
