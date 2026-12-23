@@ -75,7 +75,7 @@ configured targets; set ``args`` to name targets instead.
    # .pre-commit-config.yaml
    repos:
      - repo: https://github.com/wzjoriv/stubpy
-       rev: 1.31.2
+       rev: 1.31.3
        hooks:
          - id: stubpy-check
 
@@ -129,8 +129,11 @@ Large projects
 --------------
 
 :ref:`--cache <cli-cache>`
-   Reuses the stub of every module unchanged since the last run, from ``.stubpy_cache/``. Cache
-   that folder between CI runs; clear it after upgrading a dependency the stubs import.
+   Reuses the stub of every module unchanged since the last run, from ``.stubpy_cache/``. A
+   module is stubbed again when it, or a module of the project it imports, changes; a run
+   with no changes reads no source, so ``stubpy generate --cache`` is quick enough for a git
+   ``post-merge`` or ``post-checkout`` hook. Cache that folder between CI runs; clear it after
+   upgrading a dependency the stubs import.
 
 :ref:`--isolate-imports <cli-isolate-imports>`
    Imports each module in a child process first, so one that hangs is stubbed from source
