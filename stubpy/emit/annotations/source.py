@@ -29,6 +29,7 @@ from ..typetext import (
     bind_written_in,
     evaluated,
     harvested_source,
+    nested_bare,
     nested_qualified,
     reachable_chains,
     render_type,
@@ -307,7 +308,7 @@ def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubConte
     written = accept(render_type(member, ctx, order=order, incomplete=True), ctx) or ""
     if written and owner is not None and runtime is not MISSING:
         bind_written_in(written, owner, ctx)
-    return written
+    return nested_bare(written, ctx) if kind in (MemberKind.ATTRIBUTE, MemberKind.FIELD) else written
 
 
 def written_annotation(info: Any, name: str) -> str | None:
