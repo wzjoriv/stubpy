@@ -195,6 +195,10 @@ Cython
 * ``cdef`` functions are not visible from Python and are skipped. ``cpdef enum`` becomes an
   ``IntEnum``. C types map as for ``embedsignature``: ``double`` to ``float``, ``bint`` to
   ``bool``, typed memoryviews to ``Buffer``.
+* A ``.py`` in Cython's pure Python mode (``import cython``, ``x: cython.int``) gets the
+  same mapping, with or without importing it: ``cython.double`` becomes ``float``,
+  ``cython.float[:, ::1]`` becomes ``Buffer``, and a pointer or other C-only type becomes
+  ``Incomplete``. Only names bound by ``import cython`` (or ``import cython as cy``) are mapped.
 * A ``def``, ``cpdef`` or property getter without a declared return type gets one when every
   ``return`` is plain: literals, typed parameters and ``cdef`` locals, the class's ``cdef``
   fields (``self.width``), ``.shape[i]``, builtin conversions (``int(...)``, ``len(...)``),

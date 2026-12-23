@@ -6,7 +6,7 @@ from __future__ import annotations
 from ._arrays import array_metadata
 from ._constants import ANY_ARRAY
 from ._doc_returns import doc_return_type
-from ._text import C_TYPES, matching_paren, normalize_type, split_top
+from ._text import BUFFER_TYPE, C_TYPES, matching_paren, normalize_type, split_top
 from .models import Param, Signature
 from .parse import docstring_signatures, parse_signature, strip_signature_lines
 from .sources import class_signatures, from_inspect, nanobind_signatures, signatures_of
@@ -14,6 +14,7 @@ from .sources import class_signatures, from_inspect, nanobind_signatures, signat
 __all__ = [
     "ANY_ARRAY",
     "array_metadata",
+    "BUFFER_TYPE",
     "C_TYPES",
     "Param",
     "class_signatures",
