@@ -14,9 +14,10 @@ from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
 
-__all__ = ["exists", "files_under", "frozen_mtimes", "is_dir", "is_file", "mtime", "read_source"]
+__all__ = ["exists", "files_under", "frozen_sources", "is_dir", "is_file", "mtime", "read_source"]
 
 _MTIMES: contextvars.ContextVar[dict[str, float] | None] = contextvars.ContextVar("_MTIMES", default=None)
+_SOURCES: contextvars.ContextVar[dict[str, bool] | None] = contextvars.ContextVar("_SOURCES", default=None)
 
 
 def _split(path: Path) -> tuple[Path, str] | None:
@@ -66,11 +67,18 @@ def is_file(path: str | os.PathLike[str]) -> bool:
     >>> is_file(Path(__file__).parent)
     False
     """
-    p = Path(path)
-    if p.is_file():
-        return True
-    split = _split(p)
-    return split is not None and split[1] in _members(split[0])[0]
+    seen = _SOURCES.get()
+    key = os.fspath(path)
+    if seen is not None and key in seen:
+        return seen[key]
+    p = Path(key)
+    found = p.is_file()
+    if not found:
+        split = _split(p)
+        found = split is not None and split[1] in _members(split[0])[0]
+    if seen is not None and key.endswith(".py"):  # a run writes stubs, never sources
+        seen[key] = found
+    return found
 
 
 def is_dir(path: str | os.PathLike[str]) -> bool:
@@ -222,17 +230,19 @@ def mtime(path: str | os.PathLike[str]) -> float:
 
 
 @contextlib.contextmanager
-def frozen_mtimes() -> Iterator[None]:
-    """Within the block, :func:`mtime` reads each path once: one run sees one state of the files.
+def frozen_sources() -> Iterator[None]:
+    """Within the block, :func:`mtime` and :func:`is_file` (for ``.py`` paths) read each path once: one run sees
+    one state of the source files.
 
     Examples
     --------
-    >>> with frozen_mtimes():
+    >>> with frozen_sources():
     ...     mtime(__file__) == mtime(__file__)
     True
     """
-    token = _MTIMES.set({})
+    token, sources = _MTIMES.set({}), _SOURCES.set({})
     try:
         yield
     finally:
         _MTIMES.reset(token)
+        _SOURCES.reset(sources)
