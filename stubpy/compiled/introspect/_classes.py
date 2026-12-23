@@ -28,6 +28,7 @@ from ._functions import (
     info_from_signature,
     inspect_kind,
     is_hint_ignored,
+    use_hand_params,
 )
 from ._values import is_writable, value_type
 
@@ -77,6 +78,8 @@ def _constructor(cls: type, scope: Scope, label: str) -> list[FunctionInfo]:
                                      decorators=["overload"] if overloaded else []) for s in sigs]
         for info in infos:
             info.is_overload = overloaded
+            if not overloaded:
+                use_hand_params(info, f"{label}.__init__", scope, receiver="self")
         return infos
     if ("__init__" in own or "__new__" in own) and not _binding_without_constructor(cls):
         scope.diagnostics.info(
