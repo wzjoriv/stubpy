@@ -8,21 +8,21 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from ._renamed import IMPORTS_LIST_MESSAGE
+
 _KEYWORDS = ("all", "none", "stdlib")
 
 
-def coerce_imports(value: Any) -> str | tuple[str, ...]:
-    """Return ``"all"`` / ``"none"`` / ``"stdlib"`` or a tuple of module patterns; raise on anything else."""
+def coerce_imports(value: Any) -> str:
+    """Return ``"all"``, ``"none"`` or ``"stdlib"``; raise on anything else, naming ``allow_imports`` for a list."""
     if isinstance(value, str):
         text = value.strip().lower()
         if text in _KEYWORDS:
             return text
-        raise ValueError(f"Invalid imports: {value!r}; expected one of 'all', 'none', 'stdlib' or a list of modules")
+        raise ValueError(f"Invalid imports: {value!r}; expected one of 'all', 'none', 'stdlib'")
     if isinstance(value, Iterable):
-        items = tuple(value)
-        if all(isinstance(i, str) and _valid(i) for i in items):
-            return items
-    raise TypeError("imports must be 'all', 'none', 'stdlib' or a list of dotted module names (pkg or pkg.*)")
+        raise TypeError(IMPORTS_LIST_MESSAGE)
+    raise TypeError("imports must be 'all', 'none' or 'stdlib'")
 
 
 def coerce_patterns(value: Any, option: str) -> tuple[str, ...]:

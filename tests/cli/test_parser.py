@@ -13,7 +13,7 @@ PAIRS = {
     "prune": "prune", "strict": "strict", "include-docstrings": "include_docstrings", "infer-types": "infer_types",
     "verbose": "verbose", "array-metadata": "array_metadata", "stub-package": "stub_package",
     "respect-all": "respect_all", "forward-kwargs": "forward_kwargs", "forward-args": "forward_args",
-    "forward-docs": "forward_docs",
+    "forward-docs": "forward_docs", "types-from-base": "types_from_base",
 }
 
 
@@ -156,16 +156,40 @@ def test_no_parser_takes_abbreviated_flags():
     assert all(p.allow_abbrev is False for p in _all_parsers(build_parser()))
 
 
-@pytest.mark.parametrize("flag, new", [
-    ("--isolate", "--isolate-imports"), ("--output", "--output-dir"),
-    ("--incremental", "--merge"), ("--no-incremental", "--merge"),
+@pytest.mark.parametrize("argv, new, version", [
+    (["--isolate"], "--isolate-imports", "1.21.0"), (["--output"], "--output-dir", "1.21.0"),
+    (["--incremental"], "--merge", "1.21.0"), (["--no-incremental"], "--merge", "1.21.0"),
+    (["--resolve-kwargs"], "--forward-kwargs", "1.28.0"), (["--no-resolve-kwargs"], "--forward-kwargs", "1.28.0"),
+    (["--no-resolve-args"], "--forward-args", "1.28.0"), (["--no-forwarded-docs"], "--forward-docs", "1.28.0"),
+    (["--forwarded-docs-limit", "3"], "--forward-docs-limit", "1.28.0"),
+    (["--no-inherit-types"], "--types-from-base", "1.28.0"),
 ])
-def test_removed_flags_say_what_replaced_them(flag, new, capsys):
+def test_removed_flags_say_what_replaced_them(argv, new, version, capsys):
     with pytest.raises(SystemExit) as exc:
-        main(["generate", "--no-config", flag])
+        main(["generate", "--no-config", *argv])
     assert exc.value.code == 2
     err = capsys.readouterr().err
-    assert f"was renamed to {new!r} in 1.21.0" in err
+    assert f"was renamed to {new!r} in {version}" in err
+
+
+def test_removed_config_keys_say_what_replaced_them(tmp_path, capsys):
+    (tmp_path / "stubpy.toml").write_text('inherit_types = false\n')
+    (tmp_path / "m.py").write_text("x = 1\n")
+    assert main([str(tmp_path / "m.py"), "-o", str(tmp_path / "out")]) == 2
+    assert "'inherit_types' was renamed to 'types_from_base' in 1.28.0" in capsys.readouterr().err
+
+
+def test_imports_list_in_the_config_file_names_allow_imports(tmp_path, capsys):
+    (tmp_path / "stubpy.toml").write_text('imports = ["json"]\n')
+    (tmp_path / "m.py").write_text("x = 1\n")
+    assert main([str(tmp_path / "m.py"), "-o", str(tmp_path / "out")]) == 2
+    assert "'imports = [...]' was renamed to 'allow_imports' in 1.28.0" in capsys.readouterr().err
+
+
+def test_allow_import_adds_to_the_config_list(tmp_path):
+    (tmp_path / "stubpy.toml").write_text('allow_imports = ["a"]\n')
+    args = build_parser().parse_args(["generate", str(tmp_path), "--allow-import", "b"])
+    assert config_from_args(args).allow_imports == ("a", "b")
 
 
 def test_removed_alias_style_value(capsys):

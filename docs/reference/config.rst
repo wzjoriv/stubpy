@@ -29,7 +29,7 @@ See :doc:`../guides/imports`.
      - ``"all"``, ``"none"`` or ``"stdlib"``
      - ``"all"``
      - ``--imports``, ``--no-import``
-     - Which modules may be imported. A blocked or failed import falls back to the source. A list is deprecated since 1.28.0 (it warns and is read as ``allow_imports``, and is removed in 1.30.0); giving a list and ``allow_imports`` together is an error.
+     - Which modules may be imported. A blocked or failed import falls back to the source. A list was moved to ``allow_imports`` in 1.28.0.
 
    * - .. _config-allow_imports:
 
@@ -163,7 +163,7 @@ See :doc:`../guides/output`.
      - ``bool``
      - ``true``
      - ``--forward-kwargs``, ``--no-forward-kwargs``
-     - Expand ``**kwargs`` into the parameters it is forwarded to. See :doc:`../guides/forwarding`. Called ``resolve_kwargs`` before 1.28.0; that key, ``Config`` keyword and ``--resolve-kwargs`` flag still work with a deprecation warning until 1.30.0.
+     - Expand ``**kwargs`` into the parameters it is forwarded to. See :doc:`../guides/forwarding`. Called ``resolve_kwargs`` before 1.28.0.
 
    * - .. _config-forward_args:
 
@@ -171,7 +171,7 @@ See :doc:`../guides/output`.
      - ``bool``
      - ``true``
      - ``--forward-args``, ``--no-forward-args``
-     - Expand ``*args`` into the positional parameters it is forwarded to. Called ``resolve_args`` before 1.28.0; that key, ``Config`` keyword and ``--resolve-args`` flag still work with a deprecation warning until 1.30.0.
+     - Expand ``*args`` into the positional parameters it is forwarded to. Called ``resolve_args`` before 1.28.0.
 
    * - .. _config-types_from_base:
 
@@ -179,7 +179,7 @@ See :doc:`../guides/output`.
      - ``bool``
      - ``true``
      - ``--types-from-base``, ``--no-types-from-base``
-     - Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; ``false`` turns it off. See :ref:`hints-inherited-types`. Called ``inherit_types`` before 1.28.0; that key, ``Config`` keyword and ``--inherit-types`` flag still work with a deprecation warning until 1.30.0.
+     - Give an untyped parameter or return of a method override the type of the method it overrides. A best guess; ``false`` turns it off. See :ref:`hints-inherited-types`. Called ``inherit_types`` before 1.28.0.
 
    * - .. _config-forward_docs:
 
@@ -187,7 +187,7 @@ See :doc:`../guides/output`.
      - ``bool``
      - ``true``
      - ``--forward-docs``, ``--no-forward-docs``
-     - Add the descriptions of expanded parameters to the function's docstring, in its style. See :ref:`forwarded-docs`. Called ``forwarded_docs`` before 1.28.0; that key, ``Config`` keyword and ``--forwarded-docs`` flag still work with a deprecation warning until 1.30.0.
+     - Add the descriptions of expanded parameters to the function's docstring, in its style. See :ref:`forwarded-docs`. Called ``forwarded_docs`` before 1.28.0.
 
    * - .. _config-forward_docs_limit:
 
@@ -195,7 +195,7 @@ See :doc:`../guides/output`.
      - ``int``
      - ``15``
      - ``--forward-docs-limit``
-     - Most entries ``forward_docs`` adds to one docstring; above it, a See Also reference to the source is added instead. Called ``forwarded_docs_limit`` before 1.28.0; that key, ``Config`` keyword and ``--forwarded-docs-limit`` flag still work with a deprecation warning until 1.30.0.
+     - Most entries ``forward_docs`` adds to one docstring; above it, a See Also reference to the source is added instead. Called ``forwarded_docs_limit`` before 1.28.0.
 
    * - .. _config-union_style:
 

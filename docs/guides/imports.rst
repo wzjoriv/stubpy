@@ -51,8 +51,7 @@ Import policy
 ``allow_imports`` (``--allow-import``) lists names allowed on top of the standard library:
 ``allow_imports = ["mypkg", "numpy"]`` imports the standard library and those names only.
 It narrows ``"all"`` to that set; with ``imports = "none"`` nothing is imported still. Before
-1.28.0 this was written as a list in ``imports``, which still works with a deprecation warning
-until 1.30.0; giving both is an error.
+1.28.0 this was written as a list in ``imports``; that is now an error naming ``allow_imports``.
 
 ``deny_imports`` lists names that are never imported, whatever ``imports`` says; deny wins over
 allow. A name is a dotted module name: ``pkg`` covers ``pkg`` and its submodules, and ``pkg.*``

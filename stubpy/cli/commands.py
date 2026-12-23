@@ -4,14 +4,11 @@ CLI commands: config assembly and the ``generate`` / ``check`` / ``render`` runs
 from __future__ import annotations
 
 import argparse
-import contextlib
 import sys
-import warnings
-from collections.abc import Iterator
 from pathlib import Path
 
 from stubpy.cli._constants import EXIT_FAILED, EXIT_OK
-from stubpy.config import Config, StubpyDeprecationWarning, load_config
+from stubpy.config import Config, load_config
 from stubpy.config.files import load_config_file
 from stubpy.core.api import check, generate, render
 from stubpy.core.results import Report, counts_tail, stubs_word
@@ -27,21 +24,6 @@ _OVERRIDES = (
     "verbose", "strict", "target_python", "line_length", "array_metadata", "cache", "cache_dir", "stub_package",
     "typecheck", "prune",
 )
-
-
-@contextlib.contextmanager
-def deprecations_to_stderr() -> Iterator[None]:
-    """Print each :class:`StubpyDeprecationWarning` raised inside as one ``stubpy: warning:`` line."""
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always", StubpyDeprecationWarning)
-        try:
-            yield
-        finally:
-            for item in caught:
-                if issubclass(item.category, StubpyDeprecationWarning):
-                    print(f"stubpy: warning: {item.message}", file=sys.stderr)
-                else:
-                    warnings.warn_explicit(item.message, item.category, item.filename, item.lineno)
 
 
 def config_from_args(args: argparse.Namespace) -> Config:

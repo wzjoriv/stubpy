@@ -16,7 +16,7 @@ from stubpy.config._constants import DEFAULT_TARGET_PYTHON
 from ._choices import AliasStyle, Merge, UnionStyle, VersionBranches, _Choice
 from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy, coerce_imports, coerce_patterns
-from ._renamed import DEPRECATED_OPTIONS, unknown_option_message, use_current_names, warn_deprecated
+from ._renamed import unknown_option_message
 
 _BOOL_FIELDS = (
     "include_private", "respect_all", "include_docstrings", "infer_types",
@@ -46,8 +46,7 @@ class Config:
         ``"none"`` (source analysis only, nothing is executed) or
         ``"stdlib"``.  A target whose import is blocked, directly or through
         one of its imports, is stubbed from its source with an INFO.  This
-        limits import-time side effects; it is not a security sandbox.  A
-        list is deprecated: it is read as *allow_imports*.
+        limits import-time side effects; it is not a security sandbox.
     allow_imports : sequence of str
         Dotted names (``pkg`` or ``pkg.*``, each with its submodules) allowed
         on top of the standard library: when set, ``"all"`` becomes the
@@ -192,7 +191,7 @@ class Config:
     >>> cfg.replace(union_style="legacy").union_style.value
     'legacy'
     """
-    imports: str | tuple[str, ...] = "all"
+    imports: str = "all"
     allow_imports: tuple[str, ...] = ()
     deny_imports: tuple[str, ...] = ()
     import_timeout: float = DEFAULT_IMPORT_TIMEOUT
@@ -250,8 +249,7 @@ class Config:
     def from_dict(cls, data: Mapping[str, Any]) -> Config:
         """Build a config from a mapping such as a ``[tool.stubpy]`` table.
 
-        Keys are field names; dashes are read as underscores.  A deprecated
-        name is read as its replacement with a :class:`DeprecationWarning`.
+        Keys are field names; dashes are read as underscores.
 
         Parameters
         ----------
@@ -266,7 +264,8 @@ class Config:
         Raises
         ------
         ValueError
-            On an unknown key (with the closest valid name) or an invalid value;
+            On an unknown key (with the name that replaced it, or the closest
+            valid name) or an invalid value;
             every problem in *data* is listed in one message.
         TypeError
             If the only problem is a value of the wrong type.
@@ -283,10 +282,6 @@ class Config:
         names = [f.name for f in dataclasses.fields(cls)]
         kwargs: dict[str, Any] = {}
         problems: list[Exception] = []
-        try:
-            data = use_current_names(data)
-        except TypeError as exc:
-            raise ValueError(str(exc)) from None
         for key, value in data.items():
             name = str(key).replace("-", "_")
             if name not in names:
@@ -357,16 +352,15 @@ class Config:
         >>> Config().replace(include_private=True).include_private
         True
         """
-        return dataclasses.replace(self, **use_current_names(changes))
+        return dataclasses.replace(self, **changes)
 
 
 def _checked_init(init: Any) -> Any:
-    """Wrap the generated ``__init__``: deprecated keywords warn, unknown ones get the rename or "did you mean" text."""
+    """Wrap the generated ``__init__``: unknown keywords get the rename or "did you mean" text."""
     names = [f.name for f in dataclasses.fields(Config)]
 
     @functools.wraps(init)
     def __init__(self: Config, *args: Any, **kwargs: Any) -> None:
-        kwargs = use_current_names(kwargs)
         for key in kwargs:
             if key not in names:
                 raise TypeError(unknown_option_message(key, names).replace("Unknown stubpy option", "Unexpected Config keyword"))
@@ -376,19 +370,6 @@ def _checked_init(init: Any) -> Any:
 
 
 Config.__init__ = _checked_init(Config.__init__)  # type: ignore[method-assign]
-
-
-def _deprecated_property(old: str, new: str) -> property:
-    """A read-only alias of the field *new* that warns."""
-    def get(self: Config) -> Any:
-        warn_deprecated(old, new)
-        return getattr(self, new)
-
-    return property(get, doc=f"Deprecated alias of :attr:`{new}`.")
-
-
-for _old, _new in DEPRECATED_OPTIONS.items():
-    setattr(Config, _old, _deprecated_property(_old, _new))
 
 
 def _timeout(value: Any) -> float:

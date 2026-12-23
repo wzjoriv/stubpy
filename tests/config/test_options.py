@@ -3,7 +3,15 @@ from __future__ import annotations
 
 import pytest
 
-from stubpy.config import Config
+from stubpy.config import Config, load_config
+
+RENAMED_IN_1_28 = [
+    ("resolve_kwargs", "forward_kwargs", False),
+    ("resolve_args", "forward_args", False),
+    ("forwarded_docs", "forward_docs", False),
+    ("forwarded_docs_limit", "forward_docs_limit", 3),
+    ("inherit_types", "types_from_base", False),
+]
 
 
 class TestImportPolicyFields:
@@ -171,6 +179,36 @@ class TestRenamedOptions:
         with pytest.raises(ValueError, match=text):
             Config.from_dict({key: True})
 
+    @pytest.mark.parametrize("old, new, value", RENAMED_IN_1_28)
+    def test_names_renamed_in_1_28_name_the_replacement(self, old, new, value):
+        text = f"{old!r} was renamed to {new!r} in 1.28.0"
+        with pytest.raises(TypeError, match=text):
+            Config(**{old: value})
+        with pytest.raises(TypeError, match=text):
+            Config().replace(**{old: value})
+        with pytest.raises(ValueError, match=text):
+            Config.from_dict({old: value})
+        with pytest.raises(ValueError, match="was renamed to"):
+            Config.from_dict({old.replace("_", "-"): value})
+        assert not hasattr(Config(), old)
+
+    @pytest.mark.parametrize("old, new, value", RENAMED_IN_1_28)
+    def test_renamed_config_file_key(self, old, new, value, tmp_path):
+        text = str(value).lower() if isinstance(value, bool) else str(value)
+        (tmp_path / "stubpy.toml").write_text(f"{old} = {text}\n")
+        with pytest.raises(ValueError, match=f"{old!r} was renamed to {new!r} in 1.28.0"):
+            load_config(tmp_path)
+
+    def test_imports_list_names_allow_imports(self, tmp_path):
+        text = r"'imports = \[...\]' was renamed to 'allow_imports' in 1.28.0"
+        with pytest.raises(TypeError, match=text):
+            Config(imports=["mypkg"])
+        with pytest.raises(TypeError, match=text):
+            Config.from_dict({"imports": ["mypkg"]})
+        (tmp_path / "stubpy.toml").write_text('imports = ["mypkg"]\n')
+        with pytest.raises(ValueError, match=text):
+            load_config(tmp_path)
+
     def test_removed_alias_style_value(self):
         with pytest.raises(ValueError, match="'compatible' was renamed to 'legacy' in 1.21.0"):
             Config(alias_style="compatible")
@@ -180,3 +218,24 @@ class TestRenamedOptions:
             Config(merg=True)
         with pytest.raises(ValueError, match="did you mean 'forward_docs'"):
             Config.from_dict({"forward_doc": True})
+
+
+class TestAllowImports:
+    def test_allow_imports_is_stdlib_plus_names(self):
+        policy = Config(allow_imports=["mypkg"]).import_policy
+        assert policy.allows("json") and policy.allows("mypkg.core") and not policy.allows("numpy")
+
+    def test_none_still_imports_nothing(self):
+        cfg = Config(imports="none", allow_imports=["mypkg"])
+        assert not cfg.may_import and not cfg.import_policy.allows("mypkg")
+
+    def test_default_is_empty(self):
+        assert Config().allow_imports == () and Config().import_policy.unrestricted
+
+    def test_bad_name(self):
+        with pytest.raises(TypeError, match="allow_imports"):
+            Config(allow_imports=["not valid"])
+
+    def test_allow_imports_key(self, tmp_path):
+        (tmp_path / "stubpy.toml").write_text('allow_imports = ["mypkg"]\n')
+        assert load_config(tmp_path).allow_imports == ("mypkg",)
