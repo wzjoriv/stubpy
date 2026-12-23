@@ -42,7 +42,29 @@ def base_names(cls: type, ctx: StubContext, info: ClassInfo | None = None) -> li
     keywords = [b for b in info.bases if _is_class_keyword(b)] if info is not None else []
     for keyword in keywords:
         bind_written_name(keyword.partition("=")[2], ctx)
-    return _with_source_subscripts(_plain_base_names(cls, ctx), info, ctx) + _metaclass_keyword(cls, ctx) + keywords
+    spelled = _source_spellings(cls, info, ctx)
+    plain = _plain_base_names(cls, ctx, spelled)
+    return _with_source_subscripts(plain, info, ctx) + _metaclass_keyword(cls, ctx) + keywords
+
+
+def _source_spellings(cls: type, info: ClassInfo | None, ctx: StubContext) -> dict[int, str]:
+    """``{id(base): text}`` for each plain base the source names by a binding of its module that holds the runtime
+    base, so ``class P(FastFlag)`` stays ``FastFlag`` when ``FastFlag = _FastFlag`` at run time (and ``IntFlag``
+    for type checkers)."""
+    found: dict[int, str] = {}
+    for text in info.bases if info is not None and ctx.module_namespace else ():
+        if "[" in text or _is_class_keyword(text):
+            continue
+        head, *rest = text.split(".")
+        obj = ctx.module_namespace.get(head, _MISSING)
+        for part in rest:
+            obj = getattr(obj, part, _MISSING)
+        if obj is not _MISSING and any(b is obj for b in cls.__bases__):
+            found.setdefault(id(obj), text)
+    return found
+
+
+_MISSING = object()
 
 
 def _with_source_subscripts(bases: list[str], info: ClassInfo | None, ctx: StubContext) -> list[str]:
@@ -121,8 +143,9 @@ def _unnameable_base(base: type, cls: type, ctx: StubContext) -> bool:
     return _stub_binding(base, ctx) is None
 
 
-def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
-    """Return the base-class strings, preferring the class's own ``__orig_bases__`` to keep subscripts."""
+def _plain_base_names(cls: type, ctx: StubContext, spelled: dict[int, str] | None = None) -> list[str]:
+    """Return the base-class strings, preferring the class's own ``__orig_bases__`` to keep subscripts, and the
+    source's spelling (*spelled*) of a base its runtime name would not reach."""
     orig_bases = cls.__dict__.get("__orig_bases__")
     bases: list[str] = []
     if orig_bases:
@@ -142,6 +165,10 @@ def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
             continue
         if b is tuple and is_namedtuple(cls):
             bases.append(bind_written_name("NamedTuple", ctx))
+            continue
+        if spelled and id(b) in spelled and spelled[id(b)].rpartition(".")[2] != b.__name__ \
+                and not _unnameable_base(b, cls, ctx):
+            bases.append(written_type(MemberKind.BASE, spelled[id(b)], ctx) or spelled[id(b)])
             continue
         text = (_misplaced(b) and _stub_binding(b, ctx)) or annotation_to_str(b, ctx)
         if _unnameable_base(b, cls, ctx):

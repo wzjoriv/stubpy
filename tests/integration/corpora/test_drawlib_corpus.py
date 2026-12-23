@@ -1517,3 +1517,11 @@ def test_variadics_never_take_a_base_s_positional_parameters_as_keyword_only(fix
     assert "def drop(self, *args, **kwargs)" in _section(text, "class LooseTray(")
     assert "def drop(self, *args, **kwargs)" in _section(text, "class KeyedTray(")
     assert "def drop(self, *args, **kwargs)" in _section(text, "class StubTray(")
+
+
+def test_enum_for_type_checkers_only_writes_members_as_values(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "switches.pyi")
+        passive = _section(stub, "class Passive")
+        assert passive.startswith("class Passive(FastFlag):")
+        assert "OFF = 0" in passive and "SQL = 2" in passive and "OFF:" not in passive

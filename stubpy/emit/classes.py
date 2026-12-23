@@ -14,7 +14,7 @@ from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
 from ._members.ast_attributes import attribute_lines as ast_attribute_lines
-from ._members.ast_attributes import disabled_hash_line, disables_hash
+from ._members.ast_attributes import disabled_hash_line, disables_hash, enum_member_source_lines, source_enum
 from ._members.attrs import attrs_init_lines as static_attrs_init
 from ._members.bases import base_names, unnameable_ancestors
 from ._members.class_attrs import enum_member_lines, live_attribute_lines, mixin_enum_new, typed_attrs_fields
@@ -236,6 +236,10 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
     if is_enum(cls):
         field_lines.extend(enum_member_lines(cls, ctx))
         field_lines.extend(mixin_enum_new(cls, ctx))
+    elif info is not None and source_enum(info, ctx):  # an enum for type checkers only (``FastFlag = IntFlag``)
+        written = enum_member_source_lines(info, "    ")
+        field_lines.extend(written)
+        skip = skip | {line.strip().split(" ", 1)[0] for line in written}
     if is_dc:
         emit_dataclass_annotations(own_annotations, ctx, field_lines, cls=cls, info=info)
     else:
