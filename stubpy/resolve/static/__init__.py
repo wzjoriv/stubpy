@@ -2,6 +2,7 @@
 Static ``**kwargs`` / ``*args`` back-tracing: classes, functions and imports read from source only.
 """
 from ._attrs import AttrsField, attrs_fields
+from ._enums import enum_by_source
 from ._homes import origin, public_home
 from ._lookup import ClassRef, FuncRef, PartialRef, generic_params, method_ref
 from ._mro import static_mro
@@ -23,6 +24,7 @@ __all__ = [
     "StaticResolver",
     "attrs_fields",
     "dotted_name",
+    "enum_by_source",
     "generic_params",
     "kind_of",
     "literal_default",

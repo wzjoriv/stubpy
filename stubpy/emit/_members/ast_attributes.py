@@ -8,7 +8,7 @@ import ast
 from stubpy._constants import ENUM_BASE_NAMES
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
-from stubpy.resolve.static import FuncRef, literal_default
+from stubpy.resolve.static import FuncRef, enum_by_source, literal_default
 from stubpy.state.context import StubContext
 
 from .._source.static import bound_text, resolver_of
@@ -41,6 +41,24 @@ def _base_names(ci: ClassInfo) -> set[str]:
     return {b.split("[")[0].rpartition(".")[2] for b in ci.bases}
 
 
+def source_enum(ci: ClassInfo | None, ctx: StubContext) -> bool:
+    """True when the source makes *ci* an enum for type checkers, whatever the runtime class is."""
+    if ci is None:
+        return False
+    if _base_names(ci) & ENUM_BASE_NAMES:
+        return True
+    return ctx.source_index is not None and ctx.source_module is not None and enum_by_source(
+        ctx.source_index, ctx.source_module, ci)
+
+
+def enum_member_source_lines(ci: ClassInfo, indent: str) -> list[str]:
+    """``NAME = value`` for each member the source assigns in the body of the enum *ci*."""
+    members: dict[str, str] = {}
+    return [_enum_member_line(a, members, indent) for a in ci.attributes
+            if a.annotation_str is None and a.value_repr is not None and not (a.name.startswith("_") and a.name.endswith("_"))
+            and not is_dunder(a.name)]
+
+
 def _enum_member_line(attr: VariableInfo, members: dict[str, str], indent: str) -> str:
     """Return ``NAME = literal``, ``ALIAS = NAME`` or ``NAME = ...``; *members* maps rendered values to first names.
 
@@ -59,7 +77,7 @@ def _enum_member_line(attr: VariableInfo, members: dict[str, str], indent: str) 
 def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     """Return the class-body attribute lines: enum members, annotated fields, typed literals."""
     bases = _base_names(ci)
-    is_enum = bool(bases & ENUM_BASE_NAMES)
+    is_enum = source_enum(ci, ctx)
     keeps_defaults = bool(bases & _FIELD_DEFAULT_BASES) or any(
         decorator_base_name(d) == "dataclass" for d in ci.decorators
     )
