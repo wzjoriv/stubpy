@@ -346,8 +346,10 @@ one folder <code class="docutils literal notranslate"><span class="pre">stubpy.t
 (<code class="docutils literal notranslate"><span class="pre">include-private</span></code>). Relative <code class="docutils literal notranslate"><span class="pre">targets</span></code> and <code class="docutils literal notranslate"><span class="pre">output_dir</span></code> resolve against the folder that
 holds the file, not the working directory. Booleans must be real booleans (<code class="docutils literal notranslate"><span class="pre">true</span></code>), not
 strings, and a single string is accepted where a list is expected (<code class="docutils literal notranslate"><span class="pre">targets</span> <span class="pre">=</span> <span class="pre">&quot;src/mypkg&quot;</span></code>).
-An unknown key is an error with the closest valid name:</p>
+An unknown key is an error with the closest valid name, and a key that was renamed is an
+error that names its replacement:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>stubpy.toml: Unknown stubpy option 'incldue_private'; did you mean 'include_private'?
+stubpy.toml: 'inherit_types' was renamed to 'types_from_base' in 1.28.0
 </pre></div>
 </div>
 <p>On Python 3.10 without <code class="docutils literal notranslate"><span class="pre">tomli</span></code> a small built-in parser reads the subset stubpy needs

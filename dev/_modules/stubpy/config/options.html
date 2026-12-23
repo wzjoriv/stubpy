@@ -316,7 +316,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">._choices</span><span class="w"> </span><span class="kn">import</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="n">Merge</span><span class="p">,</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="n">VersionBranches</span><span class="p">,</span> <span class="n">_Choice</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._docstrings</span><span class="w"> </span><span class="kn">import</span> <span class="n">DocstringTargets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImportPolicy</span><span class="p">,</span> <span class="n">coerce_imports</span><span class="p">,</span> <span class="n">coerce_patterns</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._renamed</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEPRECATED_OPTIONS</span><span class="p">,</span> <span class="n">unknown_option_message</span><span class="p">,</span> <span class="n">use_current_names</span><span class="p">,</span> <span class="n">warn_deprecated</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._renamed</span><span class="w"> </span><span class="kn">import</span> <span class="n">unknown_option_message</span>
 
 <span class="n">_BOOL_FIELDS</span> <span class="o">=</span> <span class="p">(</span>
     <span class="s2">"include_private"</span><span class="p">,</span> <span class="s2">"respect_all"</span><span class="p">,</span> <span class="s2">"include_docstrings"</span><span class="p">,</span> <span class="s2">"infer_types"</span><span class="p">,</span>
@@ -348,8 +348,7 @@
 <span class="sd">        ``"none"`` (source analysis only, nothing is executed) or</span>
 <span class="sd">        ``"stdlib"``.  A target whose import is blocked, directly or through</span>
 <span class="sd">        one of its imports, is stubbed from its source with an INFO.  This</span>
-<span class="sd">        limits import-time side effects; it is not a security sandbox.  A</span>
-<span class="sd">        list is deprecated: it is read as *allow_imports*.</span>
+<span class="sd">        limits import-time side effects; it is not a security sandbox.</span>
 <span class="sd">    allow_imports : sequence of str</span>
 <span class="sd">        Dotted names (``pkg`` or ``pkg.*``, each with its submodules) allowed</span>
 <span class="sd">        on top of the standard library: when set, ``"all"`` becomes the</span>
@@ -494,7 +493,7 @@
 <span class="sd">    &gt;&gt;&gt; cfg.replace(union_style="legacy").union_style.value</span>
 <span class="sd">    'legacy'</span>
 <span class="sd">    """</span>
-    <span class="n">imports</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"all"</span>
+    <span class="n">imports</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"all"</span>
     <span class="n">allow_imports</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">deny_imports</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">import_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
@@ -554,8 +553,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">from_dict</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Config</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Build a config from a mapping such as a ``[tool.stubpy]`` table.</span>
 
-<span class="sd">        Keys are field names; dashes are read as underscores.  A deprecated</span>
-<span class="sd">        name is read as its replacement with a :class:`DeprecationWarning`.</span>
+<span class="sd">        Keys are field names; dashes are read as underscores.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -570,7 +568,8 @@
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            On an unknown key (with the closest valid name) or an invalid value;</span>
+<span class="sd">            On an unknown key (with the name that replaced it, or the closest</span>
+<span class="sd">            valid name) or an invalid value;</span>
 <span class="sd">            every problem in *data* is listed in one message.</span>
 <span class="sd">        TypeError</span>
 <span class="sd">            If the only problem is a value of the wrong type.</span>
@@ -587,10 +586,6 @@
         <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="bp">cls</span><span class="p">)]</span>
         <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">problems</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="ne">Exception</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">data</span> <span class="o">=</span> <span class="n">use_current_names</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
@@ -664,18 +659,17 @@
 <span class="sd">        &gt;&gt;&gt; Config().replace(include_private=True).include_private</span>
 <span class="sd">        True</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">use_current_names</span><span class="p">(</span><span class="n">changes</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">changes</span><span class="p">)</span></div>
 </div>
 
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_checked_init</span><span class="p">(</span><span class="n">init</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Wrap the generated ``__init__``: deprecated keywords warn, unknown ones get the rename or "did you mean" text."""</span>
+<span class="w">    </span><span class="sd">"""Wrap the generated ``__init__``: unknown keywords get the rename or "did you mean" text."""</span>
     <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="n">Config</span><span class="p">)]</span>
 
     <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">init</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">Config</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">kwargs</span> <span class="o">=</span> <span class="n">use_current_names</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">unknown_option_message</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">names</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"Unknown stubpy option"</span><span class="p">,</span> <span class="s2">"Unexpected Config keyword"</span><span class="p">))</span>
@@ -685,19 +679,6 @@
 
 
 <span class="n">Config</span><span class="o">.</span><span class="fm">__init__</span> <span class="o">=</span> <span class="n">_checked_init</span><span class="p">(</span><span class="n">Config</span><span class="o">.</span><span class="fm">__init__</span><span class="p">)</span>  <span class="c1"># type: ignore[method-assign]</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_deprecated_property</span><span class="p">(</span><span class="n">old</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">property</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A read-only alias of the field *new* that warns."""</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">Config</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-        <span class="n">warn_deprecated</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
-        <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="nb">property</span><span class="p">(</span><span class="n">get</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Deprecated alias of :attr:`</span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s2">`."</span><span class="p">)</span>
-
-
-<span class="k">for</span> <span class="n">_old</span><span class="p">,</span> <span class="n">_new</span> <span class="ow">in</span> <span class="n">DEPRECATED_OPTIONS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-    <span class="nb">setattr</span><span class="p">(</span><span class="n">Config</span><span class="p">,</span> <span class="n">_old</span><span class="p">,</span> <span class="n">_deprecated_property</span><span class="p">(</span><span class="n">_old</span><span class="p">,</span> <span class="n">_new</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_timeout</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>

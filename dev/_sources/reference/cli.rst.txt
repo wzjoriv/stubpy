@@ -149,31 +149,31 @@ help does not list them.
 
        ``--forward-kwargs``, ``--no-forward-kwargs``
      - :ref:`forward_kwargs <config-forward_kwargs>`
-     - Expand ``**kwargs`` into the parameters it forwards to (the default); ``--no-forward-kwargs`` keeps it as written. ``--resolve-kwargs`` / ``--no-resolve-kwargs`` (before 1.28.0) still work with a deprecation warning until 1.30.0.
+     - Expand ``**kwargs`` into the parameters it forwards to (the default); ``--no-forward-kwargs`` keeps it as written.
 
    * - .. _cli-no-forward-args:
 
        ``--forward-args``, ``--no-forward-args``
      - :ref:`forward_args <config-forward_args>`
-     - Expand ``*args`` into the positional parameters it forwards to (the default); ``--no-forward-args`` keeps it as written. ``--resolve-args`` / ``--no-resolve-args`` (before 1.28.0) still work with a deprecation warning until 1.30.0.
+     - Expand ``*args`` into the positional parameters it forwards to (the default); ``--no-forward-args`` keeps it as written.
 
    * - .. _cli-no-types-from-base:
 
        ``--types-from-base``, ``--no-types-from-base``
      - :ref:`types_from_base <config-types_from_base>`
-     - Give untyped method overrides the types of the method they override (the default); ``--no-types-from-base`` leaves them untyped. ``--inherit-types`` / ``--no-inherit-types`` (before 1.28.0) still work with a deprecation warning until 1.30.0.
+     - Give untyped method overrides the types of the method they override (the default); ``--no-types-from-base`` leaves them untyped.
 
    * - .. _cli-forward-docs:
 
        ``--forward-docs``, ``--no-forward-docs``
      - :ref:`forward_docs <config-forward_docs>`
-     - Add the descriptions of expanded parameters to the docstring (the default). ``--forwarded-docs`` / ``--no-forwarded-docs`` (before 1.28.0) still work with a deprecation warning until 1.30.0.
+     - Add the descriptions of expanded parameters to the docstring (the default).
 
    * - .. _cli-forward-docs-limit:
 
        ``--forward-docs-limit N``
      - :ref:`forward_docs_limit <config-forward_docs_limit>`
-     - Most forwarded entries added to one docstring before a See Also reference replaces them. ``--forwarded-docs-limit`` (before 1.28.0) still works with a deprecation warning until 1.30.0.
+     - Most forwarded entries added to one docstring before a See Also reference replaces them.
 
    * - .. _cli-union-style:
 
