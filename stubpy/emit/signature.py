@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import builtins
 import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from stubpy._constants import KW_ONLY, POS_KW, POS_ONLY, UNINFORMATIVE_DEFAULT_TYPES, VAR_POS
@@ -200,6 +200,18 @@ def generic_name(name: str, info: object, ctx: StubContext | None = None) -> str
         for part in param.replace("=", ":").split(":")[1:]:  # ``T: Bound = Default``
             bind_written_name(part.strip(), ctx)
     return f"{name}[{', '.join(params)}]"
+
+
+def receiver_name(default: str, first: str, others: Iterable[str]) -> str:
+    """Return *default* (``self`` / ``cls``), or the receiver's own name *first* when another parameter is
+    already called *default* (``def __call__(s, self, /)``).
+
+    Examples
+    --------
+    >>> receiver_name("self", "s", ["self"]), receiver_name("self", "this", ["x"])
+    ('s', 'self')
+    """
+    return first if first and first != default and default in others else default
 
 
 def receiver_text(name: str, annotation: str) -> str:

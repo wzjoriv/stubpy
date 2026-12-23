@@ -35,7 +35,14 @@ from .annotations.source import return_text
 from .branches import Unit
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import docstring_block
-from .signature import generic_name, receiver_text, render_params, structural_return, with_separators
+from .signature import (
+    generic_name,
+    receiver_name,
+    receiver_text,
+    render_params,
+    structural_return,
+    with_separators,
+)
 
 
 def _swapped(owner: ClassInfo | None, old: FunctionInfo, new: FunctionInfo) -> ClassInfo | None:
@@ -126,9 +133,10 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
 
     raw_params = list(minfo.raw_params)
     own = {rp.name for rp in raw_params}
-    receiver = ""
+    receiver, receiver_as = "", "cls" if is_cls else "self"
     if not is_sta and raw_params and raw_params[0].kind in ("POSITIONAL_ONLY", "POSITIONAL_OR_KEYWORD"):
         receiver = raw_anns.get(raw_params[0].name) or ""
+        receiver_as = receiver_name(receiver_as, raw_params[0].name, [rp.name for rp in raw_params[1:]])
         raw_params = raw_params[1:]
     resolved = static_params(minfo, ctx, owner) if owner is not None else None
     if resolved is not None:
@@ -137,9 +145,9 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
         resolved if resolved is not None else params_from_raw(raw_params, skip_receiver_names=False), minfo,
     )
     if not is_sta and resolved is not None:
-        params_with_hints = [(p, h) for p, h in params_with_hints if p.name != ("cls" if is_cls else "self")]
+        params_with_hints = [(p, h) for p, h in params_with_hints if p.name != receiver_as]
     params_with_hints = with_separators(params_with_hints)
-    self_prefix = [] if is_sta else [receiver_text("cls" if is_cls else "self", rebind(receiver, ctx))]
+    self_prefix = [] if is_sta else [receiver_text(receiver_as, rebind(receiver, ctx))]
     protocol = dunder_param_types(minfo.name, [p for p, _ in params_with_hints]) if owner is not None else {}
     param_strs = self_prefix + render_params(params_with_hints, lambda p, h: format_param(
         p, h, ctx,
