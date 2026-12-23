@@ -7,7 +7,7 @@ import keyword
 import re
 
 from ..._constants import KW_ONLY, POS_KW, POS_ONLY, VAR_KW, VAR_POS
-from ._text import c_return_type, default_text, matching_paren, normalize_type, split_top
+from ._text import C_TYPES, c_return_type, default_text, matching_paren, normalize_type, split_top
 from .models import Param, Signature
 
 __all__ = ["parse_signature", "docstring_signatures", "strip_signature_lines"]
@@ -15,6 +15,21 @@ __all__ = ["parse_signature", "docstring_signatures", "strip_signature_lines"]
 _PSEUDO_PARAMS = frozenset({"$self", "$module", "$type", "$cls"})
 _NONE_CHECK = re.compile(r"\s+(?:not|or)\s+None\s*$")
 _OVERLOAD_LINE = re.compile(r"^\s*\d+\.\s+(.*)$")
+_PY_OBJECT_C_TYPES = frozenset({"object", "str", "unicode", "bytes", "list", "dict", "tuple", "set", "bool"})
+_C_SCALARS = frozenset(C_TYPES) - _PY_OBJECT_C_TYPES
+_ADMITS_NONE = frozenset({"None", "Any", "typing.Any", "object"})
+
+
+def _or_none(annotation: str | None, c_type: str | None) -> str | None:
+    """*annotation* widened to ``T | None``: a Cython object argument accepts ``None`` unless declared ``not None``.
+
+    A C scalar (``int``, ``double``, ``bint``) cannot hold ``None``, so it stays as written.
+    """
+    if annotation is None or (c_type is not None and " ".join(c_type.split()) in _C_SCALARS):
+        return annotation
+    if re.match(r"(?:typing\.)?Optional\[", annotation) or {p.strip() for p in split_top(annotation, "|")} & _ADMITS_NONE:
+        return annotation
+    return f"{annotation} | None"
 
 
 def _parse_param(raw: str) -> Param | str | None:
@@ -28,27 +43,33 @@ def _parse_param(raw: str) -> Param | str | None:
     parts = split_top(raw, "=")
     if len(parts) > 1:
         raw, default = parts[0], default_text("=".join(parts[1:]))
-    raw = _NONE_CHECK.sub("", raw)
+    check = _NONE_CHECK.search(raw)
+    raw = raw[:check.start()] if check else raw
+    nullable = check.group().split()[0] == "or" if check else default == "None"
     kind = POS_KW
     if raw.startswith("**"):
         kind, raw = VAR_KW, raw[2:]
     elif raw.startswith("*"):
         kind, raw = VAR_POS, raw[1:]
-    annotation = None
+    annotation = c_type = None
     head, colon, ann = raw.partition(":")
     if colon and head.strip().isidentifier():
         name = head
         annotation = normalize_type(ann)
     elif colon and len(head.split()) > 1 and head.split()[-1].isidentifier():
         name = head.split()[-1]  # Cython ``bool flag: bool``: the C type, then the name and its annotation
-        annotation = normalize_type(ann) or normalize_type(" ".join(head.split()[:-1]), c_style=True)
+        c_type = " ".join(head.split()[:-1])
+        annotation = normalize_type(ann) or normalize_type(c_type, c_style=True)
     else:
         tokens = raw.split()
         if len(tokens) > 1:
             name = tokens[-1].lstrip("*")
-            annotation = normalize_type(" ".join(tokens[:-1]), c_style=True)
+            c_type = " ".join(tokens[:-1])
+            annotation = normalize_type(c_type, c_style=True)
         else:
             name = raw
+    if nullable:
+        annotation = _or_none(annotation, c_type)
     name = name.strip()
     if not name.isidentifier() or keyword.iskeyword(name):
         return None

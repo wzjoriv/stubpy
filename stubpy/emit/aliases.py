@@ -136,7 +136,7 @@ def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
 def _declaration(sym: AliasSymbol, call: str, ctx: StubContext) -> str:
     """*call* (``TypeVar('T', bound='Base')``, ``NewType('Id', int)``) with each type argument rendered through
     ``render_type``: its source text when every name binds, else the live declaration's value, else
-    ``Incomplete``."""
+    ``Incomplete``. The name argument is the bound name, as type checkers require (``_P = namedtuple("P", ...)``)."""
     try:
         node = ast.parse(_unquoted_type_args(call), mode="eval").body
     except SyntaxError:
@@ -145,6 +145,8 @@ def _declaration(sym: AliasSymbol, call: str, ctx: StubContext) -> str:
         return call
     func = ast.unparse(node.func)
     bind_written_names([func.partition(".")[0]], ctx)
+    if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+        node.args[0] = ast.Constant(sym.name)
     home = ctx.module_namespace or None
     live = sym.live_obj if home is not None else None
     supertype = getattr(live, "__supertype__", MISSING)

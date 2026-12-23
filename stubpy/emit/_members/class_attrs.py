@@ -11,7 +11,7 @@ from typing import Any
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.replaced import replaced_by_instance
-from stubpy.emit.typetext import Binder, bind_written_name
+from stubpy.emit.typetext import Binder
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -19,6 +19,7 @@ from .._nameable import nameable_class
 from .._presets.methods import preset_method_lines
 from ..annotations import annotation_to_str, render_default
 from ..special.detect import is_dataclass
+from .ast_attributes import disabled_hash_line
 from .attrs import attrs_field_lines as static_attrs_fields
 from .declarable_names import declarable
 
@@ -46,8 +47,10 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
     decorated = {m.name: m for m in info.methods if m.decorators} if info is not None else {}
     for name, value in list(cls.__dict__.items()):
         if name == "__hash__" and value is None:
+            if name in own_annotations:
+                continue
             if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
-                lines.append(f"    __hash__: {bind_written_name('ClassVar', ctx)}[None]  # type: ignore[assignment]")
+                lines.append(disabled_hash_line(ctx))
             continue
         if name in own_annotations or name in skip or (ctx.from_build and info is not None and name not in written):
             continue

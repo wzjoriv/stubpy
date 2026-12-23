@@ -102,7 +102,8 @@ def _params(args: list[Any]) -> list[PyxParam]:
         while not name and hasattr(declarator, "base"):
             declarator = declarator.base
             name = getattr(declarator, "name", "")
-        out.append(PyxParam(name, _type(arg.base_type, arg.declarator), _default(arg.default)))
+        check = "not None" if getattr(arg, "not_none", False) else "or None" if getattr(arg, "or_none", False) else ""
+        out.append(PyxParam(name, _type(arg.base_type, arg.declarator), _default(arg.default), none_check=check))
     return out
 
 

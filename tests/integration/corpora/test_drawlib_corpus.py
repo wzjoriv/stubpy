@@ -609,6 +609,20 @@ def test_hostile_runtime_patterns_from_the_battle_rounds(corpus, source_only):
     assert "class _NativeLibrary(types.ModuleType): ..." in _stub(source_only[1], "runtime.pyi")
 
 
+def test_bases_claiming_a_module_that_does_not_hold_them(corpus, source_only):
+    stub, source = _stub(corpus[1], "runtime.pyi"), _stub(source_only[1], "runtime.pyi")
+    assert "_frozen_importlib" not in stub
+    assert "class Counts(NamedTuple):\n    hits: Any\n    misses: Any" in stub
+    assert "class Ledger:\n    def close(self)" in stub  # its base is inlined: no stub can name it
+    assert "class Ledger(Incomplete): ..." in source
+
+
+def test_disabled_hash_is_declared_once_with_its_ignore(corpus, source_only):
+    for root in (corpus[1], source_only[1]):
+        swatch = _section(_stub(root, "runtime.pyi"), "class Swatch")
+        assert swatch.count("__hash__") == 1 and "__hash__: ClassVar[None]  # type: ignore[assignment]" in swatch
+
+
 def test_star_reexports_survive_every_way_of_building_all(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "palette/__init__.pyi")

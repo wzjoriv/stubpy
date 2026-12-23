@@ -20,11 +20,14 @@ class PyxParam:
         The default's source text; ``None`` when there is none.
     star : str
         ``"*"`` or ``"**"`` for a variadic argument, else empty.
+    none_check : str
+        ``"not None"`` or ``"or None"`` as declared, else empty.
     """
     name: str
     ctype: str | None = None
     default: str | None = None
     star: str = ""
+    none_check: str = ""
 
 
 @dataclass
@@ -71,7 +74,7 @@ class PyxFunction:
         for i, p in enumerate(self.params):
             if self.kw_only == i:
                 parts.append("*")
-            typed = f"{p.ctype} {p.name}" if p.ctype else p.name
+            typed = (f"{p.ctype} {p.name}" if p.ctype else p.name) + (f" {p.none_check}" if p.none_check else "")
             parts.append(f"{p.star}{typed}" + (f"={p.default}" if p.default is not None else ""))
         if self.kw_only is not None and self.kw_only >= len(self.params):
             parts.append("*")

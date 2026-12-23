@@ -9,7 +9,7 @@ import dataclasses
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
-from stubpy.emit.typetext import Binder, accept, bind_written_name, class_scope, rebind
+from stubpy.emit.typetext import Binder, accept, bind_written_name, binds_in_stub, class_scope, rebind
 from stubpy.state.context import StubContext
 
 from ._defs.ast_params import params_from_raw
@@ -324,7 +324,8 @@ def _stub_base(text: str, ctx: StubContext) -> str | None:
     (``metaclass=make_meta()``).
 
     A base computed by a call (``type(importlib)``) only exists at runtime; the functional ``namedtuple`` /
-    ``NamedTuple`` / ``TypedDict`` forms are kept because type checkers understand them.
+    ``NamedTuple`` / ``TypedDict`` forms are kept because type checkers understand them. A name the stub
+    does not bind (a module variable it leaves out) is ``Incomplete`` too.
     """
     keyword, sep, value = text.partition("=")
     if sep and keyword.strip().isidentifier():
@@ -342,9 +343,9 @@ def _stub_base(text: str, ctx: StubContext) -> str | None:
         return text
     calls = [n for n in ast.walk(node) if isinstance(n, ast.Call)]
     functional = calls == [node] and _called_name(node) in _FUNCTIONAL_BASES
-    if not calls or functional:
+    if functional or not calls and binds_in_stub(text, ctx):
         return bind_written_name(text, ctx)
-    if _type_of_module(node, ctx):
+    if calls and _type_of_module(node, ctx):
         Binder(ctx).record_import("types", "import types", overwrite=False)
         return "types.ModuleType"
     Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)

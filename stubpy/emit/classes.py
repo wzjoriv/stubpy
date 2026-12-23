@@ -14,6 +14,7 @@ from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
 from ._members.ast_attributes import attribute_lines as ast_attribute_lines
+from ._members.ast_attributes import disabled_hash_line, disables_hash
 from ._members.attrs import attrs_init_lines as static_attrs_init
 from ._members.bases import base_names, unnameable_ancestors
 from ._members.class_attrs import enum_member_lines, live_attribute_lines, mixin_enum_new, typed_attrs_fields
@@ -228,6 +229,9 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
             ):
                 continue
             text = declared_type(member_text(MemberKind.ATTRIBUTE, cls, written_annotation(info, attr_name), ann, ctx), ctx)
+            if disables_hash(attr_name, text, "None" if vars(cls).get(attr_name, 0) is None else None):
+                field_lines.append(disabled_hash_line(ctx))
+                continue
             value = next((a.value_repr for a in info.attributes if a.name == attr_name), None) if info else None
             field_lines.append(f"    {attr_name}: {text}{bare_final_default(text, value)}")
     if is_attrs(cls):

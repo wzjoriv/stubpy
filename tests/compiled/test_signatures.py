@@ -43,6 +43,15 @@ class TestParseSignature:
         assert _render("dump(_Element element not None)") == "(element: _Element)"
         assert _render("f(x or None, None)") == "(x)"
 
+    def test_cython_object_argument_defaulting_to_none_accepts_none(self):
+        text = "read(list fields=None, MemoryPool pool=None, Pool other not None=None, str mode: str = None, Foo f or None)"
+        assert _render(text) == "(fields: list | None = None, pool: MemoryPool | None = None, other: Pool = None, " \
+                                "mode: str | None = None, f: Foo | None)"
+
+    def test_c_scalar_defaulting_to_none_is_kept(self):
+        assert _render("f(int n=None, double x=None, bint b=None)") == "(n: int = None, x: float = None, b: bool = None)"
+        assert _render("f(x: int | None = None, y: Optional[int] = None)") == "(x: int | None = None, y: Optional[int] = None)"
+
     def test_cython_c_type_before_an_annotated_name(self):
         text = "__dataframe__(self, bool nan_as_null: bool = False, bool allow_copy: bool = True)"
         assert _render(text) == "(self, nan_as_null: bool = False, allow_copy: bool = True)"

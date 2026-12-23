@@ -3,8 +3,10 @@ Compiled classes as harvest :class:`ClassInfo`: constructors, methods, propertie
 """
 from __future__ import annotations
 
+import collections
 import enum
 import inspect
+import sys
 import types
 from typing import Any
 
@@ -31,6 +33,7 @@ from ._values import is_writable, value_type
 
 _SLOT_TYPES = SLOT_WRAPPER_TYPES
 _DESCRIPTOR_TYPES = (property, types.GetSetDescriptorType, types.MemberDescriptorType)
+_NAMEDTUPLE_MEMBERS = frozenset(vars(collections.namedtuple("_Probe", "")))
 
 
 def _enum_base(cls: type) -> str | None:
@@ -138,12 +141,20 @@ def class_info(cls: type, scope: Scope, lineno: int, label: str | None = None) -
         return _enum_info(cls, base, scope, lineno)
     pybind_enum = _is_pybind_enum(cls)
     info = ClassInfo(cls.__name__, lineno, bases=_bases(cls, scope))
+    homeless = _homeless_ancestors(cls, scope)
+    generated = next((c for c in (cls, *homeless) if tuple in c.__bases__ and _is_namedtuple(c)), None)
+    fields: tuple[str, ...] = generated._fields if generated is not None else ()  # type: ignore[attr-defined]
+    info.attributes.extend(VariableInfo(f, 0, annotation_str="Any") for f in fields)
     own_doc = _own_doc(cls)
     if scope.include_docstrings and own_doc:
         info.docstring = strip_signature_lines(cls.__name__, _enum_doc(own_doc) if pybind_enum else own_doc)
-    info.methods.extend(_constructor(cls, scope, label))
+    if generated is None or cls.__new__ is not generated.__new__:  # NamedTuple declares the generated one
+        info.methods.extend(_constructor(cls, scope, label))
     skip = {"__init__", "__new__"} | ({"__class_getitem__"} if _runtime_generic(cls) else set())  # Generic subscripts
-    for name, raw in list(vars(cls).items()):
+    if generated is cls:
+        skip |= _NAMEDTUPLE_MEMBERS | set(fields)
+    members = {k: v for base in reversed(homeless) if not _is_namedtuple(base) for k, v in vars(base).items()}
+    for name, raw in list({**members, **vars(cls)}.items()):
         if name in skip or not _visible(name, scope) or is_hint_ignored(raw):
             continue
         if pybind_enum and name in COMPILED_ENUM_INTERNALS - {"name", "value"}:
@@ -174,11 +185,71 @@ def _method(name: str, raw: Any, cls: type, scope: Scope, label: str) -> list[Fu
     return callable_infos(name, func, scope, owner=cls, receiver="self", label=label)
 
 
+def resolves_at_home(cls: type) -> bool:
+    """True unless *cls* is missing from the loaded module its ``__module__`` names, at its ``__qualname__``.
+
+    A ``namedtuple`` built in a Cython module claims ``_frozen_importlib``, where no such name exists.
+    """
+    found: Any = sys.modules.get(cls.__module__)
+    if found is None or cls.__module__ == "builtins":
+        return True
+    for part in cls.__qualname__.split("."):
+        found = getattr(found, part, None)
+    return found is cls
+
+
+def _is_namedtuple(cls: type) -> bool:
+    return issubclass(cls, tuple) and hasattr(cls, "_fields") and hasattr(cls, "_asdict")
+
+
+def homeless_namedtuple(cls: type) -> bool:
+    """True for a ``namedtuple`` its claimed module does not hold: built by the module that binds it, with no
+    source elsewhere, so that module's stub defines it."""
+    return _is_namedtuple(cls) and tuple in cls.__bases__ and not resolves_at_home(cls)
+
+
+def _homeless(base: type, scope: Scope) -> bool:
+    """True for a base no stub can name: its home does not hold it and this module's stub defines no class for it."""
+    if resolves_at_home(base):
+        return False
+    defined = homeless_namedtuple(base) and scope.mapper.namespace.get(base.__name__) is base
+    return not (defined and (scope.include_private or not base.__name__.startswith("_")))
+
+
+def _homeless_ancestors(cls: type, scope: Scope) -> list[type]:
+    """The unnameable bases :func:`_bases` replaces by their own bases, nearest first; the stub inlines their members."""
+    found: list[type] = []
+    pending = list(cls.__bases__)
+    while pending:
+        base = pending.pop(0)
+        if base is not object and base not in found and _homeless(base, scope):
+            found.append(base)
+            pending.extend(() if _is_namedtuple(base) else base.__bases__)
+    return found
+
+
 def _bases(cls: type, scope: Scope) -> list[str]:
-    """Base classes other than ``object`` and the binding's own root types (``pybind11_object``)."""
+    """Base classes other than ``object`` and the binding's own root types (``pybind11_object``).
+
+    A base this module defines under its own name is written by that name. One no stub can name is replaced by
+    its bases (a ``namedtuple`` by ``NamedTuple``, its fields declared on the class).
+    """
     out = []
     for base in cls.__bases__:
         if base is object or base.__module__ in BINDING_ROOT_MODULES:
+            continue
+        if base is tuple and _is_namedtuple(cls):
+            scope.mapper.imports.setdefault("NamedTuple", "from typing import NamedTuple")
+            out.append("NamedTuple")
+            continue
+        if not resolves_at_home(base):
+            if not _homeless(base, scope):
+                out.append(base.__name__)
+            elif _is_namedtuple(base):
+                scope.mapper.imports.setdefault("NamedTuple", "from typing import NamedTuple")
+                out.append("NamedTuple")
+            else:
+                out.extend(b for b in _bases(base, scope) if b not in out)
             continue
         mapped = scope.mapper(f"{base.__module__}.{base.__qualname__}") if base.__module__ != "builtins" else base.__name__
         if mapped and mapped != "Any":

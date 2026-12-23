@@ -208,6 +208,14 @@ class TypeMapper(ast.NodeTransformer):
             return node
         return self.visit(inner)
 
+    def visit_BinOp(self, node: ast.BinOp) -> ast.expr:
+        """A ``|`` union with an ``Any`` member is ``Any`` (an unknown ``Pool`` in ``Pool | None``)."""
+        self.generic_visit(node)
+        if isinstance(node.op, ast.BitOr) and any(isinstance(side, ast.Name) and side.id == "Any"
+                                                  for side in (node.left, node.right)):
+            return ast.Name(id="Any", ctx=ast.Load())
+        return node
+
     def visit_Name(self, node: ast.Name) -> ast.expr:
         """Keep a known bare name (importing it when the module only imported it); replace an unknown one with
         ``Any``."""

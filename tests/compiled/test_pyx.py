@@ -126,6 +126,20 @@ def test_folder_run_stubs_an_unbuilt_pyx(tmp_path):
     assert (tmp_path / "out" / "pkg" / "_fast.pyi").read_text() == "def f(x: int) -> int: ...\n"
 
 
+def test_object_argument_defaulting_to_none_accepts_none_unless_declared_not_none(tmp_path):
+    src = tmp_path / "ipc.pyx"
+    src.write_text("def read(list fields=None, Pool pool not None=None, int n=0, double x=None):\n    pass\n")
+    flat = one_line(stubpy.render(src).text)
+    assert "fields: list | None = None, pool: Any = None, n: int = 0, x: float = None" in flat
+    assert "Any | None" not in flat
+
+
+def test_unknown_type_defaulting_to_none_stays_any(tmp_path):
+    src = tmp_path / "ipc.pyx"
+    src.write_text("def read(Pool pool=None, Pool other or None):\n    pass\n")
+    assert "(pool: Any = None, other: Any)" in one_line(stubpy.render(src).text)
+
+
 RASTER = Path(__file__).resolve().parents[2] / "corpora" / "rasterlib" / "rasterlib"
 
 

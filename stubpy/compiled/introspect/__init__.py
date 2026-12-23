@@ -31,7 +31,7 @@ from ..detect import is_compiled_callable
 from ..pyx import pyx_attribute_types, pyx_signatures
 from ..signatures import array_metadata as keep_array_metadata
 from ..typemap import TypeMapper
-from ._classes import VARIADIC_PARAMS, class_info
+from ._classes import VARIADIC_PARAMS, class_info, homeless_namedtuple
 from ._functions import Scope, callable_infos, is_hint_ignored
 from ._hand_stub import sibling_aliases, sibling_annotations, sibling_imports
 from ._values import clear_instances, value_type
@@ -130,11 +130,11 @@ def _function_symbol(name: str, obj: Any, scope: Scope, lineno: int) -> Any:
 
 def _unhomed(cls: type) -> bool:
     """True for a compiled class claiming ``builtins`` that is no builtin (PyO3 classes without a ``module=``), or
-    a module that is not loaded (a C type named ``"pkg.Name"`` for a ``pkg`` the extension is not part of): it can
-    only belong to the module that holds it."""
+    a module that is not loaded (a C type named ``"pkg.Name"`` for a ``pkg`` the extension is not part of), or a
+    ``namedtuple`` built in Cython (it claims ``_frozen_importlib``): it can only belong to the module that holds it."""
     if cls.__module__ == "builtins":
         return getattr(builtins, cls.__name__, None) is not cls
-    return isinstance(cls.__module__, str) and cls.__module__ not in sys.modules
+    return isinstance(cls.__module__, str) and (cls.__module__ not in sys.modules or homeless_namedtuple(cls))
 
 
 def build_compiled_table(
