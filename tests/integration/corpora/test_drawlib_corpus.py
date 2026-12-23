@@ -1453,5 +1453,6 @@ def test_cython_pure_mode_types_become_python_types(fixture, request):
     text = _stub(request.getfixturevalue(fixture)[1], "blur.pyi")
     assert "def box_blur(pixels: Buffer, radius: int = 1, wrap: bool = False) -> float: ..." in text
     assert "def channel_count(fmt: int, raw: Incomplete = None) -> int: ..." in text
+    assert "def threshold(value: float, cut: float = 0.5, strict: bool = False) -> bool: ..." in text
     assert "def __init__(self, size: int, weights: Buffer) -> None: ..." in text and "size: int" in text
     assert " cy" not in text and "cython" not in text
