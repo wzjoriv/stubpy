@@ -8,6 +8,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from stubpy.analysis import vfs
 from stubpy.analysis.loader import ModuleLoader
 from stubpy.analysis.syntax import NewerSyntaxError
 from stubpy.config.options import Config
@@ -225,7 +226,7 @@ def _run(
         requested = cache.requested(sources, index) if cache is not None else requested_names(sources, index)
         modules = {module_name_of(job.source): job.source for job in jobs if job.source.suffix == ".py"}
         with ModuleLoader(root, policy=cfg.import_policy, import_timeout=cfg.import_timeout,
-                          isolate=cfg.isolate_imports) as loader, introspection_cache():
+                          isolate=cfg.isolate_imports) as loader, introspection_cache(), vfs.frozen_mtimes():
             queue = list(jobs)
             while queue:
                 job = queue.pop(0)

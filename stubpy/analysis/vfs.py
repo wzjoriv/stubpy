@@ -4,14 +4,19 @@ Existence, listing and reading helpers that treat real and virtual paths alike.
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import io
 import os
 import tokenize
 import zipfile
+from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
 
-__all__ = ["exists", "files_under", "is_dir", "is_file", "mtime", "read_source"]
+__all__ = ["exists", "files_under", "frozen_mtimes", "is_dir", "is_file", "mtime", "read_source"]
+
+_MTIMES: contextvars.ContextVar[dict[str, float] | None] = contextvars.ContextVar("_MTIMES", default=None)
 
 
 def _split(path: Path) -> tuple[Path, str] | None:
@@ -200,10 +205,34 @@ def mtime(path: str | os.PathLike[str]) -> float:
     >>> mtime(__file__) > 0
     True
     """
-    p = Path(path)
-    if p.exists():
-        return os.path.getmtime(p)
-    split = _split(p)
-    if split is None:
-        raise FileNotFoundError(str(p))
-    return os.path.getmtime(split[0])
+    seen = _MTIMES.get()
+    key = os.fspath(path)
+    if seen is not None and key in seen:
+        return seen[key]
+    try:
+        found = os.stat(key).st_mtime
+    except OSError:
+        split = _split(Path(key))
+        if split is None:
+            raise FileNotFoundError(key) from None
+        found = os.path.getmtime(split[0])
+    if seen is not None:
+        seen[key] = found
+    return found
+
+
+@contextlib.contextmanager
+def frozen_mtimes() -> Iterator[None]:
+    """Within the block, :func:`mtime` reads each path once: one run sees one state of the files.
+
+    Examples
+    --------
+    >>> with frozen_mtimes():
+    ...     mtime(__file__) == mtime(__file__)
+    True
+    """
+    token = _MTIMES.set({})
+    try:
+        yield
+    finally:
+        _MTIMES.reset(token)
