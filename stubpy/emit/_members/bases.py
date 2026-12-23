@@ -21,11 +21,35 @@ from ..special.detect import is_enum, is_namedtuple, is_typeddict
 def _metaclass_keyword(cls: type, ctx: StubContext) -> list[str]:
     """Return ``["metaclass=M"]`` when *cls* declares a metaclass its bases do not already have."""
     meta = type(cls)
-    if meta is type or any(isinstance(b, meta) for b in cls.__bases__ if b is not object):
+    if meta is type or (any(isinstance(b, meta) for b in cls.__bases__ if b is not object)
+                        and not inherits_abstract(cls)):
         return []
     if is_enum(cls) or is_typeddict(cls) or is_namedtuple(cls) or not _reachable(meta):
         return []
     return [f"metaclass={annotation_to_str(meta, ctx)}"]
+
+
+def inherits_abstract(cls: type) -> bool:
+    """True when *cls* leaves abstract members of its bases abstract: in a stub it must then name its metaclass,
+    or type checkers report it (a ``.pyi`` rule only; protocols are exempt).
+
+    Examples
+    --------
+    >>> import abc
+    >>> class Base(abc.ABC):
+    ...     @abc.abstractmethod
+    ...     def run(self): ...
+    >>> class Pass(Base): ...
+    >>> inherits_abstract(Pass), inherits_abstract(Base)
+    (True, False)
+    """
+    abstract = getattr(cls, "__abstractmethods__", None)
+    if not abstract or getattr(cls, "_is_protocol", False):
+        return False
+    try:
+        return any(name not in vars(cls) for name in abstract)
+    except TypeError:
+        return False
 
 
 def _reachable(cls: type) -> bool:
