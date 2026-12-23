@@ -1495,3 +1495,8 @@ def test_private_base_reached_as_a_sibling_attribute_is_kept_in_the_sibling(fixt
     assert "class _FrameReader:" in frames and "class _FrameWriter:" in frames
     readers = _stub(root, "stencils/readers.pyi")
     assert "_FrameReader):" in readers and "-> frames._FrameWriter" in readers and "Incomplete" not in readers
+
+
+def test_unnameable_base_gives_its_fields_as_well_as_its_methods(corpus):
+    text = _section(_stub(corpus[1], "presets.pyi"), "class Preset")
+    assert "size: int" in text and "LABEL: str" in text and "def scale(self, factor: float) -> float: ..." in text
