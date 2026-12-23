@@ -17,4 +17,6 @@ skia import, async helpers, registry dispatch, `open()` and template
 forwarding, `#` inside string defaults, module aliases imported from a private
 sibling that only imports them, a module in Cython's pure Python mode
 (`import cython as cy`, `x: cy.int`) that runs as plain Python when Cython is
-installed, and hidden or non-identifier files that default excludes skip.
+installed, a private name kept in `__all__` and star-imported by its package,
+private bases reached as attributes of a sibling module, and hidden or
+non-identifier files that default excludes skip.

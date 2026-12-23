@@ -4,20 +4,26 @@ Names each module of a run must keep in its stub because a sibling module import
 from __future__ import annotations
 
 import importlib.util
-from collections.abc import Iterable
+import re
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from stubpy.analysis.extension_files import is_extension_file, module_stem
+from stubpy.analysis.harvest import ASTSymbols, FunctionInfo, ImportInfo
 from stubpy.resolve.static import SourceIndex, SourceModule, dotted_name
 
 from .._parsed import parse_file
+
+_DOTTED_RE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
 
 
 def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, set[str]]:
     """Map each module file of *sources* to the names the other modules import from it.
 
-    Each file is parsed and harvested once into *index*, which also keeps the map (``index.requested``) and what the
-    pipeline needs from the parse (``index.parsed``) until the file is rendered.
+    A name counts as imported when an import names it or when it is reached as an attribute of an imported
+    module (``mod._Base`` in a base class or an annotation), so every private name a sibling's stub writes stays
+    defined. Each file is parsed and harvested once into *index*, which also keeps the map (``index.requested``)
+    and what the pipeline needs from the parse (``index.parsed``) until the file is rendered.
     """
     paths = [Path(s).resolve() for s in sources]
     wanted = set(paths)
@@ -34,22 +40,66 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
         if current is None:
             continue
         listed = set(current.symbols.all_exports or ())
-        for imp in [*current.symbols.imports, *current.symbols.deleted_imports]:
-            if imp.module is None or imp.name == "*" and not listed:
+        imports = [*current.symbols.imports, *current.symbols.deleted_imports]
+        reached = [(imp.module, imp.name) for imp in imports if imp.module is not None]
+        reached += _attribute_imports(current.symbols, imports)
+        for module, name in reached:
+            if name == "*" and not listed:
                 continue
-            there = index.import_path(current, imp.module)
+            there = index.import_path(current, module)
             symbols = index.harvested(there) if there in wanted and there != path else None
             if symbols is None:
-                extension = extensions.get(_absolute(imp.module, current) or "")
-                if extension is not None and imp.name != "*":
-                    found.setdefault(extension, set()).add(imp.name)  # its stub keeps the name, private or not
+                extension = extensions.get(_absolute(module, current) or "")
+                if extension is not None and name != "*":
+                    found.setdefault(extension, set()).add(name)  # its stub keeps the name, private or not
                 continue
-            if imp.name != "*":
-                found.setdefault(there, set()).add(imp.name)
+            if name != "*":
+                found.setdefault(there, set()).add(name)
             elif names := listed & {v.name for v in symbols.variables}:
                 found.setdefault(there, set()).update(names)  # re-exported by the star, listed in __all__
     index.requested = found
     return found
+
+
+def _attribute_imports(symbols: ASTSymbols, imports: list[ImportInfo]) -> list[tuple[str, str]]:
+    """``(module, name)`` of each private ``alias._name`` that *symbols*' stub text reaches through an imported
+    module ``alias``."""
+    modules: dict[str, str] = {}
+    for imp in imports:
+        if imp.module is None:
+            modules[imp.asname or imp.name] = imp.name
+        elif imp.name != "*":
+            modules[imp.local] = imp.module + imp.name if imp.module.endswith(".") else f"{imp.module}.{imp.name}"
+    found = []
+    for text in _stub_texts(symbols) if modules else ():
+        for chain in _DOTTED_RE.findall(text):
+            parts = chain.split(".")
+            at = next((i for i, p in enumerate(parts) if i and p.startswith("_") and not p.endswith("__")), 0)
+            if at and (module := modules.get(".".join(parts[:at]))) is not None:
+                found.append((module, parts[at]))
+    return found
+
+
+def _stub_texts(symbols: ASTSymbols) -> Iterator[str]:
+    """The base classes, annotations and type declarations of *symbols*: the text its stub writes names from."""
+    yield from (t.source_str for t in symbols.typevar_decls)
+    yield from (v.annotation_str for v in symbols.variables if v.annotation_str)
+    for fn in symbols.functions:
+        yield from _function_texts(fn)
+    pending = list(symbols.classes)
+    while pending:
+        cls = pending.pop()
+        yield from cls.bases
+        yield from (v.annotation_str for v in [*cls.attributes, *cls.instance_attributes] if v.annotation_str)
+        for fn in cls.methods:
+            yield from _function_texts(fn)
+        pending.extend(cls.classes)
+
+
+def _function_texts(fn: FunctionInfo) -> Iterator[str]:
+    yield from fn.raw_arg_annotations.values()
+    if fn.raw_return_annotation:
+        yield fn.raw_return_annotation
 
 
 def _absolute(module: str, current: SourceModule) -> str | None:
