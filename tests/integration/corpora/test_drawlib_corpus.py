@@ -916,6 +916,12 @@ def test_lazy_name_is_imported_from_a_module_that_binds_it(corpus):
     assert "merge as merge" in stub and "_merge" not in stub and "from .. import" not in stub
 
 
+def test_mapping_read_only_in_an_error_message_imports_nothing(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "swatches.pyi")
+        assert "import" not in stub and "def __getattr__(name: str) -> int: ..." in stub
+
+
 def test_protocol_overloads_and_decorated_overload_variants(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "protocols.pyi")

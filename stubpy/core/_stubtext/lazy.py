@@ -4,6 +4,8 @@ Lazy module attributes (PEP 562): emit the names ``__getattr__`` provides, and d
 from __future__ import annotations
 
 import builtins
+import importlib.machinery
+import importlib.util
 import sys
 import types
 import warnings
@@ -62,6 +64,46 @@ def _binding_module(obj: Any, name: str, here: str) -> str | None:
     return found[0] if found else None
 
 
+def _importable(imp: ImportInfo, module: types.ModuleType) -> bool:
+    """True when the target of *imp*, relative to *module*, is a findable module or an attribute of a loaded one."""
+    try:
+        target = importlib.util.resolve_name(imp.module or imp.name, getattr(module, "__package__", None))
+    except (ImportError, ValueError):
+        return False
+    if imp.module is None:
+        return _findable(target)
+    loaded = sys.modules.get(target)
+    if loaded is not None:
+        names = vars(loaded)
+        return imp.name in names or "__getattr__" in names or _findable(f"{target}.{imp.name}")
+    return _findable(target)
+
+
+def _findable(dotted: str) -> bool:
+    """True when *dotted* names a loaded module or one the finders locate, importing nothing new."""
+    parts = dotted.split(".")
+    path = None
+    for i in range(len(parts)):
+        name = ".".join(parts[:i + 1])
+        loaded = sys.modules.get(name)
+        if loaded is not None:
+            path = getattr(loaded, "__path__", None)
+            continue
+        if i == 0:
+            try:
+                spec = importlib.util.find_spec(name)
+            except (ImportError, ValueError):
+                return False
+        elif path is None:
+            return False
+        else:
+            spec = importlib.machinery.PathFinder.find_spec(name, list(path))
+        if spec is None:
+            return False
+        path = spec.submodule_search_locations
+    return True
+
+
 def _value_type(obj: Any) -> str | None:
     """Return a builtin type name for a plain lazy value, else ``None``."""
     kind = type(obj)
@@ -98,7 +140,9 @@ def lazy_reexports(lazy: LazyExports | None, module: types.ModuleType | None, as
         if not hidden(n, ctx.config)
     }
     candidates = lazy_names - static
-    resolved: dict[str, ImportInfo | None] = dict(lazy.imports)
+    resolved: dict[str, ImportInfo | None] = {
+        n: imp for n, imp in lazy.imports.items() if module is None or _importable(imp, module)
+    }
     for name in sorted(candidates - set(resolved)):
         obj = _live_attribute(module, name)
         imp = _runtime_import(obj, name, module) if obj is not None else None

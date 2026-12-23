@@ -4,7 +4,8 @@ from __future__ import annotations
 import sys
 import types
 
-from stubpy.core._stubtext.lazy import _runtime_import
+from stubpy.analysis.harvest import ImportInfo
+from stubpy.core._stubtext.lazy import _importable, _runtime_import
 
 
 def _modules(monkeypatch):
@@ -42,3 +43,12 @@ def test_class_with_a_globals_slot_does_not_break_the_lookup(monkeypatch):
     facade.__package__ = "fakepkg"
     monkeypatch.setitem(sys.modules, "fakepkg", types.ModuleType("fakepkg"))
     assert _runtime_import(WithSlot, "WithSlot", facade) is None
+
+
+def test_unfindable_target_is_not_importable(monkeypatch):
+    _, facade = _modules(monkeypatch)
+    assert _importable(ImportInfo("._impl", "merge", "merge"), facade)
+    assert _importable(ImportInfo(None, "json.decoder", "decoder"), facade)
+    assert not _importable(ImportInfo(None, "fakepkg.colors.Colormap", "Ramp"), facade)
+    assert not _importable(ImportInfo("._impl", "missing", "missing"), facade)
+    assert not _importable(ImportInfo(None, "no_such_top_level_module_xyz", "m"), facade)

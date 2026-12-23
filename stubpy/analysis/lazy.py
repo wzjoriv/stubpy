@@ -137,10 +137,13 @@ def _read_branch(node: ast.If, param: str, mappings: dict[str, ast.Dict], result
     if isinstance(op, ast.Eq) and isinstance(right, ast.Constant) and isinstance(right.value, str):
         keys = [right.value]
     elif isinstance(op, ast.In) and isinstance(right, ast.Name) and right.id in mappings:
+        imports = _imports_value(node.body, right.id, param)
+        if not imports and not any(isinstance(n, ast.Return) for stmt in node.body for n in ast.walk(stmt)):
+            return
         for key_node, value_node in zip(mappings[right.id].keys, mappings[right.id].values, strict=True):
             if isinstance(key_node, ast.Constant) and isinstance(key_node.value, str):
                 result.names.add(key_node.value)
-                imp = _from_value(key_node.value, value_node, attribute, _dots(node.body))
+                imp = _from_value(key_node.value, value_node, attribute, _dots(node.body)) if imports else None
                 if imp is not None:
                     result.imports.setdefault(key_node.value, imp)
         return
@@ -158,6 +161,45 @@ def _read_branch(node: ast.If, param: str, mappings: dict[str, ast.Dict], result
             literal = infer_type_from_literal(returned) if returned is not None else None
             if literal and literal != "None":
                 result.values.setdefault(key, literal)
+
+
+def _imports_value(body: list[ast.stmt], mapping: str, param: str) -> bool:
+    """True when *body* passes ``mapping[param]`` to ``import_module`` or ``__import__``, directly or through a local."""
+    carried: set[str] = set()
+
+    def carries(node: ast.AST) -> bool:
+        return any(_is_lookup(n, mapping, param) or (isinstance(n, ast.Name) and n.id in carried)
+                   for n in ast.walk(node))
+
+    nodes = [n for stmt in body for n in ast.walk(stmt)]
+    assigns = [n for n in nodes if isinstance(n, (ast.Assign, ast.AnnAssign, ast.NamedExpr))]
+    size = -1
+    while size != len(carried):
+        size = len(carried)
+        for n in assigns:
+            if n.value is not None and carries(n.value):
+                targets = n.targets if isinstance(n, ast.Assign) else [n.target]
+                carried.update(t.id for target in targets for t in ast.walk(target) if isinstance(t, ast.Name))
+    return any(
+        isinstance(n, ast.Call) and _call_name(n) in ("import_module", "__import__")
+        and any(carries(arg) for arg in [*n.args, *(k.value for k in n.keywords)])
+        for n in nodes
+    )
+
+
+def _is_lookup(node: ast.AST, mapping: str, param: str) -> bool:
+    """True for ``mapping[param]`` and ``mapping.get(param, ...)``."""
+    if isinstance(node, ast.Subscript):
+        return isinstance(node.value, ast.Name) and node.value.id == mapping \
+            and isinstance(node.slice, ast.Name) and node.slice.id == param
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get" \
+        and isinstance(node.func.value, ast.Name) and node.func.value.id == mapping \
+        and bool(node.args) and isinstance(node.args[0], ast.Name) and node.args[0].id == param
+
+
+def _call_name(call: ast.Call) -> str:
+    func = call.func
+    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
 
 
 def _calls_getattr(body: list[ast.stmt]) -> bool:
