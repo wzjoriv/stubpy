@@ -84,8 +84,20 @@ def finish_result(result: StubResult, report: Report, raw: bool = False) -> None
         if existing != result.text:
             report.stale.append(result.output)
         return
+    if _same_text(result.output, result.text, raw):
+        report.unchanged.append(result.output)
+        return
     write_atomic(result.output, result.text, raw)
     report.written.append(result.output)
+
+
+def _same_text(path: Path, text: str, raw: bool) -> bool:
+    """True when the file at *path* already holds *text* as :func:`write_atomic` would write it."""
+    try:
+        existing = path.read_bytes().decode("utf-8") if raw else path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return existing == text
 
 
 def write_atomic(path: Path, text: str, raw: bool = False) -> None:

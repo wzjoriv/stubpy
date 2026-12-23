@@ -376,3 +376,16 @@ def test_ignore_directive_below_the_first_statement_does_not_count(tmp_path):
     src.write_text("def f(x: int) -> int:\n    return x\n# stubpy: ignore\n", encoding="utf-8")
     stubpy.generate(src, tmp_path / "out")
     assert "def f(x: int) -> int" in (tmp_path / "out" / "m.pyi").read_text(encoding="utf-8")
+
+
+def test_an_identical_stub_is_left_untouched(tmp_path):
+    src = tmp_path / "mod.py"
+    src.write_text("def f(x: int) -> int:\n    return x\n")
+    out = tmp_path / "out"
+    first = stubpy.generate(src, out, config=Config(imports="none"))
+    stub = out / "mod.pyi"
+    assert first.written == [stub] and first.unchanged == []
+    before = stub.stat().st_mtime_ns
+    again = stubpy.generate(src, out, config=Config(imports="none"))
+    assert again.written == [] and again.unchanged == [stub] and stub.stat().st_mtime_ns == before
+    assert again.summary() == "Generated 1 stub (1 unchanged), 0 failed."
