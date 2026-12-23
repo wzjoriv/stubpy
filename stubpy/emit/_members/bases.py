@@ -9,6 +9,7 @@ import typing
 from typing import Any
 
 from stubpy.analysis.harvest.models import ClassInfo
+from stubpy.analysis.symbols.models import ClassSymbol
 from stubpy.emit.typetext import MemberKind, bind_written_name, written_type
 from stubpy.state.context import StubContext
 
@@ -78,29 +79,46 @@ def _is_class_keyword(base: str) -> bool:
     return head.isidentifier() and head != "metaclass" and "=" in base
 
 
+def _stub_binding(base: type, ctx: StubContext) -> str | None:
+    """The name of the class the stub defines for *base*, a module binding of it; ``None`` when there is none."""
+    table = ctx.symbol_table
+    if table is None:
+        return None
+    return next((k for k, v in list(ctx.module_namespace.items()) if v is base and isinstance(table.get(k), ClassSymbol)),
+                None)
+
+
+def _misplaced(base: type) -> bool:
+    """True when the loaded module *base*'s ``__module__`` names holds nothing at its ``__qualname__`` (a namedtuple
+    made in a compiled module claims ``_frozen_importlib``)."""
+    module = sys.modules.get(getattr(base, "__module__", None) or "")
+    qualname = getattr(base, "__qualname__", "")
+    if module is None or not isinstance(qualname, str) or "<locals>" in qualname:
+        return False
+    found: Any = module
+    for part in qualname.split("."):
+        found = getattr(found, part, None)
+    return found is None
+
+
 def _unnameable_base(base: type, cls: type, ctx: StubContext) -> bool:
     """True when no stub can name *base*: built inside another function (tornado's ``abstract_base_test``), or
     built at run time under a name its module does not bind (Django's ``BaseManager.from_queryset``).
 
-    A base built in the same function as *cls*, bound to some name in the module being stubbed, or a builtin
-    type :mod:`types` names (``type(importlib)`` is ``types.ModuleType``, whose qualname ``builtins`` lacks) is nameable.
+    A base built in the same function as *cls*, a builtin type :mod:`types` names (``type(importlib)`` is
+    ``types.ModuleType``, whose qualname ``builtins`` lacks), or a class the stub defines under a module binding is
+    nameable. Another binding names it only when its own ``__module__`` holds it there too.
     """
     qualname = getattr(base, "__qualname__", "")
     if not isinstance(qualname, str):
         return False
     if "<locals>" in qualname:
         return qualname.rpartition("<locals>")[0] != str(getattr(cls, "__qualname__", "")).rpartition("<locals>")[0]
-    if any(v is base for v in list(ctx.module_namespace.values())):
+    if not _misplaced(base):
+        return False  # found at home, or bound to something else there (a decorator's replacement)
+    if any(v is base for v in vars(types).values()):
         return False
-    module = sys.modules.get(getattr(base, "__module__", None) or "")
-    if module is None:
-        return False
-    found: Any = module
-    for part in qualname.split("."):
-        found = getattr(found, part, None)
-    if found is None and any(v is base for v in vars(types).values()):
-        return False
-    return found is None  # bound to something else (a decorator's replacement): the stub still defines the name
+    return _stub_binding(base, ctx) is None
 
 
 def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
@@ -125,7 +143,7 @@ def _plain_base_names(cls: type, ctx: StubContext) -> list[str]:
         if b is tuple and is_namedtuple(cls):
             bases.append(bind_written_name("NamedTuple", ctx))
             continue
-        text = annotation_to_str(b, ctx)
+        text = (_misplaced(b) and _stub_binding(b, ctx)) or annotation_to_str(b, ctx)
         if _unnameable_base(b, cls, ctx):
             bases.extend(n for n in _plain_base_names(b, ctx) if n not in bases)
         elif text == cls.__name__ and b is not cls:

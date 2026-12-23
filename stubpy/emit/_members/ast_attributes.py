@@ -21,6 +21,22 @@ from .declarable_names import bare_final_default
 _FIELD_DEFAULT_BASES: frozenset[str] = frozenset({"NamedTuple"})
 
 
+_NONE_HASH_TYPES: frozenset[str] = frozenset({"None", "ClassVar[None]", "typing.ClassVar[None]"})
+
+
+def disables_hash(name: str, annotation: str | None, value: str | None = None) -> bool:
+    """True for a ``__hash__`` set or declared ``None``, which :func:`disabled_hash_line` writes."""
+    return name == "__hash__" and (value == "None" or annotation in _NONE_HASH_TYPES)
+
+
+def disabled_hash_line(ctx: StubContext, indent: str = "    ") -> str:
+    """``__hash__: ClassVar[None]`` for a class that disables hashing, with the ignore every checker needs.
+
+    ``object.__hash__`` is a method, so mypy reports the ``None`` override as an incompatible assignment.
+    """
+    return f"{indent}__hash__: {bind_written_name('ClassVar', ctx)}[None]  # type: ignore[assignment]"
+
+
 def _base_names(ci: ClassInfo) -> set[str]:
     return {b.split("[")[0].rpartition(".")[2] for b in ci.bases}
 
@@ -51,8 +67,8 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     members: dict[str, str] = {}
     for attr in ci.attributes:
         name = attr.name
-        if name == "__hash__" and attr.value_repr == "None":
-            lines.append(f"{indent}__hash__: {bind_written_name('ClassVar', ctx)}[None]  # type: ignore[assignment]")
+        if disables_hash(name, attr.annotation_str, attr.value_repr):
+            lines.append(disabled_hash_line(ctx, indent))
             continue
         if (is_dunder(name) and not declared_dunder(name) and attr.annotation_str is None) or (
                 is_enum and name.startswith("_") and name.endswith("_")):

@@ -84,7 +84,8 @@ def _docstring(stmts: list[tuple[int, str]], i: int, indent: int) -> str | None:
 
 
 def _param(text: str) -> PyxParam | None:
-    text = re.sub(r"\s+(?:not|or)\s+None\b", "", text.strip())
+    check = re.search(r"\s+(not|or)\s+None\b", text)
+    text = (text[:check.start()] + text[check.end():] if check else text).strip()
     star = text[: len(text) - len(text.lstrip("*"))]
     text = text[len(star):].strip()
     default = None
@@ -93,12 +94,16 @@ def _param(text: str) -> PyxParam | None:
         text, default = head.strip(), tail.strip()
     if ":" in text and "[" not in text:
         name, _, ann = text.partition(":")
-        return PyxParam(name.strip(), ann.strip() or None, default, star)
+        return PyxParam(name.strip(), ann.strip() or None, default, star, _none_check(check))
     found = re.search(r"([A-Za-z_]\w*)\s*$", text)
     if not found:
         return None
     ctype = text[: found.start()].strip() or None
-    return PyxParam(found.group(1), ctype, default, star)
+    return PyxParam(found.group(1), ctype, default, star, _none_check(check))
+
+
+def _none_check(found: re.Match[str] | None) -> str:
+    return f"{found.group(1)} None" if found else ""
 
 
 def _function(header: str, decorators: list[str], doc: str | None) -> PyxFunction | None:

@@ -292,6 +292,26 @@ def test_names_a_python_home_imports_back_are_defined_in_the_extension(tmp_path,
     assert isinstance(build_compiled_table(ext).table.get("OrderedDict"), ClassSymbol)
 
 
+def test_bases_claiming_a_module_that_does_not_hold_them():
+    ext = types.ModuleType("collections._fake")
+    ext._Stats = collections.namedtuple("Stats", "hits misses", module="_frozen_importlib")
+    ext.Stats = type("Stats", (ext._Stats,), {"__module__": ext.__name__, "__slots__": ()})
+    ext.Info = collections.namedtuple("Info", "major", module="_frozen_importlib")
+    ext._Base = type("Base", (), {"__module__": "_frozen_importlib", "close": lambda self: None})
+    ext.Ledger = type("Ledger", (ext._Base,), {"__module__": ext.__name__})
+    text, _ = _render(ext)
+    assert "_frozen_importlib" not in text
+    assert "class Stats(NamedTuple):\n    hits: Any\n    misses: Any" in text
+    assert "class Info(NamedTuple):\n    major: Any\n" in text
+    assert "class Ledger:\n    def close(self)" in text
+
+
+def test_disabled_hash_of_a_compiled_class_is_ignored():
+    ext = types.ModuleType("collections._fake")
+    ext.Keyed = type("Keyed", (), {"__module__": ext.__name__, "__eq__": lambda self, other: True})
+    assert "__hash__: ClassVar[None]  # type: ignore[assignment]" in _render(ext)[0]
+
+
 @pytest.mark.parametrize(("value", "expected"), [
     ((1, 2), "tuple[int, ...]"), ((0, "rgb"), "tuple"), ([1, None], "list"), ({1, "a"}, "set"),
     ({"a": 1}, "dict[str, int]"), ({"a": 1, 2: "b"}, "dict"),

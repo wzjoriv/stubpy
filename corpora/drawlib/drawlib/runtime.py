@@ -325,6 +325,29 @@ class Fit(namedtuple("Fit", "slope intercept")):
         return self[0]
 
 
+_Counts = namedtuple("Counts", "hits misses", module="_frozen_importlib")
+
+
+class Counts(_Counts):
+    """Counters on a tuple base whose ``__module__`` is a bogus home (a namedtuple made in a compiled module)."""
+
+
+_Ledger = type("Ledger", (), {"__module__": "_frozen_importlib", "close": lambda self: None})
+
+
+class Ledger(_Ledger):
+    """A subclass of a private base whose ``__module__`` does not hold it: the base has no name a stub can write."""
+
+
+class Swatch:
+    """A mutable swatch that declares hashing off."""
+
+    __hash__: typing.ClassVar[None] = None  # type: ignore[assignment]
+
+    def __eq__(self, other: object) -> bool:
+        return self is other
+
+
 class Deferred:
     """A task graph node that answers every attribute with a new node (dask's ``Delayed``)."""
 
