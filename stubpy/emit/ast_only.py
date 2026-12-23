@@ -9,7 +9,15 @@ import dataclasses
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.emit._constants import ASYNC_ITERATOR_RETURN, IMPLICIT_CLASSMETHODS
-from stubpy.emit.typetext import Binder, accept, bind_written_name, binds_in_stub, class_scope, rebind
+from stubpy.emit.typetext import (
+    Binder,
+    accept,
+    bind_written_name,
+    binds_in_stub,
+    class_scope,
+    rebind,
+    written_decorator,
+)
 from stubpy.state.context import StubContext
 
 from ._defs.ast_params import params_from_raw
@@ -105,7 +113,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     keyword = "async def" if minfo.is_async else "def"
     body = docstring_block(minfo.docstring, indent + "    ") if ctx.config.include_docstrings else "..."
 
-    lines = [f"{indent}@{bind_written_name(dec, ctx)}" for dec in decorators]
+    lines = [f"{indent}@{written_decorator(dec, ctx)}" for dec in decorators]
     hinted = hinted_def(indent, keyword, minfo.name, minfo.hint_signature, ctx, body) if minfo.hint_signature else None
     if hinted is not None:
         return lines + hinted
@@ -440,7 +448,7 @@ def _class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str) -> str:
     ci = unbranched(ci) if groups else ci
     bases = [b for b in (_stub_base(b, ctx) for b in ci.bases) if b is not None]
     base_str = f"({', '.join(bases)})" if bases else ""
-    lines: list[str] = [f"{indent}@{bind_written_name(d, ctx)}" for d in stub_decorators(ci.decorators)]
+    lines: list[str] = [f"{indent}@{written_decorator(d, ctx)}" for d in stub_decorators(ci.decorators)]
     lines.append(f"{indent}class {generic_name(ci.name, ci, ctx)}{base_str}:")
     inner = indent + "    "
 

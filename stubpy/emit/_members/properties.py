@@ -7,7 +7,7 @@ import ast
 import functools
 from typing import Any
 
-from stubpy.emit.typetext import bind_written_name, rebind
+from stubpy.emit.typetext import rebind, written_decorator
 from stubpy.resolve import signature_of
 from stubpy.state.context import StubContext
 
@@ -61,9 +61,9 @@ def property_stub(cls: type, method_name: str, raw: property, ctx: StubContext,
         ret_str = _lambda_getter_type(cls, method_name, complete_prop.fget, ctx)
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
 
-    lines: list[str] = [f"{indent}@property"]
+    lines: list[str] = [f"{indent}@{written_decorator('property', ctx)}"]
     if is_abstract:
-        lines.append(f"{indent}@{bind_written_name('abstractmethod', ctx)}")
+        lines.append(f"{indent}@{written_decorator('abstractmethod', ctx)}")
     lines.append(f"{indent}def {method_name}(self){ret_part}: ...{f'  {type_ignore}' if type_ignore else ''}")
 
     if complete_prop.fset is not None:
@@ -80,4 +80,4 @@ def cached_property_stub(method_name: str, raw: functools.cached_property, ctx: 
     """Emit ``@cached_property`` with the wrapped function's return type."""
     ret_str = hint_text(raw.func, "return", ctx)
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
-    return f"{indent}@{bind_written_name('cached_property', ctx)}\n{indent}def {method_name}(self){ret_part}: ..."
+    return f"{indent}@{written_decorator('cached_property', ctx)}\n{indent}def {method_name}(self){ret_part}: ..."

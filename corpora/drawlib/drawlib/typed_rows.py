@@ -1,0 +1,30 @@
+"""Rows whose module binds ``overload`` to a registration decorator and reaches typing's as ``pt.overload``."""
+import typing as pt
+
+from .extending import overload
+
+
+class Rows:
+    """Rows of integers."""
+
+    @pt.overload
+    def __getitem__(self, i: int) -> int: ...
+    @pt.overload
+    def __getitem__(self, i: slice) -> list[int]: ...
+    def __getitem__(self, i):
+        return 0 if isinstance(i, int) else []
+
+
+@pt.overload
+def first(rows: Rows, n: None = None) -> int: ...
+@pt.overload
+def first(rows: Rows, n: int) -> list[int]: ...
+def first(rows, n=None):
+    """The first row, or the first *n* rows."""
+    return 0 if n is None else []
+
+
+@overload(len)
+def rows_len(rows: Rows) -> int:
+    """The number of rows."""
+    return 0

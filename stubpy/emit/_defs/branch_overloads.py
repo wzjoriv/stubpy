@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 from stubpy.analysis.harvest.models import BranchDispatch, FunctionInfo
 from stubpy.emit._constants import DISPATCH_LITERAL
-from stubpy.emit.typetext import Binder, rebind
+from stubpy.emit.typetext import Binder, overload_decorator, rebind
 from stubpy.resolve.static import ClassRef, FuncRef
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -108,15 +108,15 @@ def _variant(info: FunctionInfo, literals: tuple[str, ...], callees: tuple[str, 
     )
 
 
-def _overloaded(lines: list[str]) -> list[str]:
-    """*lines* with ``@overload`` inserted above the decorators of the ``def`` line."""
+def _overloaded(lines: list[str], overload: str) -> list[str]:
+    """*lines* with *overload* (``@overload``) inserted above the decorators of the ``def`` line."""
     at = next((i for i, line in enumerate(lines) if line.lstrip().startswith(("def ", "async def "))), None)
     if at is None:
         return lines
     while at and lines[at - 1].lstrip().startswith("@"):
         at -= 1
     indent = lines[at][: len(lines[at]) - len(lines[at].lstrip())]
-    return [*lines[:at], f"{indent}@overload", *lines[at:]]
+    return [*lines[:at], f"{indent}{overload}", *lines[at:]]
 
 
 def branch_overloads(info: FunctionInfo | None, ctx: StubContext,
@@ -153,13 +153,13 @@ def branch_overloads(info: FunctionInfo | None, ctx: StubContext,
     cases = _cases(info, ctx) if info is not None else ()
     if not cases:
         return None
+    overload = overload_decorator(ctx)
     blocks: list[list[str]] = []
     for literals, callees, returned in cases:
-        block = _overloaded(emit(_variant(info, literals, callees, returned, ctx)))
+        block = _overloaded(emit(_variant(info, literals, callees, returned, ctx)), overload)
         if block not in blocks:
             blocks.append(block)
-    blocks.append(_overloaded(emit(dataclasses.replace(info, dispatch=None))))
-    Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)
+    blocks.append(_overloaded(emit(dataclasses.replace(info, dispatch=None)), overload))
     Binder(ctx).record_import(DISPATCH_LITERAL, f"from typing import {DISPATCH_LITERAL}", overwrite=False)
     ctx.diagnostics.info(Stage.RESOLVE, info.name, f"forwards to a different callee per value of "
                          f"{info.dispatch.selector!r}; emitted {len(blocks)} @overload variants")

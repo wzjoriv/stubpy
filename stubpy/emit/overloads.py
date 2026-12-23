@@ -18,7 +18,7 @@ from .annotations.source import return_text
 from .decorators import decorator_base_name, stub_decorator
 from .docstrings import docstring_block
 from .signature import generic_name, render_params, with_separators
-from .typetext import bind_written_name
+from .typetext import bind_written_name, overload_decorator
 
 
 def generate_overload_group_stub(group: OverloadGroup, ctx: StubContext) -> str:
@@ -102,10 +102,11 @@ def _generate_overload_variant(sym: FunctionSymbol, group: OverloadGroup, ctx: S
 def _variant_decorators(sym: FunctionSymbol, ctx: StubContext) -> list[str]:
     """``@overload`` plus the variant's own decorators a function stub keeps (``@dataclass_transform()``,
     ``@deprecated(...)``), in source order."""
+    overload = overload_decorator(ctx)
     lines: list[str] = []
     for text in sym.ast_info.decorators if sym.ast_info is not None else []:
         kept = stub_decorator(text)
         if kept is not None and decorator_base_name(kept) in FUNCTION_SOURCE_DECORATORS | {"overload"}:
-            lines.append(f"@{kept}")
-    lines = lines if "@overload" in lines else ["@overload", *lines]
+            lines.append(overload if kept == "overload" else f"@{kept}")
+    lines = lines if overload in lines else [overload, *lines]
     return [bind_written_name(line, ctx) for line in lines]

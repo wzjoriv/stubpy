@@ -11,7 +11,6 @@ import re
 
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, RawParam
-from stubpy.emit.typetext import Binder
 from stubpy.resolve.static import ClassRef, FuncRef, SourceModule
 from stubpy.state.context import StubContext
 
@@ -280,7 +279,6 @@ def _emit(attr_name: str, methods: list[FunctionInfo] | None, ctx: StubContext, 
     if not methods:
         return None
     if len(methods) > 1:
-        Binder(ctx).record_import("overload", "from typing import overload", overwrite=False)
         methods = [dataclasses.replace(m, decorators=["overload", *m.decorators]) for m in methods]
     return [line for m in methods for line in emit_method_from_ast(m, ctx, indent)]
 

@@ -15,7 +15,7 @@ from .._source.static import bound_text, resolver_of
 from ..annotations.defaults import ELLIPSIS, render_default
 from ..annotations.source import declared_type, return_text, signature_text
 from ..decorators import decorator_base_name
-from ..typetext import MemberKind, bind_written_name
+from ..typetext import MemberKind, bind_written_name, written_decorator
 from .declarable_names import bare_final_default
 
 _FIELD_DEFAULT_BASES: frozenset[str] = frozenset({"NamedTuple"})
@@ -153,7 +153,7 @@ def _property_lines(attr: VariableInfo, ci: ClassInfo, ctx: StubContext, indent:
     fset = node.args[1] if len(node.args) > 1 else keywords.get("fset")
     returns = getter_type(fget, ci, ctx)
     ret = f" -> {returns}" if returns else ""
-    lines = [f"{indent}@{decorator}", f"{indent}def {attr.name}(self){ret}: ..."]
+    lines = [f"{indent}@{written_decorator(decorator, ctx)}", f"{indent}def {attr.name}(self){ret}: ..."]
     if fset is not None and decorator == "property":
         value = f"value: {returns}" if returns else "value"
         lines += [f"{indent}@{attr.name}.setter", f"{indent}def {attr.name}(self, {value}) -> None: ..."]

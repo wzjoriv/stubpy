@@ -124,6 +124,31 @@ class Binder:
             return None
         return home
 
+    def written_spelling(self, name: str) -> str:
+        """*name* (``overload``) as the stub writes stubpy's own meaning of it: bare, else ``typing.overload``
+        (its home imported) when the module binds the bare name to something else (``from numba import overload``)."""
+        home = _SUPPLIED_HOMES.get(name)
+        if self.ctx is None or home is None or not (self._stub_defines(name) or self._foreign_import(name, home)):
+            return name
+        self.record_import(home, f"import {home}", overwrite=False)
+        return f"{home}.{name}"
+
+    def _foreign_import(self, name: str, home: str) -> bool:
+        """True when the source imports *name* as something other than *home*'s object of that name."""
+        ctx = self.ctx
+        assert ctx is not None
+        stmt = ctx.import_map.get(name)
+        if stmt is None or stmt.endswith("*"):
+            return False
+        parts = (through_reexports(stmt, ctx) or stmt).split()
+        if parts[0] != "from" or _standard_module(parts[1]):
+            return False  # what type checkers read, ``TYPE_CHECKING`` imports included
+        bound = (ctx.module_namespace or {}).get(name, MISSING)
+        if bound is MISSING:
+            return True
+        return bound is not getattr(sys.modules.get(home), name, MISSING) and not _standard_module(
+            getattr(bound, "__module__", None))  # a compat module re-exporting typing's own
+
     def _written(self, name: str) -> str | None:
         """The statement binding *name* in the stub: the source's own import, else stubpy's supplied home."""
         ctx = self.ctx
@@ -320,6 +345,18 @@ def aliases_typing_form(name: str, obj: Any) -> bool:
     """Return ``True`` for a module name bound to a ``typing`` form under another name, such as ``Value = Any``."""
     return (getattr(obj, "__module__", "") in ("typing", "typing_extensions") and "." not in name
             and name not in TYPING_CANDIDATES and name not in TYPING_BACKPORTS and not isinstance(obj, TYPEVARS))
+
+
+def _standard_module(module: object) -> bool:
+    """True for a module a stubpy-written name (``overload``, ``cached_property``) can come from as itself.
+
+    Examples
+    --------
+    >>> _standard_module("functools"), _standard_module("typing_extensions"), _standard_module("numba.extending")
+    (True, True, False)
+    """
+    return isinstance(module, str) and (module in _HOME_MODULES or module.split(".")[0] in _STANDARD_HOMES
+                                        or module in ("warnings", "builtins"))
 
 
 def _defined_here(name: str, ctx: StubContext) -> bool:
