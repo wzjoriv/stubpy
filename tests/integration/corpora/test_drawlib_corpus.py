@@ -1449,6 +1449,12 @@ def test_borrowed_overloaded_class_method_keeps_every_variant(fixture, request):
 
 
 @pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_builtin_constructor_values_are_typed_in_both_modes(fixture, request):
+    text = _stub(request.getfixturevalue(fixture)[1], "accel.pyi")
+    assert "HAVE_SIMD: bool" in text and "LANE_COUNT: int" in text and "SIMD_VERSION: str" in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
 def test_cython_pure_mode_types_become_python_types(fixture, request):
     text = _stub(request.getfixturevalue(fixture)[1], "blur.pyi")
     assert "def box_blur(pixels: Buffer, radius: int = 1, wrap: bool = False) -> float: ..." in text
