@@ -6,7 +6,8 @@ from __future__ import annotations
 import re
 
 from ._clean import clean_type
-from .models import DocstringTypes
+from ._scan import Section, Unsure, add_entry
+from .models import DocstringTypes, ParamDoc
 
 _GOOGLE_SECTION = re.compile(r"^(?P<indent>\s*)(?P<title>[A-Za-z][A-Za-z ]*?):\s*$")
 
@@ -75,3 +76,66 @@ def parse_google(doc: str) -> DocstringTypes:
                 break
 
     return result
+
+
+_GOOGLE_TITLE = re.compile(r"^(?P<title>[A-Za-z][A-Za-z ]*):\s*$")
+
+_GOOGLE_SECTIONS = frozenset({
+    "args", "arguments", "parameters", "params", "keyword args", "keyword arguments", "other parameters",
+    "returns", "return", "yields", "yield", "raises", "attributes", "example", "examples", "note", "notes",
+    "see also", "warning", "warnings", "todo", "references",
+})
+
+_GOOGLE_PARAMS = ("args", "arguments", "parameters", "params", "keyword args", "keyword arguments",
+                  "other parameters")
+
+_GOOGLE_ENTRY = re.compile(
+    r"^(?P<name>\*{0,2}\w+)\s*(?:\((?P<type>[^()]*(?:\([^()]*\)[^()]*)*)\))?\s*(?:,\s*optional)?\s*:\s?(?P<text>.*)$")
+
+
+def google_titles(lines: list[str]) -> list[int]:
+    """The lines holding a known ``Title:`` at column 0."""
+    return [i for i, line in enumerate(lines)
+            if (m := _GOOGLE_TITLE.match(line)) and m["title"].strip().lower() in _GOOGLE_SECTIONS]
+
+
+def scan_google(lines: list[str]) -> Section:
+    """The parameter entries of the ``Args:`` sections of *lines*; raises ``Unsure`` on a layout unsafe to edit."""
+    titles = google_titles(lines)
+    entries: dict[str, ParamDoc] = {}
+    insert_at, indent = None, ""
+    for n, start in enumerate(titles):
+        if lines[start].strip().rstrip(":").strip().lower() not in _GOOGLE_PARAMS:
+            continue
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].strip() and not lines[i][0].isspace()),
+                   len(lines))
+        if n + 1 < len(titles) and titles[n + 1] < end:
+            end = titles[n + 1]
+        if end == start + 1 and end < len(lines) and not _GOOGLE_TITLE.match(lines[end]):
+            raise Unsure
+        width = None
+        head: tuple[list[str], str] | None = None
+        first, body = "", []
+        last, starred = start, None
+        for i in range(start + 1, end):
+            line = lines[i]
+            if not line.strip():
+                body.append("")
+                continue
+            depth = len(line) - len(line.lstrip())
+            width = depth if width is None else width
+            if depth > width and head is not None:
+                body.append(line)
+                last = i
+                continue
+            m = _GOOGLE_ENTRY.match(line.strip())
+            if depth != width or m is None:
+                raise Unsure
+            add_entry(entries, head, body, first)
+            head, first, body, last = ([m["name"].lstrip("*")], m["type"] or ""), m["text"].strip(), [], i
+            if m["name"].startswith("*") and starred is None:
+                starred = i
+        add_entry(entries, head, body, first)
+        if insert_at is None:
+            insert_at, indent = (starred if starred is not None else last + 1), " " * (width or 4)
+    return Section(entries, insert_at, indent)
