@@ -221,7 +221,8 @@ def _run(
     cache = RunCache(Path(cfg.cache_dir), cfg) if cfg.cache else None
     for root, jobs in plan.groups:
         index = SourceIndex()
-        requested = requested_names((job.source for job in jobs), index)
+        sources = [job.source for job in jobs]
+        requested = cache.requested(sources, index) if cache is not None else requested_names(sources, index)
         modules = {module_name_of(job.source): job.source for job in jobs if job.source.suffix == ".py"}
         with ModuleLoader(root, policy=cfg.import_policy, import_timeout=cfg.import_timeout,
                           isolate=cfg.isolate_imports) as loader, introspection_cache():
