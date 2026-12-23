@@ -6,7 +6,8 @@ from __future__ import annotations
 import re
 
 from ._clean import clean_type
-from .models import DocstringTypes
+from ._scan import Section, Unsure, add_entry
+from .models import DocstringTypes, ParamDoc
 
 _NUMPY_DASHES = re.compile(r"^\s*-{3,}\s*$")
 
@@ -71,3 +72,53 @@ def parse_numpy(doc: str) -> DocstringTypes:
             break
 
     return result
+
+
+_DASHES = re.compile(r"^-{3,}\s*$")
+
+_NUMPY_ENTRY = re.compile(r"^(?P<names>\*{0,2}\w+(?:\s*,\s*\*{0,2}\w+)*)\s*(?::\s*(?P<type>.*?))?\s*$")
+
+_NUMPY_PARAMS = ("parameters", "params", "other parameters")
+
+
+def numpy_titles(lines: list[str]) -> list[int]:
+    """The lines holding a section title underlined by dashes."""
+    return [i for i in range(len(lines) - 1)
+            if lines[i].strip() and not lines[i][0].isspace() and _DASHES.match(lines[i + 1])]
+
+
+def scan_numpy(lines: list[str]) -> Section:
+    """The parameter entries of the ``Parameters`` sections of *lines*; raises ``Unsure`` on a layout unsafe to edit."""
+    titles = numpy_titles(lines)
+    entries: dict[str, ParamDoc] = {}
+    insert_at = None
+    for n, start in enumerate(titles):
+        if lines[start].strip().lower() not in _NUMPY_PARAMS:
+            continue
+        end = titles[n + 1] if n + 1 < len(titles) else len(lines)
+        end = next((i for i in range(start + 3, end) if lines[i].startswith(">>>") and not lines[i - 1].strip()), end)
+        head: tuple[list[str], str] | None = None
+        body: list[str] = []
+        last, starred = start + 1, None
+        for i in range(start + 2, end):
+            line = lines[i]
+            if not line.strip():
+                body.append("")
+                continue
+            if line[0].isspace():
+                if head is None:
+                    raise Unsure
+                body.append(line)
+                last = i
+                continue
+            m = _NUMPY_ENTRY.match(line)
+            if m is None:
+                raise Unsure
+            add_entry(entries, head, body)
+            head, body, last = ([n.strip().lstrip("*") for n in m["names"].split(",")], m["type"] or ""), [], i
+            if m["names"].startswith("*") and starred is None:
+                starred = i
+        add_entry(entries, head, body)
+        if insert_at is None:
+            insert_at = starred if starred is not None else last + 1
+    return Section(entries, insert_at)

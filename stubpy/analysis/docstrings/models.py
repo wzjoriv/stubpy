@@ -67,3 +67,21 @@ class DocstringTypes:
             params=merged_params,
             returns=self.returns if self.returns is not None else other.returns,
         )
+
+
+@dataclass(frozen=True)
+class ParamDoc:
+    """One documented parameter in a style-neutral form.
+
+    Attributes
+    ----------
+    name : str
+        The parameter name, without ``*`` / ``**``.
+    type : str
+        The documented type text, or ``""``.
+    description : tuple of str
+        The description lines, dedented.
+    """
+    name: str
+    type: str = ""
+    description: tuple[str, ...] = ()
