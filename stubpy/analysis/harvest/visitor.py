@@ -65,6 +65,7 @@ class ASTHarvester(ast.NodeVisitor):
         self.result = ASTSymbols()
         self._all_mutators: set[str] = set()
         self._known: dict[str, str] = {}  # module constants typed so far, for constants built from them
+        self._shadowed: frozenset[str] = frozenset()
 
     def harvest(self) -> ASTSymbols:
         """Parse the source (unless a tree was given) and return the populated :class:`ASTSymbols`.
@@ -92,6 +93,7 @@ class ASTHarvester(ast.NodeVisitor):
             except SyntaxError:
                 return self.result
         self._hint_names = hint_names(tree)
+        self._shadowed = _builtins_rebound(tree)
         for child in ast.iter_child_nodes(tree):
             self.visit(child)
         _note_type_ignores(self._source.splitlines(), self.result.functions, self.result.classes)
@@ -206,6 +208,8 @@ class ASTHarvester(ast.NodeVisitor):
 
     def _add_variable(self, name: str, lineno: int, value: ast.expr | None, call: FromCall | None = None) -> None:
         inferred = infer_type_from_literal(value, self._known) if value is not None else None
+        if inferred is None and value is not None:
+            inferred = _constructed(value, self._shadowed)
         self.result.variables.append(VariableInfo(
             name=name,
             lineno=lineno,
@@ -531,3 +535,36 @@ def _note_type_ignores(lines: list[str], functions: list[FunctionInfo], classes:
             info.type_ignore = found.group(0)
     for cls in classes:
         _note_type_ignores(lines, cls.methods, cls.classes)
+
+
+_CONSTRUCTORS = frozenset({"bool", "int", "float", "complex", "str", "bytes", "bytearray", "frozenset",
+                           "list", "dict", "set", "tuple"})
+
+
+def _builtins_rebound(tree: ast.Module) -> frozenset[str]:
+    """The builtin type names *tree* binds at module level (``from numpy import bool``, ``def str(...)``)."""
+    found = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            found.add(node.name)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            found.update((a.asname or a.name).partition(".")[0] for a in node.names)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            found.add(node.id)
+    return frozenset(found & _CONSTRUCTORS)
+
+
+def _constructed(value: ast.expr, shadowed: frozenset[str]) -> str | None:
+    """The builtin type a call such as ``bool(flag)`` or ``int(text)`` makes, unless the module rebinds its name.
+
+    Examples
+    --------
+    >>> _constructed(ast.parse("bool(X)", mode="eval").body, frozenset())
+    'bool'
+    >>> _constructed(ast.parse("bool(X)", mode="eval").body, frozenset({"bool"})) is None
+    True
+    """
+    if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id in _CONSTRUCTORS \
+            and value.func.id not in shadowed:
+        return value.func.id
+    return None
