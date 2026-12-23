@@ -39,6 +39,19 @@ def cython_aliases(ctx: StubContext) -> frozenset[str]:
     return frozenset(found)
 
 
+def cython_module(ctx: StubContext) -> bool:
+    """True when the module imports ``cython`` (pure Python mode), so it is written for Cython to compile.
+
+    Examples
+    --------
+    >>> ctx = StubContext()
+    >>> ctx.import_map = {"cy": "import cython as cy"}
+    >>> cython_module(ctx), cython_module(StubContext())
+    (True, False)
+    """
+    return bool(ctx.import_map) and bool(cython_aliases(ctx) or cython_names(ctx))
+
+
 def cython_names(ctx: StubContext) -> dict[str, str]:
     """The names the module imports from ``cython`` (``from cython import double as d``), by local name.
 

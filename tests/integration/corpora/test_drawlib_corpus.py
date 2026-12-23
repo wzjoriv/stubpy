@@ -1594,3 +1594,9 @@ def test_a_package_reexports_what_it_imports_from_itself_by_absolute_name(corpus
         stub = _stub(root, "kits/__init__.pyi")
         assert "from drawlib.kits import brushes as brushes" in stub
         assert "from drawlib.kits.brushes import Brush as Brush" in stub and "ramp" not in stub
+
+
+def test_a_cython_extension_type_argument_defaulting_to_none_admits_none(corpus, source_only):
+    for _, root in (corpus, source_only):
+        assert "def mix(kernel: Kernel, other: Kernel | None = None, scale: float = 1.0) -> float: ..." in _stub(
+            root, "blur.pyi")

@@ -15,11 +15,12 @@ from stubpy.resolve import function_info_of
 from stubpy.resolve.static import InferredType
 from stubpy.state.context import StubContext
 
-from ..typetext import MemberKind, MemberType, SourceText, TypeText, accept, render_type
+from ..typetext import MemberKind, MemberType, SourceText, TypeText, accept, cython_module, render_type
 from .defaults import NonLiteralDefault, default_to_str, module_attribute_default
 from .source import raw_text, signature_text
 
 _INITVAR_RE = re.compile(r"^(?:dataclasses\.)?InitVar\[(.*)\]$")
+_ADMITS_NONE = re.compile(r"\b(?:None|Optional|Any|object|Incomplete)\b")
 
 
 def raw_key(param: inspect.Parameter) -> str:
@@ -177,6 +178,8 @@ def format_param(
     ann_str = signature_text(MemberKind.PARAM, unwrap_initvar(text) if text else None, home, ctx, runtime=runtime,
                              fallback=None if docstring_type or inherited else inferred_type, owner=owner)
 
+    if ann_str and param.default is None and not _ADMITS_NONE.search(ann_str) and cython_module(ctx):
+        ann_str += " | None"  # Cython lets an extension-type argument take None unless it says ``not None``
     doc_comment = ""
     if not ann_str and docstring_type:
         docstring_type = literal_strings(docstring_type)
