@@ -31,7 +31,7 @@ def _defined_names(ast_symbols: ASTSymbols, ctx: StubContext) -> set[str]:
     )
 
 
-def _is_exported(imp: ImportInfo, ctx: StubContext, is_package: bool) -> bool:
+def _is_exported(imp: ImportInfo, ctx: StubContext, is_package: bool, package: str | None = None) -> bool:
     """Return ``True`` when the imported name is part of the module's public surface."""
     local = imp.local
     if local in ctx.requested_names:
@@ -42,7 +42,13 @@ def _is_exported(imp: ImportInfo, ctx: StubContext, is_package: bool) -> bool:
         return local in ctx.all_exports
     if hidden(local, ctx.config):
         return False
-    return is_package and imp.module is not None and imp.module.startswith(".")
+    return is_package and imp.module is not None and (imp.module.startswith(".") or _inside(imp.module, package))
+
+
+def _inside(module: str, package: str | None) -> bool:
+    """True when *module* is *package* itself or one of its submodules: the absolute spelling of a relative import
+    (networkx's ``from networkx.classes import coreviews`` in ``networkx/classes/__init__.py``)."""
+    return bool(package) and (module == package or module.startswith(f"{package}."))
 
 
 def _render(imp: ImportInfo) -> str:
@@ -53,7 +59,8 @@ def _render(imp: ImportInfo) -> str:
     return f"from {imp.module} import {imp.name} as {imp.local}"
 
 
-def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool = False) -> list[str]:
+def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool = False,
+                   package: str | None = None) -> list[str]:
     """Return the import lines that re-export names from the module's stub.
 
     A name is re-exported when another module of the run imports it from this one
@@ -75,6 +82,8 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
         The current run context.
     is_package : bool, optional
         Whether the module is a package ``__init__``. Defaults to False.
+    package : str, optional
+        The package's dotted name, so its absolute imports of itself count as relative. Defaults to None.
 
     Returns
     -------
@@ -115,7 +124,7 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
                     if ctx.all_exports is None or not ctx.config.respect_all or name in ctx.all_exports:
                         lines.append(_star_line(imp.module or "", name, public, ctx, is_package))
                 continue
-        elif imp.local in defined or imp.local in seen or not _is_exported(imp, ctx, is_package):
+        elif imp.local in defined or imp.local in seen or not _is_exported(imp, ctx, is_package, package):
             continue
         else:
             line = _render(imp)

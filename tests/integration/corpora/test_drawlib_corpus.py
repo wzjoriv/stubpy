@@ -1587,3 +1587,10 @@ def test_class_level_annotations_name_their_own_nested_classes_bare(corpus, sour
         composer = _section(_stub(root, "scripts.pyi"), "class Composer")
         assert "    part_factory: type[Part[_P]]\n" in composer
         assert "def __init__(self, part_factory: type[Composer.Part[_P]] | None = None) -> None: ..." in composer
+
+
+def test_a_package_reexports_what_it_imports_from_itself_by_absolute_name(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "kits/__init__.pyi")
+        assert "from drawlib.kits import brushes as brushes" in stub
+        assert "from drawlib.kits.brushes import Brush as Brush" in stub and "ramp" not in stub
