@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.resolve.static import ClassRef, static_mro
-from stubpy.resolve.static._mro import Opaque
 from stubpy.state.context import StubContext
 
 from .static import resolver_of
@@ -25,7 +24,7 @@ def abstract_metaclass(ci: ClassInfo, ctx: StubContext) -> str | None:
     abc = False
     abstract: set[str] = set()
     for klass in reversed(mro):
-        if isinstance(klass, Opaque):
+        if not isinstance(klass, ClassRef):  # a base the source index cannot see (stdlib, third party)
             if _protocol(klass.name):
                 return None
             abc = abc or klass.name in _ABC_BASES
