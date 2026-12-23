@@ -59,3 +59,22 @@ def test_names_the_stub_cannot_bind_are_not_used(tmp_path):
 
 def test_no_file_means_no_annotations():
     assert sibling_annotations(fake_module()) == {}
+
+
+class _Hidden(ValueError):
+    pass
+
+
+class Shown(_Hidden):
+    pass
+
+
+_Hidden.__module__ = Shown.__module__ = "fakeext"
+
+
+def test_bases_come_from_the_stub_when_it_declares_the_class(tmp_path):
+    (tmp_path / "fakeext.pyi").write_text("class Shown(ValueError): ...\n", encoding="utf-8")
+    module = fake_module(Shown=Shown, _Hidden=_Hidden)
+    module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
+    text, _ = _render(module)
+    assert "class Shown(ValueError)" in text and "class Shown(_Hidden)" not in text

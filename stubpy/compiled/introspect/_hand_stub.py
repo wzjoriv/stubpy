@@ -52,6 +52,19 @@ def sibling_aliases(module: types.ModuleType) -> dict[str, str]:
     return found
 
 
+def sibling_bases(module: types.ModuleType) -> dict[str, list[str]]:
+    """``{qualified class name: base texts}`` for each class the stub beside *module* declares; empty without one."""
+    tree = _sibling_tree(module)
+    found: dict[str, list[str]] = {}
+    pending = [(node, "") for node in tree.body] if tree is not None else []
+    while pending:
+        node, prefix = pending.pop()
+        if isinstance(node, ast.ClassDef):
+            found[prefix + node.name] = [ast.unparse(b) for b in node.bases]
+            pending.extend((child, f"{prefix}{node.name}.") for child in node.body)
+    return found
+
+
 def sibling_imports(module: types.ModuleType) -> dict[str, str]:
     """``{bound name: import statement}`` for the imports in the stub beside *module*; empty without one."""
     tree = _sibling_tree(module)
