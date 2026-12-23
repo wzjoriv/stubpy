@@ -33,6 +33,7 @@ def clean_type(raw: str) -> str:
     raw = re.sub(r"\bor\b", "|", raw)
     raw = re.sub(r"\s*\|\s*", " | ", raw)
     raw = _MULTI_SPACE.sub(" ", raw).strip()
+    raw = re.sub(r"\s+(?=[\])])", "", re.sub(r"(?<=[\[(])\s+", "", raw))  # a type wrapped over lines
     raw = re.sub(r",?\s*optional$", "", raw, flags=re.IGNORECASE).strip()
 
     if not raw:

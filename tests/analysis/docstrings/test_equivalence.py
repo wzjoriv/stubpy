@@ -15,16 +15,20 @@ from stubpy.analysis.docstrings import params, parse_docstring_types
 from . import _legacy
 from ._legacy import params as legacy_params
 
-ROOT = Path(__file__).resolve().parents[3]
+HERE = Path(__file__).resolve().parent  # the parser tests pin their own cases
+ROOT = HERE.parents[2]
 SOURCES = ("stubpy", "corpora", "tests")
-CHANGED: dict[str, set[str]] = {}  # check name -> docstrings (by first line) allowed to differ
+CHANGED: dict[str, set[str]] = {  # check name -> docstrings (by first line) allowed to differ
+    # 1.34.0: types come from the section scanners (corpora/drawlib/drawlib/sketches.py)
+    "types": {"Outline a sketch.", "Trace points.", "Hatch an area."},
+}
 
 
 def _texts() -> list[str]:
     found: set[str] = set()
     for top in SOURCES:
         for path in sorted((ROOT / top).rglob("*.py")):
-            if "_legacy" in path.parts:
+            if path.parent == HERE or HERE in path.parents:
                 continue
             try:
                 tree = ast.parse(path.read_text(encoding="utf-8"))

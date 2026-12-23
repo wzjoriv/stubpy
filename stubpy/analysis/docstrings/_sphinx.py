@@ -9,52 +9,21 @@ from ._clean import clean_type
 from ._scan import Section, Unsure, trim
 from .models import DocstringTypes, ParamDoc
 
-_RST_PARAM_TYPED = re.compile(r"^\s*:param\s+(?P<type>\S+)\s+(?P<name>\w+)\s*:")
-_RST_PARAM_NAME = re.compile(r"^\s*:param\s+(?P<name>\w+)\s*:")
-_RST_TYPE = re.compile(r"^\s*:type\s+(?P<name>\w+)\s*:\s*(?P<type>.+)")
 _RST_RTYPE = re.compile(r"^\s*:rtype\s*:\s*(?P<type>.+)")
 
 
 def parse_sphinx(doc: str) -> DocstringTypes:
     """Parse ``:param type name:``, ``:type name:`` and ``:rtype:`` fields."""
     result = DocstringTypes()
-    type_overrides: dict[str, str] = {}
-
+    section = scan_sphinx(doc.expandtabs(4).splitlines(), strict=False)
+    for name, text in {**{n: e.type for n, e in section.entries.items()}, **section.types}.items():
+        if ptype := clean_type(text):
+            result.params[name] = ptype
     for line in doc.splitlines():
-        m = _RST_PARAM_TYPED.match(line)
-        if m:
-            pname = m.group("name").strip()
-            ptype = clean_type(m.group("type").strip())
-            if pname and ptype:
-                result.params.setdefault(pname, ptype)
-            continue
-
-        m = _RST_PARAM_NAME.match(line)
-        if m:
-            pname = m.group("name").strip()
-            if pname:
-                result.params.setdefault(pname, "")
-            continue
-
-        m = _RST_TYPE.match(line)
-        if m:
-            pname = m.group("name").strip()
-            ptype = clean_type(m.group("type").strip())
-            if pname and ptype:
-                type_overrides[pname] = ptype
-            continue
-
         m = _RST_RTYPE.match(line)
-        if m:
-            ptype = clean_type(m.group("type").strip())
-            if ptype and result.returns is None:
-                result.returns = ptype
-            continue
-
-    for pname, ptype in type_overrides.items():
-        result.params[pname] = ptype
-
-    result.params = {k: v for k, v in result.params.items() if v}
+        if m and (ptype := clean_type(m.group("type").strip())):
+            result.returns = ptype
+            break
     return result
 
 
@@ -71,8 +40,11 @@ def sphinx_fields(lines: list[str]) -> list[int]:
             if (m := _SPHINX_FIELD.match(line)) and m["kind"].lower() in _SPHINX_KINDS]
 
 
-def scan_sphinx(lines: list[str]) -> Section:
-    """The parameter entries of the ``:param:`` and ``:type:`` fields of *lines*; raises ``Unsure`` on a layout unsafe to edit."""
+def scan_sphinx(lines: list[str], strict: bool = True) -> Section:
+    """The parameter entries of the ``:param:`` and ``:type:`` fields of *lines*.
+
+    A layout unsafe to edit raises ``Unsure``, or with *strict* off has its odd fields skipped.
+    """
     entries: dict[str, ParamDoc] = {}
     types: dict[str, str] = {}
     insert_at = starred = None
@@ -88,7 +60,10 @@ def scan_sphinx(lines: list[str]) -> Section:
         kind, arg = m["kind"].lower(), (m["arg"] or "").split()
         if kind in ("param", "parameter", "arg", "argument", "key", "keyword"):
             if not arg or len(arg) > 2 and kind != "param":
-                raise Unsure
+                if strict:
+                    raise Unsure
+                i = j
+                continue
             name = arg[-1].lstrip("*")
             entries.setdefault(name, ParamDoc(name, " ".join(arg[:-1]), (m["text"].strip(), *trim(lines[i + 1:j]))))
             if arg[-1].startswith("*"):
@@ -105,4 +80,4 @@ def scan_sphinx(lines: list[str]) -> Section:
             entries[name] = ParamDoc(name, text, entries[name].description)
     if starred is not None and (insert_at is None or starred < insert_at):
         insert_at = starred
-    return Section(entries, insert_at)
+    return Section(entries, insert_at, types=types)

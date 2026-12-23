@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import inspect
 import textwrap
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .models import ParamDoc
 
@@ -16,10 +16,12 @@ class Unsure(Exception):
 
 @dataclass
 class Section:
-    """Where one docstring documents parameters: the entries, and the line new entries go before."""
+    """Where one docstring documents parameters: the entries, the line new entries go before, and any
+    ``:type:`` fields by name, documented or not."""
     entries: dict[str, ParamDoc]
     insert_at: int | None
     indent: str = ""
+    types: dict[str, str] = field(default_factory=dict)
 
 
 def lines_of(doc: str | None) -> list[str]:

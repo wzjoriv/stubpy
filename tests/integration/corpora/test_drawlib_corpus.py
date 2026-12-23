@@ -1556,3 +1556,12 @@ def test_nested_class_aliases_private_nested_types_and_nested_self(corpus, sourc
         renderer = _section(stub, "class Renderer")
         assert "class _Cache(Protocol):" in renderer and "cache: Renderer._Cache" in renderer
         assert "def save(self) -> Self: ..." in renderer or "def save(self) -> Renderer.Context: ..." in renderer
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_docstring_types_follow_the_section_layout(imports, tmp_path):
+    stubpy.generate(str(CORPUS / "sketches.py"), str(tmp_path), config=Config(imports=imports, infer_types=True))
+    stub = next(tmp_path.rglob("sketches.pyi")).read_text(encoding="utf-8")
+    assert "def outline(opts=None, size=None)" in stub
+    assert "def trace(points: list[tuple[float, float]], scale: float)" in stub
+    assert "def hatch(spacing: list[float])" in stub

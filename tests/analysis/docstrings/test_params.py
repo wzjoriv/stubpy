@@ -153,3 +153,9 @@ def test_with_added_entries_restores_what_stubpy_added(doc):
     ref = add_param_docs(doc, [], reference=["Base.draw"])
     assert with_added_entries(doc, ref) == ref
     assert with_added_entries(doc, doc) == doc
+
+
+def test_numpy_keyword_arguments_sections_document_parameters():
+    doc = "Draw.\n\nKeyword Arguments\n-----------------\ncolor : str\n    Fill."
+    assert param_docs(doc) == {"color": ParamDoc("color", "str", ("Fill.",))}
+    assert add_param_docs(doc, [ParamDoc("color", "int", ("Other.",))]) is None
