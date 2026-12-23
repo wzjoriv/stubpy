@@ -221,7 +221,7 @@ def _nested_names(cls: type) -> dict[str, str]:
         return {}
     prefix = qualname + "."
     return {k: f"{qualname}.{v.__name__}" for k, v in vars(cls).items()
-            if isinstance(v, type) and getattr(v, "__qualname__", "") == prefix + v.__name__}
+            if issubclass(type(v), type) and getattr(v, "__qualname__", "") == prefix + v.__name__}
 
 
 def _member_names(cls: type, info: ClassInfo | None) -> set[str]:
