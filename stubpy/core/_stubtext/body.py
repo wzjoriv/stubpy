@@ -113,7 +113,7 @@ def _emit_table(ctx: StubContext) -> str:
     overloaded_names = {(s.name, s.branch) for s in table if isinstance(s, OverloadGroup)}
     stubs: dict[int, tuple[object, str, bool]] = {}
     declared: dict[tuple, str] = {}
-    for name in sorted(ctx.requested_names & table.hidden_names()):
+    for name in sorted((ctx.requested_names | (ctx.all_exports or set())) & table.hidden_names()):
         table.promote(name)
     pending = sorted(table, key=lambda s: s.lineno)
     while pending:

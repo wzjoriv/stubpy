@@ -1464,3 +1464,20 @@ def test_cython_pure_mode_types_become_python_types(fixture, request):
     assert "def threshold(value: float, cut: float = 0.5, strict: bool = False) -> bool: ..." in text
     assert "def __init__(self, size: int, weights: Buffer) -> None: ..." in text and "size: int" in text
     assert " cy" not in text and "cython" not in text
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_private_name_listed_in_all_is_written_for_the_star_import(fixture, request):
+    root = request.getfixturevalue(fixture)[1]
+    text = _stub(root, "stencils/core.pyi")
+    assert '__all__ = ["cut_mask", "_cut_mask"]' in text and "_cut_mask: Callable[..., Any]" in text
+    assert "_cut_mask as _cut_mask" in _stub(root, "stencils/__init__.pyi")
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_private_base_reached_as_a_sibling_attribute_is_kept_in_the_sibling(fixture, request):
+    root = request.getfixturevalue(fixture)[1]
+    frames = _stub(root, "stencils/frames.pyi")
+    assert "class _FrameReader:" in frames and "class _FrameWriter:" in frames
+    readers = _stub(root, "stencils/readers.pyi")
+    assert "_FrameReader):" in readers and "-> frames._FrameWriter" in readers and "Incomplete" not in readers

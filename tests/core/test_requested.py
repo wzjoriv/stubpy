@@ -26,3 +26,19 @@ def test_extension_stub_writes_a_requested_private_name():
     ctx.requested_names = {"_center"}
     text = render_live_module(fake_module(_center=FakeBuiltin("_center", "_center(a, /)")), ctx)
     assert "def _center(" in text
+
+
+def test_private_names_reached_as_module_attributes_are_requested(tmp_path):
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "base.py").write_text("class _Base: ...\nclass _Other: ...\n")
+    ext = pkg / "_native.cp311-win_amd64.pyd"
+    ext.write_bytes(b"")
+    (pkg / "front.py").write_text(
+        "from . import base\nimport pkg._native as native\n\n"
+        "class A(base._Base):\n    def f(self, x: native._State) -> 'base._Other': ...\n"
+        "    def g(self) -> base.__name__: ...\n"
+    )
+    found = requested_names([pkg / "front.py", pkg / "base.py", ext], SourceIndex())
+    assert found == {(pkg / "base.py").resolve(): {"_Base", "_Other"}, ext.resolve(): {"_State"}}
