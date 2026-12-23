@@ -132,7 +132,7 @@ def forwarded_docstring(
     documented = param_docs(own_doc)
     if documented is None:
         return None
-    annotations = _annotations(param_strs)
+    annotations: dict[str, str | None] | None = None  # parsed only once a typed entry needs checking
     entries: list[ParamDoc] = []
     labels: list[str] = []
     styles: list[str | None] = []
@@ -143,7 +143,9 @@ def forwarded_docstring(
             entry = _entries(doc).get(p.name)
             if entry is None:
                 continue
-            if entry.type and not type_matches(entry.type, annotations.get(p.name)):
+            if entry.type and annotations is None:
+                annotations = _annotations(param_strs)
+            if entry.type and not type_matches(entry.type, (annotations or {}).get(p.name)):
                 entry = ParamDoc(entry.name, "", entry.description)
             entries.append(entry)
             if label not in labels:
