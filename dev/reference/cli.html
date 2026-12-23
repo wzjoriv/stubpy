@@ -612,12 +612,14 @@ table is used.</p></td>
 </section>
 <section id="what-is-printed">
 <h2>What is printed<a class="headerlink" href="#what-is-printed" title="Link to this heading">¶</a></h2>
-<p>Each line starts with a lower-case label: <code class="docutils literal notranslate"><span class="pre">wrote</span></code>, <code class="docutils literal notranslate"><span class="pre">would</span> <span class="pre">write</span></code> (<code class="docutils literal notranslate"><span class="pre">--dry-run</span></code>),
+<p>Each line starts with a lower-case label: <code class="docutils literal notranslate"><span class="pre">wrote</span></code> (a new or changed stub; one already on disk
+with the same text is left untouched and only counted as unchanged), <code class="docutils literal notranslate"><span class="pre">would</span> <span class="pre">write</span></code> (<code class="docutils literal notranslate"><span class="pre">--dry-run</span></code>),
 <code class="docutils literal notranslate"><span class="pre">removed</span></code> and <code class="docutils literal notranslate"><span class="pre">orphan</span></code> (<code class="docutils literal notranslate"><span class="pre">--prune</span></code>), <code class="docutils literal notranslate"><span class="pre">stale</span></code> and <code class="docutils literal notranslate"><span class="pre">missing</span></code> (<code class="docutils literal notranslate"><span class="pre">check</span></code>) on stdout;
 <code class="docutils literal notranslate"><span class="pre">failed</span></code>, <code class="docutils literal notranslate"><span class="pre">failed</span> <span class="pre">(strict)</span></code> (a warning under <code class="docutils literal notranslate"><span class="pre">--strict</span></code>), <code class="docutils literal notranslate"><span class="pre">skipped</span></code> and <code class="docutils literal notranslate"><span class="pre">warning</span></code> on
 stderr, followed by the diagnostics. <code class="docutils literal notranslate"><span class="pre">--verbose</span></code> prints every diagnostic and <code class="docutils literal notranslate"><span class="pre">-q</span></code> errors
 only. The run ends with one summary line, the same shape for every command:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Generated 2 stubs, 0 failed, 1 skipped (# stubpy: ignore).
+Generated 881 stubs (879 unchanged), 0 failed.
 Would write 1 stub, 0 failed.
 Checked 3 stubs: 1 stale, 1 missing, 0 failed.
 Run 'stubpy generate' with the same arguments to update them; add --diff to see the changes
