@@ -193,3 +193,13 @@ def test_classes_declared_only_in_the_stub_are_written(tmp_path):
     assert "def __getattr__(self, name: str) -> Any: ..." in text and "def new() -> Core: ..." in text
     assert "_Hidden" not in text and text.count("class Span") == 1
     assert "from collections.abc import Sequence" in text and "def take(self, xs: Sequence[int]) -> None: ..." in text
+
+
+def test_classes_only_the_stub_declares_keep_their_decorators(tmp_path):
+    (tmp_path / "fakeext.pyi").write_text(
+        "from typing import TypedDict, type_check_only\n\n@type_check_only\nclass _State(TypedDict):\n    seed: int\n\n"
+        "def state() -> _State: ...\n", encoding="utf-8")
+    module = fake_module(state=FakeBuiltin("state", "state()"))
+    module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
+    text, _ = _render(module)
+    assert "@type_check_only\nclass _State(TypedDict):\n    seed: int\n" in text and text.count("type_check_only") == 2
