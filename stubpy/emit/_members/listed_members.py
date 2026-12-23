@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import inspect
+import re
 import types
 
 from stubpy._names import is_private_name
@@ -15,6 +16,7 @@ from stubpy.state.context import StubContext
 
 from ..special.detect import is_enum
 from ..special.enum import public_enum_methods
+from ..typetext import bind_written_name
 from .method_lookup import descriptor_function, methods_defined_on
 
 #: Class-body assignments whose value is a method (an alias such as ``__call__ = apply``), not a callable field
@@ -85,15 +87,43 @@ def _nested_classes(cls: type) -> list[type]:
     """Return the classes defined in *cls*'s body."""
     prefix = f"{cls.__qualname__}."
     return [
-        v for v in cls.__dict__.values()
-        if issubclass(type(v), type) and getattr(v, "__qualname__", "") == prefix + v.__name__
+        v for k, v in cls.__dict__.items()
+        if issubclass(type(v), type) and getattr(v, "__qualname__", "") == prefix + v.__name__ and k == v.__name__
+    ]
+
+
+def nested_aliases(cls: type, ctx: StubContext) -> list[str]:
+    """``Alias: TypeAlias = Inner`` for each other name *cls*'s body binds one of its own nested classes to (``BMP =
+    BasicMultilingualPlane``); the class itself is written once, under its name."""
+    prefix = f"{cls.__qualname__}."
+    return [
+        f"{k}: {bind_written_name('TypeAlias', ctx)} = {v.__name__}" for k, v in cls.__dict__.items()
+        if issubclass(type(v), type) and getattr(v, "__qualname__", "") == prefix + v.__name__ and k != v.__name__
+        and k.isidentifier() and (ctx.config.include_private or not is_private_name(k))
     ]
 
 
 def public_nested(cls: type, info: ClassInfo | None, ctx: StubContext) -> list[type]:
     ignored = {c.name for c in info.classes if c.hint_ignore} if info is not None else set()
+    used = used_nested(info)
     return [
         c for c in _nested_classes(cls)
-        if (ctx.config.include_private or not is_private_name(c.__name__))
+        if (ctx.config.include_private or not is_private_name(c.__name__) or c.__name__ in used)
         and c.__name__ not in ignored and not is_ignored(c)
     ]
+
+
+def used_nested(info: ClassInfo | None) -> set[str]:
+    """The nested classes of *info* its own annotations and bases name (``packrat_cache: _CacheType``): kept even
+    when private, since the stub names them."""
+    if info is None or not info.classes:
+        return set()
+    texts = [a.annotation_str for a in [*info.attributes, *info.instance_attributes] if a.annotation_str]
+    for m in info.methods:
+        texts += [*m.raw_arg_annotations.values(), m.raw_return_annotation or ""]
+    texts += [b for c in info.classes for b in c.bases]
+    words = set(_WORD.findall(" ".join(texts)))
+    return {c.name for c in info.classes if c.name in words}
+
+
+_WORD = re.compile(r"[A-Za-z_]\w*")

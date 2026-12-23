@@ -1545,3 +1545,14 @@ def test_module_hooks_name_builtins_the_module_shadows(corpus, source_only):
         stub = _stub(root, "listing.pyi")
         assert "def __getattr__(name: builtins.str) -> Any: ..." in stub
         assert "def __dir__() -> builtins.list[builtins.str]: ..." in stub
+
+
+def test_nested_class_aliases_private_nested_types_and_nested_self(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "scripts.pyi")
+        scripts = _section(stub, "class Scripts")
+        assert scripts.count("class Greek(") == 1 and scripts.count("class Latin(") == 1
+        assert "Ellas: TypeAlias = Greek" in scripts and "LATIN: TypeAlias = Latin" in scripts
+        renderer = _section(stub, "class Renderer")
+        assert "class _Cache(Protocol):" in renderer and "cache: Renderer._Cache" in renderer
+        assert "def save(self) -> Self: ..." in renderer or "def save(self) -> Renderer.Context: ..." in renderer

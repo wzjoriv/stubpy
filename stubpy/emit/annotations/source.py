@@ -29,6 +29,7 @@ from ..typetext import (
     bind_written_in,
     evaluated,
     harvested_source,
+    nested_qualified,
     reachable_chains,
     render_type,
     respelled,
@@ -291,6 +292,7 @@ def signature_text(kind: MemberKind, text: str | None, home: Any, ctx: StubConte
         runtime = MISSING
     if isinstance(runtime, str):
         text, runtime = text or runtime, MISSING
+    text = nested_qualified(text, ctx)
     if not isinstance(home, dict) or (not home and not ctx.module_namespace):
         home = None
     if runtime is MISSING:
