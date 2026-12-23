@@ -93,8 +93,11 @@ class Report:
     results : list of StubResult, optional
         One per module, in processing order.  Defaults to an empty list.
     written : list of pathlib.Path, optional
-        Stubs written to disk (always empty for ``check``).  Defaults to an
+        Stubs written to disk because they were new or changed (always empty for ``check``).  Defaults to an
         empty list.
+    unchanged : list of pathlib.Path, optional
+        Stubs already on disk with the same text, left untouched so their modification time stays (``generate``
+        only).  Defaults to an empty list.
     stale : list of pathlib.Path, optional
         Stubs on disk that differ from what would be generated, or are
         missing (``check`` only).  Defaults to an empty list.
@@ -131,6 +134,7 @@ class Report:
     """
     results: list[StubResult] = field(default_factory=list)
     written: list[Path] = field(default_factory=list)
+    unchanged: list[Path] = field(default_factory=list)
     stale: list[Path] = field(default_factory=list)
     excluded: list[tuple[Path, str]] = field(default_factory=list)
     action: str = "generate"
@@ -189,8 +193,9 @@ class Report:
             counts = f"{len(self.stale) - missing} stale, " + (f"{missing} missing, " if missing else "")
             line = f"Checked {n} {stubs_word(n)}: {counts}{n_failed} failed{counts_tail(self)}."
         else:
-            n = len(self.written)
-            line = f"Generated {n} {stubs_word(n)}, {n_failed} failed{counts_tail(self)}."
+            n = len(self.written) + len(self.unchanged)
+            same = f" ({len(self.unchanged)} unchanged)" if self.unchanged else ""
+            line = f"Generated {n} {stubs_word(n)}{same}, {n_failed} failed{counts_tail(self)}."
         line += _source_only(self.results)
         if self.pruned:
             verb = "orphan" if self.action == "check" else "removed"
