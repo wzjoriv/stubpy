@@ -79,5 +79,5 @@ def is_overload_line(line: str) -> bool:
     >>> is_overload_line("    @overload"), is_overload_line("@typing.overload"), is_overload_line("@overloaded")
     (True, True, False)
     """
-    text = line.strip()
+    text = line.partition("#")[0].strip()
     return text.startswith("@") and text[1:].rpartition(".")[2] == "overload"

@@ -109,4 +109,7 @@ def _variant_decorators(sym: FunctionSymbol, ctx: StubContext) -> list[str]:
         if kept is not None and decorator_base_name(kept) in FUNCTION_SOURCE_DECORATORS | {"overload"}:
             lines.append(overload if kept == "overload" else f"@{kept}")
     lines = lines if overload in lines else [overload, *lines]
+    ignore = sym.ast_info.decorator_type_ignore if sym.ast_info is not None else None
+    if ignore:
+        lines[0] += f"  {ignore}"  # type checkers report an overload on its first decorator line
     return [bind_written_name(line, ctx) for line in lines]

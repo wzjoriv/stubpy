@@ -107,6 +107,9 @@ class FunctionInfo:
     type_ignore : str or None
         The ``# type: ignore[...]`` comment on the ``def`` line, kept on the stub's ``def`` (pandas marks
         deliberate overrides this way).
+    decorator_type_ignore : str or None
+        The ``# type: ignore[...]`` comment on the first decorator line, where type checkers report a decorated or
+        overloaded ``def`` (``@overload  # type: ignore[override]``); kept on the stub's first decorator line.
     type_params : list of str
         PEP 695 parameters (``def f[T](...)``).
     docstring : str or None
@@ -158,6 +161,7 @@ class FunctionInfo:
     docstring: str | None = None
     branch: Branch = ()
     type_ignore: str | None = None
+    decorator_type_ignore: str | None = None
 
 
 @dataclass
