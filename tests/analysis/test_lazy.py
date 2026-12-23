@@ -81,3 +81,24 @@ class TestStaticLazyExports:
                 raise AttributeError(name)
         """)
         assert _imports(lazy) == {"parse": (".io.parser", "parse", "parse")}
+
+    def test_mapping_read_only_in_an_error_message_is_not_an_import_table(self):
+        lazy = _lazy("""
+            _MOVED = {"Ramp": "pkg.colors.Colormap"}
+            def __getattr__(name):
+                if name in _MOVED:
+                    raise AttributeError(f"{name} moved to {_MOVED[name]}", name=name)
+                raise AttributeError(name)
+        """)
+        assert lazy.imports == {} and lazy.names == set()
+
+    def test_mapping_value_reaches_import_through_a_local(self):
+        lazy = _lazy("""
+            _LAZY = {"Canvas": "pkg.core", "Pen": "pkg.tools"}
+            def __getattr__(name):
+                if name in _LAZY:
+                    target = _LAZY.get(name)
+                    return getattr(__import__(target, fromlist=[name]), name)
+                raise AttributeError(name)
+        """)
+        assert _imports(lazy) == {"Canvas": ("pkg.core", "Canvas", "Canvas"), "Pen": ("pkg.tools", "Pen", "Pen")}
