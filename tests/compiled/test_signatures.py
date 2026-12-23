@@ -43,6 +43,10 @@ class TestParseSignature:
         assert _render("dump(_Element element not None)") == "(element: _Element)"
         assert _render("f(x or None, None)") == "(x)"
 
+    def test_cython_c_type_before_an_annotated_name(self):
+        text = "__dataframe__(self, bool nan_as_null: bool = False, bool allow_copy: bool = True)"
+        assert _render(text) == "(self, nan_as_null: bool = False, allow_copy: bool = True)"
+
     def test_positional_only_marker(self):
         parsed = parse_signature("f(a, b, /, c)")
         assert parsed is not None

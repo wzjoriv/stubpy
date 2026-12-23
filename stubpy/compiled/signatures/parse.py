@@ -35,9 +35,13 @@ def _parse_param(raw: str) -> Param | str | None:
     elif raw.startswith("*"):
         kind, raw = VAR_POS, raw[1:]
     annotation = None
-    if ":" in raw and raw.partition(":")[0].strip().isidentifier():
-        name, _, ann = raw.partition(":")
+    head, colon, ann = raw.partition(":")
+    if colon and head.strip().isidentifier():
+        name = head
         annotation = normalize_type(ann)
+    elif colon and len(head.split()) > 1 and head.split()[-1].isidentifier():
+        name = head.split()[-1]  # Cython ``bool flag: bool``: the C type, then the name and its annotation
+        annotation = normalize_type(ann) or normalize_type(" ".join(head.split()[:-1]), c_style=True)
     else:
         tokens = raw.split()
         if len(tokens) > 1:
