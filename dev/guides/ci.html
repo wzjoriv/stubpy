@@ -433,8 +433,11 @@ and fails in CI usually means CI cannot import something; see <a class="referenc
 <section id="large-projects">
 <h2>Large projects<a class="headerlink" href="#large-projects" title="Link to this heading">¶</a></h2>
 <dl class="simple">
-<dt><a class="reference internal" href="../reference/cli.html#cli-cache"><span class="std std-ref">–cache</span></a></dt><dd><p>Reuses the stub of every module unchanged since the last run, from <code class="docutils literal notranslate"><span class="pre">.stubpy_cache/</span></code>. Cache
-that folder between CI runs; clear it after upgrading a dependency the stubs import.</p>
+<dt><a class="reference internal" href="../reference/cli.html#cli-cache"><span class="std std-ref">–cache</span></a></dt><dd><p>Reuses the stub of every module unchanged since the last run, from <code class="docutils literal notranslate"><span class="pre">.stubpy_cache/</span></code>. A
+module is stubbed again when it, or a module of the project it imports, changes; a run
+with no changes reads no source, so <code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">generate</span> <span class="pre">--cache</span></code> is quick enough for a git
+<code class="docutils literal notranslate"><span class="pre">post-merge</span></code> or <code class="docutils literal notranslate"><span class="pre">post-checkout</span></code> hook. Cache that folder between CI runs; clear it after
+upgrading a dependency the stubs import.</p>
 </dd>
 <dt><a class="reference internal" href="../reference/cli.html#cli-isolate-imports"><span class="std std-ref">–isolate-imports</span></a></dt><dd><p>Imports each module in a child process first, so one that hangs is stubbed from source
 instead of stopping the run. Slower; use it when a module hangs on import.</p>
