@@ -65,6 +65,29 @@ def sibling_bases(module: types.ModuleType) -> dict[str, list[str]]:
     return found
 
 
+def sibling_params(module: types.ModuleType) -> dict[str, dict[str, str]]:
+    """``{qualified name: {parameter: annotation}}`` for each function / method the stub declares once.
+
+    Parameters are keyed ``name``, ``*name`` or ``**name``; names the stub ``@overload``s are left out.
+    """
+    tree = _sibling_tree(module)
+    found: dict[str, dict[str, str]] = {}
+    seen: set[str] = set()
+    pending = [(node, "") for node in tree.body] if tree is not None else []
+    while pending:
+        node, prefix = pending.pop()
+        if isinstance(node, ast.ClassDef):
+            pending.extend((child, f"{prefix}{node.name}.") for child in node.body)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not _accessor(node):
+            qualified = prefix + node.name
+            if qualified in seen:
+                found.pop(qualified, None)
+                continue
+            seen.add(qualified)
+            found[qualified] = _param_annotations(node.args)
+    return found
+
+
 def sibling_imports(module: types.ModuleType) -> dict[str, str]:
     """``{bound name: import statement}`` for the imports in the stub beside *module*; empty without one."""
     tree = _sibling_tree(module)
@@ -76,13 +99,25 @@ def _collect(body: list[ast.stmt], prefix: str, found: dict[str, str]) -> None:
         if isinstance(node, ast.ClassDef):
             _collect(node.body, f"{prefix}{node.name}.", found)
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.returns is not None:
-            setter = any(isinstance(d, ast.Attribute) and d.attr in ("setter", "deleter") for d in node.decorator_list)
-            if not setter:
+            if not _accessor(node):
                 found.setdefault(prefix + node.name, ast.unparse(node.returns))
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             annotation = _unqualified(node.annotation)
             if annotation is not None:
                 found.setdefault(prefix + node.target.id, ast.unparse(annotation))
+
+
+def _accessor(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """Whether *node* is a ``@x.setter`` / ``@x.deleter``."""
+    return any(isinstance(d, ast.Attribute) and d.attr in ("setter", "deleter") for d in node.decorator_list)
+
+
+def _param_annotations(args: ast.arguments) -> dict[str, str]:
+    """``{name / *name / **name: annotation}`` for the annotated parameters of *args*."""
+    named = [("", a) for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)]
+    named += [("*", args.vararg)] if args.vararg else []
+    named += [("**", args.kwarg)] if args.kwarg else []
+    return {star + a.arg: ast.unparse(a.annotation) for star, a in named if a.annotation is not None}
 
 
 def _unqualified(node: ast.expr) -> ast.expr | None:

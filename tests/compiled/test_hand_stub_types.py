@@ -1,7 +1,7 @@
 """Types a binding does not state come from a hand-written ``.pyi`` beside the extension module, when there is one."""
 from __future__ import annotations
 
-from stubpy.compiled.introspect._hand_stub import sibling_annotations
+from stubpy.compiled.introspect._hand_stub import sibling_annotations, sibling_params
 
 from .fakes import FakeBuiltin, fake_module
 from .test_introspect import _render
@@ -48,7 +48,7 @@ def test_getset_and_member_types_come_from_the_stub(tmp_path):
 def test_missing_returns_come_from_the_stub(tmp_path):
     text, _ = _render(_module(tmp_path))
     assert "def area(points, /) -> float: ..." in text
-    assert "def grow(self, n) -> Holder: ..." in text
+    assert "def grow(self, n: int) -> Holder: ..." in text
     assert "def opaque(*args: Any, **kwargs: Any) -> list[int]: ..." in text
 
 
@@ -78,3 +78,59 @@ def test_bases_come_from_the_stub_when_it_declares_the_class(tmp_path):
     module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
     text, _ = _render(module)
     assert "class Shown(ValueError)" in text and "class Shown(_Hidden)" not in text
+
+
+PARAMS = '''\
+from typing import overload
+
+class Box:
+    def scale(self, factor: float, n: int = ...) -> None: ...
+
+def f(dtype: int) -> int: ...
+def g(x: Mystery) -> int: ...
+def m(n: int) -> int: ...
+@overload
+def h(x: int) -> int: ...
+@overload
+def h(x: str) -> str: ...
+def k(z: str) -> None: ...
+'''
+
+
+class Box:
+    scale = FakeBuiltin("scale", "scale(self, cnp.dtype factor, int n=2)")
+
+
+Box.__module__ = "fakeext"
+
+
+def _params_module(tmp_path):
+    (tmp_path / "fakeext.pyi").write_text(PARAMS, encoding="utf-8")
+    module = fake_module(
+        Box=Box, f=FakeBuiltin("f", "f(cnp.dtype dtype)"), g=FakeBuiltin("g", "g(int x)"), m=FakeBuiltin("m", "m(n) -> cnp.int64"),
+        h=FakeBuiltin("h", "h(double x)"), k=FakeBuiltin("k", "k(int a, b)"))
+    module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
+    return module
+
+
+def test_sibling_params_skip_overloads(tmp_path):
+    found = sibling_params(_params_module(tmp_path))
+    assert found["f"] == {"dtype": "int"} and found["Box.scale"] == {"factor": "float", "n": "int"}
+    assert "h" not in found
+
+
+def test_parameter_types_come_from_the_stub(tmp_path):
+    text, _ = _render(_params_module(tmp_path))
+    assert "def f(dtype: int) -> int: ..." in text and "def m(n: int) -> int: ..." in text and "cnp" not in text
+
+
+def test_method_parameter_types_come_from_the_stub_and_defaults_from_the_binding(tmp_path):
+    text, _ = _render(_params_module(tmp_path))
+    assert "def scale(self, factor: float, n: int = 2) -> None: ..." in text
+
+
+def test_binding_parameter_types_stay_when_the_stub_cannot_supply_one(tmp_path):
+    text, _ = _render(_params_module(tmp_path))
+    assert "def g(x: int) -> int: ..." in text
+    assert "def h(x: float)" in text
+    assert "def k(a: int, b) -> None: ..." in text

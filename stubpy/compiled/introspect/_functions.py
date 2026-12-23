@@ -48,12 +48,19 @@ class Scope:
     include_private: bool = False
     hand: dict[str, str] = field(default_factory=dict)
     hand_bases: dict[str, list[str]] = field(default_factory=dict)
+    hand_params: dict[str, dict[str, str]] = field(default_factory=dict)
     pyx: dict[str, tuple[Signature, str | None]] = field(default_factory=dict)
     variadic_generic: bool = False
 
     def hand_type(self, qualified: str) -> str | None:
         """The annotation a hand-written sibling stub gives *qualified*, when it maps without losing names."""
-        text = self.hand.get(qualified)
+        return self._hand_mapped(self.hand.get(qualified))
+
+    def hand_param(self, qualified: str, key: str) -> str | None:
+        """The sibling stub's annotation for parameter *key* (``name`` / ``*name`` / ``**name``) of *qualified*."""
+        return self._hand_mapped(self.hand_params.get(qualified, {}).get(key))
+
+    def _hand_mapped(self, text: str | None) -> str | None:
         mapped = self.mapper(text) if text else None
         return mapped if mapped and ("Any" not in mapped or "Any" in text) else None
 
@@ -122,6 +129,18 @@ def info_from_signature(name: str, sig: Signature, scope: Scope, *, receiver: st
         raw_return_annotation=ret,
         docstring=docstring,
     )
+
+
+def use_hand_params(info: FunctionInfo, label: str, scope: Scope, *, receiver: str | None = None) -> None:
+    """Annotate *info*'s parameters from the sibling stub where it types them; names, kinds and defaults stay."""
+    for p in info.raw_params[1 if receiver is not None else 0:]:
+        key = _key(p)
+        mapped = scope.hand_param(label, key)
+        if mapped:
+            p.annotation_str = mapped
+            p.inferred_type_str = None
+            info.raw_arg_annotations[key] = mapped
+            info.raw_arg_inferred_types.pop(p.name, None)
 
 
 def _key(p: RawParam) -> str:
@@ -209,8 +228,10 @@ def callable_infos(name: str, obj: Any, scope: Scope, *, owner: type | None = No
         info = info_from_signature(name, sig, scope, receiver=receiver, decorators=decos,
                                    docstring=variant_doc or None)
         info.is_overload = overloaded
-        if info.raw_return_annotation in (None, "Any") and not overloaded:
-            info.raw_return_annotation = scope.hand_type(label) or info.raw_return_annotation
+        if not overloaded:
+            use_hand_params(info, label, scope, receiver=receiver)
+            if label in scope.hand_params or info.raw_return_annotation in (None, "Any"):
+                info.raw_return_annotation = scope.hand_type(label) or info.raw_return_annotation
         if info.raw_return_annotation is None:
             info.raw_return_annotation = scope.mapper(doc_return_type(variant_doc or strip_signature_lines(name, getattr(obj, "__doc__", None))))
         if isinstance(hint_ret, str):
