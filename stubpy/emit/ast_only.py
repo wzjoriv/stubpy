@@ -344,8 +344,21 @@ def _stub_base(text: str, ctx: StubContext) -> str | None:
     functional = calls == [node] and _called_name(node) in _FUNCTIONAL_BASES
     if not calls or functional:
         return bind_written_name(text, ctx)
+    if _type_of_module(node, ctx):
+        Binder(ctx).record_import("types", "import types", overwrite=False)
+        return "types.ModuleType"
     Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
     return "Incomplete"
+
+
+def _type_of_module(node: ast.expr, ctx: StubContext) -> bool:
+    """True for ``type(mod)`` where the module binds *mod* with ``import mod`` (``type(importlib)``)."""
+    if not (isinstance(node, ast.Call) and _called_name(node) == "type" and len(node.args) == 1 and not node.keywords
+            and isinstance(node.args[0], ast.Name)):
+        return False
+    statement = (ctx.import_map or {}).get(node.args[0].id, "")
+    names = ctx.import_map or {}
+    return statement.startswith("import ") and "type" not in names and names.get("types", "import types") == "import types"
 
 
 def _called_name(call: ast.Call) -> str:
