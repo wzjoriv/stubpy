@@ -45,6 +45,8 @@ class RunCache:
         self._scanned: dict[str, list] = {}  # path -> [digest, imported names], kept across runs
         self._requested: dict[str, dict[str, list[str]]] = {}  # group key -> {path: requested names}, last run
         self._requested_now: dict[str, dict[str, list[str]]] = {}
+        self._homes_of: tuple[dict[str, Path], dict[Path, list[str]]] | None = None
+        self._deps_of: dict[Path, set[Path]] = {}
         with contextlib.suppress(OSError, ValueError):
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(data, dict) and data.get("salt") == self.salt and isinstance(data.get("stubs"), dict):
@@ -71,20 +73,19 @@ class RunCache:
 
     def key(self, source: Path, modules: dict[str, Path]) -> str:
         """The digest of *source* and every module of *modules* it imports, directly or not."""
-        names = {name for name, path in modules.items() if path == source}
+        homes = self._homes(modules)
+        names = homes.get(source, [])
         seen: set[Path] = {source}
         queue = [source]
         while queue:
             path = queue.pop()
-            package = next((n for n, p in modules.items() if p == path), "")
-            for name in self._local_imports(path, package, modules):
-                dep = modules[name]
+            for dep in self._deps(path, modules, homes):
                 if dep not in seen:
                     seen.add(dep)
                     queue.append(dep)
         h = hashlib.sha256(self.salt.encode())
-        for path in sorted(seen):
-            h.update(str(path).encode() + b"\0" + self._digest(path).encode())
+        for text, path in sorted((str(p), p) for p in seen):
+            h.update(text.encode() + b"\0" + self._digest(path).encode())
         h.update(",".join(sorted(names)).encode())
         return h.hexdigest()
 
@@ -123,6 +124,23 @@ class RunCache:
             except OSError:
                 self._digests[path] = ""
         return self._digests[path]
+
+    def _homes(self, modules: dict[str, Path]) -> dict[Path, list[str]]:
+        """*modules* inverted, path to its module names in order; built once per *modules* (one per run)."""
+        if self._homes_of is None or self._homes_of[0] is not modules:
+            homes: dict[Path, list[str]] = {}
+            for name, path in modules.items():
+                homes.setdefault(path, []).append(name)
+            self._homes_of = (modules, homes)
+            self._deps_of = {}
+        return self._homes_of[1]
+
+    def _deps(self, path: Path, modules: dict[str, Path], homes: dict[Path, list[str]]) -> set[Path]:
+        """The module files the source at *path* imports, memoized for the run."""
+        if path not in self._deps_of:
+            package = (homes.get(path) or [""])[0]
+            self._deps_of[path] = {modules[n] for n in self._local_imports(path, package, modules)}
+        return self._deps_of[path]
 
     def _local_imports(self, path: Path, module: str, modules: dict[str, Path]) -> set[str]:
         """The names in *modules* that the source at *path* (module *module*) imports."""
