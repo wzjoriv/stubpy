@@ -35,7 +35,7 @@ from stubpy.config.options import VersionBranches
 from stubpy.core._constants import IGNORED_MESSAGE, IMPORT_FAILED_PREFIX
 from stubpy.emit import reexport_lines
 from stubpy.resolve import introspection_cache
-from stubpy.resolve.static import SourceIndex
+from stubpy.resolve.static import SourceIndex, dotted_name
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -199,7 +199,9 @@ def _render(path: Path, ctx: StubContext) -> str:
         lazy = lazy_reexports(parsed.lazy if parsed is not None else None, module, ast_symbols, ctx)
 
     body = emit_body(module, module_name, ctx)
-    exports = reexport_lines(ast_symbols, ctx, is_package=path.name == "__init__.py") if ast_symbols else []
+    is_package = path.name == "__init__.py"
+    exports = reexport_lines(ast_symbols, ctx, is_package=is_package,
+                             package=dotted_name(path.resolve()) if is_package else None) if ast_symbols else []
     exports += [line for line in lazy if line not in exports]
     branch_bound &= _branch_imported(body)
     def header_for(text: str) -> str:
