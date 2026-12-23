@@ -1538,3 +1538,10 @@ def test_module_hooks_bound_to_values_are_written_as_defs(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "hooks.pyi")
         assert "def __dir__() -> list[str]: ..." in stub and "def __getattr__(name: str) -> Any: ..." in stub
+
+
+def test_module_hooks_name_builtins_the_module_shadows(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "listing.pyi")
+        assert "def __getattr__(name: builtins.str) -> Any: ..." in stub
+        assert "def __dir__() -> builtins.list[builtins.str]: ..." in stub
