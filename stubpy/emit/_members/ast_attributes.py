@@ -41,6 +41,20 @@ def _base_names(ci: ClassInfo) -> set[str]:
     return {b.split("[")[0].rpartition(".")[2] for b in ci.bases}
 
 
+def with_type_ignores(lines: list[str], ci: ClassInfo | None) -> list[str]:
+    """*lines* with the source's ``# type: ignore[...]`` kept on each annotated attribute's line."""
+    ignores = {a.name: a.type_ignore for a in ci.attributes if a.type_ignore} if ci is not None else {}
+    if not ignores:
+        return lines
+    out = []
+    for line in lines:
+        name = line.strip().partition(":")[0]
+        if name in ignores and "# type:" not in line and line.strip().startswith(f"{name}:"):
+            line = f"{line}  {ignores.pop(name)}"
+        out.append(line)
+    return out
+
+
 def source_enum(ci: ClassInfo | None, ctx: StubContext) -> bool:
     """True when the source makes *ci* an enum for type checkers, whatever the runtime class is."""
     if ci is None:

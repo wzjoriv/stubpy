@@ -14,7 +14,13 @@ from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
 from ._members.ast_attributes import attribute_lines as ast_attribute_lines
-from ._members.ast_attributes import disabled_hash_line, disables_hash, enum_member_source_lines, source_enum
+from ._members.ast_attributes import (
+    disabled_hash_line,
+    disables_hash,
+    enum_member_source_lines,
+    source_enum,
+    with_type_ignores,
+)
 from ._members.attrs import attrs_init_lines as static_attrs_init
 from ._members.bases import base_names, unnameable_ancestors
 from ._members.class_attrs import enum_member_lines, live_attribute_lines, mixin_enum_new, typed_attrs_fields
@@ -278,6 +284,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
         extra_fields, extra_methods = _declared_only(cls, info, fields | skip | set(own_annotations), ctx)
         field_lines.extend(extra_fields)
         method_stubs.extend(extra_methods)
+    field_lines = with_type_ignores(field_lines, info)
     lines.extend(field_lines)
     if field_lines and method_stubs:
         lines.append("")

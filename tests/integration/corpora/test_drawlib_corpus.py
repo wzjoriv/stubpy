@@ -1525,3 +1525,10 @@ def test_enum_for_type_checkers_only_writes_members_as_values(corpus, source_onl
         passive = _section(stub, "class Passive")
         assert passive.startswith("class Passive(FastFlag):")
         assert "OFF = 0" in passive and "SQL = 2" in passive and "OFF:" not in passive
+
+
+def test_a_type_ignore_on_an_annotated_class_attribute_is_kept(corpus, source_only):
+    for _, root in (corpus, source_only):
+        section = _section(_stub(root, "queries.pyi"), "class DynamicImpl")
+        assert "query_class: type[Appender]  # type: ignore[assignment]" in section
+        assert "extra: Any\n" in section

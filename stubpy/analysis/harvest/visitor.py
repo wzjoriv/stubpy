@@ -96,7 +96,8 @@ class ASTHarvester(ast.NodeVisitor):
         self._shadowed = _builtins_rebound(tree)
         for child in ast.iter_child_nodes(tree):
             self.visit(child)
-        _note_type_ignores(self._source.splitlines(), self.result.functions, self.result.classes)
+        _note_type_ignores(self._source.splitlines(), self.result.functions, self.result.classes,
+                           self.result.variables)
         return self.result
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
@@ -526,15 +527,17 @@ def _literal_item(node: ast.expr) -> int | tuple[int | None, int | None, int | N
 _TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[[^\]]*\])?")
 
 
-def _note_type_ignores(lines: list[str], functions: list[FunctionInfo], classes: list[ClassInfo]) -> None:
-    """Record each ``def`` line's ``# type: ignore[...]`` comment, in nested classes too (the AST drops comments)."""
-    for info in functions:
+def _note_type_ignores(lines: list[str], functions: list[FunctionInfo], classes: list[ClassInfo],
+                       variables: list[VariableInfo]) -> None:
+    """Record the ``# type: ignore[...]`` comment on each ``def`` line and annotated assignment, in nested classes
+    too (the AST drops comments)."""
+    for info in [*functions, *(v for v in variables if v.annotation_str is not None)]:
         line = lines[info.lineno - 1] if 0 < info.lineno <= len(lines) else ""
         found = _TYPE_IGNORE.search(line)
         if found:
             info.type_ignore = found.group(0)
     for cls in classes:
-        _note_type_ignores(lines, cls.methods, cls.classes)
+        _note_type_ignores(lines, cls.methods, cls.classes, cls.attributes)
 
 
 _CONSTRUCTORS = frozenset({"bool", "int", "float", "complex", "str", "bytes", "bytearray", "frozenset",
