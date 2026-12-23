@@ -45,11 +45,13 @@ Keys are the field names of :class:`~stubpy.Config`; dashes are accepted
 (``include-private``). Relative ``targets`` and ``output_dir`` resolve against the folder that
 holds the file, not the working directory. Booleans must be real booleans (``true``), not
 strings, and a single string is accepted where a list is expected (``targets = "src/mypkg"``).
-An unknown key is an error with the closest valid name:
+An unknown key is an error with the closest valid name, and a key that was renamed is an
+error that names its replacement:
 
 .. code-block:: text
 
    stubpy.toml: Unknown stubpy option 'incldue_private'; did you mean 'include_private'?
+   stubpy.toml: 'inherit_types' was renamed to 'types_from_base' in 1.28.0
 
 On Python 3.10 without ``tomli`` a small built-in parser reads the subset stubpy needs
 (sections, strings, booleans, numbers, string arrays, comments).
