@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import functools
 
 _UNION_NAMES: frozenset[str] = frozenset({"Union", "Optional"})
 
@@ -80,6 +81,7 @@ class _Unquote(ast.NodeTransformer):
             return node
 
 
+@functools.lru_cache(maxsize=4096)
 def restyle(text: str, modern: bool) -> str:
     """Rewrite the unions in annotation *text* to the modern (``|``) or legacy (``Union``) spelling.
 

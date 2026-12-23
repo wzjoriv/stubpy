@@ -22,6 +22,8 @@ def reachable_chains(text: str, namespace: dict[str, Any] | None, ctx: StubConte
     (``import pkg.sub``), and another package's private name, which no stub promises, is refused. Without
     *namespace* (no-import mode) the modules are the run's harvested sources.
     """
+    if "." not in text:
+        return text  # no dotted name to respell
     try:
         tree = ast.parse(text, mode="eval")
     except SyntaxError:

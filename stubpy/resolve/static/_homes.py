@@ -75,8 +75,25 @@ def public_home(index: SourceIndex, defining: SourceModule, name: str, here: str
     >>> public_home(SourceIndex(), SourceModule(Path("m.py"), "m", ast_harvest("class A: ...")), "A", "n")
     'm'
     """
+    ancestors, others = _candidates(index, defining, name)
+    found = next((m for m in ancestors if m != here and not here.startswith(m + ".")), None)
+    if found is not None:
+        return found
+    if not _private(defining.name):
+        return defining.name
+    return next((m for m in others if m != here), defining.name)
+
+
+def _candidates(index: SourceIndex, defining: SourceModule, name: str) -> tuple[list[str], list[str]]:
+    """The public ancestor packages of *defining* re-exporting *name*, shortest first, and the public modules of the
+    run re-exporting it, nearest to *defining* first; cached on *index* until it harvests more modules."""
+    key = (defining.path, name, len(index._by_path))
+    cached = index.homes.get(key)
+    if cached is not None:
+        return cached
+
     def reexports(module: SourceModule | None) -> bool:
-        return (module is not None and module.name not in (here, defining.name) and not _private(module.name)
+        return (module is not None and module.name != defining.name and not _private(module.name)
                 and _exports(module, name) and origin(index, module, name) is defining)
 
     folder, ancestors = defining.path.parent, []
@@ -85,12 +102,10 @@ def public_home(index: SourceIndex, defining: SourceModule, name: str, here: str
     while vfs.is_file(folder / "__init__.py"):
         ancestors.insert(0, index.module_at(folder / "__init__.py"))
         folder = folder.parent
-    found = next((m.name for m in ancestors if reexports(m) and not here.startswith(m.name + ".")), None)
-    if found is not None:
-        return found
-    if not _private(defining.name):
-        return defining.name
     parts = defining.name.split(".")
     shared = lambda m: len(list(itertools.takewhile(lambda p: p[0] == p[1], zip(m.split("."), parts, strict=False))))  # noqa: E731
-    others = [m for m in index.modules() if m.name.split(".")[0] == parts[0] and reexports(m)]
-    return min(others, key=lambda m: (-shared(m.name), len(m.name), m.name)).name if others else defining.name
+    others = [] if not _private(defining.name) else sorted(
+        (m.name for m in index.modules() if m.name.split(".")[0] == parts[0] and reexports(m)),
+        key=lambda m: (-shared(m), len(m), m))
+    found = index.homes[key] = ([m.name for m in ancestors if reexports(m)], others)
+    return found
