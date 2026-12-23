@@ -15,7 +15,8 @@ from typing import Any
 
 from stubpy._constants import MODULE_DUNDER_TYPES
 from stubpy.analysis.exports import harvest_file, public_home, runtime_all
-from stubpy.analysis.harvest import TypeVarInfo
+from stubpy.analysis.harvest import TypeVarInfo, VariableInfo
+from stubpy.analysis.origins import origin_of
 from stubpy.analysis.symbols import (
     AliasSymbol,
     ClassSymbol,
@@ -103,6 +104,16 @@ def _imports_back(home: str, home_file: str, name: str, module_name: str) -> boo
     return False
 
 
+def _claimed_elsewhere(cls: type, module_name: str) -> bool:
+    """True for a class this extension defines under another module's name (``set_module``: pandas' ``Period``
+    claims ``pandas``): the claimed home only re-exports it, by an import chain that leads back here."""
+    home, name = cls.__module__, cls.__name__
+    module = sys.modules.get(home) if isinstance(home, str) else None
+    if module is None or home == module_name or vars(module).get(name) is not cls:
+        return False
+    return origin_of(home, name) == (module_name, name)
+
+
 def _bound_here(obj: Any, module_name: str) -> bool:
     """True for a method bound to an instance of this module's class (``beta = _rand.beta`` in numpy)."""
     owner = getattr(obj, "__self__", None)
@@ -186,7 +197,8 @@ def build_compiled_table(
     local_classes = {
         obj: key for key, obj in namespace.items()
         if isinstance(obj, type) and obj.__name__ == key
-        and (_defined_here(obj, name) or _named_after_parent(obj, name) or _unhomed(obj))
+        and (_defined_here(obj, name) or _named_after_parent(obj, name) or _unhomed(obj)
+             or _claimed_elsewhere(obj, name))
     }
     mapper = TypeMapper(name, set(namespace), sibling_imports(module), namespace, set(local_classes.values()))
     scope = Scope(name, mapper, diagnostics if diagnostics is not None else DiagnosticCollector(),
@@ -211,7 +223,10 @@ def build_compiled_table(
                     info = TypeVarInfo(name=key, lineno=lineno, kind="TypeAlias", source_str=alias)
                     _add(table, AliasSymbol(key, lineno, ast_info=info, live_obj=obj), visible)
                 elif isinstance(obj, type):
-                    if obj in local_classes:
+                    if local_classes.get(obj, key) != key:  # BDay = BusinessDay
+                        info = VariableInfo(name=key, lineno=lineno, value_repr=local_classes[obj])
+                        _add(table, VariableSymbol(key, lineno, ast_info=info), visible)
+                    elif obj in local_classes:
                         _add(table, ClassSymbol(key, lineno, ast_info=class_info(obj, scope, lineno)), visible)
                 elif is_compiled_callable(obj) or callable(obj) and _defined_here(obj, name) or _bound_here(obj, name):
                     if _defined_here(obj, name) or _bound_here(obj, name):

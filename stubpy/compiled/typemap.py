@@ -155,6 +155,8 @@ class TypeMapper(ast.NodeTransformer):
         known = self.known_imports.get(parts[0])
         if known is not None:
             self.imports.setdefault(parts[0], _module_import(parts[0], known))
+            if known == f"from {'.'.join(parts[:-1])} import {parts[-1]}" and parts[0] == parts[-1]:
+                return ast.Name(id=parts[0], ctx=ast.Load())  # datetime.datetime under from datetime import datetime
             return node
         own = self.module_name.split(".")
         if parts[:len(own)] == own and len(parts) > len(own):

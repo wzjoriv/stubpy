@@ -11,7 +11,7 @@ import types as _builtin_types
 from typing import Any
 
 from stubpy.analysis.harvest.models import FromCall
-from stubpy.analysis.symbols.models import FunctionSymbol, OverloadGroup, VariableSymbol
+from stubpy.analysis.symbols.models import ClassSymbol, FunctionSymbol, OverloadGroup, VariableSymbol
 from stubpy.emit.typetext import (
     MISSING,
     TYPEVARS,
@@ -100,7 +100,7 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
             )
         elif listed and (kind := _runtime_type(sym)) is not None:
             type_str = accept(render_type(MemberType(MemberKind.VARIABLE, runtime=kind), ctx, incomplete=True), ctx)
-        elif (target := _rebound_function(sym, ctx)) is not None:
+        elif (target := _rebound_name(sym, ctx)) is not None:
             return f"{sym.name} = {bind_written_name(target, ctx)}"
         elif (target := _module_class(sym, ctx)) is not None:
             bind_written_names(["TypeAlias"], ctx)
@@ -174,7 +174,7 @@ def omitted_variable(sym: object, ctx: StubContext) -> bool:
     if isinstance(sym.live_value, functools.partial) or _parameterized(sym.live_value) or (
             sym.live_value is None and value and (partial_annotation(value) is not None or _dotted(value))):
         return False
-    return _rebound_function(sym, ctx) is None and _module_class(sym, ctx) is None
+    return _rebound_name(sym, ctx) is None and _module_class(sym, ctx) is None
 
 
 def _runtime_type(sym: VariableSymbol) -> type | None:
@@ -341,13 +341,13 @@ def _applied(annotation: str | None) -> str | None:
     return ast.unparse(parts[1]) if len(parts) == 2 else None
 
 
-def _rebound_function(sym: VariableSymbol, ctx: StubContext) -> str | None:
-    """The module function a bare ``name = func`` assignment re-binds, or ``None``."""
+def _rebound_name(sym: VariableSymbol, ctx: StubContext) -> str | None:
+    """The module function or class a bare ``name = func`` assignment re-binds, or ``None``."""
     value = sym.ast_info.value_repr if sym.ast_info is not None else None
     if not value or not value.isidentifier() or ctx.symbol_table is None:
         return None
     found = ctx.symbol_table.get(value, hidden=True)
-    return value if isinstance(found, (FunctionSymbol, OverloadGroup)) else None
+    return value if isinstance(found, (FunctionSymbol, OverloadGroup, ClassSymbol)) else None
 
 
 def _module_class(sym: VariableSymbol, ctx: StubContext) -> str | None:

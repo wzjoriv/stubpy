@@ -57,6 +57,12 @@ def test_a_class_the_module_imported_from_its_package_is_imported_relatively():
         del sys.modules["pkg.shapes"]
 
 
+def test_a_class_its_hand_stub_imports_by_its_own_name_is_bare():
+    mapper = TypeMapper("pkg._ext", known_imports={"datetime": "from datetime import datetime"})
+    assert mapper("datetime.datetime") == "datetime"
+    assert mapper.imports == {"datetime": "from datetime import datetime"}
+
+
 def test_builtins_prefix_dropped(mapper):
     assert mapper("builtins.int") == "int"
 
