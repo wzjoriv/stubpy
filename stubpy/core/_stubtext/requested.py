@@ -61,8 +61,42 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
                 found.setdefault(there, set()).add(name)
             elif names := listed & {v.name for v in symbols.variables}:
                 found.setdefault(there, set()).update(names)  # re-exported by the star, listed in __all__
+    _through_stars(found, wanted, index)
     index.requested = found
     return found
+
+
+def _through_stars(found: dict[Path, set[str]], wanted: set[Path], index: SourceIndex) -> None:
+    """Pass each name requested of a module that binds it only by a star import on to the sibling the star reads
+    (``io/__init__.py``: ``from .io import *``, where ``io.py`` imports ``PartitionsFiltered``), transitively: a
+    stub re-exports an imported name only when asked, and a star carries only what the stub exports."""
+    pending = list(found.items())
+    while pending:
+        path, names = pending.pop()
+        module, symbols = index.module_at(path), index.harvested(path)
+        if module is None or symbols is None:
+            continue
+        missing = names - _bound(symbols)
+        for imp in symbols.imports if missing else ():
+            if imp.name != "*" or imp.module is None:
+                continue
+            there = index.import_path(module, imp.module)
+            star = index.harvested(there) if there in wanted and there != path else None
+            if star is None:
+                continue
+            listed = star.all_exports
+            carried = {n for n in missing if (n in listed if listed is not None else not n.startswith("_"))}
+            new = carried - found.get(there, set())
+            if new:
+                found.setdefault(there, set()).update(new)
+                pending.append((there, new))
+
+
+def _bound(symbols: ASTSymbols) -> set[str]:
+    """The names *symbols*' module binds itself: definitions and non-star imports."""
+    bound = {c.name for c in symbols.classes} | {f.name for f in symbols.functions}
+    bound |= {v.name for v in [*symbols.variables, *symbols.typevar_decls]}
+    return bound | {(imp.asname or imp.name).partition(".")[0] for imp in symbols.imports if imp.name != "*"}
 
 
 def _hand_stub(path: Path) -> SourceModule | None:
