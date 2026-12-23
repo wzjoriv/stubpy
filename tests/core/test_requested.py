@@ -44,6 +44,18 @@ def test_private_names_reached_as_module_attributes_are_requested(tmp_path):
     assert found == {(pkg / "base.py").resolve(): {"_Base", "_Other"}, ext.resolve(): {"_State"}}
 
 
+
+def test_public_variables_reached_as_module_attributes_are_requested(tmp_path):
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "base.py").write_text("__all__ = ['Base']\nclass Base: ...\nAlias = Base\nlimit: int = 3\n")
+    (pkg / "front.py").write_text(
+        "from . import base\n\nclass A(base.Alias):\n    n: base.limit\n    def f(self) -> base.Base: ...\n"
+    )
+    found = requested_names([pkg / "front.py", pkg / "base.py"], SourceIndex())
+    assert found == {(pkg / "base.py").resolve(): {"Alias", "limit"}}
+
 def test_private_names_a_hand_stub_beside_an_extension_imports_are_requested(tmp_path):
     pkg = tmp_path / "pkg"
     pkg.mkdir()
