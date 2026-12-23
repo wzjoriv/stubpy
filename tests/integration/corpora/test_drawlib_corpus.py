@@ -1565,3 +1565,10 @@ def test_docstring_types_follow_the_section_layout(imports, tmp_path):
     assert "def outline(opts=None, size=None)" in stub
     assert "def trace(points: list[tuple[float, float]], scale: float)" in stub
     assert "def hatch(spacing: list[float])" in stub
+
+
+@pytest.mark.parametrize("mode", ["all", "none"])
+def test_a_name_left_out_of_all_stays_when_a_sibling_reaches_it_through_the_module(corpus, source_only, mode):
+    root = (corpus if mode == "all" else source_only)[1]
+    assert "Visited: TypeAlias = Visitable" in _stub(root, "visits.pyi")
+    assert "class Walk(visits.Visited):" in _stub(root, "visit_users.pyi")
