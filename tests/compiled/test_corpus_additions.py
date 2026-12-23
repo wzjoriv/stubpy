@@ -57,7 +57,7 @@ def stubs(tmp_path_factory) -> Path:
 
 def _def(text: str, name: str) -> str:
     start = text.index(f"def {name}(")
-    return text[start:text.index(": ...", start)]
+    return text[start:min(i for i in (text.find(": ...", start), text.find(":\n", start)) if i != -1)]  # a body or a docstring
 
 
 def _levels(stubs: Path, name: str) -> str:
