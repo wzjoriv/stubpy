@@ -52,6 +52,7 @@ class SourceIndex:
     resolver: Any = None
     parsed: dict[Path, Any] = field(default_factory=dict)
     requested: dict[Path, set[str]] = field(default_factory=dict)
+    homes: dict[tuple[Path, str, int], tuple[list[str], list[str]]] = field(default_factory=dict, repr=False)
     _resolved: dict[Path, Path] = field(default_factory=dict, init=False, repr=False)
     _files: dict[tuple[Path, str], Path | None] = field(default_factory=dict, init=False, repr=False)
 
