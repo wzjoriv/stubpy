@@ -32,8 +32,10 @@ def sibling_annotations(module: types.ModuleType) -> dict[str, str]:
     """
     tree = _sibling_tree(module)
     found: dict[str, str] = {}
+    returns: dict[str, set[str]] = {}
     if tree is not None:
-        _collect(tree.body, "", found)
+        _collect(tree.body, "", found, returns)
+    found.update({name: texts.pop() for name, texts in returns.items() if len(texts) == 1 and name not in found})
     return found
 
 
@@ -94,13 +96,14 @@ def sibling_imports(module: types.ModuleType) -> dict[str, str]:
     return scan_import_statements(tree) if tree is not None else {}
 
 
-def _collect(body: list[ast.stmt], prefix: str, found: dict[str, str]) -> None:
+def _collect(body: list[ast.stmt], prefix: str, found: dict[str, str], returns: dict[str, set[str]]) -> None:
+    """Fill *found* with attribute types and *returns* with each function's return texts (overloads give several)."""
     for node in body:
         if isinstance(node, ast.ClassDef):
-            _collect(node.body, f"{prefix}{node.name}.", found)
+            _collect(node.body, f"{prefix}{node.name}.", found, returns)
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.returns is not None:
             if not _accessor(node):
-                found.setdefault(prefix + node.name, ast.unparse(node.returns))
+                returns.setdefault(prefix + node.name, set()).add(ast.unparse(node.returns))
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             annotation = _unqualified(node.annotation)
             if annotation is not None:

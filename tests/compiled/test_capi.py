@@ -401,7 +401,7 @@ def test_final_in_a_bundled_stub_is_not_a_return_type(tmp_path):
     from stubpy.compiled.introspect._hand_stub import _collect
 
     found: dict[str, str] = {}
-    _collect(_ast.parse("det: Final[np.ufunc]\nn: Final\nk: ClassVar[int]\n").body, "", found)
+    _collect(_ast.parse("det: Final[np.ufunc]\nn: Final\nk: ClassVar[int]\n").body, "", found, {})
     assert found == {"det": "np.ufunc", "k": "int"}
 
 

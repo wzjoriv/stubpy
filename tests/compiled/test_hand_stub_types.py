@@ -132,5 +132,5 @@ def test_method_parameter_types_come_from_the_stub_and_defaults_from_the_binding
 def test_binding_parameter_types_stay_when_the_stub_cannot_supply_one(tmp_path):
     text, _ = _render(_params_module(tmp_path))
     assert "def g(x: int) -> int: ..." in text
-    assert "def h(x: float)" in text
+    assert "def h(x: float)" in text and "def h(x: float) -> int" not in text  # overloads disagree: no return taken
     assert "def k(a: int, b) -> None: ..." in text
