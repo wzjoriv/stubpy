@@ -270,7 +270,7 @@ def _declared_only(cls: type, info: ClassInfo, taken: set[str], ctx: StubContext
     """Members the class source declares that do not exist at run time (``if TYPE_CHECKING:`` in the class body):
     annotations and assignments as field lines, nested classes and methods as stubs, written as source-only mode
     writes them."""
-    runtime = set(vars(cls))
+    runtime = set(vars(cls)) - _built_descriptors(cls, info, ctx)
     names = {a.name for a in info.attributes if a.name not in runtime and a.name not in taken}
     declared = dataclasses.replace(info, attributes=[a for a in info.attributes if a.name in names])
     fields = ast_attribute_lines(declared, ctx, "    ") if names else []
@@ -287,6 +287,13 @@ def _declared_only(cls: type, info: ClassInfo, taken: set[str], ctx: StubContext
         seen.add(m.name)
         methods.append("\n".join(line for variant in group for line in emit_method_from_ast(variant, ctx)))
     return fields, methods
+
+
+def _built_descriptors(cls: type, info: ClassInfo, ctx: StubContext) -> set[str]:
+    """Decorated methods an in-place build turned into descriptors (Cython's getset for ``@property``); written from source."""
+    if not ctx.from_build:
+        return set()
+    return {m.name for m in info.methods if m.decorators and not callable(cls.__dict__.get(m.name))}
 
 
 def _is_property(cls: type, name: str) -> bool:

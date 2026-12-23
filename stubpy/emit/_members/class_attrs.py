@@ -37,7 +37,8 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
     Instance values are kept when the body assigned them or when the class gained them at runtime
     (``setattr`` in a decorator or after the class).
 
-    A dataclass's ``__hash__ = None`` is only kept when the source wrote it.
+    A dataclass's ``__hash__ = None`` is only kept when the source wrote it. In an in-place build
+    (``ctx.from_build``) only names the body binds are kept, and a decorated method is the build's, not a replacement.
     """
     lines: list[str] = []
     assigned = {a.name for a in info.attributes if a.annotation_str is None} if info is not None else set()
@@ -48,7 +49,7 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
             if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
                 lines.append(f"    __hash__: {bind_written_name('ClassVar', ctx)}[None]  # type: ignore[assignment]")
             continue
-        if name in own_annotations or name in skip:
+        if name in own_annotations or name in skip or (ctx.from_build and info is not None and name not in written):
             continue
         if is_dunder(name):
             if name not in assigned or not declared_dunder(name):  # only one the body writes (``__array_priority__ = 1000``)
@@ -61,7 +62,8 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
             lines.append(f"    {name}: {type(value).__name__}")
         elif (name in assigned or (info is not None and name not in written)) and _is_instance_value(value):
             lines.append(f"    {name}: {annotation_to_str(nameable_class(type(value)), ctx)}")
-        elif name in decorated and replaced_by_instance(value) and "<" not in type(value).__qualname__:
+        elif name in decorated and not ctx.from_build and replaced_by_instance(value) \
+                and "<" not in type(value).__qualname__:
             preset = preset_method_lines(cls, value, decorated[name], ctx)
             lines.extend(preset if preset is not None else [f"    {name}: {_replacement_type(cls, value, ctx)}"])
     return lines

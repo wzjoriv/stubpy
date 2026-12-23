@@ -268,6 +268,7 @@ def _load(path: Path, ctx: StubContext) -> tuple[_builtin_types.ModuleType | Non
             "install what it needs, or skip imports with --no-import (imports = \"none\")",
         )
         return None, module_name
+    ctx.from_build = loaded.from_build
     return _probed(loaded.module, path, ctx), loaded.name
 
 

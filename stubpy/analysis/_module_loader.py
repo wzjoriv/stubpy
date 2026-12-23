@@ -41,6 +41,9 @@ class LoadedModule(NamedTuple):
     replaced_by : types.ModuleType or None
         The compiled module the source put in its own ``sys.modules`` entry on import
         (``sys.modules[__name__] = plr`` in polars' ``_plr``): what importers actually get.
+    from_build : bool
+        ``module`` is the in-place build of the source, which did not run a second time;
+        its classes carry members the build added.
 
     Examples
     --------
@@ -53,6 +56,7 @@ class LoadedModule(NamedTuple):
     path: Path
     name: str
     replaced_by: types.ModuleType | None = None
+    from_build: bool = False
 
 
 def _compiled_from(module_file: Path, source: Path) -> bool:
@@ -249,7 +253,8 @@ class ModuleLoader:
                 loaded = LoadedModule(module, path, target.name)
             elif isinstance(module, types.ModuleType) and module_file and not extension \
                     and _compiled_from(Path(module_file), path):
-                loaded = LoadedModule(_source_twin(path, target.name) or module, path, target.name)
+                twin = _source_twin(path, target.name)
+                loaded = LoadedModule(twin or module, path, target.name, from_build=twin is None)
             elif extension:
                 raise ModuleLoadError(
                     f"Importing {target.name!r} gives {module_file or 'a module without a file'}, not {path}",
