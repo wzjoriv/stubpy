@@ -134,3 +134,20 @@ def test_binding_parameter_types_stay_when_the_stub_cannot_supply_one(tmp_path):
     assert "def g(x: int) -> int: ..." in text
     assert "def h(x: float)" in text and "def h(x: float) -> int" not in text  # overloads disagree: no return taken
     assert "def k(a: int, b) -> None: ..." in text
+
+
+class Clock:
+    combine = FakeBuiltin("combine", "combine(self, other)")
+
+
+Clock.__module__ = "fakeext"
+
+
+def test_a_type_ignore_on_a_stub_def_is_kept(tmp_path):
+    (tmp_path / "fakeext.pyi").write_text(
+        "class Clock:\n    def combine(  # type: ignore[override]\n        self, other: int\n    ) -> int: ...\n",
+        encoding="utf-8")
+    module = fake_module(Clock=Clock)
+    module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
+    text, _ = _render(module)
+    assert "def combine(self, other: int) -> int: ...  # type: ignore[override]" in text

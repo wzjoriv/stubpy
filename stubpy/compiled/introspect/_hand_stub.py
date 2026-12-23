@@ -4,6 +4,7 @@ Annotations from a hand-written ``.pyi`` next to an extension module, used where
 from __future__ import annotations
 
 import ast
+import re
 import types
 from pathlib import Path
 
@@ -12,16 +13,24 @@ from stubpy.analysis.extension_files import module_stem
 from stubpy.analysis.imports import scan_import_statements
 
 
-def _sibling_tree(module: types.ModuleType) -> ast.Module | None:
-    """The parsed ``.pyi`` beside *module*'s file, or ``None``."""
+def _sibling_text(module: types.ModuleType) -> str | None:
+    """The text of the ``.pyi`` beside *module*'s file, or ``None``."""
     origin = getattr(module, "__file__", None)
     if not origin:
         return None
-    path = Path(origin)
-    stub = path.with_name(module_stem(path) + ".pyi")
+    stub = Path(origin).with_name(module_stem(Path(origin)) + ".pyi")
     try:
-        return ast.parse(vfs.read_source(stub)) if vfs.is_file(stub) else None
-    except (OSError, SyntaxError, ValueError):
+        return vfs.read_source(stub) if vfs.is_file(stub) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _sibling_tree(module: types.ModuleType) -> ast.Module | None:
+    """The parsed ``.pyi`` beside *module*'s file, or ``None``."""
+    text = _sibling_text(module)
+    try:
+        return ast.parse(text) if text is not None else None
+    except (SyntaxError, ValueError):
         return None
 
 
@@ -87,6 +96,27 @@ def sibling_params(module: types.ModuleType) -> dict[str, dict[str, str]]:
                 continue
             seen.add(qualified)
             found[qualified] = _param_annotations(node.args)
+    return found
+
+
+_TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[[^\]]*\])?")
+
+
+def sibling_ignores(module: types.ModuleType) -> dict[str, str]:
+    """``{qualified name: "# type: ignore[...]"}`` for each ``def`` the stub beside *module* marks on its first line."""
+    tree = _sibling_tree(module)
+    if tree is None:
+        return {}
+    lines = (_sibling_text(module) or "").splitlines()
+    found: dict[str, str] = {}
+    pending = [(node, "") for node in tree.body]
+    while pending:
+        node, prefix = pending.pop()
+        if isinstance(node, ast.ClassDef):
+            pending.extend((child, f"{prefix}{node.name}.") for child in node.body)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and 0 < node.lineno <= len(lines):
+            if (ignore := _TYPE_IGNORE.search(lines[node.lineno - 1])) is not None:
+                found.setdefault(prefix + node.name, ignore.group(0))
     return found
 
 
