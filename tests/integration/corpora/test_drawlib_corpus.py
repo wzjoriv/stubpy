@@ -606,6 +606,7 @@ def test_hostile_runtime_patterns_from_the_battle_rounds(corpus, source_only):
     assert "SPAN: int" in stub and "SPAN: int" in _stub(source_only[1], "runtime.pyi")
     assert "native: _NativeLibrary" in stub
     assert "class _NativeLibrary(types.ModuleType): ..." in stub  # its base is named, not inlined per interpreter
+    assert "class _NativeLibrary(types.ModuleType): ..." in _stub(source_only[1], "runtime.pyi")
 
 
 def test_star_reexports_survive_every_way_of_building_all(corpus, source_only):
