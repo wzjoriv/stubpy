@@ -5,6 +5,7 @@ an import, so the Binder spells those as ``builtins.X`` or ``_module.X`` there.
 from __future__ import annotations
 
 import io
+import re
 import tokenize
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -75,6 +76,19 @@ def nested_qualified(text: str | None, ctx: StubContext) -> str | None:
             previous = tok.string
     for start, end, name in reversed(swaps):
         text = text[:start] + scope[1][name] + text[end:]
+    return text
+
+
+def nested_bare(text: str, ctx: StubContext) -> str:
+    """*text* with the dotted names :func:`nested_qualified` wrote spelled bare again, for an annotation in the class
+    body itself: there the bare name is the nested class, while mypy may not resolve the class's own name yet
+    (``comparator_factory: type[Comparator]`` above ``class Comparator``)."""
+    scope = NESTED.get()
+    if not text or scope is None or scope[0] is not ctx:
+        return text
+    for name, dotted in scope[1].items():
+        if dotted in text:
+            text = re.sub(rf"(?<![\w.]){re.escape(dotted)}(?![\w])", name, text)
     return text
 
 

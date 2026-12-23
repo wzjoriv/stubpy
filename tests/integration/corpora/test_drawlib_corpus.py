@@ -1554,7 +1554,7 @@ def test_nested_class_aliases_private_nested_types_and_nested_self(corpus, sourc
         assert scripts.count("class Greek(") == 1 and scripts.count("class Latin(") == 1
         assert "Ellas: TypeAlias = Greek" in scripts and "LATIN: TypeAlias = Latin" in scripts
         renderer = _section(stub, "class Renderer")
-        assert "class _Cache(Protocol):" in renderer and "cache: Renderer._Cache" in renderer
+        assert "class _Cache(Protocol):" in renderer and "    cache: _Cache\n" in renderer
         assert "def save(self) -> Self: ..." in renderer or "def save(self) -> Renderer.Context: ..." in renderer
 
 
@@ -1580,3 +1580,10 @@ def test_a_receiver_keeps_its_name_when_a_parameter_is_called_self(corpus, sourc
     assert "def __call__(s, self: Any, /) -> _T_co: ..." in stub
     assert "def __call__(s, self: Any, value: int, /) -> None: ..." in stub
     assert "def reset(self, x: int) -> None: ..." in stub
+
+
+def test_class_level_annotations_name_their_own_nested_classes_bare(corpus, source_only):
+    for _, root in (corpus, source_only):
+        composer = _section(_stub(root, "scripts.pyi"), "class Composer")
+        assert "    part_factory: type[Part[_P]]\n" in composer
+        assert "def __init__(self, part_factory: type[Composer.Part[_P]] | None = None) -> None: ..." in composer
