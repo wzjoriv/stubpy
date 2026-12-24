@@ -1883,6 +1883,16 @@ def test_a_decorator_that_keeps_the_parameters_gives_the_return_type(corpus, sou
         assert "def stroke(self) -> float: ..." in stub
 
 
+def test_a_namedtuple_body_keeps_its_descriptors_and_overloads(corpus, source_only):
+    """Imported, a NamedTuple was written by its own generator: fields and one signature per method, so a class-level
+    descriptor (``middle = _Middle()``) vanished and ``@overload`` variants collapsed into the implementation."""
+    for _, root in (corpus, source_only):
+        stub = _section(_stub(root, "extent.pyi"), "class _Corners(")
+        assert "    middle: float\n" in stub and stub.count("@overload") == 2, stub
+        assert "def shifted(self, by: tuple[float, float]) -> _Corners: ..." in stub
+        assert "def shifted(self, by: Any)" not in stub and "_make" not in stub
+
+
 def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined(corpus):
     """``Base.__module__`` is ``drawlib.cyc``, which star-imports ``kinds``, the module using it (numpy's
     ``generic``: ``from .. import generic`` in numerictypes led back to itself, so ``np.generic`` was a module to

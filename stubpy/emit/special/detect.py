@@ -32,7 +32,12 @@ def is_namedtuple(cls: type) -> bool:
     class whose stub keeps its bases."""
     if not (isinstance(cls, type) and issubclass(cls, tuple) and hasattr(cls, "_fields") and hasattr(cls, "_asdict")):
         return False
-    return _builds_fields(cls) or any(_builds_fields(b) and not _named(b) for b in cls.__bases__)
+    return _builds_fields(cls) or any(inline_namedtuple_base(b) for b in cls.__bases__)
+
+
+def inline_namedtuple_base(base: type) -> bool:
+    """True for a namedtuple class no module names, a base made inline by a ``namedtuple(...)`` call."""
+    return _builds_fields(base) and not _named(base)
 
 
 def _builds_fields(cls: type) -> bool:
