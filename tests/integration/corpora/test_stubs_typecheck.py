@@ -34,6 +34,8 @@ KNOWN = {
     ("misc", "drawlib/transform.pyi"): _INPLACE,
     ("misc", "drawlib/runtime.pyi"): "the proxy's read-only __class__ overrides a settable one; the source's ignore is on "
                                      "the def line, mypy reports the decorator line",
+    ("assignment", "drawlib/engines/__init__.pyi"): "source-only keeps both star imports of a runtime-flag branch, as "
+                                                    "mypy reads the source; import mode keeps the one that ran",
     ("override", "rasterlib/raster/rasterizer.pyi"): "the subclass widens the compiled base's fill(rule) from int to str, as in the source",
 }
 
