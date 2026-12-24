@@ -150,6 +150,7 @@ class ASTHarvester(ast.NodeVisitor):
         if not names:
             return
         r = self.result
+        r.deleted_classes += [c for c in r.classes if c.name in names and not c.branch]
         r.classes = [c for c in r.classes if c.name not in names]
         r.functions = [f for f in r.functions if f.name not in names]
         r.variables = [v for v in r.variables if v.name not in names]

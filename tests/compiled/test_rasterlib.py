@@ -103,7 +103,7 @@ def test_no_extension_falls_back_to_generic_arguments(stubs):
     for name in ("_scanline", "_pattern", "_filters", "_composite", "_codec"):
         assert "*args: Any" not in _read(stubs, f"{name}.pyi"), name
     text = _read(stubs, "_geometry.pyi")
-    for header in ("class Shape:", "class Polyline(", "def unit_square("):
+    for header in ("class Shape:", "class Polyline(", "class _Handle:", "def unit_square("):
         text = text.replace(_block(text, header), "")
     assert "*args: Any" not in text
 
@@ -345,6 +345,7 @@ def test_module_that_installs_a_compiled_module_in_its_place_is_stubbed_as_that_
     shim = (stubs / "geometry_shim.pyi").read_text(encoding="utf-8")
     native = (stubs / "_geometry.pyi").read_text(encoding="utf-8")
     assert "class Point" in shim and "def distance(" in shim and "import sys" not in shim
+    native = native.replace(_block(native, "class _Handle:") + "\n", "")  # kept only where handles.py imports it
     assert shim.split("class Point")[1] == native.split("class Point")[1]
 
 
@@ -377,3 +378,10 @@ def test_pyx_hook_methods_with_only_a_docstring_or_raise_are_left_untyped(stubs)
 def test_builtin_classes_bound_under_other_names_are_aliases(stubs):
     assert "\nerror = OSError\n" in _read(stubs, "_geometry.pyi")  # PyModule_AddObjectRef(m, "error", PyExc_OSError)
     assert "\nCodecIOError = OSError\n" in _read(stubs, "_codec.pyi")  # CodecIOError = IOError in the .pyx
+
+
+def test_alias_of_a_class_whose_tp_name_leaves_out_the_package(stubs):
+    """``GeometryHandle = _geo._Handle``, ``tp_name`` ``"_geometry._Handle"`` (numba's ``MemInfo``): the stub
+    imported from ``_geometry``, which nothing imports, and ``_geometry.pyi`` left the private class out."""
+    assert "from ._geometry import _Handle\n" in _read(stubs, "handles.pyi")
+    assert "class _Handle:" in _read(stubs, "_geometry.pyi")

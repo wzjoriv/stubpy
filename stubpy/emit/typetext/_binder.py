@@ -19,7 +19,7 @@ from stubpy._constants import (
     TYPING_BACKPORTS,
     TYPING_CANDIDATES,
 )
-from stubpy.analysis.exports import public_home
+from stubpy.analysis.exports import loaded_module, public_home
 from stubpy.analysis.origins import relative_module
 from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
@@ -248,7 +248,7 @@ class Binder:
             return Binding(name) if name is not None else None
         if not isinstance(qualname, str) or not isinstance(module, str) or "<" in qualname:
             return None
-        own = getattr(obj, "__module__", None)
+        own = loaded_module(getattr(obj, "__module__", None), qualname, obj)
         if module != own and isinstance(own, str) and not _home_exports(module, qualname.split(".")[0], ctx):
             module = own  # the public module binds it at run time, but its stub does not re-export it
         from ._rules import Known, walk
