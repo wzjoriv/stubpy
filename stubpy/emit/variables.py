@@ -10,10 +10,10 @@ import inspect
 import re
 import sys
 import types as _builtin_types
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from stubpy._constants import MODULE_HOOK_SIGNATURES
-from stubpy.analysis.harvest.models import FromCall
+from stubpy.analysis.harvest.models import FromCall, ImportInfo
 from stubpy.analysis.symbols.models import ClassSymbol, FunctionSymbol, OverloadGroup, VariableSymbol
 from stubpy.emit.typetext import (
     MISSING,
@@ -31,6 +31,9 @@ from ._presets.assignments import called_value_lines
 from .annotations.source import signature_text
 from .partials import generate_partial_stub, generate_static_partial_stub, partial_annotation
 from .typetext import MemberKind, MemberType, SourceText, accept, evaluated, render_type
+
+if TYPE_CHECKING:
+    from stubpy.resolve.static import SourceIndex, SourceModule
 
 _TYPEVAR_KINDS = frozenset({"TypeVar", "ParamSpec", "TypeVarTuple"})
 
@@ -373,7 +376,8 @@ def _applied(annotation: str | None) -> str | None:
 def _rebound_name(sym: VariableSymbol, ctx: StubContext) -> str | None:
     """The module function or class a bare ``name = func`` assignment re-binds, or ``None``.
 
-    A builtin class or function the module does not rebind counts too (``ArrowIOError = IOError``).
+    A builtin class or function the module does not rebind counts too (``ArrowIOError = IOError``), and so does a
+    module, class or function the module imports (``sql_dml = _sql_dml`` under ``TYPE_CHECKING``).
     """
     value = sym.ast_info.value_repr if sym.ast_info is not None else None
     if not value or not value.isidentifier() or ctx.symbol_table is None:
@@ -381,13 +385,41 @@ def _rebound_name(sym: VariableSymbol, ctx: StubContext) -> str | None:
     found = ctx.symbol_table.get(value, hidden=True)
     if isinstance(found, (FunctionSymbol, OverloadGroup, ClassSymbol)):
         return value
+    module = ctx.source_module
+    imported = next((i for i in reversed(module.symbols.imports) if i.local == value), None) if module else None
+    if imported is not None:
+        return value if found is None and _names_a_definition(imported, ctx) else None
     builtin = getattr(builtins, value, None)
     if found is not None or not isinstance(builtin, (type, _builtin_types.BuiltinFunctionType)):
         return None
-    if ctx.module_namespace is not None and ctx.module_namespace.get(value, builtin) is not builtin:
-        return None
-    module = ctx.source_module
-    return None if module is not None and any(i.local == value for i in module.symbols.imports) else value
+    return value if ctx.module_namespace is None or ctx.module_namespace.get(value, builtin) is builtin else None
+
+
+_DEFINITIONS = (type, _builtin_types.ModuleType, _builtin_types.FunctionType, _builtin_types.BuiltinFunctionType)
+
+
+def _names_a_definition(imported: ImportInfo, ctx: StubContext) -> bool:
+    """Whether the name *imported* binds is a module, class or function (judged at run time when it was bound)."""
+    missing = object()
+    live = (ctx.module_namespace or {}).get(imported.local, missing)
+    if live is not missing:
+        return isinstance(live, _DEFINITIONS)
+    index, here = ctx.source_index, ctx.source_module
+    return imported.module is None or index is not None and here is not None and _imports_a_module(imported, here, index)
+
+
+def _imports_a_module(imported: ImportInfo, here: SourceModule, index: SourceIndex, depth: int = 4) -> bool:
+    """Whether ``from m import name`` binds a module: ``m.name`` has a file, or ``m`` itself imports it as one."""
+    if imported.module is None:
+        return True
+    target = imported.module + imported.name if imported.module.endswith(".") else f"{imported.module}.{imported.name}"
+    if index.import_path(here, target) is not None:
+        return True
+    owner = index.import_from(here, imported.module)
+    if owner is None or depth == 0:
+        return False
+    found = next((i for i in reversed(owner.symbols.imports) if i.local == imported.name), None)
+    return found is not None and _imports_a_module(found, owner, index, depth - 1)
 
 
 def _module_class(sym: VariableSymbol, ctx: StubContext) -> str | None:
