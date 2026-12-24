@@ -1670,3 +1670,9 @@ def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_
         assert "    from types import CapsuleType as CapsuleType\n" in stub  # another module imports it
         users = _stub(root, "branch_users.pyi")  # not types.CapsuleType: that exists only from 3.13
         assert "from .branch_exports import CapsuleType, deprecated" in users
+
+
+def test_a_declared_variable_reassigned_per_platform_is_declared_once(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "platform_handles.pyi")
+        assert stub.count("loader:") == 1 and "\nloader: Any\n" in stub and "sys.platform" not in stub
