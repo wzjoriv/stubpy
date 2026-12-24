@@ -1789,3 +1789,15 @@ def test_an_annotated_all_limits_the_stub(corpus, source_only):
         stub = _stub(root, "listed.pyi")
         assert '__all__ = ["blend", "Swatch"]' in stub
         assert "class Swatch" in stub and "def blend(" in stub and "helper_not_listed" not in stub
+
+
+def test_classes_a_module_binds_only_at_run_time(corpus):
+    """numpy's numerictypes fills ``globals()`` with its scalar types: their stub was missing, so ``from
+    .numerictypes import bool_`` failed in every importer, and ``generic = allTypes["generic"]`` was an
+    ``Incomplete`` the new classes could not inherit from."""
+    stub = _stub(corpus[1], "runtime_kinds.pyi")
+    assert "from collections import Counter as Counter, OrderedDict as ordered" in stub
+    assert "from fractions import Fraction as ratio" in stub
+    assert "class Scalar:\n    size: int\n\n    def scaled(self, k: int) -> int: ..." in stub
+    assert "scalar: TypeAlias = Scalar" in stub and "class Tally(Counter): ..." in stub
+    assert "Incomplete" not in stub

@@ -16,12 +16,13 @@ from stubpy._constants import (
     UNINFORMATIVE_VALUE_TYPES,
 )
 from stubpy.analysis._constants import HIDDEN_MODULE_DUNDERS
-from stubpy.analysis.exports import star_bound_names
+from stubpy.analysis.exports import bound_elsewhere, runtime_home, star_bound_names
 from stubpy.analysis.harvest.models import (
     ASTSymbols,
     ClassInfo,
     FromCall,
     FunctionInfo,
+    TypeVarInfo,
     VariableInfo,
     on_taken_path,
 )
@@ -172,9 +173,14 @@ def build_symbol_table(
         variables_by_name.setdefault((vi.name, vi.branch), []).append(vi)
     declared = {vi.name for vi in ast_symbols.variables if not vi.branch and vi.annotation_str} | {
         name for name, branch in defined if not branch}
+    live_all = getattr(module, "__all__", None) if module is not None else None
+    listed = set(all_exports or ()) | ({n for n in live_all if isinstance(n, str)}
+                                       if isinstance(live_all, (list, tuple)) else set())
     for (name, branch), infos in variables_by_name.items():
         if (name, branch) in defined:
             continue
+        if not branch and name in listed and _imported_class(module, name, infos, module_name):
+            continue  # ``generic = allTypes["generic"]``: written as the import of the class (emit.reexports)
         if branch and name in declared and not any(vi.annotation_str for vi in infos):
             continue  # ``windll: Any = None`` or ``class Math_unary`` rebound under a branch: the declaration stands
         made = _made_function(_live_module(branch), name, module_name, infos)
@@ -189,10 +195,8 @@ def build_symbol_table(
         defined.add((name, branch))
         _place(sym, branch)
 
-    live_all = getattr(module, "__all__", None) if module is not None else None
-    listed = set(all_exports or ()) | ({n for n in live_all if isinstance(n, str)}
-                                       if isinstance(live_all, (list, tuple)) else set())
     if module is not None and listed:  # names __all__ lists that exist only at run time (globals().update, C code)
+        aliases: dict[str, type] = {}
         for name in sorted(listed - {n for n, _ in defined} - imported - star_bound_names(module, ast_symbols)):
             if table.get(name, hidden=True) is not None:
                 continue
@@ -200,13 +204,37 @@ def build_symbol_table(
             if isinstance(value, type) and value.__module__ == module_name and value.__name__ == name:
                 table.add(ClassSymbol(name=name, lineno=10**9, live_type=value, ast_info=None))  # numpy.dtypes (C)
                 continue
+            if isinstance(value, type) and not bound_elsewhere(value, module_name, vars(module)):
+                if value.__name__ == name:  # no other stub can define it (numpy's scalar types in numerictypes)
+                    table.add(ClassSymbol(name=name, lineno=10**9, live_type=value, ast_info=None))
+                else:
+                    aliases[name] = value  # ``byte = int8``, once int8 is defined
+                continue
             skipped = (type, _builtin_types.ModuleType)  # classes, functions: re-exported; modules: submodules
             if value is None or isinstance(value, skipped) or callable(value) or name.startswith("__"):
                 continue  # classes and functions are re-exported from their home module (see emit.reexports)
             vi = VariableInfo(name=name, lineno=10**9)
             table.add(_variable_symbol(module, vi, diagnostics, module_name, imported, class_names, enum_names))
+        for name, value in aliases.items():
+            target = table.get(value.__name__, hidden=True)
+            if isinstance(target, ClassSymbol) and target.live_type is value:
+                decl = TypeVarInfo(name=name, lineno=10**9, kind="TypeAlias", source_str=value.__name__)
+                table.add(AliasSymbol(name=name, lineno=10**9, ast_info=decl, live_obj=value))
 
     return table
+
+
+def _imported_class(module: _builtin_types.ModuleType | None, name: str, infos: list[VariableInfo],
+                    module_name: str) -> bool:
+    """True for an unannotated ``name = <expression>`` whose value is a class another module binds as *name*,
+    so the stub imports it from there instead of writing an ``Incomplete`` variable a class body cannot inherit.
+    A plain name or attribute value (``Alias = mod.Cls``) is left to the alias rules."""
+    value = _live(module, name)
+    if not isinstance(value, type) or value.__name__ != name or any(i.annotation_str for i in infos):
+        return False
+    if not all(i.value_repr and ("[" in i.value_repr or "(" in i.value_repr) for i in infos):
+        return False
+    return runtime_home(value, name, module_name, vars(module)) is not None
 
 
 def _made_function(module: _builtin_types.ModuleType | None, name: str, module_name: str,

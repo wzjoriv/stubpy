@@ -8,6 +8,7 @@ import importlib.util
 import itertools
 import sys
 import types as _builtin_types
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from typing import Any
 from . import vfs
 from .harvest import ASTSymbols, ast_harvest
 from .loading import installed_file
+from .origins import origin_of
 
 
 @lru_cache(maxsize=256)
@@ -387,3 +389,44 @@ def _reexporters(module: str, name: str, obj: Any) -> list[str]:
              if getattr(sys.modules.get(m), name, None) is obj]
     shared = lambda m: len(list(itertools.takewhile(lambda p: p[0] == p[1], zip(m.split("."), parts, strict=False))))  # noqa: E731
     return sorted(found, key=lambda m: (-shared(m), len(m)))
+
+
+def feeds_back(home: str, name: str, here: str) -> bool:
+    """True when *home* gets *name* from module *here*: its imports lead here, or it is a package above *here*
+    whose source does not define the name (a package re-exports its submodules)."""
+    found = origin_of(home, name)
+    if found is not None and found[0] == here:
+        return True
+    if not here.startswith(home + "."):
+        return False
+    file = getattr(sys.modules.get(home), "__file__", None)
+    symbols = harvest_file(Path(file)) if isinstance(file, str) and file.endswith(".py") else None
+    if symbols is None:
+        return True
+    return name not in {d.name for group in (symbols.classes, symbols.functions, symbols.variables) for d in group}
+
+
+def runtime_home(obj: Any, name: str, here: str, namespace: dict[str, Any] | None = None,
+                 accept: Callable[[str, str], bool] | None = None) -> tuple[str, str] | None:
+    """``(module, attribute)`` a stub of *here* can import *obj* (bound here as *name*) from, else ``None``.
+
+    The candidates are the object's ``__module__`` and the modules *namespace* holds, under *name* or the object's
+    own ``__name__`` (``ordered = OrderedDict``); one that gets the name from *here* is skipped (:func:`feeds_back`).
+    """
+    own = getattr(obj, "__module__", None)
+    homes = [own] if isinstance(own, str) else []
+    homes += [m.__name__ for m in (namespace or {}).values() if isinstance(m, _builtin_types.ModuleType)]
+    attrs = [a for a in dict.fromkeys([name, getattr(obj, "__name__", name)]) if isinstance(a, str)]
+    return next(((h, a) for h in dict.fromkeys(homes) for a in attrs
+                 if h != here and getattr(sys.modules.get(h), a, None) is obj and not feeds_back(h, a, here)
+                 and (accept is None or accept(h, a))), None)
+
+
+def bound_elsewhere(cls: type, here: str, namespace: dict[str, Any] | None = None) -> bool:
+    """True unless *here* is the only static source of class *cls*: no other module binds it without getting it
+    from *here* (numpy's scalar types: ``numerictypes`` fills ``globals()`` with classes whose ``__module__`` is
+    ``numpy``, which imports them back from it). A class whose ``__module__`` is not loaded counts as bound there."""
+    home = getattr(cls, "__module__", None)
+    if not isinstance(home, str) or home == here or home not in sys.modules:
+        return True
+    return runtime_home(cls, cls.__name__, here, namespace) is not None
