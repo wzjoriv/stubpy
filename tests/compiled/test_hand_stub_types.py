@@ -203,3 +203,19 @@ def test_classes_only_the_stub_declares_keep_their_decorators(tmp_path):
     module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
     text, _ = _render(module)
     assert "@type_check_only\nclass _State(TypedDict):\n    seed: int\n" in text and text.count("type_check_only") == 2
+
+
+def test_a_hand_signature_naming_a_param_spec_imports_nothing_for_it(tmp_path):
+    """numba's ``_dispatcher.pyi``: ``*args: _ParamsT.args`` is the stub's own ParamSpec, not a module ``_ParamsT``."""
+    (tmp_path / "fakeext.pyi").write_text(
+        "from collections.abc import Callable\nfrom typing import Generic, ParamSpec, TypeVar\n\n"
+        '_P = ParamSpec("_P")\n_R = TypeVar("_R")\n_F = TypeVar("_F")\n\n'
+        "class Holder(Generic[_F]):\n"
+        "    def run(self: Holder[Callable[_P, _R]], *args: _P.args, **kwargs: _P.kwargs) -> _R: ...\n",
+        encoding="utf-8")
+    holder = type("Holder", (), {"__module__": "fakeext", "run": FakeBuiltin("run", "No signature here.")})
+    module = fake_module(Holder=holder)
+    module.__file__ = str(tmp_path / "fakeext.cp311-win_amd64.pyd")
+    text, _ = _render(module)
+    assert "*args: _P.args, **kwargs: _P.kwargs" in text
+    assert "import _P" not in text and '_P = ParamSpec("_P")' in text
