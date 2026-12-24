@@ -1847,3 +1847,11 @@ def test_an_annotation_written_as_a_call_is_not_kept(corpus, source_only):
         stub = _stub(root, "call_hints.pyi")
         assert "def clip(value: Incomplete, scale: float = 1.0) -> float: ..." in stub, stub
         assert "def scaled(value: Annotated[float, Range(0, 1)]) -> float: ..." in stub
+
+
+def test_inferred_types_name_the_builtin_a_star_import_rebinds(corpus):
+    """``from drawlib.rebound import *`` binds ``bool`` to that module's class (numpy's numeric): ``subok=True``
+    was typed ``bool``, which pyright then read as that class (``Literal[True]`` not assignable)."""
+    stub = _stub(corpus[1], "rebound_user.pyi")
+    assert "def zeros_like(shape, subok: builtins.bool = True, order: str = \"K\"): ..." in stub, stub
+    assert "level: builtins.bool" in stub

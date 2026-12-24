@@ -198,7 +198,8 @@ def star_names(
 
     With *live*, the imported module's runtime ``__all__`` is used (the
     module is looked up in ``sys.modules`` relative to *package*);
-    otherwise its source is read.
+    otherwise its source is read, and a name the source never binds (numpy's numerictypes fills ``globals()``)
+    is left out unless the target star-imports in turn.
 
     Parameters
     ----------
@@ -232,7 +233,13 @@ def star_names(
         if names is not None:
             return names
     target = module_file(path, module_ref)
-    return static_all(target) if target is not None else None
+    names = static_all(target) if target is not None else None
+    symbols = harvest_file(target) if names is not None and target is not None else None
+    if symbols is None or any(imp.name == "*" for imp in symbols.imports):
+        return names
+    bound = {d.name for d in [*symbols.classes, *symbols.functions, *symbols.variables, *symbols.typevar_decls]}
+    bound |= {imp.local for imp in symbols.imports}
+    return [n for n in names if n in bound]  # one ``__all__`` lists but only the run time binds is not there
 
 
 def star_public_names(module_ref: str, package: str | None) -> list[str] | None:

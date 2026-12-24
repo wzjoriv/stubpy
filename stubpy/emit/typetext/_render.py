@@ -156,7 +156,7 @@ def _steps(member: MemberType, ctx: StubContext, order: Sequence[Step], alias_on
             else:
                 found = _aliased(text, ctx, require_alias=not bound)
         if found is not None:
-            found = qualify_shadowed(modern_type_text(found, ctx), ctx, module=step != "runtime")
+            found = qualify_shadowed(modern_type_text(found, ctx), ctx, module=step != "runtime", own=step == "fallback")
         if found is not None and found.text:
             return found
         empty = empty or found
