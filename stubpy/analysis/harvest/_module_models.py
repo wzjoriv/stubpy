@@ -97,6 +97,17 @@ class VariableInfo:
     call: FromCall | None = None
     type_ignore: str | None = None
 
+    @property
+    def declares_only(self) -> bool:
+        """True for a bare annotation, ``name: T`` with no value (``if TYPE_CHECKING: filter: _Settable``).
+
+        Examples
+        --------
+        >>> VariableInfo("x", 1, "int").declares_only, VariableInfo("x", 1, "int", "0").declares_only
+        (True, False)
+        """
+        return self.annotation_str is not None and self.value_repr is None
+
 
 @dataclass(frozen=True)
 class FromCall:

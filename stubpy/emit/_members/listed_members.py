@@ -45,8 +45,10 @@ def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubC
         names = [n for n in names if n in written] + ([] if ctx.from_build else sorted(n for n in names if n not in written))
     if info is not None:
         assigned = {a.name for a in info.attributes} - source_names
-        names = [n for n in names if n not in assigned or descriptor_function(cls, n) is not None
-                 or isinstance(cls.__dict__.get(n), _METHOD_VALUES)]  # center = property(...), __call__ = apply
+        declared = {a.name for a in info.attributes if a.declares_only}
+        names = [n for n in names if n not in declared and (  # ``if TYPE_CHECKING: filter: _Settable``
+            n not in assigned or descriptor_function(cls, n) is not None
+            or isinstance(cls.__dict__.get(n), _METHOD_VALUES))]  # center = property(...), __call__ = apply
     if is_dc:
         names = [
             n for n in names
