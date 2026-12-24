@@ -8,7 +8,7 @@ import io
 import re
 import tokenize
 
-from .astutil import iter_statements
+from .astutil import catches_import_error, findable, iter_statements
 
 
 def scan_import_statements(source: str | ast.Module) -> dict[str, str]:
@@ -42,6 +42,7 @@ def scan_import_statements(source: str | ast.Module) -> dict[str, str]:
             return {}
 
     imports: dict[str, str] = {}
+    superseded = _superseded_fallbacks(tree)
     for node in iter_statements(tree):
         if isinstance(node, ast.ImportFrom):
             module_str = "." * node.level + (node.module or "")
@@ -50,12 +51,16 @@ def scan_import_statements(source: str | ast.Module) -> dict[str, str]:
                 continue
             for alias in node.names:
                 local = alias.asname or alias.name
+                if local in superseded.get(id(node), ()):
+                    continue
                 stmt = f"from {module_str} import {alias.name}"
                 if alias.asname:
                     stmt += f" as {alias.asname}"
                 imports[local] = stmt
         elif isinstance(node, ast.Import):
             for alias in node.names:
+                if (alias.asname or alias.name).split(".")[0] in superseded.get(id(node), ()):
+                    continue
                 if alias.asname:
                     imports[alias.asname] = f"import {alias.name} as {alias.asname}"
                     continue
@@ -67,6 +72,27 @@ def scan_import_statements(source: str | ast.Module) -> dict[str, str]:
                 imports.setdefault(local, f"import {module}" if module == local else f"import {module} as {local}")
 
     return imports
+
+
+def _superseded_fallbacks(tree: ast.Module) -> dict[int, set[str]]:
+    """``{id(import node): names}`` an ``except ImportError`` fallback imports that its ``try`` already imports from
+    a package that can be found: the ``try`` import is what runs, as the harvest keeps it (kombu's
+    ``from functools import cached_property`` over ``from cached_property import ...``)."""
+    found: dict[int, set[str]] = {}
+    for node in iter_statements(tree):
+        if not isinstance(node, (ast.Try, getattr(ast, "TryStar", ast.Try))):
+            continue
+        imported = {
+            (a.asname or a.name).split(".")[0]
+            for stmt in node.body if isinstance(stmt, (ast.Import, ast.ImportFrom)) and findable(stmt)
+            for a in stmt.names
+        }
+        for handler in node.handlers if imported else ():
+            if catches_import_error(handler):
+                for stmt in handler.body:
+                    if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+                        found[id(stmt)] = imported
+    return found
 
 
 def add_module_import(imports: dict[str, str], module: str) -> None:
