@@ -43,6 +43,7 @@ from .special.detect import (
     is_dataclass,
     is_enum,
     is_namedtuple,
+    is_protocol,
     is_type_check_only,
     is_typeddict,
 )
@@ -271,7 +272,8 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
                 field_lines.append(disabled_hash_line(ctx))
                 continue
             value = next((a.value_repr for a in info.attributes if a.name == attr_name), None) if info else None
-            field_lines.append(f"    {attr_name}: {text}{bare_final_default(text, value)}")
+            default = bare_final_default(text, value) or (" = ..." if value is not None and is_protocol(cls) else "")
+            field_lines.append(f"    {attr_name}: {text}{default}")  # a protocol member with a value is implemented
     if is_attrs(cls):
         field_lines.extend(typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx, info=info), info, ctx))
     presets: dict[str, list[str]] = {}

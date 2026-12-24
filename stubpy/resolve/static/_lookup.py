@@ -136,6 +136,9 @@ class Resolver:
         var = next((v for v in reversed(symbols.variables) if v.name == name), None)
         if var is not None and var.value_repr:
             return self.expression(module, var.value_repr, None, _depth + 1)
+        alias = next((t for t in reversed(symbols.typevar_decls) if t.name == name and t.kind == "TypeAlias"), None)
+        if alias is not None and alias.source_str:  # Alias = Class, harvested as a type alias
+            return self.expression(module, alias.source_str, None, _depth + 1)
         for imp in symbols.imports:
             if imp.name == "*" and imp.module:
                 star = self.index.import_from(module, imp.module)
