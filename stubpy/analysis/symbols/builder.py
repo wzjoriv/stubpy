@@ -28,6 +28,7 @@ from stubpy.analysis.harvest.models import (
 )
 from stubpy.analysis.hints import is_ignored
 from stubpy.analysis.replaced import replaced_by_instance
+from stubpy.analysis.typeexpr import constructed_generic
 from stubpy.state.diagnostics import DiagnosticCollector, Stage
 
 from .models import AliasSymbol, ClassSymbol, FunctionSymbol, OverloadGroup, VariableSymbol
@@ -381,13 +382,17 @@ def _live_type_name(value: Any, module: _builtin_types.ModuleType | None, module
 
 
 def _instance_of_local_class(value_repr: str | None, local_classes: set[str], local_enums: set[str]) -> str | None:
-    """Return ``Cls`` for a right-hand side ``Cls(...)`` of a local class or ``Cls.MEMBER`` of a local enum."""
+    """Return ``Cls`` for a right-hand side ``Cls(...)`` of a local class (``Cls[int]`` for ``Cls[int](...)``) or
+    ``Cls.MEMBER`` of a local enum."""
     try:
         node = ast.parse(value_repr or "", mode="eval").body
     except SyntaxError:
         return None
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in local_classes:
         return node.func.id
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Subscript) and isinstance(node.func.value, ast.Name) \
+            and node.func.value.id in local_classes:
+        return constructed_generic(value_repr, node.func.value.id)
     if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in local_enums:
         return node.value.id
     return None
@@ -408,6 +413,7 @@ def _variable_symbol(
     if vi.annotation_str is None:
         if live_value is not None:
             inferred = _live_type_name(live_value, module, module_name, imported or set())
+            inferred = constructed_generic(vi.value_repr, inferred or "") or inferred
         if inferred is None and vi.inferred_type_str and vi.inferred_type_str != "None":
             inferred = vi.inferred_type_str
         if inferred is None and live_value is None:

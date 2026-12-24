@@ -12,7 +12,8 @@ from stubpy._constants import CLASS_MACHINERY
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.replaced import replaced_by_instance
-from stubpy.emit.typetext import Binder
+from stubpy.analysis.typeexpr import constructed_generic
+from stubpy.emit.typetext import Binder, MemberKind, written_type
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -66,12 +67,20 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
         if type(value) in _PLAIN_VALUE_TYPES:
             lines.append(f"    {name}: {type(value).__name__}")
         elif (name in assigned or (info is not None and name not in written)) and _is_instance_value(value):
-            lines.append(f"    {name}: {annotation_to_str(nameable_class(type(value)), ctx)}")
+            lines.append(f"    {name}: {_instance_type(value, name, info, ctx)}")
         elif name in decorated and not ctx.from_build and replaced_by_instance(value) \
                 and "<" not in type(value).__qualname__:
             preset = preset_method_lines(cls, value, decorated[name], ctx)
             lines.extend(preset if preset is not None else [f"    {name}: {_replacement_type(cls, value, ctx)}"])
     return lines
+
+
+def _instance_type(value: object, name: str, info: Any, ctx: StubContext) -> str:
+    """The class of instance *value*, with the type arguments the body's call gave it (``half = Half[None]()``)."""
+    text = annotation_to_str(nameable_class(type(value)), ctx)
+    source = next((a.value_repr for a in getattr(info, "attributes", ()) if a.name == name), None)
+    generic = constructed_generic(source, text)
+    return (written_type(MemberKind.ATTRIBUTE, generic, ctx) if generic else "") or text
 
 
 def _replacement_type(cls: type, value: object, ctx: StubContext) -> str:

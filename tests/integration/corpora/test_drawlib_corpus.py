@@ -1857,6 +1857,13 @@ def test_inferred_types_name_the_builtin_a_star_import_rebinds(corpus):
     assert "level: builtins.bool" in stub
 
 
+def test_an_instance_of_a_subscripted_generic_call_keeps_its_type_arguments(corpus, source_only):
+    """``box = Slot[int]()``: the run-time type is the bare ``Slot``, so the arguments come from the call."""
+    stub = _stub(corpus[1], "generic_calls.pyi")
+    assert "    box: Slot[int]\n" in stub and "    plain: Slot\n" in stub and "level: Slot[str]\n" in stub, stub
+    assert "level: Slot[str]\n" in _stub(source_only[1], "generic_calls.pyi")
+
+
 def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined(corpus):
     """``Base.__module__`` is ``drawlib.cyc``, which star-imports ``kinds``, the module using it (numpy's
     ``generic``: ``from .. import generic`` in numerictypes led back to itself, so ``np.generic`` was a module to
