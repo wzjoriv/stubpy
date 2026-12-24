@@ -6,7 +6,14 @@ from __future__ import annotations
 import ast
 import re
 
-from stubpy.analysis.astutil import is_version_test, taken_branches, taken_index, version_chain
+from stubpy.analysis.astutil import (
+    catches_import_error,
+    findable,
+    is_version_test,
+    taken_branches,
+    taken_index,
+    version_chain,
+)
 
 from ._classes import harvest_class
 from ._directives import extract_all, extract_all_call, extract_all_extension, has_ignore_directive
@@ -14,8 +21,6 @@ from ._functions import harvest_function, harvest_function_node
 from ._hints import HintNames, hint_names
 from ._literals import infer_type_from_literal
 from ._nodes import (
-    catches_import_error,
-    findable,
     is_implicit_alias,
     is_main_guard,
     type_params,

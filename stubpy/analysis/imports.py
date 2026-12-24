@@ -8,8 +8,7 @@ import io
 import re
 import tokenize
 
-from .astutil import iter_statements
-from .harvest._nodes import catches_import_error, findable
+from .astutil import catches_import_error, findable, iter_statements
 
 
 def scan_import_statements(source: str | ast.Module) -> dict[str, str]:
