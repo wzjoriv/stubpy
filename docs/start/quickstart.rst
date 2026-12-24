@@ -7,11 +7,12 @@ Install stubpy in the environment of your package (see :doc:`installation`):
 
    $ pip install stubpy
 
-Take a package with one module:
+Take a package with one module, and the stub stubpy writes for it:
 
-.. code-block:: python
+.. stub-example::
+   :name: src/mypkg/core.py
+   :caption: stubs/mypkg/core.pyi
 
-   # src/mypkg/core.py
    class Client:
        def __init__(self, host: str, port: int = 80): ...
 
@@ -40,14 +41,6 @@ Generate
          report = stubpy.generate("src/mypkg", "stubs")
          print(report.summary())      # Generated 2 stubs, 0 failed.
 
-``stubs/mypkg/core.pyi``:
-
-.. code-block:: python
-
-   class Client:
-       def __init__(self, host: str, port: int = 80) -> None: ...
-       def get(self, path: str) -> bytes: ...
-
 Each module lands at its import path under ``stubs/``, and every package gets an
 ``__init__.pyi``. Without ``-o`` each stub is written next to its source.
 
@@ -57,15 +50,18 @@ Forwarded keyword arguments
 The point of stubpy: a function that passes ``**kwargs`` on gets the parameters of the
 function it passes them to.
 
-.. code-block:: python
+.. stub-example::
+   :name: src/mypkg/net.py
+   :caption: stubpy render src/mypkg/net.py
 
-   # src/mypkg/net.py
    def connect(host: str, port: int = 80, *, timeout: float = 5.0) -> None: ...
 
 
    def fetch(url: str, **kwargs) -> bytes:
        connect("localhost", **kwargs)
        return b""
+
+``render`` prints that stub:
 
 .. tab-set::
 
@@ -81,13 +77,8 @@ function it passes them to.
 
          print(stubpy.render("src/mypkg/net.py").text)
 
-.. code-block:: python
-
-   def connect(host: str, port: int = 80, *, timeout: float = 5.0) -> None: ...
-   def fetch(url: str, *, port: int = 80, timeout: float = 5.0) -> bytes: ...
-
-``host`` is left out because the call already binds it. ``render`` prints one stub and writes
-nothing. :doc:`../guides/forwarding` shows every call shape that is followed.
+``host`` is left out because the call already binds it. ``render`` writes nothing.
+:doc:`../guides/forwarding` shows every call shape that is followed.
 
 Keep the stubs current
 ----------------------
