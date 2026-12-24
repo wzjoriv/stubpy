@@ -94,9 +94,11 @@ def extract_all_call(node: ast.Expr) -> tuple[list[str], list[str]] | None | boo
     return False
 
 
-def extract_all(node: ast.Assign) -> tuple[list[str], list[str]] | None:
-    """Return ``(strings, spliced_names)`` of ``__all__ = [..., *other_all]``, or ``None``."""
-    for target in node.targets:
+def extract_all(node: ast.Assign | ast.AnnAssign) -> tuple[list[str], list[str]] | None:
+    """Return ``(strings, spliced_names)`` of ``__all__ = [..., *other_all]`` or ``__all__: Final = (...)``, or
+    ``None``."""
+    targets = node.targets if isinstance(node, ast.Assign) else [node.target] if node.value is not None else []
+    for target in targets:
         if isinstance(target, ast.Name) and target.id == "__all__":
             return _all_items(node.value)
     return None

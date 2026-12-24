@@ -1780,3 +1780,12 @@ def test_dataclass_fields_keep_init_false_and_keyword_only(corpus, source_only):
         assert anchor.count("KW_ONLY") == 1 and "    x: float\n    _: KW_ONLY\n    y: float" in anchor
         assert "KW_ONLY" not in stub[stub.index("class Options"):]
     assert "    cache: str = field(init=False)" in _stub(source_only[1], "keyword_fields.pyi")
+
+
+def test_an_annotated_all_limits_the_stub(corpus, source_only):
+    """``__all__: Final = (...)`` was read as a plain variable: source-only stubs had no ``__all__`` and kept every
+    public name (docutils utils/_typing)."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "listed.pyi")
+        assert '__all__ = ["blend", "Swatch"]' in stub
+        assert "class Swatch" in stub and "def blend(" in stub and "helper_not_listed" not in stub

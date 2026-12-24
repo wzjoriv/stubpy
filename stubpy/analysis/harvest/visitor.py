@@ -319,6 +319,10 @@ class ASTHarvester(ast.NodeVisitor):
         """
         if not isinstance(node.target, ast.Name):
             return
+        all_items = extract_all(node)
+        if all_items is not None:
+            self.result.all_exports, self.result.all_spliced = all_items
+            return
         name = node.target.id
         ann_str = unparse(node.annotation)
 

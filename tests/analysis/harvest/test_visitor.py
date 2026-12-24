@@ -255,6 +255,15 @@ class TestAllExports:
         syms = ast_harvest('__all__ = ("Foo", "bar")')
         assert syms.all_exports == ["Foo", "bar"]
 
+    def test_annotated_all(self):
+        """``__all__: Final = (...)`` was harvested as a variable, so the stub had no ``__all__`` (docutils)."""
+        syms = ast_harvest('__all__: Final = ("Foo", "bar")')
+        assert syms.all_exports == ["Foo", "bar"] and not syms.variables
+        assert ast_harvest('__all__: list[str] = ["Foo"]\n__all__ += ["bar"]').all_exports == ["Foo", "bar"]
+
+    def test_annotated_all_without_a_value_is_no_list(self):
+        assert ast_harvest("__all__: list[str]").all_exports is None
+
     def test_no_all(self):
         syms = ast_harvest("class Foo: pass")
         assert syms.all_exports is None
