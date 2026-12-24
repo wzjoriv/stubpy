@@ -23,7 +23,7 @@ from stubpy.state.context import StubContext
 from ._defs.ast_params import params_from_raw
 from ._defs.branch_overloads import branch_overloads
 from ._defs.forwarded_docs import forwarded_docstring, own_param_names
-from ._defs.inferred import documented_types, inferred_return_text
+from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
 from ._defs.inherited import static_inherited
 from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
@@ -161,13 +161,14 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     params_with_hints = with_separators(params_with_hints)
     self_prefix = [] if is_sta else [receiver_text(receiver_as, rebind(receiver, ctx))]
     protocol = dunder_param_types(minfo.name, [p for p, _ in params_with_hints]) if owner is not None else {}
+    ds_types = with_callee_types(params_with_hints, None, minfo, dict(documented.params))
     param_strs = self_prefix + render_params(params_with_hints, lambda p, h: format_param(
         p, h, ctx,
         raw_ann_override=raw_anns.get(raw_key(p)),
-        docstring_type=documented.params.get(p.name),
+        docstring_type=ds_types.get(p.name),
         inferred_type=inferred.get(p.name) or protocol.get(p.name),
         inherited=None if inherited is None or p.name not in own or raw_anns.get(raw_key(p))
-        or isinstance(p.annotation, str) or p.name in documented.params else inherited.param(p),
+        or isinstance(p.annotation, str) or p.name in ds_types else inherited.param(p),
     ))
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
     doc = forwarded_docstring(minfo.docstring, params_with_hints, own_param_names(None, minfo), param_strs, ctx)

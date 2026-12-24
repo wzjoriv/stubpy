@@ -15,6 +15,7 @@ from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
 from ..annotations.params import documented_type, is_plain_annotation, literal_strings
+from .doc_sources import doc_sources
 
 _SELF_SINCE = (3, 11)
 
@@ -68,43 +69,26 @@ def _documented(doc: str) -> dict[str, str]:
     return {k: v for k, v in parse_docstring_types(doc).params.items() if is_plain_annotation(v)}
 
 
-def _owner_class(fn: Any) -> Any:
-    """Return the class an ``__init__`` belongs to, looked up by qualified name in its module."""
-    if getattr(fn, "__name__", "") != "__init__":
-        return None
-    obj: Any = getattr(fn, "__globals__", {})
-    for part in getattr(fn, "__qualname__", "").split(".")[:-1]:
-        obj = obj.get(part) if isinstance(obj, dict) else getattr(obj, part, None)
-    return obj if isinstance(obj, type) else None
-
-
-def _callee_types(owner: Any) -> dict[str, str]:
-    """Return the plain parameter types documented by *owner* (and, for ``__init__``, by its class)."""
-    types: dict[str, str] = {}
-    for source in (owner, _owner_class(owner)):
-        doc = getattr(source, "__doc__", None) if source is not None else None
-        if isinstance(doc, str) and doc.strip():
-            for name, text in _documented(doc).items():
-                types.setdefault(name, text)
-    return types
-
-
 def with_callee_types(
     params: list[ParamWithHints], own: Any, info: FunctionInfo | None, types: dict[str, str],
+    cls: type | None = None, method_name: str | None = None,
 ) -> dict[str, str]:
     """Return *types* plus the docstring types of parameters forwarded from another callable.
 
-    Only types made of builtins and ``typing`` names are taken; parameters of *own* itself are
-    left to ``infer_types``.
+    A forwarded parameter takes its type from the nearest docstring that documents it, the same one its forwarded
+    description comes from (:func:`~stubpy.emit._defs.doc_sources.doc_sources`: along the MRO, from source or at
+    run time). Only types made of builtins and ``typing`` names are taken; parameters of *own* itself are left to
+    ``infer_types``.
     """
     own_fn = unwrap_callable(own) if own is not None else None
     own_names = {rp.name for rp in info.raw_params} if info is not None else set()
     out = dict(types)
     for p, hints in params:
         owner = getattr(hints, "owner", None)
-        if owner is None or p.name in out or p.name in own_names or unwrap_callable(owner) is own_fn:
+        if p.name in out or p.name in own_names or (owner is not None and unwrap_callable(owner) is own_fn):
             continue
-        found = _callee_types(owner).get(p.name)
+        found = next((t for _, doc in doc_sources(hints, cls, method_name) if (t := _documented(doc).get(p.name))),
+                     None)
         if found:
             out[p.name] = found
     return out

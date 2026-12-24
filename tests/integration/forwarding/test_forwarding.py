@@ -423,3 +423,66 @@ class TestCrossFileChains:
             assert "width: int" in stub
         finally:
             sys.path.remove(str(tmp_path))
+
+
+class TestForwardedDocstringTypes:
+    """A forwarded parameter takes its type from the docstring its description comes from, in both modes."""
+
+    _BOX = """\
+        class Shape:
+            def __init__(self, width=1, *, label=None):
+                \"\"\"A shape.
+
+                Parameters
+                ----------
+                width : int
+                    Width in pixels.
+                label : str
+                    A caption.
+                \"\"\"
+
+        class Box(Shape):
+            def __init__(self, depth=0, **kwargs):
+                \"\"\"A box.\"\"\"
+                super().__init__(**kwargs)
+        """
+
+    @pytest.mark.parametrize("imports", ["all", "none"])
+    def test_a_method_forwarding_to_a_documented_init_takes_its_types(self, imports):
+        stub = _stub(self._BOX, imports=imports)
+        box = stub.split("class Box")[1]
+        assert "label: str | None = None" in box
+
+    _CHAIN = """\
+        class Base:
+            def run(self, *, scale=None):
+                \"\"\"Run.
+
+                Parameters
+                ----------
+                scale : int
+                    How much.
+                \"\"\"
+
+        class Middle(Base):
+            def run(self, **kwargs):
+                \"\"\"Run.
+
+                Parameters
+                ----------
+                scale : float
+                    How much, as a float.
+                \"\"\"
+                return super().run(**kwargs)
+
+        class Leaf(Middle):
+            def run(self, **kwargs):
+                \"\"\"Run the leaf.\"\"\"
+                return super().run(**kwargs)
+        """
+
+    @pytest.mark.parametrize("imports", ["all", "none"])
+    def test_the_nearest_ancestor_that_documents_a_parameter_gives_its_type(self, imports):
+        stub = _stub(self._CHAIN, imports=imports)
+        assert "scale: int | None = None" in stub.split("class Middle")[1].split("class Leaf")[0]
+        assert "scale: float | None = None" in stub.split("class Leaf")[1]
