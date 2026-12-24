@@ -303,15 +303,28 @@ def _class_symbols(
     return [sym for _, sym in sorted(entries, key=lambda t: t[0])]
 
 
-def _live_type_name(value: Any, module_name: str, imported: set[str]) -> str | None:
-    """Return a type name for *value* that is valid in the stub: a builtin, a local class or an imported one."""
+def _live_type_name(value: Any, module: _builtin_types.ModuleType | None, module_name: str,
+                    imported: set[str]) -> str | None:
+    """Return a type name for *value* that is valid in the stub: a builtin, a local class or an imported one.
+
+    An imported name counts only when it binds that class; a class reached through an imported module is
+    written ``module.Class`` (PIL's ``from . import Image`` holds the class ``Image.Image``).
+    """
     kind = type(value)
     name = kind.__name__
     if getattr(builtins, name, None) is kind:
         return None if name in UNINFORMATIVE_VALUE_TYPES else name
     if kind.__module__ == module_name and "<" not in kind.__qualname__:
         return kind.__qualname__
-    return name if name in imported else None
+    if module is None:
+        return None
+    if name in imported and getattr(module, name, None) is kind:
+        return name
+    for alias in sorted(imported):
+        bound = getattr(module, alias, None)
+        if isinstance(bound, _builtin_types.ModuleType) and getattr(bound, name, None) is kind:
+            return f"{alias}.{name}"
+    return None
 
 
 def _instance_of_local_class(value_repr: str | None, local_classes: set[str], local_enums: set[str]) -> str | None:
@@ -341,7 +354,7 @@ def _variable_symbol(
     inferred: str | None = None
     if vi.annotation_str is None:
         if live_value is not None:
-            inferred = _live_type_name(live_value, module_name, imported or set())
+            inferred = _live_type_name(live_value, module, module_name, imported or set())
         if inferred is None and vi.inferred_type_str and vi.inferred_type_str != "None":
             inferred = vi.inferred_type_str
         if inferred is None and live_value is None:
