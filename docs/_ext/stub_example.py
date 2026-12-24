@@ -9,6 +9,9 @@
       class Shape:
           def __init__(self, color: str = "black"): ...
 
+A snippet of several files starts each with a ``# path.py`` line (``# pkg/_types.py``); folders get an empty
+``__init__.py`` unless the snippet has one. The stub is of the file ``:name:`` names, the last one by default.
+
 Options: ``:name:`` the file name (``example.py``), ``:imports:`` import the module instead of reading only its
 source, ``:show:`` the top-level names of the stub to show (all by default; imports are then left out), ``:config:`` a
 dict of further :class:`stubpy.Config` fields (``{"forward_kwargs": False}``). A failed or warning
@@ -18,6 +21,7 @@ run is reported as a build warning, so ``-W`` stops the build.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -40,19 +44,49 @@ def _config(text: str) -> dict[str, Any]:
     return value
 
 
-def stub_of(source: str, name: str, *, imports: bool = False, config: dict[str, Any] | None = None) -> str:
-    """The stub stubpy writes for ``source`` saved as ``name``; raises ``RuntimeError`` on errors or warnings."""
-    key = (source, name, imports, repr(sorted((config or {}).items())))
+_FILE_HEADER = re.compile(r"^# ([\w/]+\.py)$", re.M)
+
+
+def split_files(source: str, name: str) -> dict[str, str]:
+    """*source* as ``{path: text}``: one file per ``# path.py`` header line, or the whole of it as *name*."""
+    if not _FILE_HEADER.match(source.lstrip("\n")):
+        return {name: source}
+    parts = _FILE_HEADER.split(source.lstrip("\n"))[1:]
+    return {path: text.strip("\n") + "\n" for path, text in zip(parts[::2], parts[1::2], strict=True)}
+
+
+def target_of(files: dict[str, str], name: str | None) -> str:
+    """The file a stub is made of: *name* when given, else the last one."""
+    if name is None:
+        return list(files)[-1]
+    if name not in files:
+        raise ValueError(f":name: {name} is not one of the files ({', '.join(files)})")
+    return name
+
+
+def stub_of(source: str, name: str | None = None, *, imports: bool = False,
+            config: dict[str, Any] | None = None) -> str:
+    """The stub stubpy writes for *source* (see :func:`split_files`); raises ``RuntimeError`` on errors or warnings."""
+    key = (source, name or "", imports, repr(sorted((config or {}).items())))
     if key in _CACHE:
         return _CACHE[key]
+    files = split_files(source, name or "example.py")
+    target = target_of(files, name)
+    tops = {Path(p).parts[0].removesuffix(".py") for p in files}
     with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(source, encoding="utf-8")
+        root = Path(folder)
+        for path, text in files.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(text, encoding="utf-8")
+        if len(files) > 1:
+            for package in {(root / p).parent for p in files} - {root}:
+                (package / "__init__.py").touch(exist_ok=True)
         try:
-            result = stubpy.render(path, config=stubpy.Config(imports="all" if imports else "none", **(config or {})))
+            result = stubpy.render(root / target,
+                                   config=stubpy.Config(imports="all" if imports else "none", **(config or {})))
         finally:
-            sys.modules.pop(path.stem, None)
+            for module in [m for m in sys.modules if m.split(".")[0] in tops]:
+                del sys.modules[module]
     problems = result.errors + result.warnings
     if not result.ok or problems:
         raise RuntimeError("; ".join(d.message for d in problems) or "generation failed")
@@ -97,15 +131,19 @@ class StubExample(SphinxDirective):
         return container_wrapper(self, block, caption)
 
     def run(self) -> list[nodes.Node]:
-        name = self.options.get("name", "example.py")
         source = "\n".join(self.content).strip("\n") + "\n"
+        name = self.options.get("name")
         try:
+            files = split_files(source, name or "example.py")
+            target = target_of(files, name)
             stub = stub_of(source, name, imports="imports" in self.options, config=self.options.get("config"))
             if "show" in self.options:
                 stub = excerpt(stub, self.options["show"])
         except (RuntimeError, ValueError, OSError) as exc:
-            return [self.state.document.reporter.warning(f"stub-example {name}: {exc}", line=self.lineno)]
-        return [self._block(source.rstrip("\n"), name), self._block(stub.rstrip("\n"), Path(name).with_suffix(".pyi").as_posix())]
+            return [self.state.document.reporter.warning(f"stub-example {name or ''}: {exc}", line=self.lineno)]
+        caption = target if len(files) == 1 else "Source"
+        return [self._block(source.rstrip("\n"), caption),
+                self._block(stub.rstrip("\n"), Path(target).with_suffix(".pyi").as_posix())]
 
 
 def setup(app: Any) -> dict[str, Any]:
