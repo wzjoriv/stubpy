@@ -86,3 +86,24 @@ def _takes_none(node: ast.AST) -> bool:
             return any(_takes_none(a) for a in args)
         return base == "Annotated" and bool(args) and _takes_none(args[0])
     return _name(node) in _ADMITS
+
+
+def constructed_generic(value: str | None, name: str) -> str | None:
+    """The subscripted class *value* calls (``Box[int]`` for ``Box[int]()``) when it is class *name*, else
+    ``None``: the instance's run-time type has lost the arguments.
+
+    Examples
+    --------
+    >>> constructed_generic("Box[int]()", "Box"), constructed_generic("m.Box[str, T](1)", "m.Box")
+    ('Box[int]', 'm.Box[str, T]')
+    >>> constructed_generic("Box()", "Box") is None, constructed_generic("Other[int]()", "Box") is None
+    (True, True)
+    """
+    try:
+        node = ast.parse((value or "").strip(), mode="eval").body
+    except SyntaxError:
+        return None
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Subscript)):
+        return None
+    func = node.func
+    return ast.unparse(func) if ast.unparse(func.value) == name and is_type_expression(ast.unparse(func)) else None
