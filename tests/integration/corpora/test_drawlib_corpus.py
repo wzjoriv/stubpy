@@ -1764,3 +1764,19 @@ def test_a_protocol_subclass_declares_the_attributes_the_protocol_only_annotates
         impl = _stub(root, "client_impl.pyi")
         for name in ("RemoteClient", "LazyClient"):  # assigned in __init__, or a private cached_property
             assert "    _event_dispatcher: Any\n" in impl.split(f"class {name}")[1].split("\nclass ")[0]
+
+
+def test_dataclass_fields_keep_init_false_and_keyword_only(corpus, source_only):
+    """Source-only stubs wrote ``field(init=False)`` and ``field(kw_only=True)`` as ``= ...`` and dropped ``_: KW_ONLY``,
+    making them positional ``__init__`` parameters; import mode wrote a kw-only field without a default after one
+    with a default, which mypy rejects."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "keyword_fields.pyi")
+        stroke = stub[stub.index("class Stroke"):stub.index("class Close")]
+        assert stroke.index("opacity: float") < stroke.index("    _: KW_ONLY\n    cap: str\n    join: str")
+        close = stub[stub.index("class Close"):stub.index("class Anchor")]
+        assert "    _: KW_ONLY\n    relative: bool" in close
+        anchor = stub[stub.index("class Anchor"):stub.index("class Options")]
+        assert anchor.count("KW_ONLY") == 1 and "    x: float\n    _: KW_ONLY\n    y: float" in anchor
+        assert "KW_ONLY" not in stub[stub.index("class Options"):]
+    assert "    cache: str = field(init=False)" in _stub(source_only[1], "keyword_fields.pyi")
