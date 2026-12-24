@@ -357,3 +357,18 @@ def test_source_only_c_functions_read_their_pydoc_strvar_docstrings(stubs, tmp_p
         line = next(x for x in imported if x.startswith(f"def {name}("))
         assert line in source_only
     assert "def blend_rows(rows, order: tuple, fill=None) -> object: ..." in source_only
+
+
+def test_a_compiled_package_holding_its_own_file_submodule_stubs_it_once(stubs):
+    if not list((PACKAGE / "kernels").glob("__init__.*.pyd")) + list((PACKAGE / "kernels").glob("__init__.*.so")):
+        pytest.skip("kernels/__init__ is not compiled on this interpreter")
+    kernels = stubs / "kernels"
+    assert sorted(p.relative_to(kernels).as_posix() for p in kernels.rglob("*.pyi")) == ["__init__.pyi", "box.pyi"]
+    assert "from . import box as box" in _read(stubs, "kernels/__init__.pyi")
+    assert "def width(size: int) -> int: ..." in _read(stubs, "kernels/box.pyi")
+
+
+def test_pyx_hook_methods_with_only_a_docstring_or_raise_are_left_untyped(stubs):
+    block = _block(_read(stubs, "_pattern.pyi"), "class PatternTile")
+    assert "    def on_fill(self, out): ..." in block
+    assert "    def tile_key(self): ..." in block

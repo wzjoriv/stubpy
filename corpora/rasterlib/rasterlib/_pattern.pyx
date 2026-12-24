@@ -110,6 +110,13 @@ cdef class PatternTile:
         """Alias of ``bytes()``; its annotation means the builtin, not the method."""
         return self.bytes()
 
+    def on_fill(self, out):
+        """Called after each ``fill``; subclasses override it and may return a report."""
+
+    def tile_key(self):
+        """A cache key for this tile; subclasses must override it."""
+        raise NotImplementedError
+
     cpdef fill(self, float[:, :, ::1] out, double[:, ::1] inv, bint bilinear=True):
         """Repeat the tile across ``out`` using the device-to-tile map ``inv``."""
         pattern_fill(out, self._tile, inv, bilinear)

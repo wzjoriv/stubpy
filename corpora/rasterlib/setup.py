@@ -43,11 +43,12 @@ def collect():
 
         exts += cythonize(
             [Extension(f"{PACKAGE}._codec", [_src("_codec.pyx")]),
-             _openmp(Extension(f"{PACKAGE}._pattern", [_src("_pattern.pyx")]))],
+             _openmp(Extension(f"{PACKAGE}._pattern", [_src("_pattern.pyx")])),
+             Extension(f"{PACKAGE}.kernels.__init__", [_src("kernels/__init__.py")])],
             compiler_directives={"language_level": 3}, quiet=True, nthreads=0,
         )
     except ImportError:
-        _warn("Cython not installed; skipping _codec and _pattern")
+        _warn("Cython not installed; skipping _codec, _pattern and kernels")
     try:
         from pybind11.setup_helpers import Pybind11Extension
 
