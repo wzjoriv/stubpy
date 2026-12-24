@@ -98,7 +98,9 @@ def test_source_import_wins_over_a_typing_name_and_lines_are_merged(tmp_path):
     bound = [a.asname or a.name for n in imports for a in n.names]
     assert len(bound) == len(set(bound)), text
     assert "from .container import Container" in text
-    assert "from typing_extensions import Self" in text, "tp only imports Self, so its stub does not export it"
+    assert "from .tp import Self" in text, "tp binds Self differently per version, so user keeps its import"
+    tp = (out / "hdrpkg" / "tp.pyi").read_text(encoding="utf-8")
+    assert "from typing import Self as Self" in tp and "from typing_extensions import Self as Self" in tp
     assert "from abc import ABC, abstractmethod" in text
     assert not re.search(r"^from typing import .*\bContainer\b", text, re.M)
 

@@ -1668,3 +1668,5 @@ def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_
         assert "    from warnings import deprecated as deprecated\n" in stub
         assert "    from typing_extensions import deprecated as deprecated\n" in stub
         assert "    from types import CapsuleType as CapsuleType\n" in stub  # another module imports it
+        users = _stub(root, "branch_users.pyi")  # not types.CapsuleType: that exists only from 3.13
+        assert "from .branch_exports import CapsuleType, deprecated" in users
