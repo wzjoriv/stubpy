@@ -4,6 +4,7 @@ an import, so the Binder spells those as ``builtins.X`` or ``_module.X`` there.
 """
 from __future__ import annotations
 
+import builtins
 import io
 import re
 import tokenize
@@ -13,7 +14,7 @@ from contextvars import ContextVar
 
 from stubpy.state.context import StubContext
 
-from ._binder import SHADOWED, Binder
+from ._binder import _BUILTIN_TYPES, SHADOWED, Binder, Binding
 from ._source_names import root_names
 from ._text import TypeText, staged
 
@@ -105,10 +106,22 @@ def _member_names(ctx: StubContext) -> frozenset[str]:
     return scope[2] if scope is not None and scope[0] is ctx else frozenset()
 
 
-def qualify_shadowed(found: TypeText, ctx: StubContext, *, module: bool = True) -> TypeText:
+def rebound_builtins(ctx: StubContext) -> frozenset[str]:
+    """The builtin type names the module binds to something else, by a star import too (numpy's numeric:
+    ``from .numerictypes import *`` brings ``numpy.bool``)."""
+    namespace = ctx.module_namespace
+    if not namespace:
+        return frozenset()
+    return frozenset(n for n in _BUILTIN_TYPES if n in namespace and namespace[n] is not getattr(builtins, n))
+
+
+def qualify_shadowed(found: TypeText, ctx: StubContext, *, module: bool = True, own: bool = False) -> TypeText:
     """*found* with each name the scope shadows spelled as :meth:`Binder.bind_shadowed` binds it; only the class
-    members' unless *module* (text bound from a runtime object, whose module-level shadowing the binder saw)."""
+    members' unless *module* (text bound from a runtime object, whose module-level shadowing the binder saw).
+    Text stubpy wrote itself (*own*: a default's type) means the builtin wherever the module rebinds its name."""
     names = shadowed_names(ctx) if module else _member_names(ctx)
+    rebound = rebound_builtins(ctx) if own else frozenset()
+    names = names | rebound
     if not names or not any(n in found.text for n in names):
         return found
     try:
@@ -121,6 +134,8 @@ def qualify_shadowed(found: TypeText, ctx: StubContext, *, module: bool = True) 
         if tok.type != tokenize.NAME or tok.string not in names or i and tokens[i - 1].string == ".":
             continue
         binding = binder.bind_shadowed(tok.string)
+        if binding is None and tok.string in rebound:
+            binding = Binding(f"builtins.{tok.string}", "import builtins")
         if binding is not None:
             edits.append((tok, binding))
     if not edits:
