@@ -28,6 +28,7 @@ from ._members.class_branches import branched_names, live_branch_lines
 from ._members.declarable_names import bare_final_default, declarable
 from ._members.instance_attrs import declared_names, source_attribute_lines
 from ._members.listed_members import nested_aliases, public_nested, stub_method_names
+from ._members.transforms import transformed
 from ._presets.assignments import preset_assignment_lines
 from .annotations.source import declared_type, member_text, written_annotation
 from .ast_only import ast_member_names, emit_class_from_ast, emit_method_from_ast
@@ -264,6 +265,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
         emit_dataclass_annotations(own_annotations, ctx, field_lines, cls=cls, info=info)
     else:
         members = set(getattr(cls, "__members__", {})) if is_enum(cls) else set()  # already written as NAME = value
+        fields_keep_defaults = is_protocol(cls) or transformed(cls, info, ctx)
         for attr_name, ann in own_annotations.items():
             if attr_name in skip or attr_name in members or (
                 attr_name.startswith("_") and not attr_name.startswith("__") and not ctx.config.include_private
@@ -274,7 +276,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
                 field_lines.append(disabled_hash_line(ctx))
                 continue
             value = next((a.value_repr for a in info.attributes if a.name == attr_name), None) if info else None
-            default = bare_final_default(text, value) or (" = ..." if value is not None and is_protocol(cls) else "")
+            default = bare_final_default(text, value) or (" = ..." if value is not None and fields_keep_defaults else "")
             field_lines.append(f"    {attr_name}: {text}{default}")  # a protocol member with a value is implemented
     if is_attrs(cls):
         field_lines.extend(typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx, info=info), info, ctx))

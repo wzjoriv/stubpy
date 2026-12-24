@@ -97,18 +97,24 @@ def _transform_value(value: Any, ctx: StubContext | None) -> str | None:
     return None if text == ELLIPSIS else text
 
 
+_TRANSFORM_DEFAULTS: dict[str, object] = {
+    "eq_default": True, "order_default": False, "kw_only_default": False, "frozen_default": False, "field_specifiers": (),
+}
+
+
 def dataclass_transform_decorator(cls: type, ctx: StubContext | None = None) -> str | None:
     """Return the ``@dataclass_transform(...)`` line for a PEP 681 transform class, else ``None``.
 
-    Arguments that cannot be written as names in scope are left out.
+    Arguments that cannot be written as names in scope are left out. Only the marked class itself: a class
+    whose metaclass is marked inherits the attribute, but decorating it would mark its subclasses instead.
     """
-    params = getattr(cls, "__dataclass_transform__", None)
+    params = vars(cls).get("__dataclass_transform__") if isinstance(cls, type) else None
     if not isinstance(params, dict):
         return None
     items = []
     for k, v in params.items():
-        if k not in ("eq_default", "order_default", "frozen_default", "field_specifiers", "kw_only_default"):
-            continue
+        if k not in _TRANSFORM_DEFAULTS or v == _TRANSFORM_DEFAULTS[k]:
+            continue  # a default PEP 681 already gives
         text = _transform_value(v, ctx)
         if text is not None:
             items.append(f"{k}={text}")

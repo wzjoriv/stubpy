@@ -1893,6 +1893,17 @@ def test_a_namedtuple_body_keeps_its_descriptors_and_overloads(corpus, source_on
         assert "def shifted(self, by: Any)" not in stub and "_make" not in stub
 
 
+def test_a_dataclass_transform_keeps_field_defaults_and_marks_only_its_own_class(corpus, source_only):
+    """Fields of a class a ``dataclass_transform`` applies to (metaclass, base or decorator) lost their defaults, so
+    ``Frame(2.0)`` was missing ``height``; imported, every class under the marked metaclass was decorated too."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "models.pyi")
+        for line in ("    height: float = ...\n", "    weight: int = ...\n", "    count: int = ...\n",
+                     "    width: float\n", "    key: str\n", "    name: str\n"):
+            assert line in stub, (line, stub)
+        assert stub.count("@dataclass_transform()\n") == 3, stub
+
+
 def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined(corpus):
     """``Base.__module__`` is ``drawlib.cyc``, which star-imports ``kinds``, the module using it (numpy's
     ``generic``: ``from .. import generic`` in numerictypes led back to itself, so ``np.generic`` was a module to

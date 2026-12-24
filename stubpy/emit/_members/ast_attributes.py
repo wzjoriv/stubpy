@@ -18,6 +18,7 @@ from ..decorators import decorator_base_name
 from ..special.dataclass import class_wide_kw_only
 from ..typetext import Binder, MemberKind, bind_written_name, written_decorator
 from .declarable_names import bare_final_default
+from .transforms import transformed
 
 #: Bases whose annotated class attributes keep ``= ...``: a NamedTuple field default, a Protocol member a class
 #: need not implement
@@ -105,7 +106,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     is_enum = source_enum(ci, ctx)
     is_dataclass = any(decorator_base_name(d) == "dataclass" for d in ci.decorators)
     every_keyword = is_dataclass and class_wide_kw_only(ci.decorators)
-    keeps_defaults = bool(bases & _FIELD_DEFAULT_BASES) or is_dataclass
+    keeps_defaults = bool(bases & _FIELD_DEFAULT_BASES) or is_dataclass or transformed(None, ci, ctx)
     lines: list[str] = []
     keyword_fields: list[str] = []
     sentinel = False
