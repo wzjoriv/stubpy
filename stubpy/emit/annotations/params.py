@@ -11,18 +11,16 @@ import re
 from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
+from stubpy.analysis.typeexpr import admits_none
 from stubpy.resolve import function_info_of
 from stubpy.resolve.static import InferredType
 from stubpy.state.context import StubContext
 
-from ..typetext import MemberKind, MemberType, SourceText, TypeText, accept, cython_module, render_type
+from ..typetext import MemberKind, MemberType, SourceText, TypeText, accept, render_type
 from .defaults import NonLiteralDefault, default_to_str, module_attribute_default
 from .source import raw_text, signature_text
 
 _INITVAR_RE = re.compile(r"^(?:dataclasses\.)?InitVar\[(.*)\]$")
-_ADMITS_NONE = re.compile(r"\b(?:None|Optional|Any|object|Incomplete)\b")
-
-
 def raw_key(param: inspect.Parameter) -> str:
     """Return the source-annotation key of *param*: its name, ``*args`` or ``**kwargs``."""
     if param.kind == inspect.Parameter.VAR_POSITIONAL:
@@ -135,6 +133,55 @@ def _source_default_text(param: inspect.Parameter, owner: Any, ctx: StubContext)
     return module_attribute_default(raw, getattr(owner, "__globals__", None), ctx)
 
 
+def _leaves_out_none(text: str, runtime: Any, ctx: StubContext) -> bool:
+    """True when the type *text* of a parameter defaulting to ``None`` is known not to take ``None``: by its
+    runtime annotation, else (no import) when each member of its union is a builtin or a class the module defines.
+    An alias stubpy cannot see into (``PaintValue``, a union that holds ``None``) is left as written."""
+    if admits_none(text):
+        return False
+    if runtime is not inspect.Parameter.empty and not isinstance(runtime, str):
+        return not _runtime_admits_none(runtime)
+    try:
+        node = ast.parse(text, mode="eval").body
+    except SyntaxError:
+        return False
+    table = ctx.symbol_table
+    members: list[ast.expr] = []
+    pending: list[ast.expr] = [node]
+    while pending:
+        part = pending.pop()
+        if isinstance(part, ast.BinOp) and isinstance(part.op, ast.BitOr):
+            pending += [part.left, part.right]
+        else:
+            members.append(part.value if isinstance(part, ast.Subscript) else part)
+
+    def known_class(member: ast.expr) -> bool:
+        if not isinstance(member, ast.Name):
+            return False
+        if isinstance(getattr(builtins, member.id, None), type):
+            return True
+        found = table.get(member.id, hidden=True) if table is not None else None
+        return type(found).__name__ == "ClassSymbol"
+
+    return all(known_class(m) for m in members)
+
+
+def _runtime_admits_none(annotation: Any) -> bool:
+    """True when the annotation object takes ``None`` (``Optional``, a union with ``None``, ``Any``, ``object``) or
+    is something stubpy cannot judge (a ``TypeVar``, a forward reference)."""
+    import types
+    import typing
+
+    if annotation is None or annotation is type(None) or annotation is Any or annotation is object:
+        return True
+    origin = typing.get_origin(annotation)
+    if origin is typing.Annotated:
+        return _runtime_admits_none(typing.get_args(annotation)[0])
+    if origin is typing.Union or origin is types.UnionType:
+        return any(_runtime_admits_none(a) for a in typing.get_args(annotation))
+    return not isinstance(annotation, type) and origin is None
+
+
 def format_param(
     param: inspect.Parameter,
     hints: dict[str, Any],
@@ -178,13 +225,13 @@ def format_param(
     ann_str = signature_text(MemberKind.PARAM, unwrap_initvar(text) if text else None, home, ctx, runtime=runtime,
                              fallback=None if docstring_type or inherited else inferred_type, owner=owner)
 
-    if ann_str and param.default is None and not _ADMITS_NONE.search(ann_str) and cython_module(ctx):
-        ann_str += " | None"  # Cython lets an extension-type argument take None unless it says ``not None``
+    if ann_str and param.default is None and _leaves_out_none(ann_str, runtime, ctx):
+        ann_str += " | None"  # ``parent: Node = None`` (implicit Optional, which type checkers reject); Cython too
     doc_comment = ""
     if not ann_str and docstring_type:
         docstring_type = literal_strings(docstring_type)
         ann_str = accept(documented_type(docstring_type, ctx), ctx) or ""
-        if ann_str and param.default is None and "None" not in ann_str:
+        if ann_str and param.default is None and not admits_none(ann_str):
             ann_str += " | None"
         elif not ann_str:
             doc_comment = f"  # type: {docstring_type}"

@@ -130,7 +130,8 @@ def test_object_argument_defaulting_to_none_accepts_none_unless_declared_not_non
     src = tmp_path / "ipc.pyx"
     src.write_text("def read(list fields=None, Pool pool not None=None, int n=0, double x=None):\n    pass\n")
     flat = one_line(stubpy.render(src).text)
-    assert "fields: list | None = None, pool: Any = None, n: int = 0, x: float = None" in flat
+    # ``double x=None`` cannot hold None, but ``x: float = None`` is an implicit Optional no type checker accepts
+    assert "fields: list | None = None, pool: Any = None, n: int = 0, x: float | None = None" in flat
     assert "Any | None" not in flat
 
 

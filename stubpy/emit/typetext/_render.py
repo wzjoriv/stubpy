@@ -8,6 +8,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
+from stubpy.analysis.typeexpr import is_type_expression
 from stubpy.state.context import StubContext
 
 from ._binder import MISSING, Binder
@@ -17,7 +18,6 @@ from ._modern import modern_type_text
 from ._scope import qualify_shadowed
 from ._source_names import bind_own_imports, binds_in_stub, root_names
 from ._style import style_text
-from ._syntax import is_type_expression
 from ._text import TypeText, accept, staged
 
 Step = Literal["source", "runtime", "fallback"]

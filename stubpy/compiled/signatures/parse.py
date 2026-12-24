@@ -6,6 +6,8 @@ from __future__ import annotations
 import keyword
 import re
 
+from stubpy.analysis.typeexpr import admits_none
+
 from ..._constants import KW_ONLY, POS_KW, POS_ONLY, VAR_KW, VAR_POS
 from ._text import C_TYPES, c_return_type, default_text, matching_paren, normalize_type, split_top
 from .models import Param, Signature
@@ -17,7 +19,6 @@ _NONE_CHECK = re.compile(r"\s+(?:not|or)\s+None\s*$")
 _OVERLOAD_LINE = re.compile(r"^\s*\d+\.\s+(.*)$")
 _PY_OBJECT_C_TYPES = frozenset({"object", "str", "unicode", "bytes", "list", "dict", "tuple", "set", "bool"})
 _C_SCALARS = frozenset(C_TYPES) - _PY_OBJECT_C_TYPES
-_ADMITS_NONE = frozenset({"None", "Any", "typing.Any", "object"})
 
 
 def _or_none(annotation: str | None, c_type: str | None) -> str | None:
@@ -27,7 +28,7 @@ def _or_none(annotation: str | None, c_type: str | None) -> str | None:
     """
     if annotation is None or (c_type is not None and " ".join(c_type.split()) in _C_SCALARS):
         return annotation
-    if re.match(r"(?:typing\.)?Optional\[", annotation) or {p.strip() for p in split_top(annotation, "|")} & _ADMITS_NONE:
+    if admits_none(annotation):
         return annotation
     return f"{annotation} | None"
 

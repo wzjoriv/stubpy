@@ -1864,3 +1864,12 @@ def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined
     stub = _stub(corpus[1], "cyc/kinds.pyi")
     assert "from ._impl import Base as Base" in stub and "class Leaf(Base): ..." in stub, stub
     assert "from . import Base" not in stub and "Incomplete" not in stub
+
+
+def test_a_none_default_widens_an_annotation_that_leaves_none_out(corpus, source_only):
+    """``parent: Node = None`` is an implicit Optional, which type checkers reject in a stub (sympy's ANTLR parser:
+    118 pyright reportArgumentType); annotations that already take ``None`` stay as written."""
+    for _, root in (corpus, source_only):
+        stub = one_line(_section(_stub(root, "implicit_none.pyi"), "def attach("))
+        assert "parent: Node | None = None" in stub and "depth: int | None = None" in stub, stub
+        assert "data: Any = None" in stub and "| None | None" not in stub
