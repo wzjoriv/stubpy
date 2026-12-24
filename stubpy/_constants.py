@@ -82,7 +82,8 @@ DUNDER_RETURNS: dict[str, str] = {
     "__hash__": "int", "__len__": "int", "__int__": "int", "__index__": "int", "__float__": "float",
     "__complex__": "complex", "__bool__": "bool", "__contains__": "bool", "__eq__": "bool", "__ne__": "bool",
     "__lt__": "bool", "__le__": "bool", "__gt__": "bool", "__ge__": "bool", "__setitem__": "None",
-    "__delitem__": "None", "__setattr__": "None", "__delattr__": "None",
+    "__delitem__": "None", "__setattr__": "None", "__delattr__": "None", "__setstate__": "None", "__del__": "None",
+    "__set__": "None", "__delete__": "None", "__set_name__": "None",
 }
 _ABC_NAMES = (
     "Callable", "Iterator", "Iterable", "Generator", "AsyncIterator", "AsyncIterable", "AsyncGenerator",
