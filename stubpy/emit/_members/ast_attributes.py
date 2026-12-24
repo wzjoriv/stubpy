@@ -18,7 +18,9 @@ from ..decorators import decorator_base_name
 from ..typetext import MemberKind, bind_written_name, written_decorator
 from .declarable_names import bare_final_default
 
-_FIELD_DEFAULT_BASES: frozenset[str] = frozenset({"NamedTuple"})
+#: Bases whose annotated class attributes keep ``= ...``: a NamedTuple field default, a Protocol member a class
+#: need not implement
+_FIELD_DEFAULT_BASES: frozenset[str] = frozenset({"NamedTuple", "Protocol"})
 
 
 _NONE_HASH_TYPES: frozenset[str] = frozenset({"None", "ClassVar[None]", "typing.ClassVar[None]"})

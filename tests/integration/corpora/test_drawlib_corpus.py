@@ -1695,6 +1695,21 @@ def test_classes_whose_metaclass_refuses_unknown_attributes_are_written(corpus, 
         assert "class Outline(Refusing):\n    def length(self) -> float: ..." in stub
 
 
+def test_a_protocol_subclass_leaving_an_annotated_attribute_undefined_names_abcmeta(corpus, source_only):
+    """mypy reports such a class in a stub unless it names its metaclass (redis's command mixins)."""
+    for _, root in (corpus, source_only):
+        protocols, impl = _stub(root, "client_protocols.pyi"), _stub(root, "client_impl.pyi")
+        assert "class FlushCommands(CommandsProtocol, metaclass=ABCMeta):" in protocols
+        assert "class FlushingClient(FlushCommands, LocalClient):" in protocols
+        assert "class TrimCommands(AsyncFlushCommands, metaclass=ABCMeta):" in protocols  # through a class alias
+        assert "class LocalClient(CommandsProtocol):" in protocols
+        assert "class EchoCommands(CommandsProtocol, metaclass=ABCMeta):" in impl
+        assert "class LazyClient(CommandsProtocol):" in impl
+        assert "from abc import ABCMeta" in protocols and "from abc import ABCMeta" in impl
+        assert "    push_handler: Callable[[bytes], object] | None = ...\n" in protocols  # implemented, not abstract
+        assert "class ReplyParser(PushParser):" in protocols
+
+
 def test_a_protocol_subclass_declares_the_attributes_the_protocol_only_annotates(corpus, source_only):
     """Undeclared, mypy reports the class has abstract attributes (redis's ``_event_dispatcher``, a private
     ``cached_property`` on ``Redis``)."""

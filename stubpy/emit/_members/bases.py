@@ -3,6 +3,7 @@ Base-class lists of a live class: bases, metaclass and class keywords.
 """
 from __future__ import annotations
 
+import abc
 import sys
 import types
 import typing
@@ -13,16 +14,21 @@ from stubpy.analysis.symbols.models import ClassSymbol
 from stubpy.emit.typetext import MemberKind, bind_written_name, written_type
 from stubpy.state.context import StubContext
 
+from .._source.abstract import leaves_protocol_attributes
 from ..annotations import annotation_to_str
 from ..annotations.source import aliased_text
 from ..special.detect import is_enum, is_namedtuple, is_protocol, is_typeddict
 
 
-def _metaclass_keyword(cls: type, ctx: StubContext) -> list[str]:
-    """Return ``["metaclass=M"]`` when *cls* declares a metaclass its bases do not already have."""
+def _metaclass_keyword(cls: type, ctx: StubContext, info: ClassInfo | None = None) -> list[str]:
+    """Return ``["metaclass=M"]`` when *cls* declares a metaclass its bases do not already have, or leaves
+    abstract members of its bases abstract."""
     meta = type(cls)
     if meta is type or (any(isinstance(b, meta) for b in cls.__bases__ if b is not object)
                         and not inherits_abstract(cls)):
+        if info is not None and isinstance(cls, abc.ABCMeta) and not is_protocol(cls) and (
+                leaves_protocol_attributes(info, ctx)):
+            return [f"metaclass={annotation_to_str(abc.ABCMeta, ctx)}"]
         return []
     if is_enum(cls) or is_typeddict(cls) or is_namedtuple(cls) or not _reachable(meta):
         return []
@@ -68,7 +74,7 @@ def base_names(cls: type, ctx: StubContext, info: ClassInfo | None = None) -> li
         bind_written_name(keyword.partition("=")[2], ctx)
     spelled = _source_spellings(cls, info, ctx)
     plain = _plain_base_names(cls, ctx, spelled)
-    return _with_source_subscripts(plain, info, ctx) + _metaclass_keyword(cls, ctx) + keywords
+    return _with_source_subscripts(plain, info, ctx) + _metaclass_keyword(cls, ctx, info) + keywords
 
 
 def _source_spellings(cls: type, info: ClassInfo | None, ctx: StubContext) -> dict[int, str]:

@@ -27,3 +27,10 @@ class LazyClient(CommandsProtocol):
 
     def execute(self, *args: object) -> object:
         return None
+
+
+class EchoCommands(CommandsProtocol):
+    """A mixin in another module than its protocol."""
+
+    def echo(self, text: str) -> object:
+        return self.execute("ECHO", text)
