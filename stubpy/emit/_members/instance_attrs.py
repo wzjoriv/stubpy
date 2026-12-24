@@ -125,10 +125,14 @@ def _substitute(text: str, mapping: dict[str, str]) -> str | None:
     return ast.unparse(_Swap().visit(tree))
 
 
+_DESCRIPTOR_METHODS = frozenset({"__get__", "__set__", "__delete__"})
+
+
 def _is_descriptor(ref: ClassRef, ctx: StubContext) -> bool:
-    """True when the class or a known ancestor defines ``__get__`` (unannotated: its type is unknown)."""
+    """True when the class or a known ancestor defines ``__get__``, ``__set__`` or ``__delete__``: the attribute is
+    then whatever the descriptor makes of it, not an instance of the class."""
     mro = static_mro(resolver_of(ctx.source_index).names, ref)
-    return any(isinstance(k, ClassRef) and any(m.name == "__get__" for m in k.info.methods) for k in mro)
+    return any(isinstance(k, ClassRef) and any(m.name in _DESCRIPTOR_METHODS for m in k.info.methods) for k in mro)
 
 
 def _descriptor_type(module: SourceModule, value: str, ctx: StubContext) -> str | None:
