@@ -1,0 +1,23 @@
+</div>
+<script>
+  (() => {
+    const scroller = document.currentScript.previousElementSibling;
+    const place = (top) => scroller.scrollTo({ top, behavior: "instant" });
+    const current = scroller.querySelector(".current-page > a");
+    const inside = (link) => link.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem({{ devkit_sidebar_key|tojson }}) || "null"); } catch (error) { saved = null; }
+    if (saved && current && saved.href && new URL(saved.href).pathname === location.pathname) {
+      place(inside(current) - saved.offset);
+    } else if (saved) {
+      place(saved.top);
+    }
+    if (current) {
+      const box = current.getBoundingClientRect();
+      const view = scroller.getBoundingClientRect();
+      if (box.top < view.top || box.bottom > view.bottom) {
+        place(inside(current) - (view.height - box.height) / 2);
+      }
+    }
+  })();
+</script>

@@ -524,3 +524,6 @@ For projects coming from an older copy of the devkit.
   knows `size=` fails. `tests/test_logo.py` renders every asset against the installed svgwriter.
 - 1.1.2: icon PNGs ask for `pixels=(n, n)`, so they stay square whatever the logo page shape (svgwriter 2.49
   reads a single int as the longer side).
+- 1.1.3: `devkit.sphinx_nav`, a Sphinx extension for Furo docs: the sidebar keeps its scroll position from page to
+  page and prefetches the page under the pointer. `import devkit` no longer imports typer (the app loads on first
+  use of `make_app`), so Sphinx can load the extension in a docs environment without the dev tools.

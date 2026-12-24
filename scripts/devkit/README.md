@@ -73,6 +73,10 @@ The full description and a commented snippet of each table are in [NOTES.md](NOT
 | (always) | `deps [--install] [--check]` | | requirements of the enabled tools as a dev extra |
 | (always) | `doctor`, `--version` | | check the setup (exit 1 on a problem); the devkit version |
 
+Furo docs: `extensions.append("devkit.sphinx_nav")` in `docs/conf.py` (with `ROOT / "scripts"` on `sys.path`) keeps
+the sidebar at the same scroll position from page to page and prefetches the page under the pointer; it needs only
+Sphinx.
+
 The project's own commands: `[tool.devkit] tools = ["module:attribute", ...]`, importable from `scripts/`
 (a `typer.Typer` becomes a command group, a function a command). Steps run by a tool (`before`, `hooks`) are
 `"module:function"` strings in its table. See Extensions in [NOTES.md](NOTES.md).
