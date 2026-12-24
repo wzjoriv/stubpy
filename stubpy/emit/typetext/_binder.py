@@ -19,7 +19,7 @@ from stubpy._constants import (
     TYPING_BACKPORTS,
     TYPING_CANDIDATES,
 )
-from stubpy.analysis.exports import loaded_module, public_home
+from stubpy.analysis.exports import acyclic_home, feeds_back, loaded_module, public_home
 from stubpy.analysis.origins import relative_module
 from stubpy.resolve.static import SourceModule
 from stubpy.state.context import StubContext
@@ -251,6 +251,9 @@ class Binder:
         own = loaded_module(getattr(obj, "__module__", None), qualname, obj)
         if module != own and isinstance(own, str) and not _home_exports(module, qualname.split(".")[0], ctx):
             module = own  # the public module binds it at run time, but its stub does not re-export it
+        here, root = ctx.module_name, qualname.split(".")[0]
+        if module != here and feeds_back(module, root, here):  # its stub would import it back from here
+            module = acyclic_home(obj, root, here) or module
         from ._rules import Known, walk
 
         return walk(self, Known(qualname.split(".")[0], obj, qualname=qualname, home=module))
