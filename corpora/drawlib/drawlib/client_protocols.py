@@ -16,6 +16,26 @@ class AsyncClient(Protocol):
     def _send(self, payload: bytes) -> None: ...
 
 
+class Dispatcher:
+    """Delivers client events."""
+
+
+class CommandsProtocol(Protocol):
+    _event_dispatcher: Dispatcher
+
+    def execute(self, *args: object) -> object: ...
+
+
+class LocalClient(CommandsProtocol):
+    """Assigns the protocol's private attribute only in ``__init__`` (redis's clients)."""
+
+    def __init__(self) -> None:
+        self._event_dispatcher = Dispatcher()
+
+    def execute(self, *args: object) -> object:
+        return None
+
+
 class Commands:
     @overload
     def ping(self: SyncClient) -> bool: ...

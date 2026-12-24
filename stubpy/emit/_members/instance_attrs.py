@@ -250,8 +250,8 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
     lines: list[str] = []
     seen = set(declared)
 
-    def add(name: str, text: str, *, written: bool = False) -> None:
-        if name in seen or not declarable(name) or hidden(name, ctx.config):
+    def add(name: str, text: str, *, written: bool = False, structural: bool = False) -> None:
+        if name in seen or not declarable(name) or (hidden(name, ctx.config) and not structural):
             return
         seen.add(name)
         if written:
@@ -270,4 +270,30 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
             add(attr.name, text, written=attr.annotation_str is not None)
     for name in info.slots:
         add(name, "Any")
+    defined = {a.name for a in info.instance_attributes} | {m.name for m in info.methods}
+    for name, text in (_protocol_annotations(info, ctx) if defined else {}).items():
+        if name in defined:  # the protocol only annotates it: an explicit subclass that implements it declares it
+            if hidden(name, ctx.config):
+                seen.discard(name)  # a private method is not written, so it declares nothing
+            add(name, text, written=text != "Any", structural=True)
     return lines
+
+
+def _protocol_annotations(info: ClassInfo, ctx: StubContext) -> dict[str, str]:
+    """``{name: annotation}`` the Protocol ancestors of *info* declare without a value, private names included.
+
+    The annotation is kept when the protocol is in this module, else ``Any``.
+    """
+    module, index = ctx.source_module, ctx.source_index
+    if module is None or index is None:
+        return {}
+    found: dict[str, str] = {}
+    for klass in static_mro(resolver_of(index).names, ClassRef(module, info))[1:]:
+        if not isinstance(klass, ClassRef) or not any(b.partition("[")[0].rpartition(".")[2] == "Protocol"
+                                                      for b in klass.info.bases):
+            continue
+        local = klass.module.path == module.path
+        for attr in klass.info.attributes:
+            if attr.annotation_str is not None and attr.value_repr is None:
+                found.setdefault(attr.name, attr.annotation_str if local else "Any")
+    return found

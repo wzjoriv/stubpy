@@ -1685,3 +1685,14 @@ def test_protocols_keep_their_private_members(corpus, source_only):
         assert "class SyncClient(Protocol):\n    _is_async_client: Literal[False]\n" in stub
         assert "    _is_async_client: Literal[True]\n" in stub and "    def _send(self, payload: bytes) -> None: ..." in stub
         assert "_is_protocol" not in stub and "_abc_impl" not in stub and "_is_runtime_protocol" not in stub
+
+
+def test_a_protocol_subclass_declares_the_attributes_the_protocol_only_annotates(corpus, source_only):
+    """Undeclared, mypy reports the class has abstract attributes (redis's ``_event_dispatcher``, a private
+    ``cached_property`` on ``Redis``)."""
+    for _, root in (corpus, source_only):
+        local = _stub(root, "client_protocols.pyi").split("class LocalClient")[1].split("\nclass ")[0]
+        assert "    _event_dispatcher: Dispatcher\n" in local
+        impl = _stub(root, "client_impl.pyi")
+        for name in ("RemoteClient", "LazyClient"):  # assigned in __init__, or a private cached_property
+            assert "    _event_dispatcher: Any\n" in impl.split(f"class {name}")[1].split("\nclass ")[0]
