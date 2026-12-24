@@ -125,8 +125,15 @@ def _substitute(text: str, mapping: dict[str, str]) -> str | None:
     return ast.unparse(_Swap().visit(tree))
 
 
+def _is_descriptor(ref: ClassRef, ctx: StubContext) -> bool:
+    """True when the class or a known ancestor defines ``__get__`` (unannotated: its type is unknown)."""
+    mro = static_mro(resolver_of(ctx.source_index).names, ref)
+    return any(isinstance(k, ClassRef) and any(m.name == "__get__" for m in k.info.methods) for k in mro)
+
+
 def _descriptor_type(module: SourceModule, value: str, ctx: StubContext) -> str | None:
-    """Return the instance type of ``Desc(...)`` / ``Desc[T](...)``, with type arguments substituted.
+    """Return the instance type of ``Desc(...)`` / ``Desc[T](...)``, with type arguments substituted; the class
+    itself for a module class that is no descriptor.
 
     When ``__set__`` accepts another type than ``__get__`` returns, the descriptor itself (``Desc[T]``): type checkers
     read and assign through it, and its class access stays the descriptor.
@@ -145,8 +152,9 @@ def _descriptor_type(module: SourceModule, value: str, ctx: StubContext) -> str 
     if not isinstance(ref, ClassRef):
         return None
     found = get_type(ref.info)
-    if found is None:
-        return None
+    if found is None:  # an instance of a class of this module (``plain = Slot()``), as its module level writes it
+        local = ref.module is module and ref.info in module.symbols.classes
+        return ast.unparse(node.func) if local and not _is_descriptor(ref, ctx) else None
     params = type_params(ref)
     if params and not args:
         args = _constructor_args(node, ref, params, module, ctx)
@@ -203,7 +211,8 @@ def _value_type(node: ast.expr, module: SourceModule, ctx: StubContext) -> str |
 
 def descriptor_types(info: ClassInfo, ctx: StubContext) -> dict[str, str]:
     """Map class attributes assigned a descriptor instance (``d = Desc()``) to the type ``Desc.__get__`` returns, or
-    to the descriptor when ``Desc.__set__`` accepts another type."""
+    to the descriptor when ``Desc.__set__`` accepts another type; an instance of another class of the module to that
+    class (``box = Slot[int]()``)."""
     module, index = ctx.source_module, ctx.source_index
     if module is None or index is None:
         return {}
