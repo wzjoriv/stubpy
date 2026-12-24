@@ -1672,6 +1672,13 @@ def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_
         assert "from .branch_exports import CapsuleType, deprecated" in users
 
 
+def test_dunders_whose_return_python_ignores_return_none(corpus, source_only):
+    """``return self`` in a subclass's ``__setstate__`` was written ``-> Container``, overriding ``-> None``."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "pickled.pyi")
+        assert stub.count("def __setstate__(self, state) -> None: ...") == 2
+
+
 def test_an_identity_typed_decorator_keeps_the_signature_of_the_def(corpus, source_only):
     """A wrapper without ``functools.wraps`` gave ``(*args: Any, **kwargs: Any) -> Any`` (bokeh's notify_owner)."""
     for _, root in (corpus, source_only):
