@@ -76,6 +76,10 @@ class ImportSet:
             home = "warnings" if e.name == "deprecated" else "typing"
             self._entries[key] = ImportEntry(home if since <= version else "typing_extensions", e.name, e.asname)
 
+    def plain_modules(self) -> set[str]:
+        """The modules unaliased ``import a.b`` lines import (``a.b``; ``a`` and ``a.b`` are then reachable)."""
+        return {e.name for e in self._entries.values() if e.module is None and not e.asname}
+
     def bound(self) -> set[str]:
         """Return the names bound so far."""
         return {e.asname or e.name.split(".")[0] for e in self._entries.values()}

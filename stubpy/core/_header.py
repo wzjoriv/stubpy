@@ -4,6 +4,7 @@ Import header assembly for a generated stub.
 from __future__ import annotations
 
 import re
+import sys
 
 from stubpy.analysis.imports import code_only
 from stubpy.state.context import StubContext
@@ -11,6 +12,7 @@ from stubpy.state.context import StubContext
 from ._stubtext.imports import ImportSet
 
 _WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
+_DOTTED_RE = re.compile(r"(?<![\w.])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
 
 
 def build_header(
@@ -60,5 +62,40 @@ def build_header(
         first = root.split(".")[0]
         if binding.statement and first in words and first not in exclude:
             imports.add(binding.statement)
+    for stmt in _submodule_imports(code_only(body), imports, ctx):
+        imports.add(stmt)
     imports.retarget(ctx.config.target_version)
     return imports.lines()
+
+
+def _submodule_imports(code: str, imports: ImportSet, ctx: StubContext) -> list[str]:
+    """``import a.b.c`` for each ``a.b.c.Name`` the code writes whose root an ``import a.x`` binds but whose
+    submodule no import reaches: ``import numba.core.inline_closurecall`` does not make ``numba.core.compiler``
+    an attribute a type checker knows."""
+    plain = imports.plain_modules()
+    if not plain:
+        return []
+    covered = {".".join(m.split(".")[:k]) for m in plain for k in range(1, m.count(".") + 2)}
+    roots = {m.split(".")[0] for m in plain} - set(getattr(sys, "stdlib_module_names", ()))  # typeshed binds those
+    found: list[str] = []
+    for ref in sorted(set(_DOTTED_RE.findall(code))):
+        parts = ref.split(".")
+        if parts[0] not in roots:
+            continue
+        for k in range(len(parts) - 1, 1, -1):  # the longest prefix that is a module, below the root
+            module = ".".join(parts[:k])
+            if module in covered:
+                break
+            if _is_module(module, ctx):
+                found.append(f"import {module}")
+                covered.update(".".join(parts[:j]) for j in range(1, k + 1))
+                break
+    return found
+
+
+def _is_module(name: str, ctx: StubContext) -> bool:
+    """True when *name* is a module: loaded, or a file the source index finds (nothing is imported to tell)."""
+    if name in sys.modules:
+        return True
+    index, here = ctx.source_index, ctx.source_module
+    return index is not None and here is not None and index.import_path(here, name) is not None
