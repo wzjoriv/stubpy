@@ -13,7 +13,7 @@ A snippet of several files starts each with a ``# path.py`` line (``# pkg/_types
 ``__init__.py`` unless the snippet has one. The stub is of the file ``:name:`` names, the last one by default.
 
 Options: ``:name:`` the file name (``example.py``), ``:imports:`` import the module instead of reading only its
-source, ``:hide-source:`` show only the stub (the source is shown above it), ``:show:`` the top-level names of the stub to show (all by default; imports are then left out), ``:config:`` a
+source, ``:caption:`` the stub's caption (the file's ``.pyi``), ``:hide-source:`` show only the stub (the source is shown above it), ``:show:`` the top-level names of the stub to show (all by default; imports are then left out), ``:config:`` a
 dict of further :class:`stubpy.Config` fields (``{"forward_kwargs": False}``). A failed or warning
 run is reported as a build warning, so ``-W`` stops the build.
 """
@@ -123,7 +123,7 @@ def _names(text: str) -> list[str]:
 
 class StubExample(SphinxDirective):
     has_content = True
-    option_spec = {"name": directives.unchanged, "imports": directives.flag, "hide-source": directives.flag, "show": _names, "config": _config}
+    option_spec = {"name": directives.unchanged, "imports": directives.flag, "hide-source": directives.flag, "caption": directives.unchanged, "show": _names, "config": _config}
 
     def _block(self, code: str, caption: str) -> nodes.Node:
         block = nodes.literal_block(code, code, language="python")
@@ -142,7 +142,8 @@ class StubExample(SphinxDirective):
         except (RuntimeError, ValueError, OSError) as exc:
             return [self.state.document.reporter.warning(f"stub-example {name or ''}: {exc}", line=self.lineno)]
         caption = target if len(files) == 1 else "Source"
-        shown = self._block(stub.rstrip("\n"), Path(target).with_suffix(".pyi").as_posix())
+        shown = self._block(stub.rstrip("\n"),
+                            self.options.get("caption") or Path(target).with_suffix(".pyi").as_posix())
         return [shown] if "hide-source" in self.options else [self._block(source.rstrip("\n"), caption), shown]
 
 
