@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 from stubpy.analysis._constants import SOURCE_ROOT_NAMES
-from stubpy.analysis.extension_files import module_stem
 
-from . import vfs
+from .. import vfs
+from .extension_files import module_stem
 
 
 class ImportTarget(NamedTuple):

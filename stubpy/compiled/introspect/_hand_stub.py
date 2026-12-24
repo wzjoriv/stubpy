@@ -10,9 +10,9 @@ from pathlib import Path
 
 from stubpy._constants import KW_ONLY, POS_KW, POS_ONLY, VAR_KW, VAR_POS
 from stubpy.analysis import vfs
-from stubpy.analysis.extension_files import module_stem
 from stubpy.analysis.harvest import ClassInfo, ast_harvest
 from stubpy.analysis.imports import scan_import_statements
+from stubpy.analysis.loading import module_stem
 
 from ..signatures import Param, Signature
 

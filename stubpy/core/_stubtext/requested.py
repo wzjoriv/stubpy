@@ -10,8 +10,8 @@ from pathlib import Path
 
 from stubpy.analysis import vfs
 from stubpy.analysis.exports import harvest_file
-from stubpy.analysis.extension_files import is_extension_file, module_stem
 from stubpy.analysis.harvest import ASTSymbols, FunctionInfo, ImportInfo
+from stubpy.analysis.loading import is_extension_file, module_stem
 from stubpy.resolve.static import SourceIndex, SourceModule, dotted_name
 
 from .._parsed import parse_file

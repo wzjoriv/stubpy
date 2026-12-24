@@ -13,7 +13,7 @@ from pathlib import Path
 
 from stubpy._constants import SOURCE_SUFFIX, STUB_SUFFIX
 from stubpy.analysis import vfs
-from stubpy.analysis.extension_files import is_current_abi, is_extension_file, module_stem
+from stubpy.analysis.loading import is_current_abi, is_extension_file, module_stem
 from stubpy.compiled.detect import is_compiled_module
 from stubpy.core._constants import GLOB_CHARS
 

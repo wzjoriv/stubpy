@@ -5,7 +5,7 @@ from .aliases import build_alias_registry
 from .docstrings import DocstringTypes, parse_docstring_types
 from .harvest import ASTSymbols, ast_harvest
 from .imports import scan_import_statements
-from .loader import load_module
+from .loading import load_module
 from .symbols import SymbolTable, build_symbol_table
 
 __all__ = [

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import stubpy
 from stubpy import Config
-from stubpy.analysis._installed import installed_file
+from stubpy.analysis.loading import installed_file
 from tests.conftest import one_line, write_tree
 
 

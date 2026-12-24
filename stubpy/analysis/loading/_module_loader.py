@@ -15,16 +15,16 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from stubpy._constants import DEFAULT_IMPORT_TIMEOUT, TARGET_MODULE_PREFIX
-from stubpy.analysis.extension_files import is_current_abi, is_extension_file, module_stem
 from stubpy.state.diagnostics import DiagnosticCollector, Stage
 
-from . import vfs
+from .. import vfs
 from ._extension import extension_alone
 from ._guard import ImportBlockedError, import_guard
 from ._hang_guard import hang_guard
 from ._importing import ImportState, ImportTarget, find_import_target, same_file
 from ._isolation import import_finishes
 from ._load_errors import ModuleLoadError, ModuleReplacedError, _load_error
+from .extension_files import is_current_abi, is_extension_file, module_stem
 
 
 class LoadedModule(NamedTuple):

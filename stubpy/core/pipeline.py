@@ -19,9 +19,14 @@ from stubpy.analysis.exports import (
     static_all,
     static_public_names,
 )
-from stubpy.analysis.extension_files import is_extension_file
 from stubpy.analysis.harvest import ASTSymbols, ast_harvest
-from stubpy.analysis.loader import ImportBlockedError, ModuleLoader, ModuleReplacedError, describe_load_error
+from stubpy.analysis.loading import (
+    ImportBlockedError,
+    ModuleLoader,
+    ModuleReplacedError,
+    describe_load_error,
+    is_extension_file,
+)
 from stubpy.analysis.symbols import (
     AliasSymbol,
     ClassSymbol,

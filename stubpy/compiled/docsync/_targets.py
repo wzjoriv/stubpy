@@ -7,8 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from stubpy._constants import STUB_SUFFIX
-from stubpy.analysis.extension_files import is_extension_file, module_stem
-from stubpy.analysis.loader import find_import_target
+from stubpy.analysis.loading import find_import_target, is_extension_file, module_stem
 from stubpy.config import DocstringTargets
 
 

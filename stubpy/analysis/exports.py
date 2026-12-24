@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from . import vfs
-from ._installed import installed_file
 from .harvest import ASTSymbols, ast_harvest
+from .loading import installed_file
 
 
 @lru_cache(maxsize=256)
