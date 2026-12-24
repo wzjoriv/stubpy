@@ -28,6 +28,9 @@ class CodecError(ValueError):
     """Raised for corrupt PNG or JPEG data."""
 
 
+CodecIOError = IOError  # a compatibility alias, as pyarrow's ArrowIOError
+
+
 cdef inline int paeth(int a, int b, int c) noexcept nogil:
     cdef int p = a + b - c
     cdef int pa = c_abs(p - a), pb = c_abs(p - b), pc = c_abs(p - c)

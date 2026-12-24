@@ -217,7 +217,8 @@ PyMODINIT_FUNC PyInit__geometry(void) {
     if (!func || PyModule_AddObjectRef(m, "Point", (PyObject *)&PointType) < 0
         || PyModule_AddObjectRef(m, "Shape", (PyObject *)&ShapeType) < 0
         || PyModule_AddObjectRef(m, "Polyline", (PyObject *)&PolylineType) < 0
-        || PyModule_AddObjectRef(m, "unit_square", func) < 0) {
+        || PyModule_AddObjectRef(m, "unit_square", func) < 0
+        || PyModule_AddObjectRef(m, "error", PyExc_OSError) < 0) {  /* select.error = OSError */
         Py_XDECREF(func);
         Py_DECREF(m);
         return NULL;

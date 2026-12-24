@@ -318,3 +318,12 @@ def test_disabled_hash_of_a_compiled_class_is_ignored():
 ])
 def test_containers_with_unknown_items_stay_bare(value, expected):
     assert value_type(value, TypeMapper("m"), {}) == expected
+
+
+def test_a_builtin_class_bound_under_another_name_is_an_alias():
+    """pyarrow.lib's ``ArrowIOError = IOError``; C modules' ``error = OSError`` (``select``, ``socket``)."""
+    module = fake_module(ArrowIOError=OSError, error=OSError, ValueError=ValueError, _Private=KeyError)
+    text, _ = _render(module)
+    assert "\nArrowIOError = OSError\n" in text and "\nerror = OSError\n" in text
+    assert "ValueError =" not in text and "_Private" not in text
+    assert "import builtins" not in text

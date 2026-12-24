@@ -242,6 +242,9 @@ def build_compiled_table(
                         _add(table, VariableSymbol(key, lineno, ast_info=info), visible)
                     elif obj in local_classes:
                         _add(table, ClassSymbol(key, lineno, ast_info=class_info(obj, scope, lineno)), visible)
+                    elif _builtin_alias(key, obj, namespace):  # ArrowIOError = IOError, select.error = OSError
+                        info = VariableInfo(name=key, lineno=lineno, value_repr=obj.__name__)
+                        _add(table, VariableSymbol(key, lineno, ast_info=info), visible)
                 elif is_compiled_callable(obj) or callable(obj) and _defined_here(obj, name) or _bound_here(obj, name):
                     if _defined_here(obj, name) or _bound_here(obj, name):
                         _add(table, _function_symbol(key, obj, scope, lineno), visible)
@@ -278,6 +281,19 @@ def build_compiled_table(
 
 
 _FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, types.MethodType, functools.partial)
+
+
+def _builtin_alias(key: str, obj: type, namespace: dict[str, Any]) -> bool:
+    """Whether *obj* is a builtin class bound under another name (``error = OSError``), which only an alias does.
+
+    Examples
+    --------
+    >>> _builtin_alias("error", OSError, {}), _builtin_alias("OSError", OSError, {}), _builtin_alias("e", OSError, {"OSError": 1})
+    (True, False, False)
+    """
+    name = obj.__name__
+    return (name != key and getattr(builtins, name, None) is obj and obj.__module__ == "builtins"
+            and namespace.get(name, obj) is obj)
 
 
 def _foreign_type_alias(key: str, obj: Any, module_name: str) -> str | None:

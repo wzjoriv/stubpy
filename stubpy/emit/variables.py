@@ -371,12 +371,23 @@ def _applied(annotation: str | None) -> str | None:
 
 
 def _rebound_name(sym: VariableSymbol, ctx: StubContext) -> str | None:
-    """The module function or class a bare ``name = func`` assignment re-binds, or ``None``."""
+    """The module function or class a bare ``name = func`` assignment re-binds, or ``None``.
+
+    A builtin class or function the module does not rebind counts too (``ArrowIOError = IOError``).
+    """
     value = sym.ast_info.value_repr if sym.ast_info is not None else None
     if not value or not value.isidentifier() or ctx.symbol_table is None:
         return None
     found = ctx.symbol_table.get(value, hidden=True)
-    return value if isinstance(found, (FunctionSymbol, OverloadGroup, ClassSymbol)) else None
+    if isinstance(found, (FunctionSymbol, OverloadGroup, ClassSymbol)):
+        return value
+    builtin = getattr(builtins, value, None)
+    if found is not None or not isinstance(builtin, (type, _builtin_types.BuiltinFunctionType)):
+        return None
+    if ctx.module_namespace is not None and ctx.module_namespace.get(value, builtin) is not builtin:
+        return None
+    module = ctx.source_module
+    return None if module is not None and any(i.local == value for i in module.symbols.imports) else value
 
 
 def _module_class(sym: VariableSymbol, ctx: StubContext) -> str | None:
