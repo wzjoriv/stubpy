@@ -1828,3 +1828,13 @@ def test_a_deleted_class_that_types_a_kept_name_is_declared(corpus, source_only)
         stub = _stub(root, "singleton.pyi")
         assert "class _Registry" in stub and "registry: _Registry" in stub, stub
         assert "_Scratch" not in stub
+
+
+def test_an_import_the_module_rebinds_at_run_time_is_not_written(corpus):
+    """``from builtins import bool``, then ``globals()`` binds ``bool`` to the module's own class (numpy's
+    numerictypes): the stub re-exported the builtin, so ``bool_`` (an alias of the class) was left out."""
+    stub = _stub(corpus[1], "rebound.pyi")
+    assert "from builtins import bool" not in stub
+    assert "class bool:" in stub and "bool_: TypeAlias = bool" in stub
+    assert "def is_on(value: object) -> builtins.bool: ..." in stub
+    assert "def __eq__(self, other: object) -> builtins.bool: ..." in stub

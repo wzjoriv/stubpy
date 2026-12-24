@@ -298,6 +298,29 @@ def star_bound_names(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols)
     return found
 
 
+def rebound_imports(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols) -> set[str]:
+    """The names *module*'s top-level ``from m import name`` statements bind that the module rebinds at run time
+    to something else: numpy's numerictypes imports ``bool`` from ``builtins``, then fills ``globals()`` with
+    its scalar types, so its ``bool`` is ``numpy.bool``. Imports under ``if TYPE_CHECKING:`` are left out."""
+    namespace = vars(module)
+    found: set[str] = set()
+    for imp in ast_symbols.imports:
+        if imp.name == "*" or imp.module is None or imp.branch or imp.local not in namespace:
+            continue
+        if any(a <= imp.lineno <= b for a, b in ast_symbols.type_checking_lines):
+            continue  # for type checkers only: the run time binds something else on purpose
+        try:
+            name = importlib.util.resolve_name(imp.module, module.__package__ or "") if imp.module.startswith(".")                 else imp.module
+        except (ImportError, ValueError):
+            continue
+        source = sys.modules.get(name)
+        if source is None or not hasattr(source, imp.name):
+            continue
+        if getattr(source, imp.name) is not namespace[imp.local]:
+            found.add(imp.local)
+    return found
+
+
 def public_home(module: Any, qualname: Any, obj: Any, here: str | None = None) -> Any:
     """*module*, or the nearest module without private parts that exposes *obj* under *qualname*.
 

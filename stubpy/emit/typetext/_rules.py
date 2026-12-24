@@ -81,10 +81,26 @@ def walk(binder: Binder, known: Known) -> Binding | None:
 
 def _builtin(b: Binder, k: Known) -> Any:
     if k.qualname is not None:
-        return b.bind_builtin(k.obj) if k.home == "builtins" else NEXT
+        if k.home != "builtins":
+            return NEXT
+        return _builtins_qualified(k.qualname, k.obj, b) or b.bind_builtin(k.obj)
     if k.static:
-        return Binding(k.name) if not k.rebound and hasattr(builtins, k.name) else NEXT
-    return Binding(k.name) if k.obj is not MISSING and getattr(builtins, k.name, MISSING) is k.obj else NEXT
+        if k.rebound or not hasattr(builtins, k.name):
+            return NEXT
+        return _builtins_qualified(k.name, getattr(builtins, k.name), b) or Binding(k.name)
+    if k.obj is MISSING or getattr(builtins, k.name, MISSING) is not k.obj:
+        return NEXT
+    return _builtins_qualified(k.name, k.obj, b) or Binding(k.name)
+
+
+def _builtins_qualified(name: str, obj: Any, b: Binder) -> Binding | None:
+    """``builtins.name`` when the module being written binds *name* to something else (numpy's numerictypes
+    binds ``bool`` to ``numpy.bool``)."""
+    ctx = b.ctx
+    if ctx is None:
+        return None
+    here = ctx.module_namespace.get(name, obj)
+    return Binding(f"builtins.{name}", "import builtins") if here is not obj else None
 
 
 def _typing_name(b: Binder, k: Known) -> Any:
@@ -268,7 +284,7 @@ def _rebound(name: str, module: SourceModule) -> bool:
 
 
 def _defined_in_source(name: str, ctx: StubContext) -> bool:
-    """True when the module's own source defines class *name* (its ``__module__`` may name a public package).
+    """True when the module's stub defines class *name* (its ``__module__`` may name a public package).
 
     A ``Name = module.Class`` alias counts: the stub writes it, so *name* is bound there.
     """
@@ -278,10 +294,10 @@ def _defined_in_source(name: str, ctx: StubContext) -> bool:
         hidden = table.get(name, hidden=True)
         sym = hidden if type(hidden).__name__ == "VariableSymbol" else None
     info = getattr(sym, "ast_info", None)
+    if type(sym).__name__ == "ClassSymbol" and (info is not None or sym.live_type is not None):
+        return True  # without ``ast_info``: a class only the run time binds here, which the stub writes
     if sym is None or info is None:
         return False
-    if type(sym).__name__ == "ClassSymbol":
-        return True
     if type(sym).__name__ != "VariableSymbol":
         return False
     module = ctx.source_module

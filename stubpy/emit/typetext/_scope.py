@@ -20,9 +20,11 @@ from ._text import TypeText, staged
 
 @contextmanager
 def module_scope(ctx: StubContext) -> Iterator[None]:
-    """Write the module's stub with the names its symbol table defines, other than classes, in scope."""
+    """Write the module's stub with the names its symbol table defines in scope: other than the classes its source
+    defines, whose names its text means; a class only the run time binds (numpy's ``bool``) the text never means."""
     table = ctx.symbol_table
-    names = frozenset(s.name for s in table if type(s).__name__ != "ClassSymbol") if table is not None else frozenset()
+    names = frozenset(s.name for s in table if type(s).__name__ != "ClassSymbol" or s.ast_info is None) \
+        if table is not None else frozenset()
     token = SHADOWED.set((ctx, names, frozenset()))
     try:
         yield
@@ -98,9 +100,15 @@ def shadowed_names(ctx: StubContext) -> frozenset[str]:
     return scope[1] | scope[2] if scope is not None and scope[0] is ctx else frozenset()
 
 
-def qualify_shadowed(found: TypeText, ctx: StubContext) -> TypeText:
-    """*found* with each name the scope shadows spelled as :meth:`Binder.bind_shadowed` binds it."""
-    names = shadowed_names(ctx)
+def _member_names(ctx: StubContext) -> frozenset[str]:
+    scope = SHADOWED.get()
+    return scope[2] if scope is not None and scope[0] is ctx else frozenset()
+
+
+def qualify_shadowed(found: TypeText, ctx: StubContext, *, module: bool = True) -> TypeText:
+    """*found* with each name the scope shadows spelled as :meth:`Binder.bind_shadowed` binds it; only the class
+    members' unless *module* (text bound from a runtime object, whose module-level shadowing the binder saw)."""
+    names = shadowed_names(ctx) if module else _member_names(ctx)
     if not names or not any(n in found.text for n in names):
         return found
     try:
