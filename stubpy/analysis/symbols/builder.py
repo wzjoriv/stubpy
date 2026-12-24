@@ -83,7 +83,7 @@ def build_symbol_table(
     """
     table = SymbolTable()
     ast_class_map: dict[str, ClassInfo] = {c.name: c for c in ast_symbols.classes if on_taken_path(c.branch)}
-    class_names = {c.name for c in ast_symbols.classes}
+    class_names = {c.name for c in [*ast_symbols.classes, *ast_symbols.deleted_classes]}
     enum_names = {c.name for c in ast_symbols.classes if any(b.rpartition(".")[2] in ENUM_BASE_NAMES for b in c.bases)}
 
     overload_groups_ast: dict[tuple[str, tuple], list[FunctionInfo]] = {}
@@ -134,6 +134,11 @@ def build_symbol_table(
     for sym in _class_symbols(module, module_name, ast_symbols, ast_class_map, lambda name: True):
         if _first(sym.name, sym.branch):
             _place(sym, sym.branch)
+
+    for ci in ast_symbols.deleted_classes:  # written only when a kept name refers to it
+        if (ci.name, ci.branch) not in defined:
+            live_type = _deleted_class(module, module_name, ci.name)
+            table.add_hidden(ClassSymbol(name=ci.name, lineno=ci.lineno, live_type=live_type, ast_info=ci))
 
     overloaded = set(overload_groups_ast)
     for fi in ast_symbols.functions:
@@ -222,6 +227,18 @@ def build_symbol_table(
                 table.add(AliasSymbol(name=name, lineno=10**9, ast_info=decl, live_obj=value))
 
     return table
+
+
+def _deleted_class(module: _builtin_types.ModuleType | None, module_name: str, name: str) -> type | None:
+    """The class *name* a ``del`` removed from *module*, found through a value still bound there (its instance
+    or a subclass)."""
+    if module is None:
+        return None
+    for value in list(vars(module).values()):
+        for kind in (value if isinstance(value, type) else type(value)).__mro__:
+            if kind.__module__ == module_name and kind.__qualname__ == name:
+                return kind
+    return None
 
 
 def _imported_class(module: _builtin_types.ModuleType | None, name: str, infos: list[VariableInfo],

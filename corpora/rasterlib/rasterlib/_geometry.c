@@ -141,6 +141,15 @@ static PyTypeObject PolylineType = {
     .tp_new = PyType_GenericNew,
 };
 
+/* tp_name without the package (numba's _nrt_python._MemInfo): __module__ is "_geometry", which nothing imports. */
+static PyTypeObject HandleType = {
+    PyVarObject_HEAD_INIT(NULL, 0)
+    .tp_name = "_geometry._Handle",
+    .tp_basicsize = sizeof(PyObject),
+    .tp_flags = Py_TPFLAGS_DEFAULT,
+    .tp_new = PyType_GenericNew,
+};
+
 static PyObject *unit_square(PyObject *self, PyObject *Py_UNUSED(ignored)) {
     ShapeObject *s = PyObject_New(ShapeObject, &ShapeType);
     if (s) s->sides = 4;
@@ -208,7 +217,8 @@ static struct PyModuleDef geometry_module = {
 };
 
 PyMODINIT_FUNC PyInit__geometry(void) {
-    if (PyType_Ready(&PointType) < 0 || PyType_Ready(&ShapeType) < 0 || PyType_Ready(&PolylineType) < 0) return NULL;
+    if (PyType_Ready(&PointType) < 0 || PyType_Ready(&ShapeType) < 0 || PyType_Ready(&PolylineType) < 0
+        || PyType_Ready(&HandleType) < 0) return NULL;
     PyObject *m = PyModule_Create(&geometry_module);
     if (!m) return NULL;
     PyObject *parent = PyUnicode_FromString("rasterlib");
@@ -217,6 +227,7 @@ PyMODINIT_FUNC PyInit__geometry(void) {
     if (!func || PyModule_AddObjectRef(m, "Point", (PyObject *)&PointType) < 0
         || PyModule_AddObjectRef(m, "Shape", (PyObject *)&ShapeType) < 0
         || PyModule_AddObjectRef(m, "Polyline", (PyObject *)&PolylineType) < 0
+        || PyModule_AddObjectRef(m, "_Handle", (PyObject *)&HandleType) < 0
         || PyModule_AddObjectRef(m, "unit_square", func) < 0
         || PyModule_AddObjectRef(m, "error", PyExc_OSError) < 0) {  /* select.error = OSError */
         Py_XDECREF(func);

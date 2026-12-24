@@ -247,6 +247,9 @@ class ASTSymbols:
     deleted_imports : list of ImportInfo
         Imports a later top-level ``del`` removes: not part of the module, but what it read from them (a base
         class) still has to exist in the imported module's stub.
+    deleted_classes : list of ClassInfo
+        Classes a later top-level ``del`` removes (numba's ``rtsys = _Runtime()`` then ``del _Runtime``): the
+        stub still declares one a kept name is typed by.
     skip_file : bool
         ``True`` when the file starts with a ``# stubpy: ignore`` directive.
     type_checking_lines : list of tuple of int
@@ -268,5 +271,6 @@ class ASTSymbols:
     all_dynamic: bool = False
     imports: list[ImportInfo] = field(default_factory=list)
     deleted_imports: list[ImportInfo] = field(default_factory=list)
+    deleted_classes: list[ClassInfo] = field(default_factory=list)
     skip_file: bool = False
     type_checking_lines: list[tuple[int, int]] = field(default_factory=list)

@@ -318,11 +318,32 @@ def public_home(module: Any, qualname: Any, obj: Any, here: str | None = None) -
     """
     if not isinstance(module, str) or not isinstance(qualname, str):
         return module
+    module = loaded_module(module, qualname, obj)
     parts = module.split(".")
     if not any(part.startswith("_") for part in parts) and "." not in qualname:
         return next((m for m in (".".join(parts[:i]) for i in range(1, len(parts)))
                      if _binds(sys.modules.get(m), qualname, obj) and not _within(here, m)), None) or _public_home(module, qualname, obj, parts)
     return _public_home(module, qualname, obj, parts)
+
+
+def loaded_module(module: Any, qualname: Any, obj: Any) -> Any:
+    """*module*, or the loaded module whose name ends with it and that holds *obj* as *qualname*.
+
+    A C type's ``tp_name`` may leave out the package, so its ``__module__`` names nothing importable: numba's
+    ``_nrt_python._MemInfo`` lives in ``numba.core.runtime._nrt_python``.
+    """
+    if not isinstance(module, str) or not isinstance(qualname, str) or module in sys.modules or obj is None:
+        return module
+    suffix = "." + module
+    for name, loaded in list(sys.modules.items()):
+        if not name.endswith(suffix):
+            continue
+        found: Any = loaded
+        for part in qualname.split("."):
+            found = getattr(found, part, None)
+        if found is obj:
+            return name
+    return module
 
 
 def _within(here: str | None, package: str) -> bool:

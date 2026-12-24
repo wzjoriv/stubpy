@@ -129,9 +129,13 @@ def _attribute_imports(symbols: ASTSymbols, imports: list[ImportInfo]) -> list[t
 
 
 def _stub_texts(symbols: ASTSymbols) -> Iterator[str]:
-    """The base classes, annotations and type declarations of *symbols*: the text its stub writes names from."""
+    """The base classes, annotations, type declarations and dotted aliases of *symbols*: the text its stub writes
+    names from."""
     yield from (t.source_str for t in symbols.typevar_decls)
     yield from (v.annotation_str for v in symbols.variables if v.annotation_str)
+    # ``MemInfo = _nrt._MemInfo``: written as an alias of what it names
+    yield from (v.value_repr for v in symbols.variables
+                if not v.annotation_str and v.value_repr and _DOTTED_RE.fullmatch(v.value_repr))
     for fn in symbols.functions:
         yield from _function_texts(fn)
     pending = list(symbols.classes)

@@ -1819,3 +1819,12 @@ def test_each_submodule_an_annotation_reaches_is_imported(corpus, source_only):
         stub = _stub(root, "submodule_refs.pyi")
         lines = set(stub.splitlines())
         assert {"import drawlib.palette.blend", "import drawlib.attributes.values"} <= lines, stub
+
+
+def test_a_deleted_class_that_types_a_kept_name_is_declared(corpus, source_only):
+    """``registry = _Registry()`` then ``del _Registry``: both classes were left out, and ``registry`` with them
+    (numba's ``rtsys``, which ``numba.core.runtime`` re-exports)."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "singleton.pyi")
+        assert "class _Registry" in stub and "registry: _Registry" in stub, stub
+        assert "_Scratch" not in stub
