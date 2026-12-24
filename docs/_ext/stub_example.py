@@ -1,0 +1,113 @@
+"""
+``stub-example``: a source snippet and the stub stubpy writes for it, generated at build time.
+
+.. code-block:: rst
+
+   .. stub-example::
+      :name: shapes.py
+
+      class Shape:
+          def __init__(self, color: str = "black"): ...
+
+Options: ``:name:`` the file name (``example.py``), ``:imports:`` import the module instead of reading only its
+source, ``:show:`` the top-level names of the stub to show (all by default; imports are then left out), ``:config:`` a
+dict of further :class:`stubpy.Config` fields (``{"forward_kwargs": False}``). A failed or warning
+run is reported as a build warning, so ``-W`` stops the build.
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from docutils import nodes
+from docutils.parsers.rst import directives
+from sphinx.directives.code import container_wrapper
+from sphinx.util.docutils import SphinxDirective
+
+import stubpy
+
+_CACHE: dict[tuple[str, str, bool, str], str] = {}
+
+
+def _config(text: str) -> dict[str, Any]:
+    value = ast.literal_eval(text)
+    if not isinstance(value, dict):
+        raise ValueError(f":config: must be a dict, not {type(value).__name__}")
+    return value
+
+
+def stub_of(source: str, name: str, *, imports: bool = False, config: dict[str, Any] | None = None) -> str:
+    """The stub stubpy writes for ``source`` saved as ``name``; raises ``RuntimeError`` on errors or warnings."""
+    key = (source, name, imports, repr(sorted((config or {}).items())))
+    if key in _CACHE:
+        return _CACHE[key]
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source, encoding="utf-8")
+        try:
+            result = stubpy.render(path, config=stubpy.Config(imports="all" if imports else "none", **(config or {})))
+        finally:
+            sys.modules.pop(path.stem, None)
+    problems = result.errors + result.warnings
+    if not result.ok or problems:
+        raise RuntimeError("; ".join(d.message for d in problems) or "generation failed")
+    _CACHE[key] = result.text
+    return result.text
+
+
+def excerpt(stub: str, names: list[str]) -> str:
+    """The top-level definitions of *stub* named in *names*, in stub order; raises ``ValueError`` for a missing one."""
+    lines = stub.splitlines()
+    parts: list[tuple[bool, str]] = []
+    found: set[str] = set()
+    for node in ast.parse(stub).body:
+        name = getattr(node, "name", None) or next(
+            (t.id for t in getattr(node, "targets", [getattr(node, "target", None)]) if isinstance(t, ast.Name)), None)
+        if name not in names:
+            continue
+        found.add(name)
+        first = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", []))])
+        parts.append((isinstance(node, ast.ClassDef), "\n".join(lines[first - 1:node.end_lineno])))
+    if missing := [n for n in names if n not in found]:
+        raise ValueError(f"not in the stub: {', '.join(missing)}")
+    out = ""
+    for i, (is_class, text) in enumerate(parts):
+        if i:
+            out += "\n\n" if is_class or parts[i - 1][0] else "\n"
+        out += text
+    return out + "\n"
+
+
+def _names(text: str) -> list[str]:
+    return [n.strip() for n in text.split(",") if n.strip()]
+
+
+class StubExample(SphinxDirective):
+    has_content = True
+    option_spec = {"name": directives.unchanged, "imports": directives.flag, "show": _names, "config": _config}
+
+    def _block(self, code: str, caption: str) -> nodes.Node:
+        block = nodes.literal_block(code, code, language="python")
+        self.set_source_info(block)
+        return container_wrapper(self, block, caption)
+
+    def run(self) -> list[nodes.Node]:
+        name = self.options.get("name", "example.py")
+        source = "\n".join(self.content).strip("\n") + "\n"
+        try:
+            stub = stub_of(source, name, imports="imports" in self.options, config=self.options.get("config"))
+            if "show" in self.options:
+                stub = excerpt(stub, self.options["show"])
+        except (RuntimeError, ValueError, OSError) as exc:
+            return [self.state.document.reporter.warning(f"stub-example {name}: {exc}", line=self.lineno)]
+        return [self._block(source.rstrip("\n"), name), self._block(stub.rstrip("\n"), Path(name).with_suffix(".pyi").as_posix())]
+
+
+def setup(app: Any) -> dict[str, Any]:
+    app.add_directive("stub-example", StubExample)
+    return {"parallel_read_safe": True, "parallel_write_safe": True}
