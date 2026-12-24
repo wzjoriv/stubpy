@@ -1651,3 +1651,11 @@ def test_names_bound_to_builtins_are_written_as_aliases(corpus, source_only):
         stub = _stub(root, "legacy_errors.pyi")
         assert "\nDrawIOError = IOError\n" in stub and "\nerror = OSError\n" in stub and "\nread_text = open\n" in stub
         assert "DrawTimeout: TypeAlias = TimeoutError" in stub and "from ._errors import TimeoutError" in stub
+
+
+def test_module_aliases_bound_for_type_checkers_only_are_written(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "preloaded.pyi")
+        assert "from drawlib import color as _color" in stub and "import drawlib.markup as _markup" in stub
+        assert "\ncolor = _color\n" in stub and "\nmarkup = _markup\n" in stub
+        assert "\nreaders = _feed_readers\n" in stub  # a module only because ``feeds`` imports it as one
