@@ -337,8 +337,9 @@ symbol table, harvesting and diagnostics. Its API is less settled than the one i
 <a class="reference internal" href="../reference/api/index.html"><span class="doc">API Reference</span></a>.</p>
 <section id="custom-annotation-handlers">
 <h2>Custom annotation handlers<a class="headerlink" href="#custom-annotation-handlers" title="Link to this heading">¶</a></h2>
-<p>When an annotation is an object stubpy does not recognise, it is written as <code class="docutils literal notranslate"><span class="pre">&lt;...</span> <span class="pre">object</span> <span class="pre">at</span>
-<span class="pre">0x...&gt;</span></code>. A handler turns it into stub text.</p>
+<p>An annotation written as a call, such as a validator library’s <code class="docutils literal notranslate"><span class="pre">Validated(int)</span></code>, is not a type
+expression, so a stub cannot keep its text. stubpy writes the live object instead, and a handler
+turns that object into stub text.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># vlib.py</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Validated</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">inner_type</span><span class="p">):</span>
@@ -350,8 +351,11 @@ symbol table, harvesting and diagnostics. Its API is less settled than the one i
 <span class="k">def</span><span class="w"> </span><span class="nf">clamp</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Validated</span><span class="p">(</span><span class="nb">int</span><span class="p">),</span> <span class="n">lo</span><span class="p">:</span> <span class="n">Validated</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
-<p>Without a handler, <code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">render</span> <span class="pre">service.py</span></code> writes:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">clamp</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">vlib</span><span class="o">.</span><span class="n">Validated</span> <span class="nb">object</span> <span class="n">at</span> <span class="mh">0x000001D36F530690</span><span class="o">&gt;</span><span class="p">,</span> <span class="n">lo</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">vlib</span><span class="o">.</span><span class="n">Validated</span> <span class="nb">object</span> <span class="n">at</span> <span class="mh">0x000001D36F530550</span><span class="o">&gt;</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span> <span class="o">...</span>
+<p>Without a handler, <code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">render</span> <span class="pre">service.py</span></code> cannot write <code class="docutils literal notranslate"><span class="pre">Validated(int)</span></code> and says
+<code class="docutils literal notranslate"><span class="pre">Incomplete</span></code>; the default still gives <code class="docutils literal notranslate"><span class="pre">lo</span></code> a type:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_typeshed</span><span class="w"> </span><span class="kn">import</span> <span class="n">Incomplete</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">clamp</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Incomplete</span><span class="p">,</span> <span class="n">lo</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
 <p>Register one, then render from Python:</p>
@@ -396,13 +400,17 @@ The handler list is global to the process.</p></li>
 <p><code class="docutils literal notranslate"><span class="pre">ast_harvest</span></code> reads a source string and <code class="docutils literal notranslate"><span class="pre">build_symbol_table</span></code> turns it into a
 <a class="reference internal" href="../reference/api/extend.html#stubpy.extend.SymbolTable" title="stubpy.extend.SymbolTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SymbolTable</span></code></a>. Pass <code class="docutils literal notranslate"><span class="pre">None</span></code> as the live module to work from source
 alone.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.extend</span><span class="w"> </span><span class="kn">import</span> <span class="n">ast_harvest</span><span class="p">,</span> <span class="n">build_symbol_table</span>
-
-<span class="n">source</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"mro.py"</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-<span class="n">table</span> <span class="o">=</span> <span class="n">build_symbol_table</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"mro"</span><span class="p">,</span> <span class="n">ast_harvest</span><span class="p">(</span><span class="n">source</span><span class="p">))</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">all_names</span><span class="p">())</span>            <span class="c1"># ["Element", "Styled", "Circle"]</span>
-<span class="n">styled</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">get_class</span><span class="p">(</span><span class="s2">"Styled"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">styled</span><span class="o">.</span><span class="n">ast_info</span><span class="o">.</span><span class="n">bases</span><span class="p">)</span>        <span class="c1"># ["Element"]</span>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.extend</span><span class="w"> </span><span class="kn">import</span> <span class="n">ast_harvest</span><span class="p">,</span> <span class="n">build_symbol_table</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">source</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="gp">... </span><span class="s2">class Element: ...</span>
+<span class="gp">... </span><span class="s2">class Styled(Element): ...</span>
+<span class="gp">... </span><span class="s2">class Circle(Styled): ...</span>
+<span class="gp">... </span><span class="s2">"""</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">build_symbol_table</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"shapes"</span><span class="p">,</span> <span class="n">ast_harvest</span><span class="p">(</span><span class="n">source</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">table</span><span class="o">.</span><span class="n">all_names</span><span class="p">()</span>
+<span class="go">['Element', 'Styled', 'Circle']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">table</span><span class="o">.</span><span class="n">get_class</span><span class="p">(</span><span class="s2">"Styled"</span><span class="p">)</span><span class="o">.</span><span class="n">ast_info</span><span class="o">.</span><span class="n">bases</span>
+<span class="go">['Element']</span>
 </pre></div>
 </div>
 <p>The table offers <code class="docutils literal notranslate"><span class="pre">get</span></code>, <code class="docutils literal notranslate"><span class="pre">get_class</span></code>, <code class="docutils literal notranslate"><span class="pre">get_function</span></code>, <code class="docutils literal notranslate"><span class="pre">classes()</span></code>, <code class="docutils literal notranslate"><span class="pre">functions()</span></code>,
@@ -417,29 +425,60 @@ Its symbols are <a class="reference internal" href="../reference/api/extend.html
 that callable is chosen at runtime (a plugin, a backend attribute), name it with
 <a class="reference internal" href="../reference/api/extend.html#stubpy.extend.register_forward_resolver" title="stubpy.extend.register_forward_resolver"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_forward_resolver()</span></code></a>. It is called with the call-site text and the
 module’s globals and returns the target, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to leave it to stubpy:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.extend</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_forward_resolver</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># plotting.py</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Renderer</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"black"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+
+<span class="n">renderer</span> <span class="o">=</span> <span class="n">Renderer</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">backend_draw</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>  <span class="c1"># bound by a plugin at run time</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">stubpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.extend</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_forward_resolver</span>
+
 
 <span class="nd">@register_forward_resolver</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">backend</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">namespace</span><span class="p">):</span>
     <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"backend_draw"</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">namespace</span><span class="p">[</span><span class="s2">"Renderer"</span><span class="p">]</span><span class="o">.</span><span class="n">draw</span>
+        <span class="k">return</span> <span class="n">namespace</span><span class="p">[</span><span class="s2">"renderer"</span><span class="p">]</span><span class="o">.</span><span class="n">draw</span>
     <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="n">stubpy</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="s2">"plotting.py"</span><span class="p">)</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">def</span> <span class="pre">plot(**kwargs):</span> <span class="pre">return</span> <span class="pre">backend_draw(**kwargs)</span></code> then gets <code class="docutils literal notranslate"><span class="pre">Renderer.draw</span></code>’s
-parameters. Resolvers need the live module, so <code class="docutils literal notranslate"><span class="pre">--imports</span> <span class="pre">none</span></code> does not use them.</p>
+<p><code class="docutils literal notranslate"><span class="pre">plot</span></code> then gets <code class="docutils literal notranslate"><span class="pre">draw</span></code>’s parameters (a bound method, so without <code class="docutils literal notranslate"><span class="pre">self</span></code>):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Renderer</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"black"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+<span class="n">renderer</span><span class="p">:</span> <span class="n">Renderer</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"black"</span><span class="p">):</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p>Resolvers need the live module, so <code class="docutils literal notranslate"><span class="pre">--imports</span> <span class="pre">none</span></code> does not use them.</p>
 </section>
 <section id="stub-text-hooks">
 <h2>Stub text hooks<a class="headerlink" href="#stub-text-hooks" title="Link to this heading">¶</a></h2>
 <p><a class="reference internal" href="../reference/api/extend.html#stubpy.extend.register_stub_hook" title="stubpy.extend.register_stub_hook"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_stub_hook()</span></code></a> changes each finished stub before it is written or
 compared, for example to add a header:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.extend</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_stub_hook</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">stubpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.extend</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_stub_hook</span>
+
 
 <span class="nd">@register_stub_hook</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">header</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">ctx</span><span class="p">):</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"# Stubs for </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">module_name</span><span class="si">}</span><span class="s2">; generated by stubpy.</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">text</span>
+
+
+<span class="n">stubpy</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s2">"shapes"</span><span class="p">,</span> <span class="s2">"stubs"</span><span class="p">)</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">stubs/shapes/__init__.pyi</span></code> then starts with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">Stubs</span> <span class="pre">for</span> <span class="pre">shapes;</span> <span class="pre">generated</span> <span class="pre">by</span> <span class="pre">stubpy.</span></code></p>
 <p>Hooks run in registration order, each on the previous one’s result. Register resolvers and hooks
 before calling <a class="reference internal" href="../reference/api/functions.html#stubpy.generate" title="stubpy.generate"><code class="xref py py-func docutils literal notranslate"><span class="pre">generate()</span></code></a>; the command line does not load them.</p>
 </section>
