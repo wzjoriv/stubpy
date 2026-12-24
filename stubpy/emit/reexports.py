@@ -114,14 +114,16 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
     defined = _defined_names(ast_symbols, ctx)
     lines: list[str] = []
     seen: set[str] = set()
+    untaken = {i for i, imp in enumerate(ast_symbols.imports)
+               if imp.name == "*" and not imp.branch and _untaken_star(imp, defined, ctx, is_package)}
     starred_at = {i: _star_names(imp, defined, ctx) for i, imp in enumerate(ast_symbols.imports)
-                  if imp.name == "*" and imp.module != "__future__" and not imp.branch}
+                  if imp.name == "*" and imp.module != "__future__" and not imp.branch and i not in untaken}
     last_binding: dict[str, int] = {}
     for i, imp in enumerate(ast_symbols.imports):
-        if imp.module != "__future__" and not imp.branch:
+        if imp.module != "__future__" and not imp.branch and i not in untaken:
             last_binding.update(dict.fromkeys(starred_at.get(i) or () if imp.name == "*" else [imp.local], i))
     for i, imp in enumerate(ast_symbols.imports):
-        if imp.module == "__future__" or imp.branch:
+        if imp.module == "__future__" or imp.branch or i in untaken:
             continue
         if imp.name != "*" and last_binding[imp.local] != i:
             continue
@@ -155,6 +157,24 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
         if line is not None and line not in lines:
             lines.append(line)
     return lines
+
+
+def _untaken_star(imp: ImportInfo, defined: set[str], ctx: StubContext, is_package: bool) -> bool:
+    """True when the live module holds none of the objects ``from m import *`` would give the names it shares with
+    *m*, or *m* was never imported: the star is in a branch that did not run (numba.cuda's ``if
+    config.ENABLE_CUDASIM: from .simulator_init import *`` / ``else: from .device_init import *``), so writing it
+    would rebind those names to the wrong ones."""
+    namespace = ctx.module_namespace
+    resolved = _resolved(imp.module or "", ctx, is_package) if namespace else None
+    if resolved is None:
+        return False
+    star = sys.modules.get(resolved)
+    if star is None:  # importing the module would have imported it, if it is loaded under its own name
+        return ctx.module_name in sys.modules
+    listed = getattr(star, "__all__", None)
+    names = listed if isinstance(listed, (list, tuple)) else [n for n in vars(star) if not n.startswith("_")]
+    shared = [n for n in names if isinstance(n, str) and n not in defined and n in namespace and hasattr(star, n)]
+    return bool(shared) and not any(namespace[n] is getattr(star, n) for n in shared)
 
 
 def _star_names(imp: ImportInfo, defined: set[str], ctx: StubContext) -> list[str] | None:
