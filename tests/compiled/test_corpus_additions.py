@@ -244,3 +244,32 @@ def test_pure_mode_source_without_its_build_gets_python_types(tmp_path):
     shutil.copy(PACKAGE.parent / "in_place" / "_pattern.py", pkg / "_pattern.py")
     text = stubpy.render(pkg / "_pattern.py", config=stubpy.Config(imports="none")).text
     assert "cython" not in text and "out: Buffer," in text and "inv: Buffer," in text
+
+
+def test_a_class_only_the_hand_stub_declares_is_written_with_its_decorator(pattern_package):
+    """``hand/_geometry.pyi`` beside the built ``_geometry``: ``PointLike`` exists only for type checkers."""
+    pkg, _ = pattern_package
+    built = _built("_geometry")
+    if built is None:
+        pytest.skip("rasterlib is not built for this interpreter")
+    shutil.copy(built, pkg / built.name)
+    shutil.copy(PACKAGE.parent / "hand" / "_geometry.pyi", pkg / "_geometry.pyi")
+    text = stubpy.render(pkg / built.name).text
+    assert "@type_check_only\nclass PointLike(Protocol):\n    x: float\n    y: float\n" in text
+    assert "def quadrant(point: PointLike) -> int: ..." in text
+    assert text.count("class PointLike") == 1
+
+
+def test_a_hand_stub_gives_the_signatures_a_binding_does_not_state(pattern_package):
+    """Built without its C source beside it, ``_geometry`` states no signature; the hand stub's are used."""
+    pkg, _ = pattern_package
+    built = _built("_geometry")
+    if built is None:
+        pytest.skip("rasterlib is not built for this interpreter")
+    shutil.copy(built, pkg / built.name)
+    shutil.copy(PACKAGE.parent / "hand" / "_geometry.pyi", pkg / "_geometry.pyi")
+    text = stubpy.render(pkg / built.name).text
+    assert "def distance(a: Point, b: Point) -> float: ..." in text
+    assert "def __init__(self, x: float = 0.0, y: float = 0.0) -> None: ..." in text
+    assert "def scale(self, factor: float, /) -> Point: ..." in text
+    assert "def lerp(*args: Any, **kwargs: Any) -> Any: ..." in text  # the hand stub leaves it out

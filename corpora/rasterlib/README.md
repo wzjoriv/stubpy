@@ -16,6 +16,7 @@ real-world input for stubpy's compiled-module tests
 | `raster/levels.py` | pure Python wrappers that forward `**kwargs` to third-party callables (`numpy.clip`, `numpy.asarray`, the `numpy.multiply` ufunc) |
 | `plugins/` | a subpackage whose `__init__.py` imports a missing optional dependency (`rasterlib_gpu`), next to a pure sibling module (`gamma.py`) |
 | `kernels/` | a package whose `__init__.py` Cython compiles (as mypyc does), holding its plain submodule `box.py` as an attribute |
+| `hand/_geometry.pyi` | a hand-written stub the tests put beside the built `_geometry`: a `@type_check_only` Protocol only it declares, and signatures the binding does not state |
 | `in_place/_pattern.py` | `_pattern.pyx` in Cython's pure Python mode; it fails as plain Python on a `cython.cimports` line (as pyzmq's `_zmq.py` does) |
 
 `raster/` and `filters/` are a thin Python layer that subclasses the compiled

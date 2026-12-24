@@ -49,7 +49,7 @@ def test_missing_returns_come_from_the_stub(tmp_path):
     text, _ = _render(_module(tmp_path))
     assert "def area(points, /) -> float: ..." in text
     assert "def grow(self, n: int) -> Holder: ..." in text
-    assert "def opaque(*args: Any, **kwargs: Any) -> list[int]: ..." in text
+    assert "def opaque() -> list[int]: ..." in text  # no signature at run time: the stub's is used
 
 
 def test_names_the_stub_cannot_bind_are_not_used(tmp_path):

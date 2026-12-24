@@ -50,6 +50,7 @@ class Scope:
     hand_bases: dict[str, list[str]] = field(default_factory=dict)
     hand_params: dict[str, dict[str, str]] = field(default_factory=dict)
     hand_ignores: dict[str, str] = field(default_factory=dict)
+    hand_signatures: dict[str, Signature] = field(default_factory=dict)
     pyx: dict[str, tuple[Signature, str | None]] = field(default_factory=dict)
     variadic_generic: bool = False
 
@@ -212,6 +213,8 @@ def callable_infos(name: str, obj: Any, scope: Scope, *, owner: type | None = No
                                    docstring=doc)
         info.hint_signature = hint_sig
         return [info]
+    if not sigs and label in scope.hand_signatures:
+        sigs = [scope.hand_signatures[label]]  # the binding states none; the hand stub does
     if not sigs and name in COMPILED_DUNDER_PARAMS:
         sigs = [Signature(tuple(Param(n) for n in COMPILED_DUNDER_PARAMS[name]))]
     if not sigs:
