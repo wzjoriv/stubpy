@@ -315,9 +315,9 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
 def _declared_only(cls: type, info: ClassInfo, taken: set[str], ctx: StubContext) -> tuple[list[str], list[str]]:
     """Members the class source declares that do not exist at run time (``if TYPE_CHECKING:`` in the class body):
     annotations and assignments as field lines, nested classes and methods as stubs, written as source-only mode
-    writes them."""
+    writes them; a bare annotation there wins over the value the run time binds (``else: filter = _Shortcut()``)."""
     runtime = set(vars(cls)) - _built_descriptors(cls, info, ctx)
-    names = {a.name for a in info.attributes if a.name not in runtime and a.name not in taken}
+    names = {a.name for a in info.attributes if (a.name not in runtime or a.declares_only) and a.name not in taken}
     declared = dataclasses.replace(info, attributes=[a for a in info.attributes if a.name in names])
     fields = ast_attribute_lines(declared, ctx, "    ") if names else []
     methods: list[str] = []

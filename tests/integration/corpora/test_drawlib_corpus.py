@@ -1864,6 +1864,14 @@ def test_an_instance_of_a_subscripted_generic_call_keeps_its_type_arguments(corp
     assert "level: Slot[str]\n" in _stub(source_only[1], "generic_calls.pyi")
 
 
+def test_a_type_checking_declaration_in_a_class_body_wins_over_the_run_time_value(corpus, source_only):
+    """``if TYPE_CHECKING: apply: _Settable`` / ``else: apply = _Shortcut()``: the descriptor's ``__get__`` returns
+    a function, which became ``def apply(self)``."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "shortcuts.pyi")
+        assert "class Brush:\n    apply: _Settable\n" in stub and "def apply" not in stub, stub
+
+
 def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined(corpus):
     """``Base.__module__`` is ``drawlib.cyc``, which star-imports ``kinds``, the module using it (numpy's
     ``generic``: ``from .. import generic`` in numerictypes led back to itself, so ``np.generic`` was a module to
