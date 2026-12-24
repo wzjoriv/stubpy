@@ -1644,3 +1644,10 @@ def test_a_module_alias_re_exported_from_a_sibling_imports_the_module(corpus, so
         stub = _stub(root, "xml_compat.pyi")
         assert "import xml.etree.ElementTree as ET" in stub and "import ET" not in stub
         assert "from ._xml import parse as parse" in stub
+
+
+def test_names_bound_to_builtins_are_written_as_aliases(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "legacy_errors.pyi")
+        assert "\nDrawIOError = IOError\n" in stub and "\nerror = OSError\n" in stub and "\nread_text = open\n" in stub
+        assert "DrawTimeout: TypeAlias = TimeoutError" in stub and "from ._errors import TimeoutError" in stub

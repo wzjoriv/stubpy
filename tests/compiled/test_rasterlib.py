@@ -372,3 +372,8 @@ def test_pyx_hook_methods_with_only_a_docstring_or_raise_are_left_untyped(stubs)
     block = _block(_read(stubs, "_pattern.pyi"), "class PatternTile")
     assert "    def on_fill(self, out): ..." in block
     assert "    def tile_key(self): ..." in block
+
+
+def test_builtin_classes_bound_under_other_names_are_aliases(stubs):
+    assert "\nerror = OSError\n" in _read(stubs, "_geometry.pyi")  # PyModule_AddObjectRef(m, "error", PyExc_OSError)
+    assert "\nCodecIOError = OSError\n" in _read(stubs, "_codec.pyi")  # CodecIOError = IOError in the .pyx
