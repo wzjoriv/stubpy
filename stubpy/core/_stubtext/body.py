@@ -27,6 +27,7 @@ from stubpy.emit import (
 )
 from stubpy.emit.branches import Unit, join_sections, weave
 from stubpy.emit.lowering import lower_symbol
+from stubpy.emit.special.detect import is_protocol
 from stubpy.emit.typetext import Binder, bind_written_names, module_scope
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
@@ -66,7 +67,7 @@ def _structural(sym: ClassSymbol, ctx: StubContext) -> Iterator[None]:
     (redis's ``_is_async_client: Literal[True]`` tells its sync and async client protocols apart)."""
     config = ctx.config
     bases = sym.ast_info.bases if sym.ast_info is not None else []
-    protocol = getattr(sym.live_type, "_is_protocol", False) or any(
+    protocol = is_protocol(sym.live_type) or any(
         b.partition("[")[0].rpartition(".")[2] == "Protocol" for b in bases)
     if not protocol or config.include_private:
         yield

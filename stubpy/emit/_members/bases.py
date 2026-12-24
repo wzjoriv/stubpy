@@ -15,7 +15,7 @@ from stubpy.state.context import StubContext
 
 from ..annotations import annotation_to_str
 from ..annotations.source import aliased_text
-from ..special.detect import is_enum, is_namedtuple, is_typeddict
+from ..special.detect import is_enum, is_namedtuple, is_protocol, is_typeddict
 
 
 def _metaclass_keyword(cls: type, ctx: StubContext) -> list[str]:
@@ -44,7 +44,7 @@ def inherits_abstract(cls: type) -> bool:
     (True, False)
     """
     abstract = getattr(cls, "__abstractmethods__", None)
-    if not abstract or getattr(cls, "_is_protocol", False):
+    if not abstract or is_protocol(cls):
         return False
     try:
         return any(name not in vars(cls) for name in abstract)
