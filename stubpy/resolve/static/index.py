@@ -9,7 +9,7 @@ from typing import Any
 
 from stubpy.analysis import vfs
 from stubpy.analysis.exports import harvest_file, module_file
-from stubpy.analysis.harvest import ASTSymbols
+from stubpy.analysis.harvest import ASTSymbols, ast_harvest
 
 
 def dotted_name(path: Path) -> str:
@@ -56,6 +56,7 @@ class SourceIndex:
     reexports: dict[tuple[Path, str, int], str] = field(default_factory=dict, repr=False)
     _resolved: dict[Path, Path] = field(default_factory=dict, init=False, repr=False)
     _files: dict[tuple[Path, str], Path | None] = field(default_factory=dict, init=False, repr=False)
+    _branched: dict[Path, frozenset[str]] = field(default_factory=dict, init=False, repr=False)
 
     def _resolve(self, path: Path) -> Path:
         """Return *path* resolved, memoised for the run."""
@@ -91,6 +92,17 @@ class SourceIndex:
         """Drop the harvest of *path*, so its next lookup harvests the file again."""
         self._by_path.pop(self._resolve(path), None)
 
+    def branch_bound(self, module: SourceModule, name: str) -> bool:
+        """Whether *module* binds *name* inside a ``sys.version_info`` / ``sys.platform`` branch.
+
+        The run's harvest keeps only the branch this interpreter takes, so a name that is a plain import here
+        (``from types import CapsuleType`` on 3.13) may be something else on another version.
+        """
+        found = self._branched.get(module.path)
+        if found is None:
+            found = self._branched[module.path] = _branch_names(module.path)
+        return name in found
+
     def import_path(self, current: SourceModule, module: str) -> Path | None:
         """Return the resolved file *module* (leading dots allowed) names when imported from *current*."""
         key = (current.path.parent, module)
@@ -103,3 +115,19 @@ class SourceIndex:
         """Return the module *module* (leading dots allowed) names when imported from *current*."""
         file = self.import_path(current, module)
         return self.module_at(file) if file is not None else None
+
+
+def _branch_names(path: Path) -> frozenset[str]:
+    """The names *path* binds inside version branches; empty for a file without one."""
+    try:
+        source = vfs.read_source(path)
+    except (OSError, ValueError):
+        return frozenset()
+    if "sys.version_info" not in source and "sys.platform" not in source:
+        return frozenset()
+    try:
+        symbols = ast_harvest(source, version_branches=True)
+    except (SyntaxError, ValueError):
+        return frozenset()
+    groups = (symbols.imports, symbols.variables, symbols.functions, symbols.classes)
+    return frozenset(getattr(item, "local", None) or item.name for group in groups for item in group if item.branch)

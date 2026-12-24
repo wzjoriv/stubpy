@@ -57,7 +57,8 @@ def _through(stmt: str, index: SourceIndex, here: SourceModule, ctx: StubContext
         if _defines(symbols, name) or name in (symbols.all_exports or []):
             break
         imp = next((i for i in reversed(symbols.imports) if i.local == name and i.name != "*"), None)
-        if imp is None or imp.asname == imp.name or imp.branch or _package_public(imp, owner, ctx):
+        if (imp is None or imp.asname == imp.name or imp.branch or index.branch_bound(owner, name)
+                or _package_public(imp, owner, ctx)):
             break
         if imp.module is None:
             return _plain(imp.name, imp.asname, bound)
