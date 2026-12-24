@@ -23,6 +23,7 @@ from stubpy.state.context import StubContext
 from ._defs.ast_params import build_ast_only_params
 from ._defs.bound_typevars import substitute_bound_typevars
 from ._defs.branch_overloads import branch_overloads
+from ._defs.decorated import decorated_return
 from ._defs.forwarded_docs import forwarded_docstring, own_param_names
 from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
 from ._defs.layout import format_def, hinted_def
@@ -164,7 +165,7 @@ def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
 
     if not ret_str and sym.ast_info and sym.ast_info.raw_return_annotation:
         ret_str = return_text(sym.ast_info.raw_return_annotation, ctx)
-    ret_str = returns_hint(live_fn, sym.ast_info) or ret_str or structural_return(sym.ast_info) or (
+    ret_str = returns_hint(live_fn, sym.ast_info) or decorated_return(sym.ast_info, ctx, method=False) or ret_str or structural_return(sym.ast_info) or (
         ASYNC_ITERATOR_RETURN if is_agen else inferred_return_text(sym.ast_info, ctx)
     )
     if not ret_str:

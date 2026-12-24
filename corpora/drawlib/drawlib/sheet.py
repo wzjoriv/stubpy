@@ -1,5 +1,5 @@
 """``self.background = background`` assigns through :class:`~drawlib.sizing.Sizing`'s property setter: the stub
-declares no ``background`` attribute, which would hide the property (svgwriter's ``Document``)."""
+declares no ``background`` attribute, which would hide the property."""
 from __future__ import annotations
 
 from drawlib.sizing import Sizing

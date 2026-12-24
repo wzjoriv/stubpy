@@ -22,6 +22,7 @@ from stubpy.state.context import StubContext
 
 from ._defs.ast_params import params_from_raw
 from ._defs.branch_overloads import branch_overloads
+from ._defs.decorated import decorated_return
 from ._defs.forwarded_docs import forwarded_docstring, own_param_names
 from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
 from ._defs.inherited import static_inherited
@@ -134,7 +135,8 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     inferred = getattr(minfo, "raw_arg_inferred_types", {}) or {}
     documented = documented_types(None, minfo, ctx)
     inherited = static_inherited(minfo, owner, ctx)
-    ret_str = minfo.hint_returns or return_text(minfo.raw_return_annotation, ctx)
+    ret_str = minfo.hint_returns or decorated_return(minfo, ctx, method=not is_sta) or return_text(
+        minfo.raw_return_annotation, ctx)
     if not ret_str and not documented.returns and inherited is not None:
         ret_str = accept(inherited.returns(), ctx) or ""
     ret_str = ret_str or (
