@@ -1858,10 +1858,12 @@ def test_inferred_types_name_the_builtin_a_star_import_rebinds(corpus):
 
 
 def test_an_instance_of_a_subscripted_generic_call_keeps_its_type_arguments(corpus, source_only):
-    """``box = Slot[int]()``: the run-time type is the bare ``Slot``, so the arguments come from the call."""
+    """``box = Slot[int]()``: the run-time type is the bare ``Slot``, so the arguments come from the call; without
+    importing, class attributes made by a module class's call were left out."""
     stub = _stub(corpus[1], "generic_calls.pyi")
     assert "    box: Slot[int]\n" in stub and "    plain: Slot\n" in stub and "level: Slot[str]\n" in stub, stub
-    assert "level: Slot[str]\n" in _stub(source_only[1], "generic_calls.pyi")
+    stub = _stub(source_only[1], "generic_calls.pyi")
+    assert "    box: Slot[int]\n" in stub and "    plain: Slot\n" in stub and "level: Slot[str]\n" in stub, stub
 
 
 def test_a_type_checking_declaration_in_a_class_body_wins_over_the_run_time_value(corpus, source_only):
