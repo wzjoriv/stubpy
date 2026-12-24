@@ -1873,3 +1873,12 @@ def test_a_none_default_widens_an_annotation_that_leaves_none_out(corpus, source
         stub = one_line(_section(_stub(root, "implicit_none.pyi"), "def attach("))
         assert "parent: Node | None = None" in stub and "depth: int | None = None" in stub, stub
         assert "data: Any = None" in stub and "| None | None" not in stub
+
+
+def test_a_builtin_the_module_rebinds_stays_qualified_in_a_foreign_annotation(corpus):
+    """``list = registry.list`` binds ``list`` to a function whose ``builtins.list[str]`` return was written in the
+    registry's module; rendered from the run-time annotation it lost ``builtins.`` (pyright: ``Expected class but
+    received "() -> Unknown"``)."""
+    stub = _stub(corpus[1], "lookup/__init__.pyi")
+    assert "def list() -> builtins.list[str]: ..." in stub, stub
+    assert "def names() -> builtins.list[str]: ..." in stub and "import builtins" in stub

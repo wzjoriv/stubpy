@@ -260,9 +260,12 @@ class Binder:
 
     def bind_builtin(self, obj: Any) -> Binding | None:
         """Bind a type defined in C: its builtin name, or ``types.X`` (``types.ModuleType`` reports
-        ``builtins.module``, which is not a name in scope)."""
+        ``builtins.module``, which is not a name in scope); ``builtins.name`` where the module being written binds
+        the name to something else (``list = registry.list``)."""
         name = getattr(obj, "__name__", None)
         if isinstance(name, str) and getattr(builtins, name, None) is obj:
+            if self.ctx is not None and self.ctx.module_namespace.get(name, obj) is not obj:
+                return Binding(f"builtins.{name}", "import builtins")
             return Binding(name)
         exported = next((n for n, v in list(vars(types).items()) if v is obj and not n.startswith("_")), None)
         if exported is None:

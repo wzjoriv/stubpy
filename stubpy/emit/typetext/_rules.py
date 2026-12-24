@@ -83,7 +83,7 @@ def _builtin(b: Binder, k: Known) -> Any:
     if k.qualname is not None:
         if k.home != "builtins":
             return NEXT
-        return _builtins_qualified(k.qualname, k.obj, b) or b.bind_builtin(k.obj)
+        return b.bind_builtin(k.obj)
     if k.static:
         if k.rebound or not hasattr(builtins, k.name):
             return NEXT
