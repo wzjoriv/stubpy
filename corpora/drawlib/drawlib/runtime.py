@@ -185,6 +185,13 @@ class Outline(Glyph.Glyph):
     """A glyph drawn as its outline; the base lives in a module of the same name."""
 
 
+def _prototype() -> Glyph.Glyph:
+    return Glyph.Glyph()
+
+
+PROTOTYPE = _prototype()  # a Glyph.Glyph; the bare name Glyph here is the module (Pillow's Palm8BitColormapImage)
+
+
 def fetch(source: StrOrURL) -> bytes:
     """Read *source*."""
     return b""

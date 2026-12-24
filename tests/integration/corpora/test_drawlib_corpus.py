@@ -532,6 +532,7 @@ def test_class_in_a_module_of_the_same_name_and_acronym_aliases(corpus, source_o
         stub = _stub(root, "runtime.pyi")
         assert "class Outline(Glyph.Glyph):" in stub
         assert "StrOrURL: TypeAlias = " in stub
+    assert "\nPROTOTYPE: Glyph.Glyph\n" in _stub(corpus[1], "runtime.pyi")  # the bare name is the module
 
 
 def test_untyped_namedtuple_and_bare_final(corpus, source_only):
