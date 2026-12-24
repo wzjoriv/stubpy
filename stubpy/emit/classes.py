@@ -47,7 +47,7 @@ from .special.detect import (
     is_type_check_only,
     is_typeddict,
 )
-from .special.namedtuple import generate_namedtuple_stub
+from .special.namedtuple import namedtuple_field_lines, namedtuple_generated
 from .special.typeddict import emit_typeddict_stub
 
 _AST_ONLY_CLASS_DECORATORS: frozenset[str] = frozenset({"final", "runtime_checkable", "deprecated"})
@@ -234,8 +234,6 @@ def _member_names(cls: type, info: ClassInfo | None) -> set[str]:
 def _class_stub(cls: type, ctx: StubContext) -> str:
     if is_typeddict(cls):
         return emit_typeddict_stub(cls, ctx)
-    if is_namedtuple(cls):
-        return generate_namedtuple_stub(cls, ctx)
 
     info = class_ast_info(cls, ctx)
     is_dc = is_dataclass(cls)
@@ -251,6 +249,10 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
     own_annotations: dict = get_own_annotations(cls)
     skip = branched_names(info)
     field_lines: list[str] = []
+    if is_namedtuple(cls):
+        field_lines.extend(namedtuple_field_lines(cls, info, ctx))
+        skip = skip | namedtuple_generated(cls)
+        own_annotations = {}
     if is_enum(cls):
         field_lines.extend(enum_member_lines(cls, ctx))
         field_lines.extend(mixin_enum_new(cls, ctx))

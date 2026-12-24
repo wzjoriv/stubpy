@@ -17,7 +17,7 @@ from stubpy.state.context import StubContext
 from .._source.abstract import leaves_protocol_attributes
 from ..annotations import annotation_to_str
 from ..annotations.source import aliased_text
-from ..special.detect import is_enum, is_namedtuple, is_protocol, is_typeddict
+from ..special.detect import inline_namedtuple_base, is_enum, is_namedtuple, is_protocol, is_typeddict
 
 
 def _metaclass_keyword(cls: type, ctx: StubContext, info: ClassInfo | None = None) -> list[str]:
@@ -193,7 +193,7 @@ def _plain_base_names(cls: type, ctx: StubContext, spelled: dict[int, str] | Non
     for b in cls.__bases__:
         if b is object:
             continue
-        if b is tuple and is_namedtuple(cls):
+        if (b is tuple or inline_namedtuple_base(b)) and is_namedtuple(cls):
             bases.append(bind_written_name("NamedTuple", ctx))
             continue
         if spelled and id(b) in spelled and spelled[id(b)].rpartition(".")[2] != b.__name__ \
