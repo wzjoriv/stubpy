@@ -7,11 +7,19 @@ import inspect
 
 from stubpy._constants import DUNDER_RETURNS
 from stubpy.emit._constants import DUNDER_PARAMS, PROTOCOL_PARAMS
+from stubpy.emit.typetext import Binder
+from stubpy.state.context import StubContext
 
 
-def dunder_return(name: str) -> str:
-    """The protocol return type of the dunder *name*, or ``""``."""
-    return DUNDER_RETURNS.get(name, "")
+def dunder_return(name: str, ctx: StubContext | None = None) -> str:
+    """The protocol return type of the dunder *name*, or ``""``; ``builtins.bool`` where the module or the class
+    being written binds ``bool`` (numpy's numerictypes)."""
+    text = DUNDER_RETURNS.get(name, "")
+    if not text or ctx is None:
+        return text
+    binder = Binder(ctx)
+    shadowed = binder.bind_shadowed(text)
+    return (binder.record(shadowed) or text) if shadowed is not None else text
 
 
 def dunder_param_types(name: str, params: list[inspect.Parameter]) -> dict[str, str]:

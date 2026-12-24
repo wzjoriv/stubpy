@@ -13,6 +13,7 @@ from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy.analysis import vfs
 from stubpy.analysis.aliases import build_alias_registry
 from stubpy.analysis.exports import (
+    rebound_imports,
     runtime_all,
     star_names,
     star_public_names,
@@ -194,7 +195,9 @@ def _render(path: Path, ctx: StubContext) -> str:
     if ast_symbols is not None:
         ctx.branch_imports = [imp for imp in ast_symbols.imports if imp.branch]
         branch_bound = {i.local for i in ctx.branch_imports} - {i.local for i in ast_symbols.imports if not i.branch}
-        import_map = {k: v for k, v in import_map.items() if k not in branch_bound}
+        # numpy's ``from builtins import bool``, after which its ``bool`` is ``numpy.bool``
+        rebound = rebound_imports(module, ast_symbols) if module is not None else set()
+        import_map = {k: v for k, v in import_map.items() if k not in branch_bound | rebound}
     ctx.import_map = import_map
     build_alias_registry(module, import_map, ctx)
 

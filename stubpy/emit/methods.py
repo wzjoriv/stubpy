@@ -380,7 +380,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     if not ret_str and not documented.returns and inherited is not None:
         ret_str = accept(inherited.returns(), ctx) or ""
     ret_str = ret_str or structural_return(method_info) or (
-        ASYNC_ITERATOR_RETURN if is_agen else dunder_return(method_name)
+        ASYNC_ITERATOR_RETURN if is_agen else dunder_return(method_name, ctx)
     ) or inferred_return_text(method_info, ctx, cls.__qualname__ if "<locals>" not in cls.__qualname__ else cls.__name__)
 
     raw_anns = method_info.raw_arg_annotations if method_info is not None else {}

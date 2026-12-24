@@ -122,14 +122,14 @@ def _value_text(sym: AliasSymbol, ctx: StubContext) -> str:
     """The value of type alias *sym*: its source text when every name in it binds, else its runtime value, else
     the source text as written when its names bind (styled), else ``Incomplete``."""
     text = sym.ast_info.source_str if sym.ast_info is not None else None
-    if not text:
-        return ""
     home = ctx.module_namespace or None
     runtime = sym.live_obj if home is not None and sym.live_obj is not None else MISSING
     if isinstance(runtime, str) or type(runtime).__name__ == "TypeAliasType":
         runtime = MISSING  # a string alias value or a ``type`` statement: its text is the value
-    member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home), runtime=runtime,
-                        fallback=SourceText(text))
+    if not text and runtime is MISSING:
+        return ""
+    member = MemberType(MemberKind.ALIAS_VALUE, source=SourceText(text, home) if text else None, runtime=runtime,
+                        fallback=SourceText(text) if text else None)
     return accept(render_type(member, ctx, incomplete=True), ctx) or ""
 
 

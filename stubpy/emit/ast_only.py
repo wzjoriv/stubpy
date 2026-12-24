@@ -139,7 +139,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
         ret_str = accept(inherited.returns(), ctx) or ""
     ret_str = ret_str or (
         structural_return(minfo) or (ASYNC_ITERATOR_RETURN if minfo.is_async_generator else "")
-    ) or (dunder_return(minfo.name) if owner is not None else "") or inferred_return_text(
+    ) or (dunder_return(minfo.name, ctx) if owner is not None else "") or inferred_return_text(
         minfo, ctx, _qualified(owner, ctx) if owner is not None else None)
     ret_str = ret_str or documented.returns or ""
 

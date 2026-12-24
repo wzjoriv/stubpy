@@ -16,7 +16,7 @@ from stubpy._constants import (
     UNINFORMATIVE_VALUE_TYPES,
 )
 from stubpy.analysis._constants import HIDDEN_MODULE_DUNDERS
-from stubpy.analysis.exports import bound_elsewhere, runtime_home, star_bound_names
+from stubpy.analysis.exports import bound_elsewhere, rebound_imports, runtime_home, star_bound_names
 from stubpy.analysis.harvest.models import (
     ASTSymbols,
     ClassInfo,
@@ -202,12 +202,16 @@ def build_symbol_table(
 
     if module is not None and listed:  # names __all__ lists that exist only at run time (globals().update, C code)
         aliases: dict[str, type] = {}
-        for name in sorted(listed - {n for n, _ in defined} - imported - star_bound_names(module, ast_symbols)):
+        stale = rebound_imports(module, ast_symbols)  # numpy's ``from builtins import bool``, then ``numpy.bool``
+        for name in sorted(listed - {n for n, _ in defined} - (imported - stale) - star_bound_names(module, ast_symbols)):
             if table.get(name, hidden=True) is not None:
                 continue
             value = _live(module, name)
-            if isinstance(value, type) and value.__module__ == module_name and value.__name__ == name:
-                table.add(ClassSymbol(name=name, lineno=10**9, live_type=value, ast_info=None))  # numpy.dtypes (C)
+            if isinstance(value, type) and value.__module__ == module_name:
+                if value.__name__ == name:
+                    table.add(ClassSymbol(name=name, lineno=10**9, live_type=value, ast_info=None))  # numpy.dtypes (C)
+                else:
+                    aliases[name] = value
                 continue
             if isinstance(value, type) and not bound_elsewhere(value, module_name, vars(module)):
                 if value.__name__ == name:  # no other stub can define it (numpy's scalar types in numerictypes)
@@ -223,7 +227,7 @@ def build_symbol_table(
         for name, value in aliases.items():
             target = table.get(value.__name__, hidden=True)
             if isinstance(target, ClassSymbol) and target.live_type is value:
-                decl = TypeVarInfo(name=name, lineno=10**9, kind="TypeAlias", source_str=value.__name__)
+                decl = TypeVarInfo(name=name, lineno=10**9, kind="TypeAlias", source_str="")  # no source: its value
                 table.add(AliasSymbol(name=name, lineno=10**9, ast_info=decl, live_obj=value))
 
     return table
