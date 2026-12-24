@@ -1,7 +1,7 @@
 """Rows whose module binds ``overload`` to a registration decorator and reaches typing's as ``pt.overload``."""
 import typing as pt
 
-from .extending import overload
+from .extending import cached_property, overload
 
 
 class Rows:
@@ -16,6 +16,11 @@ class Rows:
 
     def pick(self, i: int) -> int:
         """The row at *i*."""
+        return 0
+
+    @cached_property
+    def size(self) -> int:
+        """The number of rows, computed once."""
         return 0
 
 

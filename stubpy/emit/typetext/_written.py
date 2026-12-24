@@ -38,10 +38,12 @@ def rebind(text: str, ctx: StubContext | None) -> str:
     return bind_own_imports(text, ctx)
 
 
-def written_decorator(text: str, ctx: StubContext | None) -> str:
+def written_decorator(text: str, ctx: StubContext | None, *, bound: bool = False) -> str:
     """Decorator *text* (no ``@``) the stub writes, bound and returned; its name module-qualified when the module
     binds that name to something else (``typing.overload`` beside ``from numba import overload``), or
-    ``builtins.property`` in a class with a member named ``property``.
+    ``builtins.property`` in a class with a member named ``property``. A *bound* decorator, one the source writes
+    as a bare name (``@cached_property`` beside ``from django.utils.functional import cached_property``), means
+    what the module binds and keeps its spelling; only a class member hiding a builtin respells it.
 
     Examples
     --------
@@ -56,7 +58,7 @@ def written_decorator(text: str, ctx: StubContext | None) -> str:
     if shadowed is not None and shadowed.name.startswith("builtins."):
         spelled = binder.record(shadowed) or name  # a class member ``property: Alias`` hides the builtin
     else:
-        spelled = binder.written_spelling(name)
+        spelled = name if bound else binder.written_spelling(name)
     return bind_own_imports(spelled + text[len(name):], ctx)
 
 

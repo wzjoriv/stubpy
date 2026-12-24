@@ -157,3 +157,17 @@ def stub_decorators(texts: list[str]) -> list[str]:
     ['abstractmethod', 'staticmethod']
     """
     return [d for d in (stub_decorator(t) for t in texts) if d is not None]
+
+
+def bare_in_source(texts: list[str]) -> frozenset[str]:
+    """The stub forms (:func:`stub_decorator`) of the decorators in *texts* the source writes as a bare name: they
+    mean what the module binds that name to, so the stub keeps that binding.
+
+    Examples
+    --------
+    >>> sorted(bare_in_source(["cached_property", "pt.overload", "abc.abstractmethod"]))
+    ['cached_property']
+    """
+    return frozenset(kept for t in texts if (kept := stub_decorator(t)) is not None
+                     and "." not in t.lstrip("@").partition("(")[0])
+

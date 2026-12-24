@@ -59,7 +59,7 @@ from ._source.static import refine_live
 from .annotations import format_param
 from .annotations.params import raw_key
 from .annotations.source import hint_text, return_text, signature_text
-from .decorators import decorator_base_name, stub_decorators
+from .decorators import bare_in_source, decorator_base_name, stub_decorators
 from .docstrings import docstring_block, make_docstring_body
 from .signature import (
     generic_name,
@@ -153,7 +153,8 @@ def _source_decorators(method_info: FunctionInfo | None, indent: str, kinds: fro
     """Return the decorator lines of the given *kinds* taken from the source, in source order."""
     if method_info is None:
         return []
-    return [f"{indent}@{written_decorator(d, ctx)}" for d in stub_decorators(method_info.decorators)
+    bare = bare_in_source(method_info.decorators)
+    return [f"{indent}@{written_decorator(d, ctx, bound=d in bare)}" for d in stub_decorators(method_info.decorators)
             if decorator_base_name(d) in kinds]
 
 

@@ -33,7 +33,7 @@ from ._source.static import refine_live, static_params
 from .annotations import format_param
 from .annotations.params import raw_key
 from .annotations.source import hint_text, return_text
-from .decorators import decorator_base_name, stub_decorators
+from .decorators import bare_in_source, decorator_base_name, stub_decorators
 from .docstrings import docstring_block, make_docstring_body
 from .methods import function_ast_infos
 from .signature import generic_name, infer_default_type, render_params, structural_return, with_separators
@@ -124,8 +124,10 @@ def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
         is_agen = is_agen or any(inspect.isasyncgenfunction(f) for f in candidates)
         is_async = (is_async or any(inspect.iscoroutinefunction(f) for f in candidates)) and not is_agen
     keyword = "async def" if is_async else "def"
+    source = sym.ast_info.decorators if sym.ast_info is not None else []
+    bare = bare_in_source(source)
     decorators = [
-        f"@{written_decorator(d, ctx)}" for d in stub_decorators(sym.ast_info.decorators if sym.ast_info is not None else [])
+        f"@{written_decorator(d, ctx, bound=d in bare)}" for d in stub_decorators(source)
         if decorator_base_name(d) in FUNCTION_SOURCE_DECORATORS
     ]
 

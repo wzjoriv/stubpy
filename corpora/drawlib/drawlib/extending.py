@@ -8,3 +8,13 @@ def overload(target: Callable[..., Any]) -> Callable[[Callable[..., Any]], Calla
     def register(impl: Callable[..., Any]) -> Callable[..., Any]:
         return impl
     return register
+
+
+class cached_property:
+    """A caching descriptor of the library's own, sharing ``functools``' name."""
+
+    def __init__(self, func: Callable[[Any], Any]) -> None:
+        self.func = func
+
+    def __get__(self, obj: object, owner: type | None = None) -> Any:
+        return self if obj is None else self.func(obj)
