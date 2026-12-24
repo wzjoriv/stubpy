@@ -46,3 +46,29 @@ def test_excerpt_keeps_the_named_definitions_in_stub_order():
 def test_excerpt_names_a_missing_definition():
     with pytest.raises(ValueError, match="not in the stub: Gone"):
         stub_example.excerpt("def f() -> None: ...\n", ["Gone"])
+
+
+PACKAGE = '''# pkg/_types.py
+VerifyType = bool | str
+
+# pkg/api.py
+from . import _types as _t
+
+def get(url: str, verify: _t.VerifyType = True) -> None: ...
+'''
+
+
+def test_split_files_reads_one_file_per_header():
+    files = stub_example.split_files(PACKAGE, "example.py")
+    assert list(files) == ["pkg/_types.py", "pkg/api.py"]
+    assert files["pkg/_types.py"] == "VerifyType = bool | str\n"
+
+
+def test_stub_of_a_package_file_imported():
+    stub = stub_example.stub_of(PACKAGE, "pkg/api.py", imports=True)
+    assert "def get(url: str, verify: bool | str = True) -> None: ..." in stub
+
+
+def test_a_name_that_is_not_one_of_the_files_is_reported():
+    with pytest.raises(ValueError, match="is not one of the files"):
+        stub_example.target_of(stub_example.split_files(PACKAGE, "x.py"), "pkg/other.py")

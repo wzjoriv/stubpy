@@ -273,7 +273,10 @@ A type alias defined in a private module (one with a ``_``-prefixed part, such a
 ``pkg._types``) is written as its value when the module does not list it in ``__all__``:
 users of the stub cannot import it by name.
 
-.. code-block:: python
+.. stub-example::
+   :name: pkg/api.py
+   :imports:
+   :show: get
 
    # pkg/_types.py
    VerifyType = bool | str
@@ -282,10 +285,6 @@ users of the stub cannot import it by name.
    from . import _types as _t
 
    def get(url: str, verify: _t.VerifyType = True) -> None: ...
-
-.. code-block:: python
-
-   def get(url: str, verify: bool | str = True) -> None: ...
 
 Aliases from public modules, and aliases a private module exports through ``__all__``
 (a shared ``_typing`` module, say), keep their names and are imported. ``NewType`` and
