@@ -1672,6 +1672,15 @@ def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_
         assert "from .branch_exports import CapsuleType, deprecated" in users
 
 
+def test_an_identity_typed_decorator_keeps_the_signature_of_the_def(corpus, source_only):
+    """A wrapper without ``functools.wraps`` gave ``(*args: Any, **kwargs: Any) -> Any`` (bokeh's notify_owner)."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "notifying.pyi")
+        assert "    def extend_all(self, values: Iterable[int]) -> Points: ..." in stub
+        assert "def total(values: Iterable[int], start: int = 0) -> int: ..." in stub
+    assert "def untyped_total(values: Iterable[int]) -> Any: ..." in _stub(corpus[1], "notifying.pyi")  # untouched
+
+
 def test_only_the_star_import_a_runtime_flag_took_is_written(corpus):
     """Both stars made the untaken backend's names win (numba.cuda's simulator_init over device_init)."""
     stub = _stub(corpus[1], "engines/__init__.pyi")

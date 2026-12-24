@@ -56,6 +56,7 @@ from ._members.dunders import dunder_param_types, dunder_return, protocol_params
 from ._members.method_lookup import class_info_of, descriptor_function, function_ast_infos, method_ast_info
 from ._members.properties import cached_property_stub, property_stub
 from ._source.static import refine_live
+from ._source.transparent import adopt_wrapped
 from .annotations import format_param
 from .annotations.params import raw_key
 from .annotations.source import hint_text, return_text, signature_text
@@ -324,6 +325,7 @@ def _signature_init(cls: type, ctx: StubContext, indent: str) -> str:
 def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInfo | None, ctx: StubContext,
                  indent: str, class_info: ClassInfo | None, is_abstract: bool) -> str:
     """The stub of a plain, class or static method from its live object and harvested *method_info*."""
+    adopt_wrapped(raw, method_info, ctx)
     implicit = method_name in IMPLICIT_CLASSMETHODS
     is_cls = isinstance(raw, classmethod) or implicit
     is_sta = isinstance(raw, staticmethod) and not implicit
