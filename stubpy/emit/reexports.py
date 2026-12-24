@@ -6,11 +6,10 @@ from __future__ import annotations
 import importlib.util
 import sys
 import types
-from pathlib import Path
 
 from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy._names import hidden
-from stubpy.analysis.exports import harvest_file, public_home, star_bound_names
+from stubpy.analysis.exports import feeds_back, public_home, runtime_home, star_bound_names
 from stubpy.analysis.harvest.models import ASTSymbols, ImportInfo
 from stubpy.analysis.origins import imported_from, origin_of, relative_module
 from stubpy.emit.typetext import exports
@@ -203,7 +202,7 @@ def _star_line(module: str, name: str, public: bool, ctx: StubContext, is_packag
     home, there = origin
     if any(p.startswith("_") for p in home.split(".")):
         home = _public_star_home(star, name, home, there)
-    if _feeds_back(home, there, ctx):
+    if feeds_back(home, there, ctx.module_name):
         return f"from {module} import {name} as {name}"
     return f"from {relative_module(home, ctx.module_name, is_package)} import {there} as {name}"
 
@@ -285,29 +284,13 @@ def _runtime_reexport(name: str, ctx: StubContext, is_package: bool) -> str | No
     obj = ctx.module_namespace.get(name) if ctx.module_namespace else None
     if obj is None or not (isinstance(obj, type) or callable(obj)):
         return None
-    own = getattr(obj, "__module__", None)
-    if own == ctx.module_name:
+    if getattr(obj, "__module__", None) == ctx.module_name:
         return None
-    homes = [own] if isinstance(own, str) else []
-    homes += [m.__name__ for m in ctx.module_namespace.values() if isinstance(m, types.ModuleType)]
-    home = next((h for h in homes if h != ctx.module_name and getattr(sys.modules.get(h), name, None) is obj
-                 and exports(sys.modules[h], name, ctx) is not False and not _feeds_back(h, name, ctx)), None)
-    if home is None or home.startswith(TARGET_MODULE_PREFIX) or not _identifiers(home):
+    found = runtime_home(obj, name, ctx.module_name, ctx.module_namespace,
+                         accept=lambda h, a: exports(sys.modules[h], a, ctx) is not False)
+    if found is None:
         return None
-    return f"from {relative_module(home, ctx.module_name, is_package)} import {name} as {name}"
-
-
-def _feeds_back(home: str, name: str, ctx: StubContext) -> bool:
-    """True when *home* gets *name* from the module being written: its imports lead here, or it is a package above
-    this module whose source does not define the name (a package re-exports its submodules)."""
-    here = ctx.module_name
-    found = origin_of(home, name)
-    if found is not None and found[0] == here:
-        return True
-    if not here.startswith(home + "."):
-        return False
-    file = getattr(sys.modules.get(home), "__file__", None)
-    symbols = harvest_file(Path(file)) if isinstance(file, str) and file.endswith(".py") else None
-    if symbols is None:
-        return True
-    return name not in {d.name for group in (symbols.classes, symbols.functions, symbols.variables) for d in group}
+    if found[0].startswith(TARGET_MODULE_PREFIX) or not _identifiers(found[0]):
+        return None
+    home, attr = found
+    return f"from {relative_module(home, ctx.module_name, is_package)} import {attr} as {name}"
