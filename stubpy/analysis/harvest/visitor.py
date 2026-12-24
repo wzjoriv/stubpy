@@ -400,16 +400,19 @@ class ASTHarvester(ast.NodeVisitor):
             if fallback:
                 self._drop_since(before, fallback)
 
-    def _counts(self) -> tuple[int, int, int, int]:
+    def _counts(self) -> tuple[int, int, int, int, int]:
         r = self.result
-        return len(r.classes), len(r.functions), len(r.variables), len(r.typevar_decls)
+        return len(r.classes), len(r.functions), len(r.variables), len(r.typevar_decls), len(r.imports)
 
-    def _drop_since(self, before: tuple[int, int, int, int], names: set[str]) -> None:
-        """Remove the definitions of *names* added after the *before* counts."""
+    def _drop_since(self, before: tuple[int, int, int, int, int], names: set[str]) -> None:
+        """Remove the definitions and imports of *names* added after the *before* counts (an ``except ImportError``
+        fallback that imports the name from elsewhere, as kombu's ``from cached_property import ...``)."""
         r = self.result
-        for attr, start in zip(("classes", "functions", "variables", "typevar_decls"), before, strict=True):
+        for attr, start in zip(("classes", "functions", "variables", "typevar_decls"), before[:4], strict=True):
             items = getattr(r, attr)
             setattr(r, attr, items[:start] + [i for i in items[start:] if i.name not in names])
+        start = before[4]
+        r.imports = r.imports[:start] + [i for i in r.imports[start:] if i.local.split(".")[0] not in names]
 
     visit_TryStar = visit_Try
 

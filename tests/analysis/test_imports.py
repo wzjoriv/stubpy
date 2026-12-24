@@ -101,3 +101,9 @@ def test_plain_imports_key_by_the_name_they_bind():
     result = scan_import_statements("import unittest\nimport twisted.trial.unittest\nimport twisted.internet")
     assert result["unittest"] == "import unittest"
     assert result["twisted"].split("\n") == ["import twisted.trial.unittest", "import twisted.internet"]
+
+
+def test_an_import_error_fallback_import_of_a_found_name_is_not_scanned():
+    source = ("try:\n    from functools import cached_property as cp\n"
+              "except ImportError:\n    from never_installed_backport import cached_property as cp\n")
+    assert scan_import_statements(source) == {"cp": "from functools import cached_property as cp"}

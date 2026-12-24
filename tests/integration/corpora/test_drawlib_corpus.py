@@ -1672,6 +1672,14 @@ def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_
         assert "from .branch_exports import CapsuleType, deprecated" in users
 
 
+def test_an_import_error_fallback_import_of_a_found_name_is_left_out(corpus, source_only):
+    """The fallback's import of an uninstalled package won, as the later binding (kombu's cached_property)."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "memo.pyi")
+        assert "from functools import cached_property as _cached_property" in stub
+        assert "never_installed" not in stub
+
+
 def test_dunders_whose_return_python_ignores_return_none(corpus, source_only):
     """``return self`` in a subclass's ``__setstate__`` was written ``-> Container``, overriding ``-> None``."""
     for _, root in (corpus, source_only):

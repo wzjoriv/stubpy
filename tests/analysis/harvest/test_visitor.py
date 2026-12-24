@@ -409,3 +409,11 @@ class TestPEP695TypeStatement:
         syms = ast_harvest("type MyNum = int | float\n")
         d = next(d for d in syms.typevar_decls if d.name == "MyNum")
         assert "int | float" in d.source_str
+
+
+def test_an_import_error_fallback_import_of_a_found_name_is_dropped():
+    syms = ast_harvest(
+        "try:\n    from functools import cached_property as cp\n"
+        "except ImportError:\n    from never_installed_backport import cached_property as cp\n"
+    )
+    assert [(i.module, i.local) for i in syms.imports] == [("functools", "cp")]
