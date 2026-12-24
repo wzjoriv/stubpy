@@ -322,7 +322,7 @@ step touches the disk. That is why <code class="docutils literal notranslate"><s
         MOD[&quot;dotted module name&quot;]
         EXT[&quot;compiled .pyd / .so&quot;]
     end
-    subgraph LOAD[&quot;analysis.loader&quot;]
+    subgraph LOAD[&quot;analysis.loading&quot;]
         IMP[&quot;package-aware import&lt;br/&gt;root on sys.path, restore after&quot;]
         SRC[&quot;source text when available&quot;]
     end
@@ -405,7 +405,8 @@ overloads.</p></li>
 diagnostics it collects (<code class="docutils literal notranslate"><span class="pre">diagnostics</span></code>, <code class="docutils literal notranslate"><span class="pre">_diagnostic_types</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stubpy.analysis</span></code></p></td>
-<td><p>The loader (<code class="docutils literal notranslate"><span class="pre">loader</span></code> with <code class="docutils literal notranslate"><span class="pre">_module_loader</span></code> and <code class="docutils literal notranslate"><span class="pre">_load_errors</span></code>), the AST
+<td><p>Module loading (<code class="docutils literal notranslate"><span class="pre">loading</span></code>: the loader, the import policy and hang guard, isolation,
+extension files), the AST
 <code class="docutils literal notranslate"><span class="pre">harvest</span></code> pass and its records (<code class="docutils literal notranslate"><span class="pre">harvest.models</span></code>, <code class="docutils literal notranslate"><span class="pre">_part_models</span></code>,
 <code class="docutils literal notranslate"><span class="pre">_module_models</span></code>), import scanning, aliases, hints, the symbol table (<code class="docutils literal notranslate"><span class="pre">symbols</span></code>)
 and docstring type inference (<code class="docutils literal notranslate"><span class="pre">docstrings</span></code>).</p></td>
