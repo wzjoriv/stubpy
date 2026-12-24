@@ -107,7 +107,9 @@ What the stubs contain
   one (``width: float`` or ``(self) -> float``), else ``Any``.
 * Types a binding does not state also come from a hand-written ``.pyi`` next to the
   extension: getset and member property types, and missing return types, when the names it
-  uses can be bound.
+  uses can be bound. A callable whose binding states no signature at all (a C function
+  without a text signature) takes the whole signature the ``.pyi`` declares for it, instead
+  of ``(*args: Any, **kwargs: Any)``.
 * Enum defaults of compiled callables (``<Mode.FAST: 0>``) are qualified from the annotation
   or the live object, and the enum's module is imported.
 * With ``include_docstrings`` each ``@overload`` variant carries its own docstring (the

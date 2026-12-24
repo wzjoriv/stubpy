@@ -8,10 +8,13 @@ import re
 import types
 from pathlib import Path
 
+from stubpy._constants import KW_ONLY, POS_KW, POS_ONLY, VAR_KW, VAR_POS
 from stubpy.analysis import vfs
 from stubpy.analysis.extension_files import module_stem
 from stubpy.analysis.harvest import ClassInfo, ast_harvest
 from stubpy.analysis.imports import scan_import_statements
+
+from ..signatures import Param, Signature
 
 
 def _sibling_text(module: types.ModuleType) -> str | None:
@@ -105,13 +108,13 @@ def sibling_bases(module: types.ModuleType) -> dict[str, list[str]]:
     return found
 
 
-def sibling_params(module: types.ModuleType) -> dict[str, dict[str, str]]:
-    """``{qualified name: {parameter: annotation}}`` for each function / method the stub declares once.
+def sibling_signatures(module: types.ModuleType) -> dict[str, Signature]:
+    """``{qualified name: signature}`` for each function / method the stub beside *module* declares once.
 
-    Parameters are keyed ``name``, ``*name`` or ``**name``; names the stub ``@overload``s are left out.
+    Names the stub ``@overload``s, and property setters / deleters, are left out; empty without a stub.
     """
     tree = _sibling_tree(module)
-    found: dict[str, dict[str, str]] = {}
+    found: dict[str, Signature] = {}
     seen: set[str] = set()
     pending = [(node, "") for node in tree.body] if tree is not None else []
     while pending:
@@ -124,8 +127,20 @@ def sibling_params(module: types.ModuleType) -> dict[str, dict[str, str]]:
                 found.pop(qualified, None)
                 continue
             seen.add(qualified)
-            found[qualified] = _param_annotations(node.args)
+            found[qualified] = _signature(node)
     return found
+
+
+def sibling_params(module: types.ModuleType) -> dict[str, dict[str, str]]:
+    """``{qualified name: {parameter: annotation}}`` for each function / method the stub declares once.
+
+    Parameters are keyed ``name``, ``*name`` or ``**name``; names the stub ``@overload``s are left out.
+    """
+    return {name: {_STARS.get(p.kind, "") + p.name: p.annotation for p in sig.params if p.annotation is not None}
+            for name, sig in sibling_signatures(module).items()}
+
+
+_STARS = {VAR_POS: "*", VAR_KW: "**"}
 
 
 _TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[[^\]]*\])?")
@@ -174,12 +189,18 @@ def _accessor(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     return any(isinstance(d, ast.Attribute) and d.attr in ("setter", "deleter") for d in node.decorator_list)
 
 
-def _param_annotations(args: ast.arguments) -> dict[str, str]:
-    """``{name / *name / **name: annotation}`` for the annotated parameters of *args*."""
-    named = [("", a) for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)]
-    named += [("*", args.vararg)] if args.vararg else []
-    named += [("**", args.kwarg)] if args.kwarg else []
-    return {star + a.arg: ast.unparse(a.annotation) for star, a in named if a.annotation is not None}
+def _signature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> Signature:
+    """*node*'s parameters (names, kinds, annotations, defaults) and return annotation."""
+    args = node.args
+    positional = [*args.posonlyargs, *args.args]
+    defaults = [None] * (len(positional) - len(args.defaults)) + list(args.defaults)
+    named = [(a, POS_ONLY if i < len(args.posonlyargs) else POS_KW, d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))]
+    named += [(args.vararg, VAR_POS, None)] if args.vararg else []
+    named += [(a, KW_ONLY, d) for a, d in zip(args.kwonlyargs, args.kw_defaults, strict=True)]
+    named += [(args.kwarg, VAR_KW, None)] if args.kwarg else []
+    params = tuple(Param(a.arg, kind, ast.unparse(a.annotation) if a.annotation is not None else None,
+                         ast.unparse(d) if d is not None else None) for a, kind, d in named)
+    return Signature(params, ast.unparse(node.returns) if node.returns is not None else None)
 
 
 def _unqualified(node: ast.expr) -> ast.expr | None:

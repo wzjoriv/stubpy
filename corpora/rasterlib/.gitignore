@@ -6,3 +6,5 @@ rasterlib/*.cpp.o
 *.pyd
 *.so
 build/
+# hand-written stubs the tests put beside a build
+!hand/*.pyi

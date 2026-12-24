@@ -72,6 +72,8 @@ def _constructor(cls: type, scope: Scope, label: str) -> list[FunctionInfo]:
     if source is not None:
         sigs = [merge_signature(sigs[0], source[0])] if len(sigs) == 1 else sigs or [
             Signature(tuple(p for p in source[0].params if p.name != "self"), None)]
+    if not sigs and f"{label}.__init__" in scope.hand_signatures:
+        sigs = [scope.hand_signatures[f"{label}.__init__"]]
     if sigs:
         overloaded = len(sigs) > 1
         infos = [info_from_signature("__init__", s, scope, receiver="self", returns="None",

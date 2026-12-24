@@ -42,6 +42,7 @@ from ._hand_stub import (
     sibling_ignores,
     sibling_imports,
     sibling_params,
+    sibling_signatures,
     sibling_typevars,
 )
 from ._values import clear_instances, value_type
@@ -216,6 +217,7 @@ def build_compiled_table(
                   include_docstrings=include_docstrings, include_private=include_private,
                   hand={**capi_attribute_types(module), **pyx_attribute_types(module), **sibling_annotations(module)},
                   hand_bases=sibling_bases(module), hand_ignores=sibling_ignores(module), hand_params=sibling_params(module),
+                  hand_signatures=sibling_signatures(module),
                   pyx={**capi_signatures(module), **pyx_signatures(module)})
     exported = runtime_all(module)
     aliases = sibling_aliases(module)
