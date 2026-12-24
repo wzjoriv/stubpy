@@ -1,10 +1,10 @@
-"""Tests for stubpy.analysis.loader."""
+"""Tests for stubpy.analysis.loading."""
 from __future__ import annotations
 
 import tempfile
 from pathlib import Path
 
-from stubpy.analysis.loader import load_module
+from stubpy.analysis.loading import load_module
 from stubpy.state.diagnostics import DiagnosticCollector, Stage
 
 
@@ -65,12 +65,12 @@ class TestLoaderDiagnostics:
 
 class TestFindImportTarget:
     def test_loose_script(self, tmp_path):
-        from stubpy.analysis.loader import find_import_target
+        from stubpy.analysis.loading import find_import_target
         (tmp_path / "s.py").write_text("")
         assert find_import_target(tmp_path / "s.py") is None
 
     def test_package_module_and_init(self, tmp_path):
-        from stubpy.analysis.loader import find_import_target
+        from stubpy.analysis.loading import find_import_target
         pkg = tmp_path / "ldpkg" / "sub"
         pkg.mkdir(parents=True)
         for f in (tmp_path / "ldpkg" / "__init__.py", pkg / "__init__.py", pkg / "m.py"):
@@ -79,7 +79,7 @@ class TestFindImportTarget:
         assert find_import_target(pkg / "__init__.py") == (tmp_path, "ldpkg.sub")
 
     def test_namespace_dirs_only_below_explicit_root(self, tmp_path):
-        from stubpy.analysis.loader import find_import_target
+        from stubpy.analysis.loading import find_import_target
         (tmp_path / "ns" / "inner").mkdir(parents=True)
         (tmp_path / "ns" / "inner" / "__init__.py").write_text("")
         (tmp_path / "ns" / "inner" / "m.py").write_text("")
@@ -87,7 +87,7 @@ class TestFindImportTarget:
         assert find_import_target(tmp_path / "ns" / "inner" / "m.py", root=tmp_path) == (tmp_path, "ns.inner.m")
 
     def test_src_dir_is_a_root(self, tmp_path):
-        from stubpy.analysis.loader import find_import_target
+        from stubpy.analysis.loading import find_import_target
         pkg = tmp_path / "src" / "srcpkg"
         pkg.mkdir(parents=True)
         (pkg / "__init__.py").write_text("")
@@ -98,7 +98,7 @@ class TestModuleLoader:
     def test_loads_once_and_cleans_up(self, tmp_path):
         import sys
 
-        from stubpy.analysis.loader import ModuleLoader
+        from stubpy.analysis.loading import ModuleLoader
         pkg = tmp_path / "ldpkg_once"
         pkg.mkdir()
         (pkg / "__init__.py").write_text("from . import a\n")
@@ -114,7 +114,7 @@ class TestModuleLoader:
     def test_system_exit_becomes_module_load_error(self, tmp_path):
         import pytest
 
-        from stubpy.analysis.loader import ModuleLoader, ModuleLoadError
+        from stubpy.analysis.loading import ModuleLoader, ModuleLoadError
         (tmp_path / "quits.py").write_text("raise SystemExit(4)\n")
         with ModuleLoader() as loader, pytest.raises(ModuleLoadError, match="SystemExit: 4"):
             loader.load(tmp_path / "quits.py")
@@ -122,7 +122,7 @@ class TestModuleLoader:
     def test_failed_parent_package_fails_fast(self, tmp_path):
         import pytest
 
-        from stubpy.analysis.loader import ModuleLoader, ModuleLoadError
+        from stubpy.analysis.loading import ModuleLoader, ModuleLoadError
         pkg = tmp_path / "ldpkg_bad"
         pkg.mkdir()
         (pkg / "__init__.py").write_text("raise ValueError('nope')\n")
@@ -137,7 +137,7 @@ class TestModuleLoader:
         """A mypyc package imports each module from its ``.pyd`` beside the ``.py``: the source is stubbed."""
         import types
 
-        from stubpy.analysis.loader import ModuleLoader
+        from stubpy.analysis.loading import ModuleLoader
         pkg = tmp_path / "ldpkg_mypyc"
         pkg.mkdir()
         (pkg / "__init__.py").write_text("")

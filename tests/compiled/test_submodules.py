@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 import stubpy
-from stubpy.analysis.loader import LoadedModule, ModuleLoader
+from stubpy.analysis.loading import LoadedModule, ModuleLoader
 from stubpy.core._stubtext.submodules import attribute_submodules, member_stub
 
 from .fakes import FakeBuiltin

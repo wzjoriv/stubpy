@@ -10,7 +10,7 @@ import pytest
 
 import stubpy
 from stubpy import Config
-from stubpy.analysis._guard import ImportBlockedError, PolicyFinder, import_guard
+from stubpy.analysis.loading._guard import ImportBlockedError, PolicyFinder, import_guard
 from stubpy.cli import main
 from stubpy.config import ImportPolicy
 from tests.conftest import write_tree

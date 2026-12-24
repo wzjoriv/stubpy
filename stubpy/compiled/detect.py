@@ -7,7 +7,7 @@ import inspect
 import types
 from typing import Any
 
-from stubpy.analysis.extension_files import is_extension_file
+from stubpy.analysis.loading import is_extension_file
 
 __all__ = [
     "is_compiled_module",

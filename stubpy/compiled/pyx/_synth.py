@@ -10,7 +10,7 @@ import types
 from pathlib import Path
 from typing import Any
 
-from stubpy.analysis.extension_files import module_stem
+from stubpy.analysis.loading import module_stem
 
 from ..._constants import POS_ONLY
 from ..signatures import Signature, normalize_type, parse_signature

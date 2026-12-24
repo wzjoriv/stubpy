@@ -16,7 +16,7 @@ Data flow
            MOD["dotted module name"]
            EXT["compiled .pyd / .so"]
        end
-       subgraph LOAD["analysis.loader"]
+       subgraph LOAD["analysis.loading"]
            IMP["package-aware import<br/>root on sys.path, restore after"]
            SRC["source text when available"]
        end
@@ -92,7 +92,8 @@ Sub-package map
      - The run state every later layer shares: the run context (``context``) and the
        diagnostics it collects (``diagnostics``, ``_diagnostic_types``).
    * - ``stubpy.analysis``
-     - The loader (``loader`` with ``_module_loader`` and ``_load_errors``), the AST
+     - Module loading (``loading``: the loader, the import policy and hang guard, isolation,
+       extension files), the AST
        ``harvest`` pass and its records (``harvest.models``, ``_part_models``,
        ``_module_models``), import scanning, aliases, hints, the symbol table (``symbols``)
        and docstring type inference (``docstrings``).

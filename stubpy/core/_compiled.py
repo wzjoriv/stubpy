@@ -7,8 +7,14 @@ import types
 from pathlib import Path
 
 from stubpy.analysis import vfs
-from stubpy.analysis.extension_files import is_current_abi, is_extension_file, module_stem
-from stubpy.analysis.loader import ModuleLoadError, describe_load_error, find_import_target
+from stubpy.analysis.loading import (
+    ModuleLoadError,
+    describe_load_error,
+    find_import_target,
+    is_current_abi,
+    is_extension_file,
+    module_stem,
+)
 from stubpy.compiled.capi import source_module
 from stubpy.compiled.introspect import build_compiled_table
 from stubpy.compiled.pyx import synthetic_module

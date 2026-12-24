@@ -7,7 +7,7 @@ import importlib.machinery
 import re
 from pathlib import Path
 
-from ._constants import EXTENSION_FILE_SUFFIXES
+from .._constants import EXTENSION_FILE_SUFFIXES
 
 __all__ = ["is_extension_file", "module_stem", "is_current_abi"]
 

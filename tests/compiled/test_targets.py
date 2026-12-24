@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import stubpy
-from stubpy.analysis.extension_files import is_current_abi, is_extension_file, module_stem
+from stubpy.analysis.loading import is_current_abi, is_extension_file, module_stem
 from stubpy.core.targets import stub_path
 from stubpy.state.diagnostics import Level
 

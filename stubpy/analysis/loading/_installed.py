@@ -8,7 +8,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from . import vfs
+from .. import vfs
 
 
 @lru_cache(maxsize=256)

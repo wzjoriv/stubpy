@@ -7,7 +7,7 @@ import fnmatch
 from pathlib import PurePosixPath
 
 from stubpy._constants import NON_IDENTIFIER_RULE
-from stubpy.analysis.extension_files import module_stem
+from stubpy.analysis.loading import module_stem
 
 
 def excluded_by(rel: str, patterns: tuple[str, ...]) -> str | None:

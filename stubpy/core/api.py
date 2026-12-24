@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from stubpy.analysis import vfs
-from stubpy.analysis.loader import ModuleLoader
+from stubpy.analysis.loading import ModuleLoader
 from stubpy.analysis.syntax import NewerSyntaxError
 from stubpy.config.options import Config
 from stubpy.resolve import introspection_cache

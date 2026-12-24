@@ -13,7 +13,7 @@ from typing import Any
 
 _PROBE = (
     "import base64, pickle, sys\n"
-    "from stubpy.analysis._module_loader import ModuleLoader\n"
+    "from stubpy.analysis.loading._module_loader import ModuleLoader\n"
     "root, policy = pickle.loads(base64.b64decode(sys.argv[2]))\n"
     "with ModuleLoader(root, policy=policy, import_timeout=0) as loader:\n"
     "    loader.load(sys.argv[1])\n"

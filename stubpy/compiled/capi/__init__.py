@@ -7,7 +7,7 @@ import functools
 import types
 from pathlib import Path
 
-from stubpy.analysis.extension_files import module_stem
+from stubpy.analysis.loading import module_stem
 
 from .._constants import CAPI_MAX_SOURCES, CAPI_SOURCE_SUFFIXES
 from ..signatures import Signature

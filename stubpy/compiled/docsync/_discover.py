@@ -10,8 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from stubpy._constants import SOURCE_SUFFIX
-from stubpy.analysis.extension_files import is_current_abi, is_extension_file, module_stem
-from stubpy.analysis.loader import find_import_target
+from stubpy.analysis.loading import find_import_target, is_current_abi, is_extension_file, module_stem
 from stubpy.compiled._constants import COMPILED_SOURCE_SUFFIXES
 
 from ..detect import SLOT_WRAPPER_TYPES
