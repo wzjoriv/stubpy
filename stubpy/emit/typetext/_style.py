@@ -18,6 +18,13 @@ def _typing_name(node: ast.expr) -> str | None:
     return None
 
 
+def _sibling(head: ast.expr, name: str) -> ast.expr:
+    """*name* spelled as *head* is (``typing.Union`` gives ``typing.Optional``)."""
+    if isinstance(head, ast.Attribute):
+        return ast.Attribute(value=head.value, attr=name)
+    return ast.Name(name)
+
+
 def _members(node: ast.expr) -> list[ast.expr]:
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
         return _members(node.left) + _members(node.right)
@@ -48,6 +55,15 @@ class _ToModern(ast.NodeTransformer):
 
 
 class _ToLegacy(ast.NodeTransformer):
+    def visit_Subscript(self, node: ast.Subscript) -> ast.expr:
+        self.generic_visit(node)
+        if _typing_name(node.value) != "Union" or not isinstance(node.slice, ast.Tuple):
+            return node
+        rest = [m for m in node.slice.elts if not _is_none(m)]
+        if len(rest) == 1 and len(node.slice.elts) == 2:  # Union[X, None] is Optional[X], as X | None is
+            return ast.Subscript(value=_sibling(node.value, "Optional"), slice=rest[0])
+        return node
+
     def visit_BinOp(self, node: ast.BinOp) -> ast.expr:
         if not isinstance(node.op, ast.BitOr):
             self.generic_visit(node)
@@ -94,6 +110,8 @@ def restyle(text: str, modern: bool) -> str:
     'int | str | None'
     >>> restyle("int | None", modern=False)
     'Optional[int]'
+    >>> restyle("Union[str, None]", modern=False)
+    'Optional[str]'
     >>> restyle("Union['Element', str]", modern=True)
     'Element | str'
     >>> restyle("Union[int, Optional[str]]", modern=True)
