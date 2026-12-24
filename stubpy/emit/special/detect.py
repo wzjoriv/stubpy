@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import enum
 import inspect
+import sys
 from typing import Any
 
 from stubpy.emit.annotations.defaults import ELLIPSIS, render_default
@@ -26,13 +27,21 @@ def is_attrs(cls: type) -> bool:
 
 
 def is_namedtuple(cls: type) -> bool:
-    """Return ``True`` when *cls* is a NamedTuple subclass."""
-    return (
-        isinstance(cls, type)
-        and issubclass(cls, tuple)
-        and hasattr(cls, "_fields")
-        and hasattr(cls, "_asdict")
-    )
+    """Return ``True`` when *cls* is a NamedTuple class itself, or derives from one no module names (``class
+    P(namedtuple("P", "x y"))``); a class deriving from a named one (``class Box(_Fields, Points)``) is a plain
+    class whose stub keeps its bases."""
+    if not (isinstance(cls, type) and issubclass(cls, tuple) and hasattr(cls, "_fields") and hasattr(cls, "_asdict")):
+        return False
+    return _builds_fields(cls) or any(_builds_fields(b) and not _named(b) for b in cls.__bases__)
+
+
+def _builds_fields(cls: type) -> bool:
+    return "_fields" in getattr(cls, "__dict__", {})
+
+
+def _named(cls: type) -> bool:
+    """True when *cls*'s module binds it by its name (not a base made inline by a ``namedtuple(...)`` call)."""
+    return getattr(sys.modules.get(getattr(cls, "__module__", "")), cls.__name__, None) is cls
 
 
 def is_typeddict(cls: type) -> bool:
