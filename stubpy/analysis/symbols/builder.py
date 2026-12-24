@@ -170,12 +170,13 @@ def build_symbol_table(
     variables_by_name: dict[tuple[str, tuple], list[VariableInfo]] = {}
     for vi in ast_symbols.variables:
         variables_by_name.setdefault((vi.name, vi.branch), []).append(vi)
-    annotated = {vi.name for vi in ast_symbols.variables if not vi.branch and vi.annotation_str}
+    declared = {vi.name for vi in ast_symbols.variables if not vi.branch and vi.annotation_str} | {
+        name for name, branch in defined if not branch}
     for (name, branch), infos in variables_by_name.items():
         if (name, branch) in defined:
             continue
-        if branch and name in annotated and not any(vi.annotation_str for vi in infos):
-            continue  # ``windll: Any = None`` then ``windll = ...`` under a branch: the declaration stands
+        if branch and name in declared and not any(vi.annotation_str for vi in infos):
+            continue  # ``windll: Any = None`` or ``class Math_unary`` rebound under a branch: the declaration stands
         made = _made_function(_live_module(branch), name, module_name, infos)
         if made is not None:
             defined.add((name, branch))

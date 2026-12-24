@@ -1672,6 +1672,14 @@ def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_
         assert "from .branch_exports import CapsuleType, deprecated" in users
 
 
+def test_a_class_or_def_rebound_under_a_version_branch_is_written_once(corpus, source_only):
+    """``Math_unary = infer_global(math.exp2)(Math_unary)`` under ``if sys.version_info`` redefined the class."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "registrations.pyi")
+        assert "class Unary:" in stub and "def scale(value: float) -> float: ..." in stub
+        assert "sys.version_info" not in stub and stub.count("Unary") == 1 and stub.count("scale") == 1
+
+
 def test_a_declared_variable_reassigned_per_platform_is_declared_once(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "platform_handles.pyi")
