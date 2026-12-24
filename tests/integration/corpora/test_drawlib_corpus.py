@@ -82,9 +82,18 @@ def test_no_name_is_bound_twice(corpus):
     _, root = corpus
     for path in root.rglob("*.pyi"):
         bound: list[str] = []
+        packages: set[str] = set()  # ``import a.b`` and ``import a.c`` bind the same ``a``
         for node in ast.parse(path.read_text(encoding="utf-8")).body:
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
-                bound += [(a.asname or a.name).split(".")[0] for a in node.names if a.name != "*"]
+            if isinstance(node, ast.Import):
+                for a in node.names:
+                    if a.asname is None and "." in a.name:
+                        root = a.name.split(".")[0]
+                        if root in packages:
+                            continue
+                        packages.add(root)
+                    bound.append((a.asname or a.name).split(".")[0])
+            elif isinstance(node, ast.ImportFrom):
+                bound += [a.asname or a.name for a in node.names if a.name != "*"]
             elif isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
                 if node.name in bound:
                     bound.append(node.name)
@@ -1801,3 +1810,12 @@ def test_classes_a_module_binds_only_at_run_time(corpus):
     assert "class Scalar:\n    size: int\n\n    def scaled(self, k: int) -> int: ..." in stub
     assert "scalar: TypeAlias = Scalar" in stub and "class Tally(Counter): ..." in stub
     assert "Incomplete" not in stub
+
+
+def test_each_submodule_an_annotation_reaches_is_imported(corpus, source_only):
+    """``import drawlib.attributes.length`` bound ``drawlib``, so ``drawlib.palette.blend.Mask`` was written without
+    importing ``drawlib.palette.blend`` (numba ``ir_utils``: ``numba.core.compiler`` "not a known attribute")."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "submodule_refs.pyi")
+        lines = set(stub.splitlines())
+        assert {"import drawlib.palette.blend", "import drawlib.attributes.values"} <= lines, stub
