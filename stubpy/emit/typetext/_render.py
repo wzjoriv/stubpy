@@ -17,6 +17,7 @@ from ._modern import modern_type_text
 from ._scope import qualify_shadowed
 from ._source_names import bind_own_imports, binds_in_stub, root_names
 from ._style import style_text
+from ._syntax import is_type_expression
 from ._text import TypeText, accept, staged
 
 Step = Literal["source", "runtime", "fallback"]
@@ -148,8 +149,8 @@ def _steps(member: MemberType, ctx: StubContext, order: Sequence[Step], alias_on
             found = None if member.runtime is MISSING else _runtime(member.runtime, ctx)
         else:
             text = member.source if step == "source" else member.fallback
-            if text is None:
-                continue
+            if text is None or member.kind in _BOUND_KINDS and not is_type_expression(text.text):
+                continue  # ``value: Validated(int)``: the run-time object (a handler) writes it
             if step == "fallback" or (bound and text.home is None):
                 found = _unbound(text, ctx)
             else:
