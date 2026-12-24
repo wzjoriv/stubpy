@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 import stubpy  # noqa: E402
 
@@ -29,6 +30,7 @@ extensions = [
     "sphinxcontrib.mermaid",
     "sphinx_design",
     "sphinx_copybutton",
+    "devkit.sphinx_nav",
 ]
 
 autodoc_default_options = {
