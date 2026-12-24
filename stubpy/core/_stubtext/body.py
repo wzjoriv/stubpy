@@ -3,9 +3,11 @@ Stub body emission: every symbol in source order, plus the hidden symbols the st
 """
 from __future__ import annotations
 
+import contextlib
 import inspect
 import re
 import types as _builtin_types
+from collections.abc import Iterator
 
 from stubpy.analysis.harvest import ImportInfo
 from stubpy.analysis.symbols import (
@@ -50,11 +52,30 @@ def collect_classes(module: _builtin_types.ModuleType, module_name: str) -> list
 
 def _emit_class(sym: ClassSymbol, ctx: StubContext) -> str:
     """Emit a class from its live type, or from AST metadata when there is none."""
-    if sym.live_type is not None:
-        return generate_class_stub(sym.live_type, ctx)
-    if sym.ast_info is None:
-        return ""
-    return emit_class_from_ast(sym.ast_info, ctx)
+    with _structural(sym, ctx):
+        if sym.live_type is not None:
+            return generate_class_stub(sym.live_type, ctx)
+        if sym.ast_info is None:
+            return ""
+        return emit_class_from_ast(sym.ast_info, ctx)
+
+
+@contextlib.contextmanager
+def _structural(sym: ClassSymbol, ctx: StubContext) -> Iterator[None]:
+    """Keep a Protocol's private members while it is written: they are part of the structure it matches
+    (redis's ``_is_async_client: Literal[True]`` tells its sync and async client protocols apart)."""
+    config = ctx.config
+    bases = sym.ast_info.bases if sym.ast_info is not None else []
+    protocol = getattr(sym.live_type, "_is_protocol", False) or any(
+        b.partition("[")[0].rpartition(".")[2] == "Protocol" for b in bases)
+    if not protocol or config.include_private:
+        yield
+        return
+    ctx.config = config.replace(include_private=True)
+    try:
+        yield
+    finally:
+        ctx.config = config
 
 
 def _emit_symbol(sym: object, overloaded_names: set[tuple], ctx: StubContext) -> tuple[str, bool]:
