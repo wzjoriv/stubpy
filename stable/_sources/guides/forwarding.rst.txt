@@ -356,6 +356,10 @@ The rules:
   ``__init__`` also at its class docstring.
 * The documented type is kept only when it says what the stub's annotation says (``width : int``
   above is not ``float``, so only the description is written).
+* An expanded parameter the callee leaves unannotated takes its type from that same docstring,
+  when the type is made of builtins and ``typing`` names (``label : str`` gives
+  ``label: str | None = None``). A ``super()`` chain takes it from the nearest ancestor that
+  documents the parameter, as for the description.
 * A function without a docstring, or without sections, gets a new section in the style of the
   source docstring.
 * A docstring that mixes styles, uses Epydoc, or whose parameter section stubpy cannot read

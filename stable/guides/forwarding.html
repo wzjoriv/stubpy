@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.39.4</span>
+  <span class="sidebar-versions-label">1.40.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -616,6 +616,10 @@ every ancestor method on the way before the one that defines the parameter, and 
 <code class="docutils literal notranslate"><span class="pre">__init__</span></code> also at its class docstring.</p></li>
 <li><p>The documented type is kept only when it says what the stub’s annotation says (<code class="docutils literal notranslate"><span class="pre">width</span> <span class="pre">:</span> <span class="pre">int</span></code>
 above is not <code class="docutils literal notranslate"><span class="pre">float</span></code>, so only the description is written).</p></li>
+<li><p>An expanded parameter the callee leaves unannotated takes its type from that same docstring,
+when the type is made of builtins and <code class="docutils literal notranslate"><span class="pre">typing</span></code> names (<code class="docutils literal notranslate"><span class="pre">label</span> <span class="pre">:</span> <span class="pre">str</span></code> gives
+<code class="docutils literal notranslate"><span class="pre">label:</span> <span class="pre">str</span> <span class="pre">|</span> <span class="pre">None</span> <span class="pre">=</span> <span class="pre">None</span></code>). A <code class="docutils literal notranslate"><span class="pre">super()</span></code> chain takes it from the nearest ancestor that
+documents the parameter, as for the description.</p></li>
 <li><p>A function without a docstring, or without sections, gets a new section in the style of the
 source docstring.</p></li>
 <li><p>A docstring that mixes styles, uses Epydoc, or whose parameter section stubpy cannot read
@@ -754,7 +758,7 @@ runtime), <a class="reference internal" href="../reference/config.html#config-fo
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=5c4fe026"></script>
+</div><script src="../_static/documentation_options.js?v=eed59455"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
