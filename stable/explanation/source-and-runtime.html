@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.40.1</span>
+  <span class="sidebar-versions-label">1.40.2</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -520,8 +520,9 @@ mapping such as <code class="docutils literal notranslate"><span class="pre">{&q
 return it. When the module is imported, the remaining <code class="docutils literal notranslate"><span class="pre">__all__</span></code> names are looked up with
 <code class="docutils literal notranslate"><span class="pre">getattr(module,</span> <span class="pre">name)</span></code>. Each lazy name becomes a re-export (<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">.core</span> <span class="pre">import</span> <span class="pre">Canvas</span> <span class="pre">as</span>
 <span class="pre">Canvas</span></code>) or, for a plain value, a typed variable.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># pkg/__init__.py</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">importlib</span>
+<div class="literal-block-wrapper docutils container" id="id2">
+<div class="code-block-caption"><span class="caption-text">pkg/__init__.py</span><a class="headerlink" href="#id2" title="Link to this code">¶</a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">importlib</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Canvas"</span><span class="p">,</span> <span class="s2">"VERSION"</span><span class="p">]</span>
 <span class="n">_LAZY</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Canvas"</span><span class="p">:</span> <span class="s2">".core"</span><span class="p">}</span>
@@ -534,12 +535,16 @@ return it. When the module is imported, the remaining <code class="docutils lite
     <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
 </pre></div>
 </div>
+</div>
+<div class="literal-block-wrapper docutils container" id="id3">
+<div class="code-block-caption"><span class="caption-text">pkg/__init__.pyi</span><a class="headerlink" href="#id3" title="Link to this code">¶</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Canvas</span> <span class="k">as</span> <span class="n">Canvas</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Canvas"</span><span class="p">,</span> <span class="s2">"VERSION"</span><span class="p">]</span>
 
 <span class="n">VERSION</span><span class="p">:</span> <span class="nb">str</span>
 </pre></div>
+</div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">__getattr__</span></code> itself leaves the stub when it ends by raising and every lazy name was
 found. Otherwise it stays, with an INFO diagnostic naming the unresolved names.</p>
@@ -621,7 +626,7 @@ found. Otherwise it stays, with an INFO diagnostic naming the unresolved names.<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=4795e033"></script>
+</div><script src="../_static/documentation_options.js?v=67247ad8"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

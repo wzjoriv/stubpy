@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.40.1</span>
+  <span class="sidebar-versions-label">1.40.2</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -608,6 +608,8 @@ which were kept as comments.</p>
 <p>A type alias defined in a private module (one with a <code class="docutils literal notranslate"><span class="pre">_</span></code>-prefixed part, such as
 <code class="docutils literal notranslate"><span class="pre">pkg._types</span></code>) is written as its value when the module does not list it in <code class="docutils literal notranslate"><span class="pre">__all__</span></code>:
 users of the stub cannot import it by name.</p>
+<div class="literal-block-wrapper docutils container" id="id1">
+<div class="code-block-caption"><span class="caption-text">Source</span><a class="headerlink" href="#id1" title="Link to this code">¶</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># pkg/_types.py</span>
 <span class="n">VerifyType</span> <span class="o">=</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span>
 
@@ -617,8 +619,12 @@ users of the stub cannot import it by name.</p>
 <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">verify</span><span class="p">:</span> <span class="n">_t</span><span class="o">.</span><span class="n">VerifyType</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
+</div>
+<div class="literal-block-wrapper docutils container" id="id2">
+<div class="code-block-caption"><span class="caption-text">pkg/api.pyi</span><a class="headerlink" href="#id2" title="Link to this code">¶</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">verify</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
+</div>
 </div>
 <p>Aliases from public modules, and aliases a private module exports through <code class="docutils literal notranslate"><span class="pre">__all__</span></code>
 (a shared <code class="docutils literal notranslate"><span class="pre">_typing</span></code> module, say), keep their names and are imported. <code class="docutils literal notranslate"><span class="pre">NewType</span></code> and
@@ -708,7 +714,7 @@ with <code class="docutils literal notranslate"><span class="pre">--no-import</s
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=4795e033"></script>
+</div><script src="../_static/documentation_options.js?v=67247ad8"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

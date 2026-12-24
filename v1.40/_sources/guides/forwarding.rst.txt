@@ -11,17 +11,17 @@ stub, so editors and type checkers see them. Parameters reached through ``**kwar
 keyword-only and come after the function's own; parameters reached through ``*args`` are
 positional-only (see :ref:`forwarding-args`).
 
-Every output below was produced by ``stubpy render <file>``; ``--no-import`` gives the same
-result. What the body does with the arguments before passing them on (``pop``, reading a key,
-branching on a literal, copying an object with changes) is in
-:doc:`../explanation/forwarding-advanced`.
+Every stub below is generated when these docs are built, as ``stubpy render <file>
+--no-import`` writes it; importing the module gives the same result. What the body does with
+the arguments before passing them on (``pop``, reading a key, branching on a literal, copying
+an object with changes) is in :doc:`../explanation/forwarding-advanced`.
 
 Through the MRO: ``super().__init__(**kwargs)``
 -----------------------------------------------
 
-.. code-block:: python
+.. stub-example::
+   :name: mro.py
 
-   # mro.py
    class Element:
        def __init__(self, id: str = "", hidden: bool = False): ...
 
@@ -35,32 +35,6 @@ Through the MRO: ``super().__init__(**kwargs)``
        def __init__(self, r: float, **kwargs):
            super().__init__(**kwargs)
 
-.. code-block:: python
-
-   class Element:
-       def __init__(self, id: str = "", hidden: bool = False) -> None: ...
-
-   class Styled(Element):
-       def __init__(
-           self,
-           fill: str = "none",
-           *,
-           stroke: str = "black",
-           id: str = "",
-           hidden: bool = False,
-       ) -> None: ...
-
-   class Circle(Styled):
-       def __init__(
-           self,
-           r: float,
-           *,
-           fill: str = "none",
-           stroke: str = "black",
-           id: str = "",
-           hidden: bool = False,
-       ) -> None: ...
-
 ``Circle`` collects the parameters of every class on the way up. Names the child already
 declares are not repeated.
 
@@ -69,9 +43,10 @@ declares are not repeated.
 
 A class method that forwards into ``cls(...)`` is resolved against ``cls.__init__``.
 
-.. code-block:: python
+.. stub-example::
+   :name: clsfwd.py
+   :show: Widget
 
-   # clsfwd.py
    class Base:
        def __init__(self, a: int, b: str = "x"): ...
 
@@ -80,12 +55,6 @@ A class method that forwards into ``cls(...)`` is resolved against ``cls.__init_
        @classmethod
        def create(cls, name: str, **kwargs) -> "Widget":
            return cls(**kwargs)
-
-.. code-block:: python
-
-   class Widget(Base):
-       @classmethod
-       def create(cls, name: str, *, a: int, b: str = "x") -> Widget: ...
 
 ``self.method(**kwargs)``
 -------------------------
@@ -112,19 +81,16 @@ Plain function forwarding
 
 Module-level functions are resolved too, including chains of them.
 
-.. code-block:: python
+.. stub-example::
+   :name: funcs.py
+   :show: fetch
 
-   # funcs.py
    def connect(host: str, port: int = 80, *, timeout: float = 5.0, ssl: bool = False) -> None: ...
 
 
    def fetch(url: str, **kwargs) -> bytes:
        connect("localhost", **kwargs)
        return b""
-
-.. code-block:: python
-
-   def fetch(url: str, *, port: int = 80, timeout: float = 5.0, ssl: bool = False) -> bytes: ...
 
 ``host`` is missing because the call binds it (``"localhost"``).
 
@@ -169,9 +135,10 @@ Alone, ``*args`` is expanded into positional-only parameters, because the caller
 pass them by position. Keyword-only parameters of the callee are not offered, and a typed
 ``*rest`` in the callee types the caller's ``*args``.
 
-.. code-block:: python
+.. stub-example::
+   :name: pos.py
+   :show: f, g
 
-   # pos.py
    def target(a: int, b: str = "x", /, c: float = 1.0, *rest: bytes, k: bool = False) -> None: ...
 
    def f(*args):
@@ -180,11 +147,6 @@ pass them by position. Keyword-only parameters of the callee are not offered, an
    def g(x: str, *args):
        target(x, *args)
 
-.. code-block:: python
-
-   def f(a: int, b: str = "x", c: float = 1.0, /, *args: bytes) -> None: ...
-   def g(x: str, b: str = "x", c: float = 1.0, /, *args: bytes) -> None: ...
-
 ``k`` is dropped. In ``g`` the call binds ``a`` to ``x``, so ``*args`` starts at ``b``; the
 caller's own ``x`` comes before positional-only parameters and becomes positional-only too.
 
@@ -192,9 +154,10 @@ Unpacking is followed like ``f(*args)``. A slice that drops the first arguments
 (``*args[1:]``) adds one ``args_i`` parameter per dropped argument; a slice with an end stays
 ``*args``:
 
-.. code-block:: python
+.. stub-example::
+   :name: unpack.py
+   :show: f, h
 
-   # unpack.py
    def target(a: int, b: str = "x", /) -> None: ...
 
    def f(*args):
@@ -203,11 +166,6 @@ Unpacking is followed like ``f(*args)``. A slice that drops the first arguments
 
    def h(*args):
        target(*args[1:])
-
-.. code-block:: python
-
-   def f(a: int, b: str = "x", /) -> None: ...
-   def h(args_0: Any, a: int, b: str = "x", /) -> None: ...
 
 The same call shapes work as for ``**kwargs``: ``super().__init__(*args)``, ``cls(*args)``
 in a class method, ``self.method(*args)``, plain functions and ``functools.partial``

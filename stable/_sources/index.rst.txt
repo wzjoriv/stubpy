@@ -6,9 +6,14 @@ takes ``**kwargs`` or ``*args`` and passes them on, stubpy traces them back to t
 they are forwarded to (*back-tracing*) and writes that function's parameters into the stub, so
 editors and type checkers see the real signature. It uses only the standard library.
 
-.. code-block:: python
+.. code-block:: console
 
-   # shapes.py
+   $ pip install stubpy
+   $ stubpy render shapes.py
+
+.. stub-example::
+   :name: shapes.py
+
    class Shape:
        def __init__(self, color: str = "black", opacity: float = 1.0): ...
 
@@ -16,26 +21,6 @@ editors and type checkers see the real signature. It uses only the standard libr
    class Rect(Shape):
        def __init__(self, width: float, height: float, **kwargs):
            super().__init__(**kwargs)
-
-.. code-block:: console
-
-   $ pip install stubpy
-   $ stubpy render shapes.py
-
-.. code-block:: python
-
-   class Shape:
-       def __init__(self, color: str = "black", opacity: float = 1.0) -> None: ...
-
-   class Rect(Shape):
-       def __init__(
-           self,
-           width: float,
-           height: float,
-           *,
-           color: str = "black",
-           opacity: float = 1.0,
-       ) -> None: ...
 
 ``Rect.__init__`` lists ``color`` and ``opacity``, found by following ``super().__init__``
 up the class's MRO (method resolution order: the classes Python searches for a method, from
@@ -56,10 +41,34 @@ What you get
 Where next
 ----------
 
-* :doc:`start/installation`: install it into the environment of the code you stub.
-* :doc:`start/quickstart`: your first stub in one command.
-* :doc:`sections/guides`: one page per task, from a first package to CI.
-* :doc:`reference/cli` and :doc:`reference/config`: every flag and every key.
+.. list-table::
+   :header-rows: 1
+   :widths: 45 55
+
+   * - You want to...
+     - Read
+   * - Install it where your package's dependencies are
+     - :doc:`start/installation`
+   * - Write a first stub in one command
+     - :doc:`start/quickstart`
+   * - Generate stubs for a whole package
+     - :doc:`guides/first-stubs`
+   * - See how ``*args`` and ``**kwargs`` are expanded
+     - :doc:`guides/forwarding`
+   * - Keep your manual edits when stubs are regenerated
+     - :doc:`guides/merge`
+   * - Fail CI or pre-commit when stubs are out of date
+     - :doc:`guides/ci`
+   * - Stub a C, Cython, pybind11 or nanobind module
+     - :doc:`guides/compiled`
+   * - Ship a stub-only distribution
+     - :doc:`guides/stub-packages`
+   * - Stop stubpy from running your code
+     - :doc:`guides/imports`
+   * - Fix a missing or wrong type
+     - :doc:`guides/hints`, then :doc:`guides/troubleshooting`
+   * - Look up a flag or a config key
+     - :doc:`reference/cli`, :doc:`reference/config`
 
 .. toctree::
    :hidden:

@@ -182,9 +182,9 @@ return it. When the module is imported, the remaining ``__all__`` names are look
 ``getattr(module, name)``. Each lazy name becomes a re-export (``from .core import Canvas as
 Canvas``) or, for a plain value, a typed variable.
 
-.. code-block:: python
+.. stub-example::
+   :name: pkg/__init__.py
 
-   # pkg/__init__.py
    import importlib
 
    __all__ = ["Canvas", "VERSION"]
@@ -196,14 +196,6 @@ Canvas``) or, for a plain value, a typed variable.
        if name == "VERSION":
            return "1.0"
        raise AttributeError(name)
-
-.. code-block:: python
-
-   from .core import Canvas as Canvas
-
-   __all__ = ["Canvas", "VERSION"]
-
-   VERSION: str
 
 ``__getattr__`` itself leaves the stub when it ends by raising and every lazy name was
 found. Otherwise it stays, with an INFO diagnostic naming the unresolved names.
