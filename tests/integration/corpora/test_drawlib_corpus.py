@@ -1855,3 +1855,12 @@ def test_inferred_types_name_the_builtin_a_star_import_rebinds(corpus):
     stub = _stub(corpus[1], "rebound_user.pyi")
     assert "def zeros_like(shape, subok: builtins.bool = True, order: str = \"K\"): ..." in stub, stub
     assert "level: builtins.bool" in stub
+
+
+def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined(corpus):
+    """``Base.__module__`` is ``drawlib.cyc``, which star-imports ``kinds``, the module using it (numpy's
+    ``generic``: ``from .. import generic`` in numerictypes led back to itself, so ``np.generic`` was a module to
+    pyright and every ``NDArray[np.float64]`` failed to specialize)."""
+    stub = _stub(corpus[1], "cyc/kinds.pyi")
+    assert "from ._impl import Base as Base" in stub and "class Leaf(Base): ..." in stub, stub
+    assert "from . import Base" not in stub and "Incomplete" not in stub

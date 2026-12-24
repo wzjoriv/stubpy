@@ -457,20 +457,60 @@ def feeds_back(home: str, name: str, here: str) -> bool:
     return name not in {d.name for group in (symbols.classes, symbols.functions, symbols.variables) for d in group}
 
 
+def acyclic_home(obj: Any, name: str, here: str) -> str | None:
+    """A loaded module that defines *obj* as *name* (an extension module, or one whose source defines it) and does
+    not get it from *here* (:func:`feeds_back`), fewest private parts first, then the shortest; ``None`` when there
+    is none. For a public home whose stub chain leads back to *here*: numpy's numerictypes uses ``generic``,
+    which ``numpy`` re-exports from ``_core``, whose ``numeric`` star-imports numerictypes; the class is written in
+    ``numpy._core._multiarray_umath``, where the C type lives."""
+    top = (getattr(obj, "__module__", None) or here).partition(".")[0]
+    found = []
+    for module_name, module in list(sys.modules.items()):
+        if module_name == here or module_name.partition(".")[0] != top or module is None:
+            continue
+        try:
+            if vars(module).get(name) is not obj:
+                continue
+        except TypeError:
+            continue
+        if not _defines(module, name) or feeds_back(module_name, name, here):
+            continue
+        parts = module_name.split(".")
+        found.append((sum(p.startswith("_") for p in parts), len(parts), module_name))
+    return min(found)[2] if found else None
+
+
+def _defines(module: _builtin_types.ModuleType, name: str) -> bool:
+    """True when *module* is an extension module, or its source defines *name* (not an import of it)."""
+    file = getattr(module, "__file__", None)
+    if not isinstance(file, str):
+        return False
+    if not file.endswith(".py"):
+        return True
+    symbols = harvest_file(Path(file))
+    return symbols is not None and name in {d.name for group in (symbols.classes, symbols.functions,
+                                                                  symbols.variables) for d in group}
+
+
 def runtime_home(obj: Any, name: str, here: str, namespace: dict[str, Any] | None = None,
                  accept: Callable[[str, str], bool] | None = None) -> tuple[str, str] | None:
     """``(module, attribute)`` a stub of *here* can import *obj* (bound here as *name*) from, else ``None``.
 
     The candidates are the object's ``__module__`` and the modules *namespace* holds, under *name* or the object's
     own ``__name__`` (``ordered = OrderedDict``); one that gets the name from *here* is skipped (:func:`feeds_back`).
+    When all of them do, a class is imported from the module that defines it (:func:`acyclic_home`).
     """
     own = getattr(obj, "__module__", None)
     homes = [own] if isinstance(own, str) else []
     homes += [m.__name__ for m in (namespace or {}).values() if isinstance(m, _builtin_types.ModuleType)]
     attrs = [a for a in dict.fromkeys([name, getattr(obj, "__name__", name)]) if isinstance(a, str)]
-    return next(((h, a) for h in dict.fromkeys(homes) for a in attrs
-                 if h != here and getattr(sys.modules.get(h), a, None) is obj and not feeds_back(h, a, here)
-                 and (accept is None or accept(h, a))), None)
+    found = next(((h, a) for h in dict.fromkeys(homes) for a in attrs
+                  if h != here and getattr(sys.modules.get(h), a, None) is obj and not feeds_back(h, a, here)
+                  and (accept is None or accept(h, a))), None)
+    if found is None and isinstance(obj, type):  # every candidate leads back here: the module that defines it
+        found = next(((h, a) for a in attrs if (h := acyclic_home(obj, a, here)) is not None
+                      and (accept is None or accept(h, a))), None)
+    return found
 
 
 def bound_elsewhere(cls: type, here: str, namespace: dict[str, Any] | None = None) -> bool:
