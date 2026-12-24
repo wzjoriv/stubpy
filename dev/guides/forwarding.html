@@ -620,6 +620,10 @@ every ancestor method on the way before the one that defines the parameter, and 
 <code class="docutils literal notranslate"><span class="pre">__init__</span></code> also at its class docstring.</p></li>
 <li><p>The documented type is kept only when it says what the stub’s annotation says (<code class="docutils literal notranslate"><span class="pre">width</span> <span class="pre">:</span> <span class="pre">int</span></code>
 above is not <code class="docutils literal notranslate"><span class="pre">float</span></code>, so only the description is written).</p></li>
+<li><p>An expanded parameter the callee leaves unannotated takes its type from that same docstring,
+when the type is made of builtins and <code class="docutils literal notranslate"><span class="pre">typing</span></code> names (<code class="docutils literal notranslate"><span class="pre">label</span> <span class="pre">:</span> <span class="pre">str</span></code> gives
+<code class="docutils literal notranslate"><span class="pre">label:</span> <span class="pre">str</span> <span class="pre">|</span> <span class="pre">None</span> <span class="pre">=</span> <span class="pre">None</span></code>). A <code class="docutils literal notranslate"><span class="pre">super()</span></code> chain takes it from the nearest ancestor that
+documents the parameter, as for the description.</p></li>
 <li><p>A function without a docstring, or without sections, gets a new section in the style of the
 source docstring.</p></li>
 <li><p>A docstring that mixes styles, uses Epydoc, or whose parameter section stubpy cannot read
