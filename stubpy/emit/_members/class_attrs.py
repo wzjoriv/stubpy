@@ -8,6 +8,7 @@ import functools
 import types as _builtin_types
 from typing import Any
 
+from stubpy._constants import CLASS_MACHINERY
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.replaced import replaced_by_instance
@@ -52,7 +53,8 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
             if not is_dataclass(cls) or (info is not None and any(a.name == "__hash__" for a in info.attributes)):
                 lines.append(disabled_hash_line(ctx))
             continue
-        if name in own_annotations or name in skip or (ctx.from_build and info is not None and name not in written):
+        if name in own_annotations or name in skip or name in CLASS_MACHINERY or (
+                ctx.from_build and info is not None and name not in written):
             continue
         if is_dunder(name):
             if name not in assigned or not declared_dunder(name):  # only one the body writes (``__array_priority__ = 1000``)

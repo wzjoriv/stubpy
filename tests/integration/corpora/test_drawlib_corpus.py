@@ -1676,3 +1676,12 @@ def test_a_declared_variable_reassigned_per_platform_is_declared_once(corpus, so
     for _, root in (corpus, source_only):
         stub = _stub(root, "platform_handles.pyi")
         assert stub.count("loader:") == 1 and "\nloader: Any\n" in stub and "sys.platform" not in stub
+
+
+def test_protocols_keep_their_private_members(corpus, source_only):
+    """Without the private markers both protocols are empty and the second overload can never match."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "client_protocols.pyi")
+        assert "class SyncClient(Protocol):\n    _is_async_client: Literal[False]\n" in stub
+        assert "    _is_async_client: Literal[True]\n" in stub and "    def _send(self, payload: bytes) -> None: ..." in stub
+        assert "_is_protocol" not in stub and "_abc_impl" not in stub and "_is_runtime_protocol" not in stub

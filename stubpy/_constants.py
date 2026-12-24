@@ -55,6 +55,9 @@ INTERPRETER_DUNDERS: frozenset[str] = frozenset({
     "__orig_bases__", "__parameters__", "__type_params__", "__abstractmethods__",
 })
 
+#: Private names typing's Protocol and abc's ABCMeta put in a class namespace; never declared as members
+CLASS_MACHINERY: frozenset[str] = frozenset({"_is_protocol", "_is_runtime_protocol", "_abc_impl"})
+
 STUB_DECORATORS: frozenset[str] = frozenset({
     "overload", "abstractmethod", "property", "cached_property",
     "classmethod", "staticmethod", "final", "override",
