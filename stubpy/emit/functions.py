@@ -30,6 +30,7 @@ from ._defs.overload_forward import forwarded_python_overloads, under_each_overl
 from ._defs.reads import with_reads
 from ._defs.variadic_notes import forwarding_callees, note_compiled_overloads, warn_dynamic_kwargs
 from ._source.static import refine_live, static_params
+from ._source.transparent import adopt_wrapped
 from .annotations import format_param
 from .annotations.params import raw_key
 from .annotations.source import hint_text, return_text
@@ -117,6 +118,7 @@ def generate_function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
 def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
     """The stub of *sym* before bound type variables are substituted (see :func:`generate_function_stub`)."""
     live_fn = sym.live_func
+    adopt_wrapped(live_fn, sym.ast_info, ctx)
     is_async = sym.is_async
     is_agen = sym.ast_info is not None and sym.ast_info.is_async_generator
     if live_fn is not None:
