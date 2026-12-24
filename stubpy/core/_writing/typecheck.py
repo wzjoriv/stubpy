@@ -4,6 +4,7 @@ Type-checking the written stubs with mypy (or pyright) and attaching each error 
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -76,9 +77,36 @@ def _run(paths: list[Path], version: str) -> tuple[str, list[tuple[Path, str, st
         return ("mypy", _parse(done.stdout, _MYPY_LINE, root)) if done is not None else None
     pyright = shutil.which("pyright")
     if pyright is not None:
-        done = run_bounded([pyright, "--pythonversion", version, *map(str, paths)], root, _CHECK_TIMEOUT)
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / "pyrightconfig.json"
+            config.write_text(json.dumps({"extraPaths": sorted({str(import_root(p)) for p in paths})}), encoding="utf-8")
+            done = run_bounded([pyright, "-p", str(config), "--pythonversion", version, *map(str, paths)], root,
+                               _CHECK_TIMEOUT)
         return ("pyright", _parse(done.stdout, _PYRIGHT_LINE, root)) if done is not None else None
     return None
+
+
+def import_root(stub: Path) -> Path:
+    """The folder *stub*'s package is imported from: above its outermost ``__init__.pyi`` (or ``.py``).
+
+    pyright is given these folders itself: left alone it takes the nearest ``pyproject.toml`` as its root, and the
+    stubs' imports of each other resolve to the installed package or to typeshed's bundled stubs.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> with tempfile.TemporaryDirectory() as folder:
+    ...     pkg = Path(folder, "stubs", "pkg", "sub")
+    ...     pkg.mkdir(parents=True)
+    ...     for d in (pkg, pkg.parent):
+    ...         _ = (d / "__init__.pyi").write_text("")
+    ...     import_root(pkg / "m.pyi") == Path(folder, "stubs")
+    True
+    """
+    folder = stub.parent
+    while (folder / "__init__.pyi").exists() or (folder / "__init__.py").exists():
+        folder = folder.parent
+    return folder
 
 
 def _parse(output: str, pattern: re.Pattern[str], root: Path) -> list[tuple[Path, str, str, str | None]]:
