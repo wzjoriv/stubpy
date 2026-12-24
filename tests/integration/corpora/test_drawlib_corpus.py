@@ -1838,3 +1838,12 @@ def test_an_import_the_module_rebinds_at_run_time_is_not_written(corpus):
     assert "class bool:" in stub and "bool_: TypeAlias = bool" in stub
     assert "def is_on(value: object) -> builtins.bool: ..." in stub
     assert "def __eq__(self, other: object) -> builtins.bool: ..." in stub
+
+
+def test_an_annotation_written_as_a_call_is_not_kept(corpus, source_only):
+    """``value: Range(0, 1)`` was copied into the stub, which no type checker accepts (a validator library's
+    ``Validated(int)``); inside ``Annotated``'s metadata a call is fine."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "call_hints.pyi")
+        assert "def clip(value: Incomplete, scale: float = 1.0) -> float: ..." in stub, stub
+        assert "def scaled(value: Annotated[float, Range(0, 1)]) -> float: ..." in stub
