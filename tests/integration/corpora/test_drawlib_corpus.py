@@ -1637,3 +1637,10 @@ def test_a_name_a_package_has_only_through_a_star_import_is_exported_by_the_modu
         sources = _stub(root, "feeds/sources.pyi")
         assert "from ._base import Filtered as Filtered" in sources or "import Filtered as Filtered" in sources
         assert "from drawlib.feeds import Filtered" in _stub(root, "feeds/readers.pyi")
+
+
+def test_a_module_alias_re_exported_from_a_sibling_imports_the_module(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "xml_compat.pyi")
+        assert "import xml.etree.ElementTree as ET" in stub and "import ET" not in stub
+        assert "from ._xml import parse as parse" in stub

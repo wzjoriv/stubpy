@@ -59,6 +59,20 @@ def _render(imp: ImportInfo) -> str:
     return f"from {imp.module} import {imp.name} as {imp.local}"
 
 
+def _module_alias(imp: ImportInfo, ctx: StubContext) -> str | None:
+    """``import a.b as name`` for ``from m import name`` when *m* binds *name* as a module alias (``import
+    pandas.testing as tm``): a stub never exports such an alias, so the re-export imports the module itself."""
+    index, here = ctx.source_index, ctx.source_module
+    if imp.module is None or index is None or here is None:
+        return None
+    owner = index.import_from(here, imp.module)
+    if owner is None:
+        return None
+    alias = next((i for i in reversed(owner.symbols.imports)
+                  if i.module is None and i.asname == imp.name and not i.branch), None)
+    return f"import {alias.name} as {imp.local}" if alias is not None else None
+
+
 def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool = False,
                    package: str | None = None) -> list[str]:
     """Return the import lines that re-export names from the module's stub.
@@ -127,7 +141,7 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
         elif imp.local in defined or imp.local in seen or not _is_exported(imp, ctx, is_package, package):
             continue
         else:
-            line = _render(imp)
+            line = _module_alias(imp, ctx) or _render(imp)
             seen.add(imp.local)
         if line not in lines:
             lines.append(line)
