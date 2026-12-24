@@ -10,56 +10,16 @@ from typing import Any
 from stubpy._constants import VAR_KW, VAR_POS
 from stubpy.analysis.docstrings.params import ParamDoc, add_param_docs, detect_style, param_docs, type_matches
 from stubpy.analysis.harvest.models import FunctionInfo
-from stubpy.resolve import ParamWithHints, signature_of, unwrap_callable
+from stubpy.resolve import ParamWithHints, signature_of
 from stubpy.state.context import StubContext
 
-from .inferred import _owner_class
+from .doc_sources import doc_sources
 from .layout import comment_start
 
 
 @functools.lru_cache(maxsize=512)
 def _entries(doc: str) -> dict[str, ParamDoc]:
     return param_docs(doc) or {}
-
-
-def _doc(obj: Any) -> str | None:
-    doc = getattr(obj, "__doc__", None) if obj is not None else None
-    return doc if isinstance(doc, str) and doc.strip() else None
-
-
-def _labelled(name: str, fn: Any) -> list[tuple[str, str]]:
-    """*fn*'s docstring and, for ``__init__``, its class's."""
-    found = [(name, _doc(fn))]
-    owner = _owner_class(fn)
-    if owner is not None:
-        found.append((owner.__qualname__, _doc(owner)))
-    return [(n, d) for n, d in found if d]
-
-
-def _runtime_sources(owner: Any, cls: type | None, method_name: str | None) -> list[tuple[str, str]]:
-    """Docstrings that may document a parameter defined by *owner*, nearest first.
-
-    When *owner* is the same method further up *cls*'s MRO, every ancestor method between them comes first.
-    """
-    owner = unwrap_callable(owner)
-    if cls is not None and method_name is not None:
-        chain: list[tuple[str, str]] = []
-        for base in cls.__mro__[1:]:
-            fn = unwrap_callable(getattr(base.__dict__.get(method_name), "__func__", base.__dict__.get(method_name)))
-            if fn is None:
-                continue
-            chain += _labelled(f"{base.__qualname__}.{method_name}", fn)
-            if fn is owner:
-                return chain
-    return _labelled(getattr(owner, "__qualname__", "") or getattr(owner, "__name__", ""), owner)
-
-
-def _sources(hints: Any, cls: type | None, method_name: str | None) -> list[tuple[str, str]]:
-    docs = getattr(hints, "docs", None)
-    if docs:
-        return list(docs)
-    owner = getattr(hints, "owner", None)
-    return _runtime_sources(owner, cls, method_name) if owner is not None else []
 
 
 def _annotations(param_strs: list[str]) -> dict[str, str | None]:
@@ -139,7 +99,7 @@ def forwarded_docstring(
     for p, hints in params:
         if p.name in own_names or p.name in documented or p.kind in (VAR_POS, VAR_KW):
             continue
-        for label, doc in _sources(hints, cls, method_name):
+        for label, doc in doc_sources(hints, cls, method_name):
             entry = _entries(doc).get(p.name)
             if entry is None:
                 continue

@@ -1672,6 +1672,13 @@ def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_
         assert "from .branch_exports import CapsuleType, deprecated" in users
 
 
+def test_forwarded_parameters_take_types_from_the_docstring_that_documents_them(corpus, source_only):
+    """Source-only stubs had none; a super() chain takes the nearest ancestor's (here Dashed's float)."""
+    for _, root in (corpus, source_only):
+        dotted = _stub(root, "documented_chain.pyi").split("class Dotted")[1]
+        assert "width: float = 1" in dotted and "cap: str | None = None" in dotted
+
+
 def test_an_import_error_fallback_import_of_a_found_name_is_left_out(corpus, source_only):
     """The fallback's import of an uninstalled package won, as the later binding (kombu's cached_property)."""
     for _, root in (corpus, source_only):
