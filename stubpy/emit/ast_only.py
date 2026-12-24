@@ -42,7 +42,7 @@ from .annotations import format_param
 from .annotations.params import raw_key
 from .annotations.source import return_text
 from .branches import Unit
-from .decorators import decorator_base_name, stub_decorators
+from .decorators import bare_in_source, decorator_base_name, stub_decorators
 from .docstrings import docstring_block
 from .signature import (
     generic_name,
@@ -114,7 +114,8 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     keyword = "async def" if minfo.is_async else "def"
     body = docstring_block(minfo.docstring, indent + "    ") if ctx.config.include_docstrings else "..."
 
-    lines = [f"{indent}@{written_decorator(dec, ctx)}" for dec in decorators]
+    bare = bare_in_source(minfo.decorators)
+    lines = [f"{indent}@{written_decorator(dec, ctx, bound=dec in bare)}" for dec in decorators]
     if lines and minfo.decorator_type_ignore:
         lines[0] += f"  {minfo.decorator_type_ignore}"  # where type checkers report an overload
     hinted = hinted_def(indent, keyword, minfo.name, minfo.hint_signature, ctx, body) if minfo.hint_signature else None
@@ -455,7 +456,8 @@ def _class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str) -> str:
         Binder(ctx).record_import(meta, f"from abc import {meta}", overwrite=False)
         bases.append(f"metaclass={meta}")
     base_str = f"({', '.join(bases)})" if bases else ""
-    lines: list[str] = [f"{indent}@{written_decorator(d, ctx)}" for d in stub_decorators(ci.decorators)]
+    bare = bare_in_source(ci.decorators)
+    lines: list[str] = [f"{indent}@{written_decorator(d, ctx, bound=d in bare)}" for d in stub_decorators(ci.decorators)]
     lines.append(f"{indent}class {generic_name(ci.name, ci, ctx)}{base_str}:")
     inner = indent + "    "
 
