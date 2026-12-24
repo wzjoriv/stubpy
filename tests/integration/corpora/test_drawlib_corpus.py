@@ -1891,3 +1891,11 @@ def test_a_class_deriving_from_a_named_namedtuple_keeps_its_bases(corpus):
     assert "class _Corners(NamedTuple):\n    left: float\n    right: float\n" in stub, stub
     assert "class Extent(_Corners, Measures):" in stub and "def widen(self, by: float) -> Extent: ..." in stub
     assert "class Span(NamedTuple):\n    start: Any\n    stop: Any\n" in stub
+
+
+def test_assigning_an_inherited_property_declares_no_attribute(corpus, source_only):
+    """``self.background = v`` in ``__init__`` goes through the inherited property's setter; a ``background: bool |
+    str`` line hid the property, so reading it gave the setter's type, not the getter's."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "sheet.pyi")
+        assert "background" not in stub.partition("def __init__")[0] and "    title: str\n" in stub, stub
