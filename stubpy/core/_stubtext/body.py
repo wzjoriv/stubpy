@@ -134,8 +134,8 @@ def _emit_table(ctx: StubContext) -> str:
     words = {w for _, unit in entries for w in _WORD_RE.findall(unit.text)}
     exported = ctx.all_exports or set()
     entries += [
-        (imp.lineno, Unit(_import_line(imp, imp.local in exported), True, imp.branch))
-        for imp in ctx.branch_imports if imp.local in words or imp.local in exported
+        (imp.lineno, Unit(_import_line(imp, _reexported(imp, exported, ctx)), True, imp.branch))
+        for imp in ctx.branch_imports if imp.local in words or _reexported(imp, exported, ctx)
     ]
     entries.sort(key=lambda e: e[0])
     if any(unit.branch for _, unit in entries):
@@ -159,6 +159,12 @@ def _declare(stub: str, decls: list[str], branch: tuple, declared: dict[tuple, s
             declared[branch, new] = decl
             needed.append(decl)
     return stub, needed
+
+
+def _reexported(imp: ImportInfo, exported: set[str], ctx: StubContext) -> bool:
+    """Whether a version-branch import is part of the module's interface: listed in ``__all__``, imported from this
+    module by another one, or written ``X as X`` (pytest's ``from warnings import deprecated as deprecated``)."""
+    return imp.local in exported or imp.local in ctx.requested_names or (imp.asname is not None and imp.asname == imp.name)
 
 
 def _import_line(imp: ImportInfo, reexported: bool) -> str:

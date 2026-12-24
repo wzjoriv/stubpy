@@ -1660,3 +1660,11 @@ def test_module_aliases_bound_for_type_checkers_only_are_written(corpus, source_
         assert "from drawlib import color as _color" in stub and "import drawlib.markup as _markup" in stub
         assert "\ncolor = _color\n" in stub and "\nmarkup = _markup\n" in stub
         assert "\nreaders = _feed_readers\n" in stub  # a module only because ``feeds`` imports it as one
+
+
+def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_only):
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "branch_exports.pyi")
+        assert "    from warnings import deprecated as deprecated\n" in stub
+        assert "    from typing_extensions import deprecated as deprecated\n" in stub
+        assert "    from types import CapsuleType as CapsuleType\n" in stub  # another module imports it
