@@ -52,7 +52,7 @@ def _applies(requirement: str) -> bool:
 @functools.cache
 def _modules() -> dict[str, Any]:
     """The enabled tools: table name -> imported module."""
-    from . import GENERAL
+    from ._app import GENERAL
 
     found = {}
     for key, module in GENERAL.items():
