@@ -231,6 +231,17 @@ def _inherited_names(info: ClassInfo, ctx: StubContext) -> set[str]:
     return names
 
 
+def _inherited_properties(info: ClassInfo, ctx: StubContext) -> set[str]:
+    """The properties the known ancestors of *info* define: ``self.name = v`` calls their setter, it declares
+    nothing."""
+    module, index = ctx.source_module, ctx.source_index
+    if module is None or index is None:
+        return set()
+    return {m.name for klass in static_mro(resolver_of(index).names, ClassRef(module, info))[1:]
+            if isinstance(klass, ClassRef) for m in klass.info.methods
+            if any(d.rpartition(".")[2] == "property" or d.endswith((".setter", ".deleter")) for d in m.decorators)}
+
+
 def declared_names(lines: list[str], info: ClassInfo | None) -> set[str]:
     """Return the names *lines* declare plus the class's methods, nested classes and non-descriptor attributes."""
     names = {line.strip().split(":")[0].split("=")[0].strip() for line in lines}
@@ -264,7 +275,10 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
         add(name, text)
     untyped = [a for a in info.instance_attributes if a.annotation_str is None]
     inherited = (_inherited_names(info, ctx) | {a.name for a in info.attributes}) if untyped else set()
+    properties = _inherited_properties(info, ctx) if info.instance_attributes else set()
     for attr in info.instance_attributes:
+        if attr.name in properties:
+            continue
         if attr.annotation_str is not None or attr.name not in inherited:
             text = free_typevars_as_any(attr.annotation_str, info, ctx) if attr.annotation_str else "Any"
             add(attr.name, text, written=attr.annotation_str is not None)
