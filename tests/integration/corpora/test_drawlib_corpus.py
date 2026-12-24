@@ -1882,3 +1882,12 @@ def test_a_builtin_the_module_rebinds_stays_qualified_in_a_foreign_annotation(co
     stub = _stub(corpus[1], "lookup/__init__.pyi")
     assert "def list() -> builtins.list[str]: ..." in stub, stub
     assert "def names() -> builtins.list[str]: ..." in stub and "import builtins" in stub
+
+
+def test_a_class_deriving_from_a_named_namedtuple_keeps_its_bases(corpus):
+    """svgwriter's ``BBox(_Fields, Points)`` was stubbed as ``BBox(NamedTuple)`` with ``Any`` fields, losing the
+    mixin's properties (``top_left``, ``center``) and ``_Fields`` itself."""
+    stub = _stub(corpus[1], "extent.pyi")
+    assert "class _Corners(NamedTuple):\n    left: float\n    right: float\n" in stub, stub
+    assert "class Extent(_Corners, Measures):" in stub and "def widen(self, by: float) -> Extent: ..." in stub
+    assert "class Span(NamedTuple):\n    start: Any\n    stop: Any\n" in stub
