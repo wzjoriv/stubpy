@@ -1687,6 +1687,14 @@ def test_protocols_keep_their_private_members(corpus, source_only):
         assert "_is_protocol" not in stub and "_abc_impl" not in stub and "_is_runtime_protocol" not in stub
 
 
+def test_classes_whose_metaclass_refuses_unknown_attributes_are_written(corpus, source_only):
+    """The Protocol check must not run the metaclass's ``__getattr__`` (svgwriter's CanvasKit ``Partial``)."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "refusing.pyi")
+        assert "class Refusing(metaclass=RefusingType):" in stub
+        assert "class Outline(Refusing):\n    def length(self) -> float: ..." in stub
+
+
 def test_a_protocol_subclass_declares_the_attributes_the_protocol_only_annotates(corpus, source_only):
     """Undeclared, mypy reports the class has abstract attributes (redis's ``_event_dispatcher``, a private
     ``cached_property`` on ``Redis``)."""

@@ -4,6 +4,7 @@ Detection of class kinds that need dedicated stub handling.
 from __future__ import annotations
 
 import enum
+import inspect
 from typing import Any
 
 from stubpy.emit.annotations.defaults import ELLIPSIS, render_default
@@ -47,6 +48,23 @@ def is_typeddict(cls: type) -> bool:
 def is_enum(cls: type) -> bool:
     """Return ``True`` when *cls* is an :class:`~enum.Enum` subclass."""
     return isinstance(cls, type) and issubclass(cls, enum.Enum)
+
+
+def is_protocol(cls: object) -> bool:
+    """Return ``True`` when *cls* is a ``typing.Protocol`` class (not an explicit subclass of one).
+
+    Read statically: a metaclass ``__getattr__`` may raise anything for a name the class lacks.
+
+    Examples
+    --------
+    >>> from typing import Protocol
+    >>> class Sized(Protocol):
+    ...     def size(self) -> int: ...
+    >>> class Box(Sized): ...
+    >>> is_protocol(Sized), is_protocol(Box), is_protocol(int)
+    (True, False, False)
+    """
+    return isinstance(cls, type) and inspect.getattr_static(cls, "_is_protocol", False) is True
 
 
 def is_type_check_only(cls: type) -> bool:
