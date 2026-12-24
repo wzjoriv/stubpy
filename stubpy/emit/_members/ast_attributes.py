@@ -15,7 +15,8 @@ from .._source.static import bound_text, resolver_of
 from ..annotations.defaults import ELLIPSIS, render_default
 from ..annotations.source import declared_type, return_text, signature_text
 from ..decorators import decorator_base_name
-from ..typetext import MemberKind, bind_written_name, written_decorator
+from ..special.dataclass import class_wide_kw_only
+from ..typetext import Binder, MemberKind, bind_written_name, written_decorator
 from .declarable_names import bare_final_default
 
 #: Bases whose annotated class attributes keep ``= ...``: a NamedTuple field default, a Protocol member a class
@@ -102,14 +103,32 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     """Return the class-body attribute lines: enum members, annotated fields, typed literals."""
     bases = _base_names(ci)
     is_enum = source_enum(ci, ctx)
-    keeps_defaults = bool(bases & _FIELD_DEFAULT_BASES) or any(
-        decorator_base_name(d) == "dataclass" for d in ci.decorators
-    )
+    is_dataclass = any(decorator_base_name(d) == "dataclass" for d in ci.decorators)
+    every_keyword = is_dataclass and class_wide_kw_only(ci.decorators)
+    keeps_defaults = bool(bases & _FIELD_DEFAULT_BASES) or is_dataclass
     lines: list[str] = []
+    keyword_fields: list[str] = []
+    sentinel = False
     members: dict[str, str] = {}
     nested = {c.name for c in ci.classes}
     for attr in ci.attributes:
         name = attr.name
+        if is_dataclass and attr.annotation_str is not None:
+            if _is_kw_only_sentinel(attr.annotation_str):
+                lines.append(f"{indent}{name}: {bind_written_name(attr.annotation_str, ctx)}")
+                sentinel = True
+                continue
+            if (field := _field_keywords(attr.value_repr)) is not None and not hidden(name, ctx.config):
+                text = declared_type(signature_text(MemberKind.ATTRIBUTE, attr.annotation_str,
+                                                    ctx.module_namespace or None, ctx), ctx)
+                if _is_constant(field.get("init"), False):
+                    Binder(ctx).record_import("field", "from dataclasses import field", overwrite=False)
+                    lines.append(f"{indent}{name}: {text} = field(init=False)")
+                    continue
+                if _is_constant(field.get("kw_only"), True) and not sentinel and not every_keyword:
+                    default = " = ..." if {"default", "default_factory"} & field.keys() else ""
+                    keyword_fields.append(f"{indent}{name}: {text}{default}")
+                    continue
         if disables_hash(name, attr.annotation_str, attr.value_repr):
             lines.append(disabled_hash_line(ctx, indent))
             continue
@@ -131,7 +150,32 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
             lines.extend(prop)
         elif attr.inferred_type_str and attr.inferred_type_str != "None":
             lines.append(f"{indent}{name}: {bind_written_name(attr.inferred_type_str, ctx)}")
+    if keyword_fields:  # kw-only fields take no place in __init__'s positional order, so after KW_ONLY they mean the same
+        if not sentinel:
+            lines.append(f"{indent}_: {bind_written_name('KW_ONLY', ctx)}")
+        lines.extend(keyword_fields)
     return lines
+
+
+def _is_kw_only_sentinel(annotation: str) -> bool:
+    """True for ``_: KW_ONLY``: the fields after it are keyword-only."""
+    return annotation.rpartition(".")[2] == "KW_ONLY"
+
+
+def _field_keywords(value: str | None) -> dict[str, ast.expr] | None:
+    """The keywords of a ``field(...)`` / ``dataclasses.field(...)`` value, else ``None``."""
+    try:
+        node = ast.parse(value or "", mode="eval").body
+    except SyntaxError:
+        return None
+    if not isinstance(node, ast.Call):
+        return None
+    head = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+    return {k.arg: k.value for k in node.keywords if k.arg} if head == "field" else None
+
+
+def _is_constant(node: ast.expr | None, value: bool) -> bool:
+    return isinstance(node, ast.Constant) and node.value is value
 
 
 _PROPERTY_CALLS = {"property": "property", "cached_property": "cached_property"}

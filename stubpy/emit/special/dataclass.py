@@ -11,7 +11,7 @@ from stubpy._constants import KW_ONLY, VAR_KW, VAR_POS
 from stubpy.emit.annotations import annotation_to_str, render_default
 from stubpy.emit.annotations.params import unwrap_initvar
 from stubpy.emit.annotations.source import member_text, written_annotation
-from stubpy.emit.typetext import MISSING, Binder, MemberKind
+from stubpy.emit.typetext import MISSING, Binder, MemberKind, bind_written_name
 from stubpy.resolve import class_hints_of, get_own_annotations, signature_of
 from stubpy.state.context import StubContext
 
@@ -111,7 +111,45 @@ def emit_dataclass_annotations(
     cls: type | None = None,
     info: Any = None,
 ) -> None:
-    """Append one ``name: Type`` line per field to *lines*, with ``= default`` when the field has one."""
+    """Append one ``name: Type`` line per field to *lines*, with ``= default`` when the field has one.
+
+    Keyword-only fields (``field(kw_only=True)``) follow one ``_: KW_ONLY``: they take no place in ``__init__``'s
+    positional order, and a type checker reads a keyword-only field without a default after one with a default as a
+    required field following an optional one.
+    """
+    fields = getattr(cls, "__dataclass_fields__", None) if cls is not None else None
+    keyword = _keyword_only_names(fields, own_annotations, info)
+    tail: list[str] = []
     for attr_name, ann in own_annotations.items():
+        if keyword and _is_kw_only_marker(ann):
+            continue
         text = _field_text(cls, attr_name, ann, ctx, info) if cls is not None else annotation_to_str(ann, ctx)
-        lines.append(f"{indent}{attr_name}: {text}{_field_default(cls, attr_name, ctx)}")
+        line = f"{indent}{attr_name}: {text}{_field_default(cls, attr_name, ctx)}"
+        (tail if attr_name in keyword else lines).append(line)
+    if tail:
+        lines.append(f"{indent}_: {bind_written_name('KW_ONLY', ctx)}")
+        lines.extend(tail)
+
+
+def class_wide_kw_only(decorators: Any) -> bool:
+    """True when a ``@dataclass(kw_only=True)`` among the written *decorators* makes every field keyword-only."""
+    return any("kw_only=True" in str(d).replace(" ", "") for d in decorators or ())
+
+
+def _keyword_only_names(fields: Any, own_annotations: dict, info: Any) -> set[str]:
+    """The class's own keyword-only fields, unless the decorator makes every field keyword-only."""
+    if not isinstance(fields, dict):
+        return set()
+    own = [fields[n] for n in own_annotations if n in fields
+           and getattr(fields[n], "_field_type", None) is getattr(_dc, "_FIELD", None)]
+    keyword = {f.name for f in own if getattr(f, "kw_only", False) is True}
+    if info is not None:
+        wide = class_wide_kw_only(getattr(info, "decorators", ()))
+    else:
+        wide = len(keyword) == len(own)
+    return set() if wide else keyword
+
+
+def _is_kw_only_marker(annotation: Any) -> bool:
+    return annotation is getattr(_dc, "KW_ONLY", object()) or (
+        isinstance(annotation, str) and annotation.rpartition(".")[2] == "KW_ONLY")
