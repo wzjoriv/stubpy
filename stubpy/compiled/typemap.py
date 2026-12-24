@@ -161,6 +161,8 @@ class TypeMapper(ast.NodeTransformer):
         own = self.module_name.split(".")
         if parts[:len(own)] == own and len(parts) > len(own):
             return _name_chain(parts[len(own):])
+        if parts[0] in self.local_names and not isinstance(self.namespace.get(parts[0]), types.ModuleType):
+            return node  # ``_ParamsT.args``, ``Mode.FAST``: a name of this stub, not a module to import
         split = module_of(parts)
         module, rest = ".".join(parts[:split]), parts[split:]
         if module in _BARE_MODULES and len(rest) == 1 and rest[0] not in self.local_names:
