@@ -1742,7 +1742,7 @@ def test_protocols_keep_their_private_members(corpus, source_only):
 
 
 def test_classes_whose_metaclass_refuses_unknown_attributes_are_written(corpus, source_only):
-    """The Protocol check must not run the metaclass's ``__getattr__`` (svgwriter's CanvasKit ``Partial``)."""
+    """The Protocol check must not run the metaclass's ``__getattr__``."""
     for _, root in (corpus, source_only):
         stub = _stub(root, "refusing.pyi")
         assert "class Refusing(metaclass=RefusingType):" in stub
@@ -1872,6 +1872,17 @@ def test_a_type_checking_declaration_in_a_class_body_wins_over_the_run_time_valu
         assert "class Brush:\n    apply: _Settable\n" in stub and "def apply" not in stub, stub
 
 
+def test_a_decorator_that_keeps_the_parameters_gives_the_return_type(corpus, source_only):
+    """``@chainable`` is typed ``Callable[Concatenate[S, P], object] -> Callable[Concatenate[S, P], S]``: the
+    method returns its receiver, but the stub kept ``-> None``."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "pen.pyi")
+        assert "def move(self, dx: float, dy: float = 0.0) -> Self: ..." in stub, stub
+        assert "def tap(self) -> int: ..." in stub and "def flush(force: bool = False) -> int: ..." in stub
+        assert "def lookup(self) -> str: ..." in stub and "import Self" in stub
+        assert "def stroke(self) -> float: ..." in stub
+
+
 def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined(corpus):
     """``Base.__module__`` is ``drawlib.cyc``, which star-imports ``kinds``, the module using it (numpy's
     ``generic``: ``from .. import generic`` in numerictypes led back to itself, so ``np.generic`` was a module to
@@ -1900,7 +1911,7 @@ def test_a_builtin_the_module_rebinds_stays_qualified_in_a_foreign_annotation(co
 
 
 def test_a_class_deriving_from_a_named_namedtuple_keeps_its_bases(corpus):
-    """svgwriter's ``BBox(_Fields, Points)`` was stubbed as ``BBox(NamedTuple)`` with ``Any`` fields, losing the
+    """``Box(_Fields, Points)`` was stubbed as ``Box(NamedTuple)`` with ``Any`` fields, losing the
     mixin's properties (``top_left``, ``center``) and ``_Fields`` itself."""
     stub = _stub(corpus[1], "extent.pyi")
     assert "class _Corners(NamedTuple):\n    left: float\n    right: float\n" in stub, stub

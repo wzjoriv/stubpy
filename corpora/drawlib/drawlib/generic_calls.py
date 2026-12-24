@@ -1,5 +1,5 @@
 """Instances made by calling a subscripted generic class keep their type arguments, which the run-time type has
-lost: ``box = Slot[int]()`` is a ``Slot[int]``, not a bare ``Slot`` (svgwriter's ``half = Half[None]()``)."""
+lost: ``box = Slot[int]()`` is a ``Slot[int]``, not a bare ``Slot``."""
 from __future__ import annotations
 
 from typing import Generic, TypeVar

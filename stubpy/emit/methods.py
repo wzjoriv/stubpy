@@ -43,6 +43,7 @@ from stubpy.state.diagnostics import Stage
 
 from ._defs.ast_params import build_ast_only_params
 from ._defs.branch_overloads import branch_overloads
+from ._defs.decorated import decorated_return
 from ._defs.forwarded import forwarded_overloads
 from ._defs.forwarded_docs import forwarded_docstring, own_param_names
 from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
@@ -376,7 +377,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
         ret_str = return_text(method_info.raw_return_annotation, ctx)
     documented = documented_types(unwrap_descriptor(raw), method_info, ctx)
     inherited = live_inherited(cls, method_name, ctx)
-    ret_str = returns_hint(raw, method_info) or ret_str
+    ret_str = returns_hint(raw, method_info) or decorated_return(method_info, ctx, method=not is_sta) or ret_str
     if not ret_str and not documented.returns and inherited is not None:
         ret_str = accept(inherited.returns(), ctx) or ""
     ret_str = ret_str or structural_return(method_info) or (
