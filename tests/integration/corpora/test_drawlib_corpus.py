@@ -1672,6 +1672,12 @@ def test_names_bound_by_imports_in_version_branches_are_exported(corpus, source_
         assert "from .branch_exports import CapsuleType, deprecated" in users
 
 
+def test_only_the_star_import_a_runtime_flag_took_is_written(corpus):
+    """Both stars made the untaken backend's names win (numba.cuda's simulator_init over device_init)."""
+    stub = _stub(corpus[1], "engines/__init__.pyi")
+    assert "from ._native import *" in stub and "_simulated" not in stub
+
+
 def test_a_class_or_def_rebound_under_a_version_branch_is_written_once(corpus, source_only):
     """``Math_unary = infer_global(math.exp2)(Math_unary)`` under ``if sys.version_info`` redefined the class."""
     for _, root in (corpus, source_only):
