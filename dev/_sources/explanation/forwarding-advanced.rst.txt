@@ -103,9 +103,9 @@ any ``__init__`` field of the object's class. ``**changes`` becomes one optional
 field (``x: int = ...``), leaving out ``init=False`` fields and keywords the call already
 sets. It works for ``self`` in a method and for a parameter annotated with the class.
 
-.. code-block:: python
+.. stub-example::
+   :name: replacing.py
 
-   # replacing.py
    import dataclasses
    from typing import NamedTuple
 
@@ -127,25 +127,5 @@ sets. It works for ``self`` in a method and for a parameter annotated with the c
 
        def with_(self, **changes):
            return self._replace(**changes)
-
-.. code-block:: python
-
-   @dataclass
-   class Point:
-       x: int
-       y: int = 0
-       tag: str = ""
-
-       def __init__(self, x: int, y: int = 0) -> None: ...
-       def moved(self, *, x: int = ..., y: int = ...): ...
-
-   def shifted(p: Point, *, y: int = ...): ...
-
-   class Pair(NamedTuple):
-       a: int
-       b: str = ""
-
-       def with_(self, *, a: int = ..., b: str = ...): ...
-
 
 See also: :doc:`../guides/forwarding`, :doc:`source-and-runtime`.
