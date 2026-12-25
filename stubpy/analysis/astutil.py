@@ -159,6 +159,49 @@ def is_version_test(test: ast.expr) -> bool:
     return True
 
 
+def asserted_version_test(node: ast.stmt) -> ast.expr | None:
+    """The version or platform test a top-level ``assert`` states for type checkers, else ``None``.
+
+    trio's backends start ``assert not TYPE_CHECKING or sys.platform == "linux"``: a type checker reads what
+    follows only where the test holds, as if it were the body of ``if sys.platform == "linux":``.
+
+    Examples
+    --------
+    >>> ast.unparse(asserted_version_test(ast.parse("assert not TYPE_CHECKING or sys.platform == 'linux'").body[0]))
+    "sys.platform == 'linux'"
+    >>> asserted_version_test(ast.parse("assert x > 0").body[0]) is None
+    True
+    """
+    if not isinstance(node, ast.Assert):
+        return None
+    test = node.test
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or) and len(test.values) == 2:
+        first = test.values[0]
+        if isinstance(first, ast.UnaryOp) and isinstance(first.op, ast.Not) and (
+                getattr(first.operand, "id", None) == "TYPE_CHECKING"
+                or getattr(first.operand, "attr", None) == "TYPE_CHECKING"):
+            test = test.values[1]
+    return test if is_version_test(test) else None
+
+
+def guarded_body(body: list[ast.stmt]) -> list[ast.stmt]:
+    """*body* with the statements after a top-level version ``assert`` nested under ``if <test>:``.
+
+    Examples
+    --------
+    >>> tree = ast.parse("class A: ...\\nassert sys.platform == 'linux'\\nclass B: ...")
+    >>> [type(n).__name__ for n in guarded_body(tree.body)]
+    ['ClassDef', 'If']
+    """
+    for index, node in enumerate(body):
+        test = asserted_version_test(node)
+        if test is not None and index + 1 < len(body):
+            rest = guarded_body(body[index + 1:])
+            guard = ast.If(test=test, body=rest, orelse=[])
+            return [*body[:index], ast.copy_location(guard, node)]
+    return body
+
+
 def version_chain(node: ast.If) -> list[tuple[ast.expr | None, list[ast.stmt]]]:
     """Return ``(test, body)`` per branch of an ``if`` / ``elif`` / ``else`` chain of version tests.
 
