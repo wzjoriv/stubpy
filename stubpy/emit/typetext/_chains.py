@@ -4,6 +4,8 @@ Dotted names through a module (``fmt.FormattersType``, ``pkg.sub.Cls``) made rea
 from __future__ import annotations
 
 import ast
+import importlib.machinery
+import importlib.util
 import types
 from typing import Any
 
@@ -71,6 +73,7 @@ def _reach(node: ast.Attribute, namespace: dict[str, Any], ctx: StubContext) -> 
     module = namespace.get(root, MISSING)
     if not isinstance(module, types.ModuleType):
         return True
+    detour = False  # passed through a module the stub of the one before does not export
     for i, part in enumerate(parts):
         try:
             value = getattr(module, part, MISSING)
@@ -80,13 +83,17 @@ def _reach(node: ast.Attribute, namespace: dict[str, Any], ctx: StubContext) -> 
             module = value
             continue
         exported = exports(module, part, ctx)
+        if exported is False and i + 1 < len(parts) and isinstance(value, types.ModuleType):
+            module, detour = value, True  # PIL's ``Image.core``: ``from . import _imaging as core``
+            continue
+        if detour:  # the stub cannot spell the chain: bind its last name from its home, else through that module
+            if i + 1 < len(parts):
+                return None
+            return _bind_from(module, part, value, ctx) or _through_module(module, part)
         if exported is False:
             if i + 1 < len(parts):
                 return None
-            if value is MISSING:  # bound only for type checkers (``TYPE_CHECKING``): bind it as the source does
-                there = harvested_source(module, ctx)
-                return Binder(ctx).bind(part, origin=there) if there is not None else None
-            return Binder(ctx).bind(part, value, vars(module))
+            return _bind_from(module, part, value, ctx)
         break
     else:
         return True
@@ -104,17 +111,22 @@ def _reach_static(node: ast.Attribute, ctx: StubContext) -> Binding | bool | Non
     imp = next((i for i in reversed(here.symbols.imports) if i.local == root and i.name != "*"), None)
     if imp is None:
         return True
-    dotted = (root if imp.asname is None else imp.name) if imp.module is None else f"{imp.module}.{imp.name}"
-    module = index.import_from(here, dotted)
+    module = index.import_from(here, _imported_name(imp, root))
     if module is None:
         return True
-    top = module
+    top, detour = module, False
     for i, part in enumerate(parts):
         sub = index.import_from(module, f"{module.name}.{part}")
         if sub is not None and sub.name == f"{module.name}.{part}":
             module = sub
             continue
-        if _source_exports(module, part, ctx) is False:
+        exported = _source_exports(module, part, ctx)
+        if exported is False and i + 1 < len(parts) and (bound := _imported_module(module, part, index)) is not None:
+            module, detour = bound, True  # PIL's ``Image.core``: ``from . import _imaging as core``
+            continue
+        if exported is False and i + 2 == len(parts) and (dotted := _module_import(module, part)) is not None:
+            return _through_module(dotted, parts[-1])  # a module no source shows (an extension): imported itself
+        if detour or exported is False:
             return Binder(ctx).bind(part, origin=module) if i + 1 == len(parts) else None
         break
     else:
@@ -122,6 +134,54 @@ def _reach_static(node: ast.Attribute, ctx: StubContext) -> Binding | bool | Non
     if module is not top and imp.module is None and imp.asname is None and imp.name == root:
         Binder(ctx).record_import(module.name, f"import {module.name}")
     return True
+
+
+def _bind_from(module: types.ModuleType, name: str, value: Any, ctx: StubContext) -> Binding | None:
+    """*name* bound from *module*: its live *value*, or, when only type checkers see it (``TYPE_CHECKING``, a hand
+    stub beside an extension), as the module's source or stub binds it."""
+    if value is not MISSING:
+        return Binder(ctx).bind(name, value, vars(module))
+    there = harvested_source(module, ctx)
+    return Binder(ctx).bind(name, origin=there) if there is not None else None
+
+
+def _through_module(module: types.ModuleType | str, name: str) -> Binding:
+    """``_imaging.PixelAccess`` with ``from PIL import _imaging``: *name* reached through *module* imported itself."""
+    package, _, last = (module if isinstance(module, str) else module.__name__).rpartition(".")
+    return Binding(f"{last}.{name}", f"from {package} import {last}" if package else f"import {last}")
+
+
+def _module_import(there: Any, name: str) -> str | None:
+    """The absolute name of the module *there* binds as *name* with ``from pkg import mod as name``, else ``None``."""
+    imp = next((i for i in reversed(there.symbols.imports) if i.local == name and i.name != "*"), None)
+    if imp is None or imp.module is None:
+        return None
+    package = there.name if there.path.name == "__init__.py" else there.name.rpartition(".")[0]
+    try:
+        module = importlib.util.resolve_name(imp.module, package) if imp.module.startswith(".") else imp.module
+    except (ImportError, ValueError):
+        return None
+    home = there.path.parent.joinpath(*module.split(".")[package.count(".") + 1:]) if module.startswith(package) else None
+    names = [f"{imp.name}{suffix}" for suffix in (*importlib.machinery.EXTENSION_SUFFIXES, ".pyi")]
+    found = home is not None and any((home / n).is_file() for n in names)
+    return f"{module}.{imp.name}" if found else None  # a file beside the source, never imported to find out
+
+
+def _imported_name(imp: Any, local: str) -> str:
+    """The dotted name import *imp* binds as *local*: ``.sub`` for ``from . import sub``, ``pkg.mod.X`` for
+    ``from pkg.mod import X``, ``pkg`` for ``import pkg.mod``."""
+    if imp.module is None:
+        return local if imp.asname is None else imp.name
+    return f"{imp.module}{imp.name}" if imp.module.endswith(".") else f"{imp.module}.{imp.name}"
+
+
+def _imported_module(there: Any, name: str, index: Any) -> Any:
+    """The harvested module *there* imports as *name* (``from . import _imaging as core``), else ``None``."""
+    imp = next((i for i in reversed(there.symbols.imports) if i.local == name and i.name != "*"), None)
+    if imp is None:
+        return None
+    found = index.import_from(there, _imported_name(imp, name))
+    return found if found is not None and found.name.rpartition(".")[2] == imp.name.rpartition(".")[2] else None
 
 
 def exports(module: types.ModuleType, name: str, ctx: StubContext) -> bool | None:
@@ -143,6 +203,6 @@ def _source_exports(there: SourceModule, name: str, ctx: StubContext) -> bool:
     if stub_defines(name, there, ctx):
         return True
     names = static_all(there.path, there.symbols)
-    if names is not None and name in names:
-        return True
+    if names is not None and name in names or name in (there.symbols.all_exports or ()):
+        return True  # listed; a literal entry counts even when the rest of ``__all__`` is built at run time
     return any(i.local == name and (i.asname == i.name or i.module is None) for i in there.symbols.imports)
