@@ -368,6 +368,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.analysis.astutil</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">catches_import_error</span><span class="p">,</span>
     <span class="n">findable</span><span class="p">,</span>
+    <span class="n">guarded_body</span><span class="p">,</span>
     <span class="n">is_version_test</span><span class="p">,</span>
     <span class="n">taken_branches</span><span class="p">,</span>
     <span class="n">taken_index</span><span class="p">,</span>
@@ -459,7 +460,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_hint_names</span> <span class="o">=</span> <span class="n">hint_names</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_shadowed</span> <span class="o">=</span> <span class="n">_builtins_rebound</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">bound_names</span> <span class="o">=</span> <span class="n">_module_bound_names</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">iter_child_nodes</span><span class="p">(</span><span class="n">tree</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">guarded_body</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>  <span class="c1"># trio's ``assert not TYPE_CHECKING or sys.platform == "linux"``</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">visit</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
         <span class="n">_note_type_ignores</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">functions</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">classes</span><span class="p">,</span>
                            <span class="bp">self</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">variables</span><span class="p">)</span>

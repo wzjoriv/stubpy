@@ -516,6 +516,41 @@ the names it defines, and the imports it needs.</p>
 </pre></div>
 </div>
 </div>
+<p>A module-level <code class="docutils literal notranslate"><span class="pre">assert</span></code> of such a test tells type checkers that the rest of the module exists only
+where the test holds, whether written plainly or as <code class="docutils literal notranslate"><span class="pre">assert</span> <span class="pre">not</span> <span class="pre">TYPE_CHECKING</span> <span class="pre">or</span> <span class="pre">&lt;test&gt;</span></code>, so the
+check never runs. The stub puts everything after it under <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">&lt;test&gt;:</span></code>; what comes before stays on
+every platform:</p>
+<div class="literal-block-wrapper docutils container" id="id6">
+<div class="code-block-caption"><span class="caption-text">_epoll_backend.py</span><a class="headerlink" href="#id6" title="Link to this code">¶</a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Waiters</span><span class="p">:</span>
+    <span class="n">count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+
+
+<span class="k">assert</span> <span class="ow">not</span> <span class="n">TYPE_CHECKING</span> <span class="ow">or</span> <span class="n">sys</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"linux"</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">EpollPoller</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">poll</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span> <span class="o">...</span>
+</pre></div>
+</div>
+</div>
+<div class="literal-block-wrapper docutils container" id="id7">
+<div class="code-block-caption"><span class="caption-text">_epoll_backend.pyi</span><a class="headerlink" href="#id7" title="Link to this code">¶</a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Waiters</span><span class="p">:</span>
+    <span class="n">count</span><span class="p">:</span> <span class="nb">int</span>
+
+<span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"linux"</span><span class="p">:</span>
+    <span class="k">class</span><span class="w"> </span><span class="nc">EpollPoller</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">poll</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span> <span class="o">...</span>
+</pre></div>
+</div>
+</div>
 <p>The imported module only holds the branch the running interpreter took: that
 branch is introspected as usual, the others are stubbed from the source. PEP 695 syntax inside
 a branch (<code class="docutils literal notranslate"><span class="pre">def</span> <span class="pre">f[T]</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span> <span class="pre">C[T]</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">X[T]</span> <span class="pre">=</span> <span class="pre">...</span></code>) is rewritten with <code class="docutils literal notranslate"><span class="pre">TypeVar</span></code>,
@@ -525,8 +560,8 @@ both sides of an unknown test are merged.</p>
 <p><code class="docutils literal notranslate"><span class="pre">--version-branches</span> <span class="pre">resolve</span></code> (<code class="docutils literal notranslate"><span class="pre">version_branches</span> <span class="pre">=</span> <span class="pre">&quot;resolve&quot;</span></code>) keeps only the branch the
 running interpreter takes (<code class="docutils literal notranslate"><span class="pre">Self</span></code> comes from <code class="docutils literal notranslate"><span class="pre">typing_extensions</span></code> because the default
 <a class="reference internal" href="../reference/config.html#config-target-python"><span class="std std-ref">target_python</span></a> is 3.10):</p>
-<div class="literal-block-wrapper docutils container" id="id6">
-<div class="code-block-caption"><span class="caption-text">compat.pyi</span><a class="headerlink" href="#id6" title="Link to this code">¶</a></div>
+<div class="literal-block-wrapper docutils container" id="id8">
+<div class="code-block-caption"><span class="caption-text">compat.pyi</span><a class="headerlink" href="#id8" title="Link to this code">¶</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Self</span>
 
 <span class="n">DEFAULT_SHELL</span><span class="p">:</span> <span class="nb">str</span>
