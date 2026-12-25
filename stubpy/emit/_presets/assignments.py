@@ -11,7 +11,7 @@ import re
 
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, RawParam
-from stubpy.resolve.static import ClassRef, FuncRef, SourceModule
+from stubpy.resolve.static import ClassRef, FuncRef, SourceModule, static_mro
 from stubpy.state.context import StubContext
 
 from .._members.instance_attrs import get_type, type_params, typevar_kind
@@ -86,6 +86,12 @@ def _descriptor(module: SourceModule, func: str, ctx: StubContext) -> _Descripto
         return None
     result = params[args.index(split[2])] if split[2] in args else None
     return _Descriptor(desc, split[1], params[args.index(split[0])], result)
+
+
+def _sets(desc: ClassRef, ctx: StubContext) -> bool:
+    """Whether *desc* or a known ancestor defines ``__set__``: a method stub would make the member read-only."""
+    mro = static_mro(resolver_of(ctx.source_index).names, desc)
+    return any(isinstance(k, ClassRef) and any(m.name == "__set__" for m in k.info.methods) for k in mro)
 
 
 def _instance_get(desc: ClassRef) -> FunctionInfo | None:
@@ -344,6 +350,10 @@ def _method(attr_name: str, value: str, module: SourceModule, owner: ClassRef | 
     found = _descriptor(module, func, ctx)
     if found is None:
         return None
+    if _sets(found.ref, ctx):
+        names = names_in(value)
+        kept = owner is not None and names is not None and bind_names(names, module, ctx)
+        return [f"{indent}{attr_name} = {value}"] if kept else None
     get = _instance_get(found.ref)
     if get is None:
         return _emit(attr_name, _called(attr_name, found, target, written, owner is not None, ctx), ctx, indent)
@@ -370,8 +380,8 @@ def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: Stu
     returns ``Y``: *target*'s own return when ``Y`` is ``R``, else resolved through the class's generic bases. A
     class *target* stands for its ``__init__`` and returns the class. A ``D`` without ``__get__`` but with a
     ``__call__`` gives one ``@overload`` per ``__call__`` variant, bound as a method: ``(*args: P.args, **kwargs:
-    P.kwargs) -> R`` expands to *target*'s variants. Everything is read from source, so *target*'s module need not
-    be importable.
+    P.kwargs) -> R`` expands to *target*'s variants. A ``D`` with ``__set__`` keeps the source call instead: a method
+    would make the member read-only. Everything is read from source, so *target*'s module need not be importable.
     """
     module, index = ctx.source_module, ctx.source_index
     if info is None or module is None or index is None:
