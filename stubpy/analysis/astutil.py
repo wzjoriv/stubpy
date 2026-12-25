@@ -189,7 +189,7 @@ def guarded_body(body: list[ast.stmt]) -> list[ast.stmt]:
 
     Examples
     --------
-    >>> tree = ast.parse("class A: ...\nassert sys.platform == 'linux'\nclass B: ...")
+    >>> tree = ast.parse("class A: ...\\nassert sys.platform == 'linux'\\nclass B: ...")
     >>> [type(n).__name__ for n in guarded_body(tree.body)]
     ['ClassDef', 'If']
     """
