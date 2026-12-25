@@ -272,6 +272,9 @@ def _bases(cls: type, scope: Scope) -> list[str]:
             else:
                 out.extend(b for b in _bases(base, scope) if b not in out)
             continue
+        if base.__name__ in scope.mapper.own_classes and scope.mapper.namespace.get(base.__name__) is base:
+            out.append(_passed_on(base.__name__, base, scope))  # defined here, whatever ``__module__`` it reports
+            continue
         mapped = scope.mapper(f"{base.__module__}.{base.__qualname__}") if base.__module__ != "builtins" else base.__name__
         if mapped and mapped != "Any":
             out.append(_passed_on(mapped, base, scope))

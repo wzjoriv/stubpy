@@ -39,6 +39,17 @@ class CodecError(ValueError):
 CodecIOError = IOError  # a compatibility alias, as pyarrow's ArrowIOError
 
 
+class CodecWarning(UserWarning):
+    """Warned for recoverable data; reported under the public module that re-exports it."""
+
+
+CodecWarning.__module__ = "rasterlib.codec_warnings"
+
+
+class TruncatedWarning(CodecWarning):
+    """Warned when a stream ends early."""
+
+
 cdef inline int paeth(int a, int b, int c) noexcept nogil:
     cdef int p = a + b - c
     cdef int pa = c_abs(p - a), pb = c_abs(p - b), pc = c_abs(p - c)
