@@ -2003,6 +2003,8 @@ def test_names_only_the_run_time_binds_are_in_the_imported_stub(corpus, source_o
     imported, unimported = _stub(corpus[1], "runtime.pyi"), _stub(source_only[1], "runtime.pyi")
     assert "def vermilion(alpha: float = 1.0) -> str: ..." in imported and "TINTS: int" in imported
     assert "vermilion" not in unimported and "TINTS" not in unimported
+    assert "def and(" not in imported and "and:" not in imported  # a keyword, which no stub can declare
+    assert "Shade" not in imported  # a class a factory builds, unlisted
 
 
 @pytest.mark.parametrize("fixture", ["corpus", "source_only"])

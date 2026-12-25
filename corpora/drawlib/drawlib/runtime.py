@@ -27,6 +27,8 @@ def _tinted(name: str):
 crimson = _tinted("crimson")  # a function made at run time: a def when imported, Incomplete from source
 globals()["vermilion"] = _tinted("vermilion")  # names only the run time binds: in the stub when imported
 globals()["TINTS"] = 2
+globals()["and"] = _tinted("and")  # pyarrow.compute binds keyword names too: a stub cannot declare them
+globals()["Shade"] = type("Shade", (str,), {})  # a class a factory builds: left out unless listed
 
 if TYPE_CHECKING:
     from datetime import tzinfo  # used only by a property return below

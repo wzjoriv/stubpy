@@ -4,21 +4,8 @@ Names a stub can declare.
 from __future__ import annotations
 
 import ast
-import keyword
 
-
-def declarable(name: str) -> bool:
-    """True when *name* can be declared in a stub: an identifier that is not a keyword.
-
-    Attributes set with ``setattr`` or listed in ``__slots__`` can be named ``return`` or
-    ``my-field``; a stub cannot spell those.
-
-    Examples
-    --------
-    >>> declarable("value"), declarable("return"), declarable("my-field")
-    (True, False, False)
-    """
-    return name.isidentifier() and not keyword.iskeyword(name)
+from stubpy._names import declarable as declarable
 
 
 def bare_final_default(annotation: str, value: str | None = None) -> str:

@@ -15,6 +15,7 @@ from stubpy._constants import (
     MODULE_HOOK_SIGNATURES,
     UNINFORMATIVE_VALUE_TYPES,
 )
+from stubpy._names import declarable
 from stubpy.analysis._constants import HIDDEN_MODULE_DUNDERS
 from stubpy.analysis.exports import (
     bound_elsewhere,
@@ -246,13 +247,17 @@ def build_symbol_table(
 
 
 def _unlisted_runtime_names(module: _builtin_types.ModuleType | None, live_all: Any, ast_symbols: ASTSymbols) -> set[str]:
-    """The public names of a module without ``__all__`` that only its run time binds (``globals()["x"] = ...``)."""
+    """The public names of a module without ``__all__`` that only its run time binds (``globals()["x"] = ...``), when
+    a stub can declare them (pyarrow's ``globals()["and"] = and_`` cannot be). Classes are left out: one a factory
+    builds (sqlalchemy's ``AnnotatedAlias``, from ``type(name, bases, ...)``) mixes bases the source never puts
+    together, so its stub would report their conflicts; a listed one is still stubbed."""
     if module is None or live_all is not None:
         return set()
     known = ast_symbols.bound_names | {c.name for c in ast_symbols.classes} | {f.name for f in ast_symbols.functions} | {
         v.name for v in ast_symbols.variables} | {i.local for i in ast_symbols.imports} | {
         d.name for d in ast_symbols.typevar_decls}
-    return {n for n in vars(module) if isinstance(n, str) and not n.startswith("_") and n not in known}
+    return {n for n, v in vars(module).items() if isinstance(n, str) and not n.startswith("_") and n not in known
+            and declarable(n) and not isinstance(v, type)}
 
 
 def _deleted_class(module: _builtin_types.ModuleType | None, module_name: str, name: str) -> type | None:

@@ -3,6 +3,7 @@ Name rules shared across stubpy's sub-packages: privacy and module privacy.
 """
 from __future__ import annotations
 
+import keyword
 from typing import Any
 
 from stubpy._constants import DISPLAY_PROTOCOL, INTERPRETER_DUNDERS
@@ -50,3 +51,17 @@ def hidden(name: str, config: Any) -> bool:
     """Return ``True`` when *name* starts with ``_``, is not a display protocol name and *config* does not include
     private names."""
     return name.startswith("_") and name not in DISPLAY_PROTOCOL and not getattr(config, "include_private", False)
+
+
+def declarable(name: str) -> bool:
+    """True when *name* can be declared in a stub: an identifier that is not a keyword.
+
+    Attributes set with ``setattr`` or listed in ``__slots__`` can be named ``return`` or
+    ``my-field``; a stub cannot spell those.
+
+    Examples
+    --------
+    >>> declarable("value"), declarable("return"), declarable("my-field")
+    (True, False, False)
+    """
+    return name.isidentifier() and not keyword.iskeyword(name)
