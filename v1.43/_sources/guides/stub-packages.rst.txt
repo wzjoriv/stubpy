@@ -5,6 +5,8 @@ After this page you can release a library's stubs as their own ``<pkg>-stubs`` d
 the way typeshed publishes ``types-*`` packages (:pep:`561`). Use it when you stub a library you
 do not maintain, or want the stubs released separately from the code.
 
+Tutorial lesson: :doc:`../tutorial/05_advanced/04_project_a_stub_package/index`.
+
 .. code-block:: console
 
    $ stubpy src/mypkg -o dist-stubs --stub-package

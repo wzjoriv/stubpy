@@ -5,6 +5,8 @@ After this page you can stub extension modules (``.pyd`` / ``.so``) built with t
 API, Cython, pybind11 or nanobind, and the Python code that wraps or subclasses them, and keep
 a hand-written stub of one in step with it.
 
+Tutorial lessons: :doc:`../tutorial/05_advanced/01_cython_sources/index` and :doc:`../tutorial/05_advanced/02_docstrings_for_native_code/index`.
+
 .. code-block:: console
 
    $ stubpy generate -m mypkg._native -o stubs
@@ -233,7 +235,6 @@ Cython
 .. code-block:: python
 
    from enum import IntEnum
-   from typing import Any
 
    class Table(IntEnum):
        DC = 0
@@ -246,7 +247,7 @@ Cython
        @property
        def width(self) -> float: ...
        @width.setter
-       def width(self, value: Any) -> None: ...
+       def width(self, value: float) -> None: ...
        @property
        def count(self) -> int: ...
 
