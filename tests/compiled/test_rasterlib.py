@@ -345,6 +345,13 @@ def test_c_subtypes_of_a_runtime_generic_type_pass_its_parameters_on(stubs):
     assert "class Square(Polygon[Unpack[_Ts]]):" in text, text
 
 
+def test_python_subclass_of_a_named_tuple_stays_plain(stubs):
+    if not (stubs / "_codec.pyi").is_file():
+        pytest.skip("rasterlib._codec is not built for this interpreter")
+    text = _read(stubs, "_codec.pyi")
+    assert "class Marker(_Marker):" in text and "_Marker[" not in text
+
+
 def test_function_made_from_a_lone_method_def_keeps_its_parameters(stubs):
     if not (stubs / "_geometry.pyi").is_file():
         pytest.skip("rasterlib._geometry is not built for this interpreter")

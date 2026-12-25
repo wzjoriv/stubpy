@@ -2,7 +2,15 @@
 """PNG scanline unfiltering, JPEG Huffman tables and YCbCr conversion (Cython, embedsignature)."""
 from libc.stdlib cimport abs as c_abs
 
+from collections import namedtuple
+
 import numpy as np
+
+_Marker = namedtuple("_Marker", "code offset")
+
+
+class Marker(_Marker):
+    """A JPEG marker and its offset: a named tuple under a Python subclass, as pyarrow's ``InvalidRow``."""
 
 cdef int MAX_CODE_LENGTH = 16
 cdef int MAXCODE = 0

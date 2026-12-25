@@ -260,6 +260,22 @@ def test_variadic_generic_class_declares_its_type_var_tuple():
     assert "_Ts = TypeVarTuple('_Ts')" in text and "class OrderedDict(Generic[Unpack[_Ts]]" in text
 
 
+def test_subclass_of_a_stdlib_generic_is_not_made_generic():
+    """pyarrow's ``class InvalidRow(_InvalidRow)`` over a ``namedtuple``: ``tuple`` is subscriptable at run time,
+    but a stub's named tuple is not generic, so ``_InvalidRow[Unpack[_Ts]]`` failed (``valid-type``)."""
+    ext = types.ModuleType("fakeext")
+    row = collections.namedtuple("_Row", "expected actual")
+    row.__module__ = "fakeext"
+
+    class Row(row):
+        pass
+
+    Row.__module__ = "fakeext"
+    ext._Row, ext.Row = row, Row
+    text, _ = _render(ext)
+    assert "class Row(_Row): ..." in text and "Unpack" not in text
+
+
 def test_classes_a_module_only_imported_are_imported_from_their_public_home():
     from .fakes import FakeBuiltin
 
