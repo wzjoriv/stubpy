@@ -256,7 +256,12 @@ class Binder:
             module = acyclic_home(obj, root, here) or module
         from ._rules import Known, walk
 
-        return walk(self, Known(qualname.split(".")[0], obj, qualname=qualname, home=module))
+        found = walk(self, Known(root, obj, qualname=qualname, home=module))
+        if (found is not None and found.statement is not None and found.name.split(".")[0] == root
+                and hasattr(builtins, root) and getattr(builtins, root) is not obj and module != here
+                and ctx.module_namespace.get(root, MISSING) is not obj):  # the source shadows it too: keep it
+            return self._module_qualified(module, qualname)  # ``from numpy import bool`` would shadow the builtin
+        return found
 
     def bind_builtin(self, obj: Any) -> Binding | None:
         """Bind a type defined in C: its builtin name, or ``types.X`` (``types.ModuleType`` reports
