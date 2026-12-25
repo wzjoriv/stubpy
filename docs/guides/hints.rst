@@ -4,6 +4,8 @@ Fill in missing signatures and types
 After this page you can give a stub the signature or return type that introspection cannot
 see, leave a symbol or a file out, and have stubpy read missing types from docstrings.
 
+Tutorial lesson: :doc:`../tutorial/02_forwarding/03_when_forwarding_stops/index`.
+
 .. code-block:: python
 
    from stubpy import hint

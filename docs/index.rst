@@ -51,6 +51,8 @@ Where next
      - :doc:`start/installation`
    * - Write a first stub in one command
      - :doc:`start/quickstart`
+   * - Learn step by step in short lessons
+     - :doc:`Tutorial <tutorial/index>`
    * - Generate stubs for a whole package
      - :doc:`guides/first-stubs`
    * - See how ``*args`` and ``**kwargs`` are expanded
@@ -76,7 +78,16 @@ Where next
 
    start/installation
    start/quickstart
-   start/examples
+   start/tutorial
+
+.. toctree::
+   :hidden:
+   :caption: Tutorial
+   :maxdepth: 2
+   :glob:
+
+   tutorial/index
+   tutorial/*/index
 
 .. toctree::
    :hidden:

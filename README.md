@@ -11,31 +11,37 @@ Generate accurate `.pyi` stubs for your Python package, with `**kwargs` and `*ar
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/wzjoriv/stubpy/blob/main/LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-## Features
+## Example
 
-| Feature | What you get |
-|---|---|
-| `**kwargs` / `*args` back-tracing | Forwarded parameters written into the stub signature. |
-| Source and runtime | Parses the source and imports the module, merged per symbol; an import policy (`--imports none`) executes nothing. |
-| Alias preservation | Aliases like `Length` stay as written, with imports added. |
-| Special classes | Dedicated stubs for dataclasses, enums, TypedDict, NamedTuple, Generic, overloads. |
-| Compiled extensions | C API, Cython, pybind11 and nanobind modules, including docstrings. |
-| Package generation | One command stubs a whole tree, with `__init__.pyi`. |
-| Check mode | `stubpy check` exits `1` on missing or stale stubs. |
-| Orphan pruning | `--prune` removes stubs whose module no longer exists; stubs tracked in git are kept. |
-| Hints | `@hint.signature`, `@hint.returns`, `@hint.ignore` for what introspection misses. |
-| Merge with hand edits | Rewrites only the marked region and keeps hand edits. |
-| Stub-only packages | `--stub-package` writes a PEP 561 `<pkg>-stubs` distribution, ready to build. |
-| Run cache | `--cache` reuses the stubs of modules unchanged since the last run. |
-| Type-checked stubs | `--typecheck` runs mypy (or pyright) over the stubs; errors are reported per stub. |
-| Docstring types | `--infer-types` fills missing types from NumPy, Google and Sphinx docstrings. |
-| Extension points | Annotation handlers, forwarding resolvers and stub hooks. |
-| Configuration | `[tool.stubpy]` in `pyproject.toml`; flags override it. |
-| Version branches | `sys.version_info` / `sys.platform` blocks kept, as typeshed does. |
-| Lazy attributes | Names behind a module `__getattr__` become explicit. |
-| Pre-commit hooks | `stubpy-check` and `stubpy-generate`, ready to use. |
+```python
+# shapes.py
+class Shape:
+    def __init__(self, color: str = "black", opacity: float = 1.0): ...
 
-CPython 3.10 to 3.15 (free-threaded 3.14t included), PyPy, GraalPy and Pyodide. No dependencies.
+
+class Rect(Shape):
+    def __init__(self, width: float, height: float, **kwargs):
+        super().__init__(**kwargs)
+```
+
+`stubpy render shapes.py`:
+
+```python
+class Shape:
+    def __init__(self, color: str = "black", opacity: float = 1.0) -> None: ...
+
+class Rect(Shape):
+    def __init__(
+        self,
+        width: float,
+        height: float,
+        *,
+        color: str = "black",
+        opacity: float = 1.0,
+    ) -> None: ...
+```
+
+`Rect` passes `**kwargs` on to `Shape`, so its stub lists the parameters it really accepts.
 
 ## Install
 
@@ -70,35 +76,23 @@ print(stubpy.render("mypkg/core.py").text)       # one module, nothing written
 stubpy.check("src/mypkg", "stubs").ok            # False when a stub is stale
 ```
 
-## Example
+## Features
 
-```python
-# shapes.py
-class Shape:
-    def __init__(self, color: str = "black", opacity: float = 1.0): ...
+| Feature | What you get |
+|---|---|
+| [`**kwargs` / `*args` back-tracing](https://wzjoriv.github.io/stubpy/stable/guides/forwarding.html) | Forwarded parameters written into the signature, through `super()`, `cls(...)`, methods and wrappers. |
+| [Source and runtime](https://wzjoriv.github.io/stubpy/stable/guides/modes.html) | The source is parsed and the module imported, the better answer kept per symbol; [`--imports none`](https://wzjoriv.github.io/stubpy/stable/guides/imports.html) runs nothing. |
+| [Output as written](https://wzjoriv.github.io/stubpy/stable/guides/output.html) | Aliases, defaults and `sys.version_info` / `sys.platform` branches kept, with their imports. |
+| [Whole packages](https://wzjoriv.github.io/stubpy/stable/guides/first-stubs.html) | `stubpy src/mypkg -o stubs` stubs a tree, `__init__.pyi` included; `--prune` removes stubs of deleted modules. |
+| [Hand edits kept](https://wzjoriv.github.io/stubpy/stable/guides/merge.html) | `# stubpy: manual begin` / `end` blocks survive regeneration. |
+| [Stale-stub checks](https://wzjoriv.github.io/stubpy/stable/guides/ci.html) | `stubpy check` exits `1` on missing or stale stubs; `--typecheck` runs mypy or pyright over them; pre-commit hooks. |
+| [Hints](https://wzjoriv.github.io/stubpy/stable/guides/hints.html) | `@hint.signature`, `@hint.returns`, `@hint.ignore` for what introspection misses; `--infer-types` reads docstrings. |
+| [Compiled modules](https://wzjoriv.github.io/stubpy/stable/guides/compiled.html) | C API, Cython, pybind11 and nanobind, from the built module or its sources; `stubpy docstrings sync` for hand-written stubs. |
+| [Stub-only packages](https://wzjoriv.github.io/stubpy/stable/guides/stub-packages.html) | `--stub-package` writes a PEP 561 `<pkg>-stubs` distribution, ready to build. |
+| [Configuration](https://wzjoriv.github.io/stubpy/stable/guides/configure.html) | `[tool.stubpy]` in `pyproject.toml`; flags override it. |
+| [Extension points](https://wzjoriv.github.io/stubpy/stable/guides/extending.html) | Annotation handlers, forwarding resolvers and stub hooks. |
 
-
-class Rect(Shape):
-    def __init__(self, width: float, height: float, **kwargs):
-        super().__init__(**kwargs)
-```
-
-`stubpy render shapes.py`:
-
-```python
-class Shape:
-    def __init__(self, color: str = 'black', opacity: float = 1.0) -> None: ...
-
-class Rect(Shape):
-    def __init__(
-        self,
-        width: float,
-        height: float,
-        *,
-        color: str = 'black',
-        opacity: float = 1.0,
-    ) -> None: ...
-```
+CPython 3.10 to 3.15 (free-threaded 3.14t included), PyPy, GraalPy and Pyodide. No dependencies.
 
 ## Configuration
 
@@ -127,15 +121,23 @@ repos:
 - run: stubpy check --diff --typecheck
 ```
 
+## Tutorial
+
+A [course of short lessons](https://wzjoriv.github.io/stubpy/stable/tutorial/index.html), each a script and a notebook, from a first stub to a
+stub-only package ([on GitHub](https://github.com/wzjoriv/stubpy/tree/main/tutorial)):
+
+1. Basics: a module, a package, and where each type comes from
+2. Forwarding: `**kwargs` and `*args` passed on to other callables
+3. Source and runtime: what stubpy imports, and stubs from source alone
+4. In a project: configuration, hand edits and stale stubs in CI
+5. Advanced: Cython sources, native docstrings, custom annotations and stub packages
+
 ## Documentation
 
-- [Quickstart](https://wzjoriv.github.io/stubpy/stable/start/quickstart.html)
-- [Examples](https://wzjoriv.github.io/stubpy/stable/start/examples.html): a numbered learning path, each example also as a notebook ([on GitHub](https://github.com/wzjoriv/stubpy/tree/main/examples))
-- [Generate stubs for your package](https://wzjoriv.github.io/stubpy/stable/guides/first-stubs.html) and the [other guides](https://wzjoriv.github.io/stubpy/stable/sections/guides.html)
-- [Command line](https://wzjoriv.github.io/stubpy/stable/reference/cli.html) and [configuration keys](https://wzjoriv.github.io/stubpy/stable/reference/config.html)
-- [`*args` / `**kwargs` back-tracing](https://wzjoriv.github.io/stubpy/stable/guides/forwarding.html)
-- [CI and pre-commit](https://wzjoriv.github.io/stubpy/stable/guides/ci.html)
-- [API reference](https://wzjoriv.github.io/stubpy/stable/reference/api/index.html)
+- **Start:** [installation](https://wzjoriv.github.io/stubpy/stable/start/installation.html), [quickstart](https://wzjoriv.github.io/stubpy/stable/start/quickstart.html), [tutorial](https://wzjoriv.github.io/stubpy/stable/tutorial/index.html)
+- **Guides:** [your package](https://wzjoriv.github.io/stubpy/stable/guides/first-stubs.html), [forwarding](https://wzjoriv.github.io/stubpy/stable/guides/forwarding.html), [imports](https://wzjoriv.github.io/stubpy/stable/guides/imports.html), [hints](https://wzjoriv.github.io/stubpy/stable/guides/hints.html), [hand edits](https://wzjoriv.github.io/stubpy/stable/guides/merge.html), [CI](https://wzjoriv.github.io/stubpy/stable/guides/ci.html), [compiled modules](https://wzjoriv.github.io/stubpy/stable/guides/compiled.html), [stub packages](https://wzjoriv.github.io/stubpy/stable/guides/stub-packages.html), [all guides](https://wzjoriv.github.io/stubpy/stable/sections/guides.html)
+- **Reference:** [command line](https://wzjoriv.github.io/stubpy/stable/reference/cli.html), [configuration keys](https://wzjoriv.github.io/stubpy/stable/reference/config.html), [API](https://wzjoriv.github.io/stubpy/stable/reference/api/index.html)
+- **Explanation:** [source and runtime](https://wzjoriv.github.io/stubpy/stable/explanation/source-and-runtime.html), [architecture](https://wzjoriv.github.io/stubpy/stable/explanation/architecture.html)
 
 ## Contributing
 

@@ -4,6 +4,8 @@ Control what stubpy imports
 After this page you can decide which modules stubpy may import while it stubs your code, stub
 without running anything, and keep a hanging import from stopping the run.
 
+Tutorial lessons: :doc:`../tutorial/03_source_and_runtime/01_import_policies/index` and :doc:`../tutorial/03_source_and_runtime/03_project_stub_without_running_code/index`.
+
 By default stubpy parses the source *and* imports each module, then uses whichever says more
 (see :doc:`../explanation/source-and-runtime`). Importing runs the module's top-level code:
 

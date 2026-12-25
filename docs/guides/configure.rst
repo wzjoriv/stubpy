@@ -4,6 +4,8 @@ Configure stubpy
 After this page your options live in one file, and ``stubpy`` and ``stubpy check`` run with no
 arguments.
 
+Tutorial lesson: :doc:`../tutorial/04_in_a_project/01_configure_in_pyproject/index`.
+
 .. code-block:: toml
 
    # pyproject.toml

@@ -8,6 +8,7 @@ backend/
 DESIGN.md
 TODO.md
 LATER.md
+docs/tutorial/
 
 # ---- Generated stubs ----
 *.pyi
