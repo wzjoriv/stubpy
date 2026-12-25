@@ -494,7 +494,8 @@ def test_class_relabelled_to_a_public_module(corpus):
 def test_class_of_a_private_module_is_written_through_its_public_package(corpus, source_only):
     for _, root in (corpus, source_only):
         stub = _stub(root, "theme.pyi")
-        assert "from . import palette" in stub and "-> palette.Spectrum: ..." in stub and "_spectrum" not in stub
+        assert re.search(r"^from \. import (.*, )?palette\b", stub, re.M), stub
+        assert "-> palette.Spectrum: ..." in stub and "_spectrum" not in stub
 
 
 def test_forwarded_class_named_like_a_builtin_keeps_its_import_without_importing(source_only):
@@ -1923,6 +1924,14 @@ def test_a_helper_whose_set_name_puts_a_function_on_the_class_is_no_attribute_ty
     assert "def get_xlabel(self" in stub and "get_xlabel: " not in stub, stub
     stub = _stub(source_only[1], "forwarders.pyi")
     assert "    get_xlabel: Any\n" in stub and "_forward\n" not in stub.split("class Plot")[1], stub
+
+
+def test_a_default_class_named_like_a_builtin_is_not_imported_by_that_name(corpus):
+    """``dtype=MaskType`` where ``MaskType = sc.bool`` (numpy.ma's ``make_mask``): the stub imported
+    ``from . import bool``, so every ``bool`` in it meant the package's class."""
+    stub = _stub(corpus[1], "scalars/masks.pyi")
+    assert not re.search(r"^from \S+ import (.*, )?bool\b", stub, re.M), stub
+    assert "dtype: type = scalars.bool" in stub and "copy: bool = False" in stub, stub
 
 
 def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined(corpus):
