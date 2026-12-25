@@ -150,11 +150,15 @@ tag = "{version}"
 also = [
     {file = "README.md", pattern = "rev: {version}"},
     {file = "docs/guides/ci.rst", pattern = "rev: {version}"},
-    {file = "examples/pre-commit-config.yaml", pattern = "rev: {version}"},
+    {file = "tutorial/04_in_a_project/03_check_in_ci/assets/pre-commit-config.yaml", pattern = "rev: {version}"},
 ]
 
-[tool.devkit.notebooks]        # dev.py notebooks build | check (examples/*.py to .ipynb)
-source = "examples"
+[tool.devkit.notebooks]        # dev.py notebooks build | check (tutorial lessons to .ipynb + README)
+source = "tutorial"
+pattern = "*/*/*.py"
+readme = true
+readme_max_lines = 80
+next_links = true
 
 [tool.devkit.stub]             # dev.py stub generate | check (stubpy on itself)
 targets = ["stubpy"]

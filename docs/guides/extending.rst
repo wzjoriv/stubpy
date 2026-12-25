@@ -5,6 +5,8 @@ Extend stubpy
 symbol table, harvesting and diagnostics. Its API is less settled than the one in
 :doc:`../reference/api/index`.
 
+Tutorial lesson: :doc:`../tutorial/05_advanced/03_custom_annotations/index`.
+
 Custom annotation handlers
 --------------------------
 

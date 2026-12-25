@@ -33,6 +33,7 @@ extensions = [
     "sphinx_copybutton",
     "devkit.sphinx_nav",
     "stub_example",
+    "tutorial_pages",
 ]
 
 autodoc_default_options = {
@@ -57,6 +58,7 @@ intersphinx_mapping = (
 )
 
 myst_enable_extensions = ["colon_fence", "deflist"]
+myst_heading_anchors = 3
 myst_fence_as_directive = ["mermaid"]
 mermaid_version = "11.4.1"
 

@@ -4,6 +4,8 @@ Check stubs in CI and pre-commit
 After this page a pull request or a commit fails when a committed stub no longer matches its
 source, and shows why.
 
+Tutorial lesson: :doc:`../tutorial/04_in_a_project/03_check_in_ci/index`.
+
 ``stubpy check`` builds every stub in memory, compares it with the file on disk, writes nothing
 and sets the exit code. A stub that does not exist yet counts as stale.
 
