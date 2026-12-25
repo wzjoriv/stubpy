@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import builtins
 import importlib.util
+import re
 import sys
 import types
 from typing import Any
@@ -94,6 +95,21 @@ def _name_chain(parts: list[str]) -> ast.expr:
     return node
 
 
+_VALUE_FORMS = frozenset({"Literal", "Annotated"})
+
+
+def _imported_as(name: str, statement: str | None) -> str:
+    """The name *statement* imports under *name* (``Literal`` for ``from typing import Literal as L``), else *name*.
+
+    Examples
+    --------
+    >>> _imported_as("L", "from typing import Literal as L"), _imported_as("L", None)
+    ('Literal', 'L')
+    """
+    found = re.fullmatch(rf"from [\w.]+ import (\w+) as {re.escape(name)}", statement or "")
+    return found.group(1) if found else name
+
+
 class TypeMapper(ast.NodeTransformer):
     """Rewrite annotation text for the stub of module *module_name*.
 
@@ -176,6 +192,10 @@ class TypeMapper(ast.NodeTransformer):
         """``Literal[...]`` values and ``Annotated[T, ...]`` metadata keep their strings; types are mapped."""
         head = node.value
         name = head.attr if isinstance(head, ast.Attribute) else head.id if isinstance(head, ast.Name) else ""
+        if isinstance(head, ast.Name) and (real := _imported_as(name, self.known_imports.get(name))) in _VALUE_FORMS \
+                and real != name:  # ``L["add"]`` under ``Literal as L``: spelled as the form, which later steps read
+            self.imports.setdefault(real, f"from typing import {real}")
+            head, name = ast.Name(id=real, ctx=ast.Load()), real
         node.value = self.visit(head)
         if name == "Literal":
             return node

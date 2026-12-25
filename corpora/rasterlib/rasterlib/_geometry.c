@@ -202,7 +202,30 @@ static PyObject *origin_count(PyObject *self, PyObject *Py_UNUSED(ignored)) {
     return PyLong_FromLong(next_id);
 }
 
+/* A callable object, like numpy's ufuncs: the stub beside the module types the module's instance. */
+static PyObject *Blend_call(PyObject *self, PyObject *args, PyObject *kwargs) {
+    double x;
+    if (!PyArg_ParseTuple(args, "d:blend", &x)) return NULL;
+    return PyFloat_FromDouble(x / 2.0);
+}
+
+static PyTypeObject BlendType = {
+    PyVarObject_HEAD_INIT(NULL, 0)
+    .tp_name = "_geometry._Blend",
+    .tp_basicsize = sizeof(PyObject),
+    .tp_flags = Py_TPFLAGS_DEFAULT,
+    .tp_call = Blend_call,
+    .tp_new = PyType_GenericNew,
+    .tp_doc = "blend(x, /) -> float\n\nHalf of x.",
+};
+
+static PyObject *handler_version(PyObject *self, PyObject *arg) {
+    Py_RETURN_NONE;
+}
+
 static PyMethodDef module_methods[] = {
+    {"handler_version", (PyCFunction)handler_version, METH_O,
+     "handler_version(a) -> int,None\n\nThe version of a's handler, or None."},
     {"distance", (PyCFunction)distance, METH_VARARGS, NULL},
     {"lerp", (PyCFunction)lerp, METH_VARARGS, NULL},
     {"clamp", (PyCFunction)(void (*)(void))clamp, METH_VARARGS | METH_KEYWORDS, NULL},
@@ -218,12 +241,20 @@ static struct PyModuleDef geometry_module = {
 
 PyMODINIT_FUNC PyInit__geometry(void) {
     if (PyType_Ready(&PointType) < 0 || PyType_Ready(&ShapeType) < 0 || PyType_Ready(&PolylineType) < 0
-        || PyType_Ready(&HandleType) < 0) return NULL;
+        || PyType_Ready(&HandleType) < 0 || PyType_Ready(&BlendType) < 0) return NULL;
     PyObject *m = PyModule_Create(&geometry_module);
     if (!m) return NULL;
     PyObject *parent = PyUnicode_FromString("rasterlib");
     PyObject *func = parent ? PyCFunction_NewEx(&unit_square_def, NULL, parent) : NULL;
     Py_XDECREF(parent);
+    PyObject *blend = PyObject_CallNoArgs((PyObject *)&BlendType);
+    if (!blend || PyModule_AddObjectRef(m, "blend", blend) < 0) {
+        Py_XDECREF(blend);
+        Py_XDECREF(func);
+        Py_DECREF(m);
+        return NULL;
+    }
+    Py_DECREF(blend);
     if (!func || PyModule_AddObjectRef(m, "Point", (PyObject *)&PointType) < 0
         || PyModule_AddObjectRef(m, "Shape", (PyObject *)&ShapeType) < 0
         || PyModule_AddObjectRef(m, "Polyline", (PyObject *)&PolylineType) < 0

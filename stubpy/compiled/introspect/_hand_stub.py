@@ -52,6 +52,14 @@ def sibling_annotations(module: types.ModuleType) -> dict[str, str]:
     return found
 
 
+def sibling_variables(module: types.ModuleType) -> set[str]:
+    """The module-level names the stub beside *module* declares as annotated variables (numpy's ``always_error:
+    Final[_UFunc_Nin2_Nout1[...]]``): a callable object there is a value of that type, not a function."""
+    tree = _sibling_tree(module)
+    return {n.target.id for n in (tree.body if tree is not None else [])
+            if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and _unqualified(n.annotation) is not None}
+
+
 def sibling_aliases(module: types.ModuleType) -> dict[str, str]:
     """``{name: right-hand side}`` of the module-level type aliases in the stub beside *module*.
 
