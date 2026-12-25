@@ -11,7 +11,7 @@ import types
 from typing import Any
 
 from stubpy._constants import POS_KW
-from stubpy._names import declared_dunder, is_dunder
+from stubpy._names import declared_dunder, is_dunder, is_private_name
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, VariableInfo
 from stubpy.compiled._constants import BINDING_ROOT_MODULES, COMPILED_ENUM_INTERNALS, COMPILED_SKIP_MEMBERS
 from stubpy.state.diagnostics import Stage
@@ -135,7 +135,7 @@ def _visible(name: str, scope: Scope) -> bool:
         return False
     if is_dunder(name):
         return declared_dunder(name)
-    return scope.include_private or not name.startswith("_")
+    return scope.include_private or not is_private_name(name)
 
 
 def class_info(cls: type, scope: Scope, lineno: int, label: str | None = None) -> ClassInfo:

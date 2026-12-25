@@ -48,6 +48,11 @@ UNINFORMATIVE_DEFAULT_TYPES: frozenset[str] = frozenset({
 UNINFORMATIVE_VALUE_TYPES: frozenset[str] = UNINFORMATIVE_DEFAULT_TYPES | {"NoneType"}
 
 #: Dunders the interpreter (or the class statement) puts in a class namespace; never declared as members
+DISPLAY_PROTOCOL: frozenset[str] = frozenset({
+    "_repr_html_", "_repr_markdown_", "_repr_svg_", "_repr_png_", "_repr_jpeg_", "_repr_latex_", "_repr_json_",
+    "_repr_javascript_", "_repr_pdf_", "_repr_mimebundle_", "_ipython_display_", "_ipython_key_completions_",
+})  # IPython's display protocol: single-underscore names a notebook calls, so public API
+
 INTERPRETER_DUNDERS: frozenset[str] = frozenset({
     "__module__", "__qualname__", "__doc__", "__dict__", "__weakref__", "__slots__",
     "__annotations__", "__annotate__", "__annotate_func__", "__annotations_cache__",

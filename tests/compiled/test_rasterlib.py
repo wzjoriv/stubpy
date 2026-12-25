@@ -395,6 +395,11 @@ def test_pyx_hook_methods_with_only_a_docstring_or_raise_are_left_untyped(stubs)
     assert "    def tile_key(self): ..." in block
 
 
+def test_a_display_protocol_method_is_kept_as_public(stubs):
+    block = _block(_read(stubs, "_pattern.pyi"), "class PatternTile")
+    assert "    def _repr_png_(self) -> builtins.bytes: ..." in block and "_scratch" not in block
+
+
 def test_builtin_classes_bound_under_other_names_are_aliases(stubs):
     assert "\nerror = OSError\n" in _read(stubs, "_geometry.pyi")  # PyModule_AddObjectRef(m, "error", PyExc_OSError)
     assert "\nCodecIOError = OSError\n" in _read(stubs, "_codec.pyi")  # CodecIOError = IOError in the .pyx

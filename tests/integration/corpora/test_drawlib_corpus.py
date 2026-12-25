@@ -2024,3 +2024,11 @@ def test_class_a_sibling_reaches_through_the_module_is_kept_outside_all(fixture,
     root = request.getfixturevalue(fixture)[1]
     assert "start: ticks.Tick" in _stub(root, "meters.pyi")
     assert "class Tick:" in _stub(root, "ticks.pyi")
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_display_protocol_methods_are_kept_as_public(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "preview.pyi")
+    for name in ("_repr_svg_", "_repr_html_", "_repr_mimebundle_", "_ipython_display_", "_ipython_key_completions_"):
+        assert f"def {name}(" in stub, (name, stub)
+    assert "_helper" not in stub and "_shade" not in stub and "_repr_html_title" not in stub

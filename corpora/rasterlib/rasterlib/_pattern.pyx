@@ -110,6 +110,13 @@ cdef class PatternTile:
         """Alias of ``bytes()``; its annotation means the builtin, not the method."""
         return self.bytes()
 
+    def _repr_png_(self) -> bytes:
+        """The tile as PNG bytes, for notebooks; display protocol names are public API."""
+        return self.bytes()
+
+    def _scratch(self):
+        """A private helper the stub leaves out."""
+
     def on_fill(self, out):
         """Called after each ``fill``; subclasses override it and may return a report."""
 
