@@ -16,6 +16,10 @@ Options: ``:name:`` the file name (``example.py``), ``:imports:`` import the mod
 source, ``:caption:`` the stub's caption (the file's ``.pyi``), ``:hide-source:`` show only the stub (the source is shown above it), ``:show:`` the top-level names of the stub to show (all by default; imports are then left out), ``:config:`` a
 dict of further :class:`stubpy.Config` fields (``{"forward_kwargs": False}``). A failed or warning
 run is reported as a build warning, so ``-W`` stops the build.
+
+``merge-example``: a stub on disk with merge markers (a ``# name.pyi`` part) and what regenerating it from the
+source (the ``# name.py`` parts) makes of it, merged at build time. Options: ``:name:``, ``:imports:``, and
+``:show-source:`` to show the source too.
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ from sphinx.directives.code import container_wrapper
 from sphinx.util.docutils import SphinxDirective
 
 import stubpy
+from stubpy.merge import merge_stubs
 
 _CACHE: dict[tuple[str, str, bool, str], str] = {}
 
@@ -44,7 +49,7 @@ def _config(text: str) -> dict[str, Any]:
     return value
 
 
-_FILE_HEADER = re.compile(r"^# ([\w/]+\.py)$", re.M)
+_FILE_HEADER = re.compile(r"^# ([\w/]+\.pyi?)$", re.M)
 
 
 def split_files(source: str, name: str) -> dict[str, str]:
@@ -147,6 +152,45 @@ class StubExample(SphinxDirective):
         return [shown] if "hide-source" in self.options else [self._block(source.rstrip("\n"), caption), shown]
 
 
+def merged_of(files: dict[str, str], name: str | None = None, *, imports: bool = False) -> tuple[str, str, str]:
+    """``(path, existing, merged)``: the one ``.pyi`` among *files* (the stub on disk) merged with the stub stubpy
+    writes for the ``.py`` files; raises ``RuntimeError`` on a merge error or warning."""
+    stubs = [p for p in files if p.endswith(".pyi")]
+    if len(stubs) != 1:
+        raise ValueError("a merge-example needs exactly one ``# name.pyi`` part (the stub on disk)")
+    sources = {p: t for p, t in files.items() if p not in stubs}
+    if not sources:
+        raise ValueError("a merge-example needs the source (``# name.py`` parts)")
+    target = target_of(sources, name)
+    text = next(iter(sources.values())) if len(sources) == 1 else "".join(f"# {p}\n{t}" for p, t in sources.items())
+    result = merge_stubs(files[stubs[0]], stub_of(text, target, imports=imports))
+    problems = [n.message for n in result.notes if n.level in ("error", "warning")]
+    if problems or result.text is None:
+        raise RuntimeError("; ".join(problems) or "the merge left the stub unchanged")
+    return stubs[0], files[stubs[0]], result.text
+
+
+class MergeExample(StubExample):
+    """``merge-example``: the stub on disk (a ``# name.pyi`` part) and what regenerating it from the source
+    (the ``# name.py`` parts, not shown unless ``:show-source:``) makes of it, merged at build time."""
+    option_spec = {"name": directives.unchanged, "imports": directives.flag, "show-source": directives.flag}
+
+    def run(self) -> list[nodes.Node]:
+        source = "\n".join(self.content).strip("\n") + "\n"
+        try:
+            files = split_files(source, "example.py")
+            path, existing, merged = merged_of(files, self.options.get("name"), imports="imports" in self.options)
+        except (RuntimeError, ValueError, OSError) as exc:
+            return [self.state.document.reporter.warning(f"merge-example: {exc}", line=self.lineno)]
+        shown = [self._block(existing.rstrip("\n"), f"{path} (yours)"),
+                 self._block(merged.rstrip("\n"), f"{path} after the next run")]
+        if "show-source" in self.options:
+            code = "".join(f"# {p}\n{t}" for p, t in files.items() if p != path)
+            shown.insert(0, self._block(code.rstrip("\n"), "Source"))
+        return shown
+
+
 def setup(app: Any) -> dict[str, Any]:
     app.add_directive("stub-example", StubExample)
+    app.add_directive("merge-example", MergeExample)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

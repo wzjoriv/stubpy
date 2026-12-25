@@ -18,11 +18,38 @@ other stub is overwritten as usual, so adding a marker is all it takes to opt in
 Manual blocks
 -------------
 
-Start from a generated stub and wrap your own definitions in manual blocks:
+Start from a generated stub and wrap your own definitions in manual blocks. Later the source
+gains ``Client.close`` and ``disconnect``, and ``connect`` takes a ``timeout``. Run stubpy as
+usual (``--dry-run --diff`` previews the change):
 
-.. code-block:: python
+.. code-block:: console
 
-   # stubs/mypkg/client.pyi
+   $ stubpy src/mypkg -o stubs
+
+Your stub, and what the run makes of it:
+
+.. merge-example::
+   :name: client.py
+
+   # client.py
+   VERSION = "2.0"
+
+
+   class Client:
+       def __init__(self, host: str, port: int = 80) -> None: ...
+
+       def get(self, path: str) -> bytes:
+           return b""
+
+       def close(self) -> None: ...
+
+
+   def connect(host: str, timeout: float = 10.0) -> Client:
+       return Client(host)
+
+
+   def disconnect(client: Client) -> None: ...
+   # client.pyi
    # stubpy: manual begin
    from typing import Final
 
@@ -36,32 +63,6 @@ Start from a generated stub and wrap your own definitions in manual blocks:
        # stubpy: manual end
 
    def connect(host: str) -> Client: ...
-
-Later the source gains ``Client.close`` and ``disconnect``, and ``connect`` takes a
-``timeout``. Run stubpy as usual (``--dry-run --diff`` previews the change):
-
-.. code-block:: console
-
-   $ stubpy src/mypkg -o stubs
-
-.. code-block:: python
-
-   # stubpy: manual begin
-   from typing import Final
-
-   VERSION: Final = "2.0"
-   # stubpy: manual end
-
-   class Client:
-       def __init__(self, host: str, port: int = 80) -> None: ...
-       # stubpy: manual begin
-       def get(self, path: str) -> bytes | None: ...   # narrower than the source says
-       # stubpy: manual end
-       def close(self) -> None: ...
-
-   def connect(host: str, timeout: float = 10.0) -> Client: ...
-
-   def disconnect(client: Client) -> None: ...
 
 The rules:
 
@@ -102,10 +103,31 @@ whole stub as one generated region:
    # stubpy: generated end
 
 Now take it over: move what you want to own out of the region, and put regions where
-generated code should go, also inside a class:
+generated code should go, also inside a class. After the same source change, the next run
+refreshes only the regions:
 
-.. code-block:: python
+.. merge-example::
+   :name: client.py
 
+   # client.py
+   VERSION = "2.0"
+
+
+   class Client:
+       def __init__(self, host: str, port: int = 80) -> None: ...
+
+       def get(self, path: str) -> bytes:
+           return b""
+
+       def close(self) -> None: ...
+
+
+   def connect(host: str, timeout: float = 10.0) -> Client:
+       return Client(host)
+
+
+   def disconnect(client: Client) -> None: ...
+   # client.pyi
    # Reviewed by hand; regenerate with: stubpy src/mypkg -o stubs
    from typing import Final
 
@@ -120,29 +142,6 @@ generated code should go, also inside a class:
        def get(self, path: str) -> bytes | None: ...   # narrower than the source says
        # stubpy: generated begin
        def __init__(self, host: str, port: int = 80) -> None: ...
-       # stubpy: generated end
-
-After the same source change, the next run refreshes only the regions:
-
-.. code-block:: python
-
-   # Reviewed by hand; regenerate with: stubpy src/mypkg -o stubs
-   from typing import Final
-
-   VERSION: Final = "2.0"
-
-   # stubpy: generated begin
-   def connect(host: str, timeout: float = 10.0) -> Client: ...
-
-   def disconnect(client: Client) -> None: ...
-   # stubpy: generated end
-
-   class Client:
-       """A client you configure by hand."""
-       def get(self, path: str) -> bytes | None: ...   # narrower than the source says
-       # stubpy: generated begin
-       def __init__(self, host: str, port: int = 80) -> None: ...
-       def close(self) -> None: ...
        # stubpy: generated end
 
 How regions are filled:
