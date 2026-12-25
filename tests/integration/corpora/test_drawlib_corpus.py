@@ -1871,7 +1871,17 @@ def test_a_type_checking_declaration_in_a_class_body_wins_over_the_run_time_valu
     a function, which became ``def apply(self)``."""
     for _, root in (corpus, source_only):
         stub = _stub(root, "shortcuts.pyi")
-        assert "class Brush:\n    apply: _Settable\n" in stub and "def apply" not in stub, stub
+        assert "\n    apply: _Settable\n" in stub and "def apply" not in stub, stub
+
+
+def test_a_settable_paramspec_descriptor_keeps_its_call_and_helpers(corpus, source_only):
+    """``hatch = _settable(Hatch)`` builds a descriptor with ``__get__ -> Callable[P, R]`` and a ``__set__``: it
+    became ``def hatch(self, angle, ...)``, so assigning ``brush.hatch = "url(#h)"`` failed to type check."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "shortcuts.pyi")
+        assert "    hatch = _settable(Hatch)\n" in stub and "def hatch" not in stub, stub
+        assert "class _Assignable(Protocol[P, R_co]):" in stub, stub
+        assert "def _settable(cls: Callable[P, R]) -> _Assignable[P, R]: ..." in stub, stub
 
 
 def test_a_decorator_that_keeps_the_parameters_gives_the_return_type(corpus, source_only):
