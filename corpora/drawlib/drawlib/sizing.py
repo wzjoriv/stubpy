@@ -1,5 +1,10 @@
-"""A property whose setter takes more than its getter returns, for :mod:`drawlib.sheet` to inherit."""
+"""A property whose setter takes more than its getter returns, for :mod:`drawlib.sheet` to inherit; an alias that
+holds ``None``, for :mod:`drawlib.implicit_none`."""
 from __future__ import annotations
+
+from typing import Optional
+
+MaybeSize = Optional[int]
 
 
 class Sizing:

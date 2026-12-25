@@ -135,7 +135,8 @@ def _source_default_text(param: inspect.Parameter, owner: Any, ctx: StubContext)
 
 def _leaves_out_none(text: str, runtime: Any, ctx: StubContext) -> bool:
     """True when the type *text* of a parameter defaulting to ``None`` is known not to take ``None``: by its
-    runtime annotation, else (no import) when each member of its union is a builtin or a class the module defines.
+    runtime annotation, else (no import) when each member of its union is a builtin, a class the module defines or
+    a class its imports reach.
     An alias stubpy cannot see into (``PaintValue``, a union that holds ``None``) is left as written."""
     if admits_none(text):
         return False
@@ -156,14 +157,32 @@ def _leaves_out_none(text: str, runtime: Any, ctx: StubContext) -> bool:
             members.append(part.value if isinstance(part, ast.Subscript) else part)
 
     def known_class(member: ast.expr) -> bool:
-        if not isinstance(member, ast.Name):
+        if isinstance(member, ast.Name):
+            if isinstance(getattr(builtins, member.id, None), type):
+                return True
+            found = table.get(member.id, hidden=True) if table is not None else None
+            if type(found).__name__ == "ClassSymbol":
+                return True
+        elif not isinstance(member, ast.Attribute):
             return False
-        if isinstance(getattr(builtins, member.id, None), type):
-            return True
-        found = table.get(member.id, hidden=True) if table is not None else None
-        return type(found).__name__ == "ClassSymbol"
+        return _imported_class(ast.unparse(member), ctx)
 
     return all(known_class(m) for m in members)
+
+
+def _imported_class(name: str, ctx: StubContext) -> bool:
+    """True when *name* reaches a class through the module's imports: one the source index holds, or a standard
+    library class (``Decimal``, ``datetime.date``); an alias that may hold ``None`` is neither."""
+    from stubpy.resolve.static import ClassRef, stdlib_object
+
+    from .._source.static import resolver_of
+
+    module, index = ctx.source_module, ctx.source_index
+    if module is None or index is None:
+        return False
+    if isinstance(resolver_of(index).names.expression(module, name, None), ClassRef):
+        return True
+    return isinstance(stdlib_object(module, name), type)
 
 
 def _runtime_admits_none(annotation: Any) -> bool:
