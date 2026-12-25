@@ -2053,3 +2053,10 @@ def test_a_chain_through_a_module_the_stub_does_not_export_is_bound_from_its_hom
 def test_a_chain_through_a_type_checking_import_is_checked_too(fixture, request):
     stub = _stub(request.getfixturevalue(fixture)[1], "pixmaps.pyi")
     assert "_qtshim" not in stub and "-> Pixmap: ..." in stub and "import Color as Pixmap" in stub, stub
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_a_platform_a_module_asserts_guards_what_follows(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "_winonly.pyi")
+    assert "import sys" in stub and 'if sys.platform != "win32":\n    class Poller:\n' in stub, stub
+    assert "\nclass Waiters:\n" in stub  # before the assertion: on every platform

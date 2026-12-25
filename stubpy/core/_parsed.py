@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from stubpy.analysis import vfs
-from stubpy.analysis.astutil import is_version_test
+from stubpy.analysis.astutil import asserted_version_test, is_version_test
 from stubpy.analysis.harvest import ASTSymbols, ast_harvest
 from stubpy.analysis.imports import scan_import_statements
 from stubpy.analysis.lazy import LazyExports, static_lazy_exports
@@ -34,7 +34,8 @@ def has_version_test(source: str, tree: ast.Module) -> bool:
     """True when *tree* has an ``if`` on ``sys.version_info`` / ``sys.platform``, whose branches harvest differently."""
     if not any(marker in source for marker in VERSION_TEST_MARKERS):
         return False
-    return any(isinstance(node, ast.If) and is_version_test(node.test) for node in ast.walk(tree))
+    return any(isinstance(node, ast.If) and is_version_test(node.test) for node in ast.walk(tree)) or any(
+        asserted_version_test(node) is not None for node in tree.body)
 
 
 def parsed_facts(source: str, tree: ast.Module) -> ParsedFile:

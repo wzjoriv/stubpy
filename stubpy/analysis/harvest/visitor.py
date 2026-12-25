@@ -9,6 +9,7 @@ import re
 from stubpy.analysis.astutil import (
     catches_import_error,
     findable,
+    guarded_body,
     is_version_test,
     taken_branches,
     taken_index,
@@ -100,7 +101,7 @@ class ASTHarvester(ast.NodeVisitor):
         self._hint_names = hint_names(tree)
         self._shadowed = _builtins_rebound(tree)
         self.result.bound_names = _module_bound_names(tree)
-        for child in ast.iter_child_nodes(tree):
+        for child in guarded_body(tree.body):  # trio's ``assert not TYPE_CHECKING or sys.platform == "linux"``
             self.visit(child)
         _note_type_ignores(self._source.splitlines(), self.result.functions, self.result.classes,
                            self.result.variables)
