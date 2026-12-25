@@ -235,7 +235,6 @@ Cython
 .. code-block:: python
 
    from enum import IntEnum
-   from typing import Any
 
    class Table(IntEnum):
        DC = 0
@@ -248,7 +247,7 @@ Cython
        @property
        def width(self) -> float: ...
        @width.setter
-       def width(self, value: Any) -> None: ...
+       def width(self, value: float) -> None: ...
        @property
        def count(self) -> int: ...
 

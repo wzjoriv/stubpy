@@ -77,6 +77,7 @@ cdef class HuffmanTable:
 
     cdef public object counts
     cdef public object values
+    cdef public int lookup_bits
     cdef readonly TableClass table_class
 
     def __init__(self, counts, values, TableClass table_class=DC):
@@ -87,6 +88,7 @@ cdef class HuffmanTable:
         self.counts = list(counts)
         self.values = list(values)
         self.table_class = table_class
+        self.lookup_bits = 9
 
     @property
     def max_length(self):
