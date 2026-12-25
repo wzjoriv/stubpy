@@ -15,7 +15,7 @@ from stubpy.analysis.loading import module_stem
 from ..._constants import POS_ONLY
 from ..signatures import Signature, normalize_type, parse_signature
 from . import read_pyx_file
-from .models import PyxClass, PyxFunction, PyxModule
+from .models import PyxClass, PyxFunction, PyxModule, PyxParam
 
 
 class _Callable:
@@ -116,7 +116,8 @@ def _class(c: PyxClass, module: str) -> type:
     namespace: dict[str, Any] = {"__doc__": c.doc, "__module__": module}
     for name, (ctype, readonly) in c.attributes.items():
         doc = f"{name}: {normalize_type(ctype, c_style=True) or 'Any'}"
-        namespace[name] = property(_Callable(_getter(name), module, name), None if readonly else _setter, doc=doc)
+        setter = None if readonly else _Callable(_setter(name, ctype), module, name)
+        namespace[name] = property(_Callable(_getter(name), module, name), setter, doc=doc)
     for fn in c.methods:
         target = _Callable(fn, module, f"{c.name}.{fn.name}")
         if "property" in fn.decorators:
@@ -135,6 +136,6 @@ def _getter(name: str) -> PyxFunction:
     return PyxFunction(name)
 
 
-def _setter(self: Any, value: Any) -> None:
-    return None
+def _setter(name: str, ctype: str) -> PyxFunction:
+    return PyxFunction(name, [PyxParam("self"), PyxParam("value", ctype)])
 

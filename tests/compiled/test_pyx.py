@@ -153,6 +153,14 @@ def test_built_module_takes_defaults_and_field_types_from_its_pyx():
     assert "def table_class(self) -> TableClass: ..." in table
 
 
+def test_unbuilt_public_field_setter_takes_the_field_type(tmp_path):
+    copy = tmp_path / "_codec.pyx"
+    copy.write_text((RASTER / "_codec.pyx").read_text(encoding="utf-8"), encoding="utf-8")
+    table = stubpy.render(copy).text.split("class HuffmanTable")[1]
+    assert "def lookup_bits(self) -> int: ...\n    @lookup_bits.setter\n    def lookup_bits(self, value: int) -> None: ..." in table
+    assert "def counts(self, value: object) -> None: ..." in table
+
+
 @pytest.mark.parametrize("name", ["_codec", "_pattern"])
 def test_corpus_sources_read_and_stub(tmp_path, name):
     copy = tmp_path / f"{name}.pyx"
