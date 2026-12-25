@@ -1897,6 +1897,8 @@ def test_a_decorator_that_keeps_the_parameters_gives_the_return_type(corpus, sou
         assert "def tap(self) -> int: ..." in stub and "def flush(force: bool = False) -> int: ..." in stub
         assert "def lookup(self) -> str: ..." in stub and "import Self" in stub
         assert "def stroke(self) -> float: ..." in stub
+        assert "def shift(self, dx: float) -> Self: ..." in stub and "def nudge(self) -> Self: ..." in stub
+        assert "def trace(self) -> float: ..." in stub and "def flush_all() -> int: ..." in stub
 
 
 def test_a_namedtuple_body_keeps_its_descriptors_and_overloads(corpus, source_only):
