@@ -5,6 +5,8 @@ A generated stub is often a starting point: you narrow a type, add an overload t
 cannot express, or document a class by hand. Marker comments tell stubpy which parts are
 yours, so regenerating never throws that work away. There are two kinds of markers:
 
+Tutorial lesson: :doc:`../tutorial/04_in_a_project/02_keep_your_edits/index`.
+
 * **Manual blocks**, between ``# stubpy: manual begin`` and ``# stubpy: manual end``, hold
   what you wrote. The rest of the stub is regenerated and each block is put back where it was.
   Use them when most of the stub is generated and you own a few definitions.

@@ -5,6 +5,8 @@ After this page you know which forwarding calls stubpy follows, what the stub lo
 each, how the descriptions of the expanded parameters reach the docstring, and how to turn the
 expansion off.
 
+Tutorial lessons: :doc:`../tutorial/02_forwarding/01_kwargs_through_super/index` and :doc:`../tutorial/02_forwarding/02_factories_and_wrappers/index`.
+
 When a function takes ``*args`` or ``**kwargs`` and passes them on, the caller can supply
 whatever the callee accepts. stubpy finds the callee and writes those parameters into the
 stub, so editors and type checkers see them. Parameters reached through ``**kwargs`` are

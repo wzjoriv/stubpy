@@ -96,4 +96,4 @@ Next
 ----
 
 * :doc:`../guides/first-stubs`: targets, the stub tree, type checkers and shipping the stubs.
-* :doc:`examples`: a numbered path of runnable scripts and notebooks.
+* :doc:`tutorial`: a course of short lessons, each a script and a notebook.

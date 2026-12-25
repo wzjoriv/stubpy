@@ -4,6 +4,8 @@ Generate stubs for your package
 After this page you can stub a whole package, point mypy and pyright at the stubs, and ship
 them with your wheel.
 
+Tutorial lessons: :doc:`../tutorial/01_basics/02_a_whole_package/index` and :doc:`../tutorial/01_basics/04_project_a_small_library/index`.
+
 .. code-block:: console
 
    $ stubpy src/mypkg -o stubs
