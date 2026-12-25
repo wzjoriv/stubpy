@@ -81,7 +81,7 @@ stubpy.check("src/mypkg", "stubs").ok            # False when a stub is stale
 | Feature | What you get |
 |---|---|
 | [`**kwargs` / `*args` back-tracing](https://wzjoriv.github.io/stubpy/stable/guides/forwarding.html) | Forwarded parameters written into the signature, through `super()`, `cls(...)`, methods and wrappers. |
-| [Source and runtime](https://wzjoriv.github.io/stubpy/stable/guides/modes.html) | The source is parsed and the module imported, the better answer kept per symbol; [`--imports none`](https://wzjoriv.github.io/stubpy/stable/guides/imports.html) runs nothing. |
+| [Source and runtime](https://wzjoriv.github.io/stubpy/stable/explanation/source-and-runtime.html) | The source is parsed and the module imported, the better answer kept per symbol; [`--imports none`](https://wzjoriv.github.io/stubpy/stable/guides/imports.html) runs nothing. |
 | [Output as written](https://wzjoriv.github.io/stubpy/stable/guides/output.html) | Aliases, defaults and `sys.version_info` / `sys.platform` branches kept, with their imports. |
 | [Whole packages](https://wzjoriv.github.io/stubpy/stable/guides/first-stubs.html) | `stubpy src/mypkg -o stubs` stubs a tree, `__init__.pyi` included; `--prune` removes stubs of deleted modules. |
 | [Hand edits kept](https://wzjoriv.github.io/stubpy/stable/guides/merge.html) | `# stubpy: manual begin` / `end` blocks survive regeneration. |

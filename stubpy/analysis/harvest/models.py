@@ -252,6 +252,10 @@ class ASTSymbols:
         stub still declares one a kept name is typed by.
     skip_file : bool
         ``True`` when the file starts with a ``# stubpy: ignore`` directive.
+    bound_names : set of str
+        Every name the source binds in the module's namespace: module-level targets of any statement (``for``,
+        ``with``, ``except``, ``:=``) and names declared ``global`` in a function. A runtime name outside it was
+        bound by code the source does not show (``globals()["x"] = ...``).
     type_checking_lines : list of tuple of int
         ``(first, last)`` source lines of each module-level ``if TYPE_CHECKING:`` body: what is declared there is
         written for type checkers, so it belongs in the stub whatever ``__all__`` lists.
@@ -273,4 +277,5 @@ class ASTSymbols:
     deleted_imports: list[ImportInfo] = field(default_factory=list)
     deleted_classes: list[ClassInfo] = field(default_factory=list)
     skip_file: bool = False
+    bound_names: set[str] = field(default_factory=set)
     type_checking_lines: list[tuple[int, int]] = field(default_factory=list)

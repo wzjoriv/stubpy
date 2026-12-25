@@ -106,7 +106,7 @@ def test_broken_parent_package_falls_back_to_source(plugins_report):
     by_name = {r.source.name: r for r in report}
     init = by_name["__init__.py"]
     assert any("No module named 'rasterlib_gpu'" in d.message for d in init.warnings)
-    assert "DEVICE" not in init.text
+    assert "DEVICE: Incomplete" in init.text
     gamma = by_name["gamma.py"]
     assert gamma.ok
     assert any("rasterlib.plugins failed to import" in d.message for d in gamma.warnings)

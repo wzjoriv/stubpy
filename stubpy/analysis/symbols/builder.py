@@ -16,7 +16,13 @@ from stubpy._constants import (
     UNINFORMATIVE_VALUE_TYPES,
 )
 from stubpy.analysis._constants import HIDDEN_MODULE_DUNDERS
-from stubpy.analysis.exports import bound_elsewhere, rebound_imports, runtime_home, star_bound_names
+from stubpy.analysis.exports import (
+    bound_elsewhere,
+    made_here,
+    rebound_imports,
+    runtime_home,
+    star_bound_names,
+)
 from stubpy.analysis.harvest.models import (
     ASTSymbols,
     ClassInfo,
@@ -201,10 +207,12 @@ def build_symbol_table(
         defined.add((name, branch))
         _place(sym, branch)
 
-    if module is not None and listed:  # names __all__ lists that exist only at run time (globals().update, C code)
+    runtime_only = listed or _unlisted_runtime_names(module, live_all, ast_symbols)
+    if module is not None and runtime_only:  # names that exist only at run time (globals().update, C code)
         aliases: dict[str, type] = {}
         stale = rebound_imports(module, ast_symbols)  # numpy's ``from builtins import bool``, then ``numpy.bool``
-        for name in sorted(listed - {n for n, _ in defined} - (imported - stale) - star_bound_names(module, ast_symbols)):
+        for name in sorted(runtime_only - {n for n, _ in defined} - (imported - stale)
+                           - star_bound_names(module, ast_symbols)):
             if table.get(name, hidden=True) is not None:
                 continue
             value = _live(module, name)
@@ -220,6 +228,9 @@ def build_symbol_table(
                 else:
                     aliases[name] = value  # ``byte = int8``, once int8 is defined
                 continue
+            if isinstance(value, _builtin_types.FunctionType) and made_here(value, module_name):
+                table.add(FunctionSymbol(name=name, lineno=10**9, live_func=value, ast_info=None))  # made here
+                continue
             skipped = (type, _builtin_types.ModuleType)  # classes, functions: re-exported; modules: submodules
             if value is None or isinstance(value, skipped) or callable(value) or name.startswith("__"):
                 continue  # classes and functions are re-exported from their home module (see emit.reexports)
@@ -232,6 +243,16 @@ def build_symbol_table(
                 table.add(AliasSymbol(name=name, lineno=10**9, ast_info=decl, live_obj=value))
 
     return table
+
+
+def _unlisted_runtime_names(module: _builtin_types.ModuleType | None, live_all: Any, ast_symbols: ASTSymbols) -> set[str]:
+    """The public names of a module without ``__all__`` that only its run time binds (``globals()["x"] = ...``)."""
+    if module is None or live_all is not None:
+        return set()
+    known = ast_symbols.bound_names | {c.name for c in ast_symbols.classes} | {f.name for f in ast_symbols.functions} | {
+        v.name for v in ast_symbols.variables} | {i.local for i in ast_symbols.imports} | {
+        d.name for d in ast_symbols.typevar_decls}
+    return {n for n in vars(module) if isinstance(n, str) and not n.startswith("_") and n not in known}
 
 
 def _deleted_class(module: _builtin_types.ModuleType | None, module_name: str, name: str) -> type | None:
@@ -423,7 +444,7 @@ def _variable_symbol(
     if inferred is None and vi.annotation_str is None and diagnostics is not None and vi.name not in MODULE_HOOK_SIGNATURES:
         if live_value is not None:
             t = type(live_value).__name__
-            if t in UNINFORMATIVE_VALUE_TYPES:
+            if t in UNINFORMATIVE_VALUE_TYPES and not isinstance(live_value, _builtin_types.FunctionType):
                 diagnostics.warning(
                     Stage.SYMBOL_TABLE,
                     vi.name,

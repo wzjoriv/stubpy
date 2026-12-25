@@ -15,6 +15,18 @@ from . import _predict as pred
 from .compat import MutableMapping
 
 codec = importlib.import_module("json")
+BUILD = ".".join(map(str, (1, 2)))  # public, computed: Incomplete from source, str when imported
+
+
+def _tinted(name: str):
+    def paint(alpha: float = 1.0) -> str:
+        return f"{name}/{alpha}"
+    return paint
+
+
+crimson = _tinted("crimson")  # a function made at run time: a def when imported, Incomplete from source
+globals()["vermilion"] = _tinted("vermilion")  # names only the run time binds: in the stub when imported
+globals()["TINTS"] = 2
 
 if TYPE_CHECKING:
     from datetime import tzinfo  # used only by a property return below

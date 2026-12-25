@@ -61,9 +61,15 @@ report = stubpy.check(config=config)
 print(report.summary(), "| ok:", report.ok)
 
 # %% [markdown]
-# Regenerating fixes it, the hand edit included, and the check passes again.
+# Regenerating fixes it, and the hand edit survives.
 
 # %%
 print(stubpy.generate(config=config).summary())
 print(stub.read_text(encoding="utf-8"))
-print(stubpy.check(config=config).summary(), "| ok:", stubpy.check(config=config).ok)
+
+# %% [markdown]
+# The check passes again.
+
+# %%
+report = stubpy.check(config=config)
+print(report.summary(), "| ok:", report.ok)

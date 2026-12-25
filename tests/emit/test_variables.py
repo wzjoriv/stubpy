@@ -62,9 +62,9 @@ class TestGenerateVariableStubUnit:
         generate_variable_stub(sym, ctx)
         assert not ctx.diagnostics.has_warnings()
 
-    def test_no_type_returns_empty(self):
+    def test_no_type_is_incomplete(self):
         sym = _variable_sym("MYSTERY")
-        assert generate_variable_stub(sym, StubContext()) == ""
+        assert generate_variable_stub(sym, StubContext()) == "MYSTERY: Incomplete"
 
     def test_annotation_priority_over_inferred(self):
         sym = _variable_sym("X", annotation="float", inferred="int", live_value=3)
