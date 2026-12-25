@@ -2047,3 +2047,9 @@ def test_a_chain_through_a_module_the_stub_does_not_export_is_bound_from_its_hom
     stub = _stub(request.getfixturevalue(fixture)[1], "framebuffer.pyi")
     assert "surface.core" not in stub and "def load() -> PixelGrid | None: ..." in stub, stub
     assert "from ._pixels import PixelGrid" in stub or "from drawlib._pixels import PixelGrid" in stub
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_a_chain_through_a_type_checking_import_is_checked_too(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "pixmaps.pyi")
+    assert "_qtshim" not in stub and "-> Pixmap: ..." in stub and "import Color as Pixmap" in stub, stub

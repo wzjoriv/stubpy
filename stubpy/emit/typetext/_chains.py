@@ -71,6 +71,8 @@ def _reach(node: ast.Attribute, namespace: dict[str, Any], ctx: StubContext) -> 
         return True
     root, parts = chain
     module = namespace.get(root, MISSING)
+    if module is MISSING:  # bound only for type checkers (PIL's ``if TYPE_CHECKING: from . import ImageQt``)
+        return _reach_static(node, ctx)
     if not isinstance(module, types.ModuleType):
         return True
     detour = False  # passed through a module the stub of the one before does not export
