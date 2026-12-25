@@ -58,7 +58,7 @@ print((LESSON / "assets" / "pre-commit-config.yaml").read_text(encoding="utf-8")
 ```text
 repos:
   - repo: https://github.com/wzjoriv/stubpy
-    rev: 1.46.2
+    rev: 1.46.3
     hooks:
       - id: stubpy-check
 ```
