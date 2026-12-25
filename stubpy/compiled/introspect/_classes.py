@@ -286,11 +286,20 @@ VARIADIC_PARAMS = "_Ts"
 
 def _passed_on(text: str, base: type, scope: Scope) -> str:
     """*text* naming *base*, subscripted ``[Unpack[_Ts]]`` when *base* is a runtime-generic C type or inherits its
-    ``__class_getitem__`` from one: the subclass is subscriptable too (numpy's ``floating`` under ``number``)."""
-    if not any(_runtime_generic(k) for k in base.__mro__):
+    ``__class_getitem__`` from one: the subclass is subscriptable too (numpy's ``floating`` under ``number``).
+
+    Standard-library classes do not count: typeshed states their parameters, and a subclass of one (a
+    ``namedtuple`` under ``tuple``) is not generic in a stub unless it says so."""
+    if not any(_runtime_generic(k) and not _stdlib(k) for k in base.__mro__):
         return text
     scope.variadic_generic = True
     return f"{text}[Unpack[{VARIADIC_PARAMS}]]"
+
+
+def _stdlib(cls: type) -> bool:
+    """Whether *cls* is defined by the standard library (``tuple``, ``collections.OrderedDict``)."""
+    top = str(getattr(cls, "__module__", "") or "").partition(".")[0]
+    return top in sys.stdlib_module_names or top in sys.builtin_module_names
 
 
 def _runtime_generic(cls: type) -> bool:
