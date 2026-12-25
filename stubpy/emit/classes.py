@@ -7,7 +7,7 @@ import dataclasses
 import textwrap
 import types
 
-from stubpy._names import hidden
+from stubpy._names import hidden, is_private_name
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
 from stubpy.emit.typetext import MemberKind, bind_written_name, class_scope
@@ -173,7 +173,7 @@ def _inlined_fields(cls: type, taken: set[str], ctx: StubContext) -> list[str]:
         annotations = get_own_annotations(base)
         for name, ann in annotations.items():
             if name in taken or name in vars(cls) or not declarable(name) or (
-                    name.startswith("_") and not name.startswith("__") and not ctx.config.include_private):
+                    is_private_name(name) and not ctx.config.include_private):
                 continue
             taken.add(name)
             lines.append(f"    {name}: {declared_type(member_text(MemberKind.ATTRIBUTE, base, None, ann, ctx), ctx)}")
@@ -269,7 +269,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
         fields_keep_defaults = is_protocol(cls) or transformed(cls, info, ctx)
         for attr_name, ann in own_annotations.items():
             if attr_name in skip or attr_name in members or (
-                attr_name.startswith("_") and not attr_name.startswith("__") and not ctx.config.include_private
+                is_private_name(attr_name) and not ctx.config.include_private
             ):
                 continue
             text = declared_type(member_text(MemberKind.ATTRIBUTE, cls, written_annotation(info, attr_name), ann, ctx), ctx)
