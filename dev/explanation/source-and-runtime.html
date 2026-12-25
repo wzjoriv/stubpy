@@ -198,7 +198,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.45.2</span>
+  <span class="sidebar-versions-label">1.46.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -538,7 +538,9 @@ their written form:</p>
 <ul class="simple">
 <li><p>A module that defines <code class="docutils literal notranslate"><span class="pre">__all__</span></code> is stubbed with only the names it lists
 (<code class="docutils literal notranslate"><span class="pre">respect_all</span></code>, on by default).</p></li>
-<li><p>Names that start with <code class="docutils literal notranslate"><span class="pre">_</span></code> are left out unless <code class="docutils literal notranslate"><span class="pre">include_private</span></code> is on.</p></li>
+<li><p>Names that start with <code class="docutils literal notranslate"><span class="pre">_</span></code> are left out unless <code class="docutils literal notranslate"><span class="pre">include_private</span></code> is on. Dunders and the
+notebook display methods (<code class="docutils literal notranslate"><span class="pre">_repr_html_</span></code>, <code class="docutils literal notranslate"><span class="pre">_repr_svg_</span></code>, <code class="docutils literal notranslate"><span class="pre">_ipython_display_</span></code> and the rest of
+IPython’s display protocol) are public API and always kept.</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">stubpy:</span> <span class="pre">ignore</span></code> comment in a file’s header (before the first statement, docstring included) gives
 it no stub at all; see <a class="reference internal" href="../guides/hints.html"><span class="doc">Fill in missing signatures and types</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&#64;hint.ignore</span></code> leaves one function or class out; see <a class="reference internal" href="../guides/hints.html"><span class="doc">Fill in missing signatures and types</span></a>.</p></li>
@@ -675,7 +677,7 @@ found. Otherwise it stays, with an INFO diagnostic naming the unresolved names.<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=4ba5edcd"></script>
+</div><script src="../_static/documentation_options.js?v=6f04738c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

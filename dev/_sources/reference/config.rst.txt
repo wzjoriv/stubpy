@@ -116,7 +116,8 @@ See :doc:`../guides/configure`.
      - ``bool``
      - ``false``
      - ``--include-private``, ``--no-include-private``
-     - Stub names that start with ``_``.
+     - Stub names that start with ``_``. Dunders and display methods such as ``_repr_html_`` are kept
+       either way.
 
    * - .. _config-respect_all:
 
