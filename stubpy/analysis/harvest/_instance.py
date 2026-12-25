@@ -113,11 +113,40 @@ def _value_type(value: ast.expr | None, params: dict[str, str],
     return infer_type_from_literal(value)
 
 
+_DEFAULT_TYPES = frozenset({"bool", "int", "float", "complex", "str", "bytes"})
+
+
+def _param_types(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, str]:
+    """The type of each parameter of *fn*: its annotation, else the type of a literal default (``x=0.0`` is
+    ``float``), as the stub's signature writes it. A ``None`` or non-literal default gives none."""
+    args = fn.args
+    positional = args.posonlyargs + args.args
+    defaults: dict[str, ast.expr] = dict(zip([a.arg for a in positional[len(positional) - len(args.defaults):]],
+                                             args.defaults, strict=True))
+    defaults.update({a.arg: d for a, d in zip(args.kwonlyargs, args.kw_defaults, strict=True) if d is not None})
+    types: dict[str, str] = {}
+    for a in positional + args.kwonlyargs:
+        if a.annotation is not None:
+            types[a.arg] = unparse(a.annotation)
+        elif (kind := _literal_type(defaults.get(a.arg))) is not None:
+            types[a.arg] = kind
+    return types
+
+
+def _literal_type(node: ast.expr | None) -> str | None:
+    """``int`` for ``3`` or ``-3``, likewise ``bool``, ``float``, ``complex``, ``str`` and ``bytes``; else None."""
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+        node = node.operand
+    if isinstance(node, ast.Constant) and (name := type(node.value).__name__) in _DEFAULT_TYPES:
+        return name
+    return None
+
+
 def instance_attributes(node: ast.ClassDef) -> list[VariableInfo]:
     """Return the attributes assigned through the receiver of the class's methods.
 
-    An annotation wins; else the type comes from a literal, a constructor call or an annotated parameter
-    (``__init__`` first), joined into a union.  When any assignment has an unknown type, the attribute
+    An annotation wins; else the type comes from a literal, a constructor call or a parameter typed by its
+    annotation or literal default (``x=0.0`` is ``float``, as the signature says; ``__init__`` first), joined into a union.  When any assignment has an unknown type, the attribute
     is kept with ``annotation_str=None``.
     """
     methods = [m for m in node.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef))]
@@ -128,7 +157,7 @@ def instance_attributes(node: ast.ClassDef) -> list[VariableInfo]:
         if not args or any(unparse(d) in ("staticmethod", "classmethod") for d in fn.decorator_list):
             continue
         local = _local_classes(fn)
-        params = {a.arg: unparse(a.annotation) for a in fn.args.args + fn.args.kwonlyargs if a.annotation}
+        params = _param_types(fn)
         for name, annotation, value, lineno in _assignments(fn, args[0].arg):
             line, ann, types, unknown = found.get(name, (lineno, None, set(), False))
             if annotation is not None and ann is None:

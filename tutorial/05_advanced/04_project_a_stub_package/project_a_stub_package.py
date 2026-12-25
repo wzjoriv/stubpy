@@ -58,8 +58,8 @@ for path in sorted(Path("dist-stubs").rglob("*")):
         print(path.relative_to("dist-stubs").as_posix())
 
 # %% [markdown]
-# The defaults typed the parameters of `__init__`, and `moved` returns a `Point`. The attributes stay `Any`, and
-# `distance` has no hint at all.
+# The defaults typed the parameters of `__init__` and the attributes stored from them, and `moved` returns a
+# `Point`. `distance` has no hint at all.
 
 # %%
 stub = Path("dist-stubs/tinygeo-stubs/tinygeo-stubs/points.pyi")
