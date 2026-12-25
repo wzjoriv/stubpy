@@ -156,7 +156,9 @@ These apply with or without the import:
 
 * A module that defines ``__all__`` is stubbed with only the names it lists
   (``respect_all``, on by default).
-* Names that start with ``_`` are left out unless ``include_private`` is on.
+* Names that start with ``_`` are left out unless ``include_private`` is on. Dunders and the
+  notebook display methods (``_repr_html_``, ``_repr_svg_``, ``_ipython_display_`` and the rest of
+  IPython's display protocol) are public API and always kept.
 * A ``# stubpy: ignore`` comment in a file's header (before the first statement, docstring included) gives
   it no stub at all; see :doc:`../guides/hints`.
 * ``@hint.ignore`` leaves one function or class out; see :doc:`../guides/hints`.
