@@ -347,9 +347,16 @@ you wrote it. Use them when most of the stub is yours and stubpy fills in a few 
 other stub is overwritten as usual, so adding a marker is all it takes to opt in.</p>
 <section id="manual-blocks">
 <h2>Manual blocks<a class="headerlink" href="#manual-blocks" title="Link to this heading">¶</a></h2>
-<p>Start from a generated stub and wrap your own definitions in manual blocks:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># stubs/mypkg/client.pyi</span>
-<span class="c1"># stubpy: manual begin</span>
+<p>Start from a generated stub and wrap your own definitions in manual blocks. Later the source
+gains <code class="docutils literal notranslate"><span class="pre">Client.close</span></code> and <code class="docutils literal notranslate"><span class="pre">disconnect</span></code>, and <code class="docutils literal notranslate"><span class="pre">connect</span></code> takes a <code class="docutils literal notranslate"><span class="pre">timeout</span></code>. Run stubpy as
+usual (<code class="docutils literal notranslate"><span class="pre">--dry-run</span> <span class="pre">--diff</span></code> previews the change):</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>src/mypkg<span class="w"> </span>-o<span class="w"> </span>stubs
+</pre></div>
+</div>
+<p>Your stub, and what the run makes of it:</p>
+<div class="literal-block-wrapper docutils container" id="id1">
+<div class="code-block-caption"><span class="caption-text">client.pyi (yours)</span><a class="headerlink" href="#id1" title="Link to this code">¶</a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># stubpy: manual begin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Final</span>
 
 <span class="n">VERSION</span><span class="p">:</span> <span class="n">Final</span> <span class="o">=</span> <span class="s2">"2.0"</span>
@@ -364,11 +371,9 @@ other stub is overwritten as usual, so adding a marker is all it takes to opt in
 <span class="k">def</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Client</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
 </div>
-<p>Later the source gains <code class="docutils literal notranslate"><span class="pre">Client.close</span></code> and <code class="docutils literal notranslate"><span class="pre">disconnect</span></code>, and <code class="docutils literal notranslate"><span class="pre">connect</span></code> takes a
-<code class="docutils literal notranslate"><span class="pre">timeout</span></code>. Run stubpy as usual (<code class="docutils literal notranslate"><span class="pre">--dry-run</span> <span class="pre">--diff</span></code> previews the change):</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>stubpy<span class="w"> </span>src/mypkg<span class="w"> </span>-o<span class="w"> </span>stubs
-</pre></div>
 </div>
+<div class="literal-block-wrapper docutils container" id="id2">
+<div class="code-block-caption"><span class="caption-text">client.pyi after the next run</span><a class="headerlink" href="#id2" title="Link to this code">¶</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># stubpy: manual begin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Final</span>
 
@@ -383,9 +388,9 @@ other stub is overwritten as usual, so adding a marker is all it takes to opt in
     <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Client</span><span class="p">:</span> <span class="o">...</span>
-
 <span class="k">def</span><span class="w"> </span><span class="nf">disconnect</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">Client</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </pre></div>
+</div>
 </div>
 <p>The rules:</p>
 <ul class="simple">
@@ -424,7 +429,10 @@ whole stub as one generated region:</p>
 </pre></div>
 </div>
 <p>Now take it over: move what you want to own out of the region, and put regions where
-generated code should go, also inside a class:</p>
+generated code should go, also inside a class. After the same source change, the next run
+refreshes only the regions:</p>
+<div class="literal-block-wrapper docutils container" id="id3">
+<div class="code-block-caption"><span class="caption-text">client.pyi (yours)</span><a class="headerlink" href="#id3" title="Link to this code">¶</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Reviewed by hand; regenerate with: stubpy src/mypkg -o stubs</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Final</span>
 
@@ -442,7 +450,9 @@ generated code should go, also inside a class:</p>
     <span class="c1"># stubpy: generated end</span>
 </pre></div>
 </div>
-<p>After the same source change, the next run refreshes only the regions:</p>
+</div>
+<div class="literal-block-wrapper docutils container" id="id4">
+<div class="code-block-caption"><span class="caption-text">client.pyi after the next run</span><a class="headerlink" href="#id4" title="Link to this code">¶</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Reviewed by hand; regenerate with: stubpy src/mypkg -o stubs</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Final</span>
 
@@ -450,7 +460,6 @@ generated code should go, also inside a class:</p>
 
 <span class="c1"># stubpy: generated begin</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Client</span><span class="p">:</span> <span class="o">...</span>
-
 <span class="k">def</span><span class="w"> </span><span class="nf">disconnect</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">Client</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 <span class="c1"># stubpy: generated end</span>
 
@@ -462,6 +471,7 @@ generated code should go, also inside a class:</p>
     <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
     <span class="c1"># stubpy: generated end</span>
 </pre></div>
+</div>
 </div>
 <p>How regions are filled:</p>
 <ul class="simple">
