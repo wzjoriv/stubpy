@@ -2032,3 +2032,9 @@ def test_display_protocol_methods_are_kept_as_public(fixture, request):
     for name in ("_repr_svg_", "_repr_html_", "_repr_mimebundle_", "_ipython_display_", "_ipython_key_completions_"):
         assert f"def {name}(" in stub, (name, stub)
     assert "_helper" not in stub and "_shade" not in stub and "_repr_html_title" not in stub
+
+
+def test_a_name_imported_per_flag_binds_the_import_that_ran(corpus):
+    stub = _stub(corpus[1], "hosted.pyi")
+    assert "from . import _host_primary as _host" in stub and "_host_secondary" not in stub, stub
+    assert "CHANNEL: _host.Channel" in stub

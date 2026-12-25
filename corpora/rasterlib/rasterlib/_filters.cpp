@@ -174,8 +174,17 @@ ImageArray blend(const ImageArray& src, const ImageArray& backdrop, BlendMode mo
 
 }  // namespace
 
+enum class FilterReason { Unsupported = 0, Backend = 1 };
+
 PYBIND11_MODULE(_filters, m) {
     m.doc() = "A few filter primitives on premultiplied float32 RGBA arrays (pybind11).";
+
+    // a submodule built the way pyo3 builds them: a bare name, no file, never in sys.modules
+    py::object errors = py::module_::import("types").attr("ModuleType")("errors", "Why a filter refuses.");
+    m.attr("errors") = errors;
+    py::enum_<FilterReason>(errors, "_Reason", "Why a filter refuses.")
+        .value("UNSUPPORTED", FilterReason::Unsupported)
+        .value("BACKEND", FilterReason::Backend);
 
     py::enum_<BlendMode>(m, "BlendMode", "feBlend modes.")
         .value("NORMAL", BlendMode::Normal)

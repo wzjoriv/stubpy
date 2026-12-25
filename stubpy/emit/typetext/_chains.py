@@ -125,10 +125,14 @@ def _reach_static(node: ast.Attribute, ctx: StubContext) -> Binding | bool | Non
 
 
 def exports(module: types.ModuleType, name: str, ctx: StubContext) -> bool | None:
-    """Whether the stub of *module* binds *name* for importers; ``None`` when that stub is not part of the run."""
+    """Whether the stub of *module* binds *name* for importers; ``None`` when that stub is not part of the run.
+
+    Another package's private name is refused, since no stub promises it; a module with no file (a submodule an
+    extension builds, pyo3's ``_rust.exceptions``) is unknown, since the stub beside its extension may declare it."""
     there = harvested_source(module, ctx)
     if there is None:
-        return False if name.startswith("_") and not name.endswith("__") else None
+        private = name.startswith("_") and not name.endswith("__")
+        return False if private and isinstance(getattr(module, "__file__", None), str) else None
     names = runtime_all(module)
     return True if names is not None and name in names else _source_exports(there, name, ctx)
 

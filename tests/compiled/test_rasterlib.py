@@ -405,6 +405,12 @@ def test_a_base_this_module_defines_is_written_by_its_own_name(stubs):
     assert "class TruncatedWarning(CodecWarning): ..." in codec and "codec_warnings" not in codec
 
 
+def test_an_alias_through_a_submodule_with_no_file_keeps_its_chain(stubs):
+    text = _read(stubs, "filter_errors.pyi")  # ``errors`` is built by ``_filters``, as pyo3 builds its submodules
+    assert "_Reason: TypeAlias = filter_errors._Reason" in text, text
+    assert "from rasterlib._filters import errors as filter_errors" in text
+
+
 def test_builtin_classes_bound_under_other_names_are_aliases(stubs):
     assert "\nerror = OSError\n" in _read(stubs, "_geometry.pyi")  # PyModule_AddObjectRef(m, "error", PyExc_OSError)
     assert "\nCodecIOError = OSError\n" in _read(stubs, "_codec.pyi")  # CodecIOError = IOError in the .pyx
