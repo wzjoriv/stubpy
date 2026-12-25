@@ -400,6 +400,11 @@ def test_a_display_protocol_method_is_kept_as_public(stubs):
     assert "    def _repr_png_(self) -> builtins.bytes: ..." in block and "_scratch" not in block
 
 
+def test_a_base_this_module_defines_is_written_by_its_own_name(stubs):
+    codec = _read(stubs, "_codec.pyi")  # ``CodecWarning.__module__`` names the module that re-exports it
+    assert "class TruncatedWarning(CodecWarning): ..." in codec and "codec_warnings" not in codec
+
+
 def test_builtin_classes_bound_under_other_names_are_aliases(stubs):
     assert "\nerror = OSError\n" in _read(stubs, "_geometry.pyi")  # PyModule_AddObjectRef(m, "error", PyExc_OSError)
     assert "\nCodecIOError = OSError\n" in _read(stubs, "_codec.pyi")  # CodecIOError = IOError in the .pyx
