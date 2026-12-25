@@ -72,3 +72,28 @@ def test_stub_of_a_package_file_imported():
 def test_a_name_that_is_not_one_of_the_files_is_reported():
     with pytest.raises(ValueError, match="is not one of the files"):
         stub_example.target_of(stub_example.split_files(PACKAGE, "x.py"), "pkg/other.py")
+
+
+MERGE = '''# api.py
+def ping(host: str, retries: int = 3) -> bool:
+    return True
+
+
+def pong() -> None: ...
+# api.pyi
+# stubpy: manual begin
+def ping(host: str) -> bool: ...  # hand-narrowed
+# stubpy: manual end
+'''
+
+
+def test_merged_of_keeps_manual_blocks_and_adds_new_definitions():
+    path, existing, merged = stub_example.merged_of(stub_example.split_files(MERGE, "example.py"), "api.py")
+    assert path == "api.pyi" and existing.startswith("# stubpy: manual begin")
+    assert "def ping(host: str) -> bool: ...  # hand-narrowed" in merged and "retries" not in merged
+    assert "def pong() -> None: ..." in merged
+
+
+def test_merged_of_needs_one_stub_on_disk():
+    with pytest.raises(ValueError, match=r"exactly one"):
+        stub_example.merged_of({"api.py": "x = 1\n"})
