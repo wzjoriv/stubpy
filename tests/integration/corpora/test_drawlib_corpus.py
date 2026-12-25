@@ -2008,3 +2008,17 @@ def test_attribute_from_a_parameter_takes_its_default_type(fixture, request):
     stub = _stub(request.getfixturevalue(fixture)[1], "margins.pyi")
     for line in ("top: float", "left: int", "label: str", "hidden: bool", "ratio: float", "ref: Any"):
         assert f"    {line}\n" in stub, (line, stub)
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_module_a_class_member_shadows_is_imported_under_an_alias(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "streams.pyi")
+    assert "import socket as _socket" in stub and "def peer(self) -> _socket.socket: ..." in stub
+    assert "socket: _socket.socket | None" in stub and " socket.socket" not in stub
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_class_a_sibling_reaches_through_the_module_is_kept_outside_all(fixture, request):
+    root = request.getfixturevalue(fixture)[1]
+    assert "start: ticks.Tick" in _stub(root, "meters.pyi")
+    assert "class Tick:" in _stub(root, "ticks.pyi")

@@ -1,6 +1,6 @@
 """
 The scope type text is written in: names the module or the class being written binds that shadow a builtin type or
-an import, so the Binder spells those as ``builtins.X`` or ``_module.X`` there.
+an import, so the Binder spells those as ``builtins.X`` or under an import alias there.
 """
 from __future__ import annotations
 

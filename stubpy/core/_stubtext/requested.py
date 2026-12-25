@@ -45,7 +45,7 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
         imports = [*current.symbols.imports, *current.symbols.deleted_imports]
         reached = [(imp.module, imp.name, False) for imp in imports if imp.module is not None]
         reached += _attribute_imports(current.symbols, imports)
-        for module, name, variable_only in reached:
+        for module, name, defined_only in reached:
             if name == "*" and not listed:
                 continue
             there = index.import_path(current, module)
@@ -55,7 +55,7 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
                 if extension is not None and name != "*":
                     found.setdefault(extension, set()).add(name)  # its stub keeps the name, private or not
                 continue
-            if variable_only and name not in {v.name for v in [*symbols.variables, *symbols.typevar_decls]}:
+            if defined_only and name not in _defined(symbols):
                 continue
             if name != "*":
                 found.setdefault(there, set()).add(name)
@@ -106,10 +106,16 @@ def _hand_stub(path: Path) -> SourceModule | None:
     return SourceModule(stub, dotted_name(stub), symbols) if symbols is not None else None
 
 
+def _defined(symbols: ASTSymbols) -> set[str]:
+    """The names *symbols*' module defines at its top: variables, type declarations, classes and functions."""
+    return {s.name for s in [*symbols.variables, *symbols.typevar_decls, *symbols.classes, *symbols.functions]}
+
+
 def _attribute_imports(symbols: ASTSymbols, imports: list[ImportInfo]) -> list[tuple[str, str, bool]]:
-    """``(module, name, variable_only)`` of each ``alias.name`` that *symbols*' stub text reaches through an
-    imported module ``alias``: a private name, or (*variable_only*) a public one the module may leave out of its
-    ``__all__`` (``Traversible = Visitable``)."""
+    """``(module, name, defined_only)`` of each ``alias.name`` that *symbols*' stub text reaches through an
+    imported module ``alias``: a private name, or (*defined_only*) a public one the module may leave out of its
+    ``__all__`` (``Traversible = Visitable``, pytest's ``timing.Instant``), requested only when that module defines
+    it, so a submodule or a re-export reached the same way is not."""
     modules: dict[str, str] = {}
     for imp in imports:
         if imp.module is None:

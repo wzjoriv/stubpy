@@ -302,15 +302,14 @@ class Binder:
 
     def bind_shadowed(self, name: str) -> Binding | None:
         """Bind *name* where the module or the class being written shadows it: an import a class member shadows
-        as ``_module.name``, a builtin type as ``builtins.name``; ``None`` when nothing shadows it here."""
+        under an import alias, a builtin type as ``builtins.name``; ``None`` when nothing shadows it here."""
         scope = SHADOWED.get()
         if scope is None or scope[0] is not self.ctx:
             return None
         ctx, module, members = scope
-        if name in members and (found := _from_import(ctx.import_map.get(name) or ctx.extra_imports.get(name))):
-            source, there = found
-            alias = "_" + source.replace(".", "_")
-            return Binding(f"{alias}.{there}", f"import {source} as {alias}")
+        if name in members and (aliased := _aliased_import(ctx.import_map.get(name) or ctx.extra_imports.get(name),
+                                                          name)) is not None:
+            return aliased
         if name in _BUILTIN_TYPES and (name in members or name in module):
             return Binding(f"builtins.{name}", "import builtins")
         return None
@@ -366,13 +365,32 @@ def _home_exports(module: str, name: str, ctx: StubContext) -> bool:
     return loaded is None or exports(loaded, name, ctx) is not False
 
 
-def _from_import(stmt: str | None) -> tuple[str, str] | None:
-    """``(module, name)`` of an absolute ``from module import name`` statement, else ``None``."""
-    head, _, tail = (stmt or "").partition(" import ")
-    if not head.startswith("from ") or head.startswith("from .") or "\n" in tail:
+def _aliased_import(stmt: str | None, name: str) -> Binding | None:
+    """*name*, which a class member shadows, imported again under an alias the member does not shadow.
+
+    ``from . import box`` gives ``from . import box as _box`` and ``import socket`` gives
+    ``import socket as _socket``. An alias never starts with two underscores, which a class body would mangle
+    (``_timing`` for ``from _pytest import timing``, ``_Reasons_`` for ``_Reasons``). ``None`` when *stmt* is not a
+    single-name import binding *name*.
+    """
+    stmt = stmt or ""
+    if "\n" in stmt or "," in stmt:
         return None
-    name = tail.split(" as ")[0].strip()
-    return (head[5:].strip(), name) if name.isidentifier() else None
+    head, sep, tail = stmt.partition(" import ")
+    if sep and head.startswith("from "):
+        source, imported = head[5:].strip(), tail
+    elif stmt.startswith("import "):
+        source, imported = "", stmt[7:]
+    else:
+        return None
+    target, _, local = imported.partition(" as ")
+    target, local = target.strip(), (local.strip() or target.strip())
+    if local != name or not all(part.isidentifier() for part in target.split(".")):
+        return None
+    alias = f"{name}_" if name.startswith("_") else f"_{name}"
+    if source:
+        return Binding(alias, f"from {source} import {target} as {alias}")
+    return Binding(alias, f"import {target} as {alias}")
 
 
 def aliases_typing_form(name: str, obj: Any) -> bool:
