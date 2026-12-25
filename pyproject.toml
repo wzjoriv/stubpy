@@ -151,6 +151,8 @@ also = [
     {file = "README.md", pattern = "rev: {version}"},
     {file = "docs/guides/ci.rst", pattern = "rev: {version}"},
     {file = "tutorial/04_in_a_project/03_check_in_ci/assets/pre-commit-config.yaml", pattern = "rev: {version}"},
+    {file = "tutorial/04_in_a_project/03_check_in_ci/README.md", pattern = "rev: {version}"},
+    {file = "tutorial/04_in_a_project/03_check_in_ci/check_in_ci.ipynb", pattern = "rev: {version}"},
 ]
 
 [tool.devkit.notebooks]        # dev.py notebooks build | check (tutorial lessons to .ipynb + README)
