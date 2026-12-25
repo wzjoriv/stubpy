@@ -96,7 +96,6 @@ Where next
 
    explanation/source-and-runtime
    explanation/architecture
-   explanation/comparison
 
 .. toctree::
    :hidden:

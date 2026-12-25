@@ -136,7 +136,6 @@ repos:
 - [`*args` / `**kwargs` back-tracing](https://wzjoriv.github.io/stubpy/stable/guides/forwarding.html)
 - [CI and pre-commit](https://wzjoriv.github.io/stubpy/stable/guides/ci.html)
 - [API reference](https://wzjoriv.github.io/stubpy/stable/reference/api/index.html)
-- [Comparison with other tools](https://wzjoriv.github.io/stubpy/stable/explanation/comparison.html)
 
 ## Contributing
 
