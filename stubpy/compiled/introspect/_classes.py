@@ -265,7 +265,7 @@ def _bases(cls: type, scope: Scope) -> list[str]:
             continue
         if not resolves_at_home(base):
             if not _homeless(base, scope):
-                out.append(base.__name__)
+                out.append(_passed_on(base.__name__, base, scope))
             elif _is_namedtuple(base):
                 scope.mapper.imports.setdefault("NamedTuple", "from typing import NamedTuple")
                 out.append("NamedTuple")
@@ -274,7 +274,7 @@ def _bases(cls: type, scope: Scope) -> list[str]:
             continue
         mapped = scope.mapper(f"{base.__module__}.{base.__qualname__}") if base.__module__ != "builtins" else base.__name__
         if mapped and mapped != "Any":
-            out.append(mapped)
+            out.append(_passed_on(mapped, base, scope))
     if _runtime_generic(cls):
         scope.variadic_generic = True
         out.append(f"Generic[Unpack[{VARIADIC_PARAMS}]]")
@@ -282,6 +282,15 @@ def _bases(cls: type, scope: Scope) -> list[str]:
 
 
 VARIADIC_PARAMS = "_Ts"
+
+
+def _passed_on(text: str, base: type, scope: Scope) -> str:
+    """*text* naming *base*, subscripted ``[Unpack[_Ts]]`` when *base* is a runtime-generic C type or inherits its
+    ``__class_getitem__`` from one: the subclass is subscriptable too (numpy's ``floating`` under ``number``)."""
+    if not any(_runtime_generic(k) for k in base.__mro__):
+        return text
+    scope.variadic_generic = True
+    return f"{text}[Unpack[{VARIADIC_PARAMS}]]"
 
 
 def _runtime_generic(cls: type) -> bool:
