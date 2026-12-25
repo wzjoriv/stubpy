@@ -36,6 +36,8 @@ KNOWN = {
                                      "the def line, mypy reports the decorator line",
     ("assignment", "drawlib/engines/__init__.pyi"): "source-only keeps both star imports of a runtime-flag branch, as "
                                                     "mypy reads the source; import mode keeps the one that ran",
+    ("attr-defined", "rasterlib/filter_errors.pyi"): "_filters builds errors with no file, which no stub declares; "
+                                                      "packages that do this (cryptography's _rust) ship hand stubs",
     ("override", "rasterlib/raster/rasterizer.pyi"): "the subclass widens the compiled base's fill(rule) from int to str, as in the source",
 }
 

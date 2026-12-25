@@ -19,6 +19,7 @@ from stubpy.analysis.exports import (
     star_public_names,
     static_all,
     static_public_names,
+    taken_imports,
 )
 from stubpy.analysis.harvest import ASTSymbols, ast_harvest
 from stubpy.analysis.loading import (
@@ -197,7 +198,9 @@ def _render(path: Path, ctx: StubContext) -> str:
         branch_bound = {i.local for i in ctx.branch_imports} - {i.local for i in ast_symbols.imports if not i.branch}
         # numpy's ``from builtins import bool``, after which its ``bool`` is ``numpy.bool``
         rebound = rebound_imports(module, ast_symbols) if module is not None else set()
-        import_map = {k: v for k, v in import_map.items() if k not in branch_bound | rebound}
+        taken = taken_imports(module, ast_symbols) if module is not None else {}  # psutil's per-platform imports
+        import_map.update((k, v) for k, v in taken.items() if k in import_map)
+        import_map = {k: v for k, v in import_map.items() if k not in branch_bound | rebound - taken.keys()}
     ctx.import_map = import_map
     build_alias_registry(module, import_map, ctx)
 

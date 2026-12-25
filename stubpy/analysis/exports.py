@@ -18,6 +18,8 @@ from .harvest import ASTSymbols, ast_harvest
 from .loading import installed_file
 from .origins import origin_of
 
+_MISSING: Any = object()
+
 
 @lru_cache(maxsize=256)
 def _harvest_source(path: str, source: str) -> ASTSymbols | None:
@@ -316,16 +318,50 @@ def rebound_imports(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols) 
             continue
         if any(a <= imp.lineno <= b for a, b in ast_symbols.type_checking_lines):
             continue  # for type checkers only: the run time binds something else on purpose
-        try:
-            name = importlib.util.resolve_name(imp.module, module.__package__ or "") if imp.module.startswith(".")                 else imp.module
-        except (ImportError, ValueError):
-            continue
-        source = sys.modules.get(name)
-        if source is None or not hasattr(source, imp.name):
-            continue
-        if getattr(source, imp.name) is not namespace[imp.local]:
+        imported = _imported_object(imp, module)
+        if imported is not _MISSING and imported is not namespace[imp.local]:
             found.add(imp.local)
     return found
+
+
+def taken_imports(module: _builtin_types.ModuleType, ast_symbols: ASTSymbols) -> dict[str, str]:
+    """``{name: statement}`` for each name several plain imports of *module* bind (psutil's ``from . import
+    _pswindows as _psplatform`` under ``if WINDOWS:``, ``_pslinux`` under ``elif LINUX:``): the one whose
+    object the module holds at run time, which a statement-order scan would not pick."""
+    namespace = vars(module)
+    by_name: dict[str, list[Any]] = {}
+    for imp in ast_symbols.imports:
+        if imp.name != "*" and not imp.branch and imp.local in namespace:
+            by_name.setdefault(imp.local, []).append(imp)
+    found: dict[str, str] = {}
+    for name, imports in by_name.items():
+        taken = [imp for imp in imports if _imported_object(imp, module) is namespace[name]]
+        if len(imports) > 1 and len(taken) == 1:
+            found[name] = _statement(taken[0])
+    return found
+
+
+def _imported_object(imp: Any, module: _builtin_types.ModuleType) -> Any:
+    """The object import *imp* of *module* binds, when its source module is loaded; else ``_MISSING``."""
+    package = module.__package__ or ""
+    try:
+        if imp.module is None:
+            return sys.modules.get(imp.name, _MISSING) if imp.local != imp.name.partition(".")[0] else _MISSING
+        source = sys.modules.get(importlib.util.resolve_name(imp.module, package) if imp.module.startswith(".")
+                                 else imp.module)
+    except (ImportError, ValueError):
+        return _MISSING
+    if source is None:
+        return _MISSING
+    found = getattr(source, imp.name, _MISSING)
+    if found is _MISSING:  # ``from pkg import sub``: a submodule not yet bound as an attribute
+        found = sys.modules.get(f"{source.__name__}.{imp.name}", _MISSING)
+    return found
+
+
+def _statement(imp: Any) -> str:
+    alias = f" as {imp.local}" if imp.local != imp.name else ""
+    return f"import {imp.name}{alias}" if imp.module is None else f"from {imp.module} import {imp.name}{alias}"
 
 
 def public_home(module: Any, qualname: Any, obj: Any, here: str | None = None) -> Any:
