@@ -103,7 +103,7 @@ def test_no_extension_falls_back_to_generic_arguments(stubs):
     for name in ("_scanline", "_pattern", "_filters", "_composite", "_codec"):
         assert "*args: Any" not in _read(stubs, f"{name}.pyi"), name
     text = _read(stubs, "_geometry.pyi")
-    for header in ("class Shape:", "class Polyline(", "class _Handle:", "def unit_square("):
+    for header in ("class Shape:", "class Polyline(", "class Polygon(", "class Square(", "class _Handle:", "def unit_square("):
         text = text.replace(_block(text, header), "")
     assert "*args: Any" not in text
 
@@ -332,6 +332,17 @@ def test_c_type_with_class_getitem_is_generic(stubs):
     polyline = text[text.index("class Polyline"):]
     polyline = polyline[:polyline.find("\nclass ") % (len(polyline) + 1)]
     assert "__class_getitem__" not in polyline  # Generic already makes it subscriptable
+
+
+def test_c_subtypes_of_a_runtime_generic_type_pass_its_parameters_on(stubs):
+    """``Polygon(Polyline)`` and ``Square(Polygon)`` are subscriptable through the ``__class_getitem__`` they
+    inherit, but were written ``class Polygon(Polyline)``: not generic, so ``Polygon[int]`` failed to type check
+    (numpy's ``np.floating[_64Bit]``)."""
+    if not (stubs / "_geometry.pyi").is_file():
+        pytest.skip("rasterlib._geometry is not built for this interpreter")
+    text = _read(stubs, "_geometry.pyi")
+    assert "class Polygon(Polyline[Unpack[_Ts]]):" in text, text
+    assert "class Square(Polygon[Unpack[_Ts]]):" in text, text
 
 
 def test_function_made_from_a_lone_method_def_keeps_its_parameters(stubs):

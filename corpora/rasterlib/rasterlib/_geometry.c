@@ -136,8 +136,25 @@ static PyTypeObject PolylineType = {
     PyVarObject_HEAD_INIT(NULL, 0)
     .tp_name = "rasterlib._geometry.Polyline",
     .tp_basicsize = sizeof(PyObject),
-    .tp_flags = Py_TPFLAGS_DEFAULT,
+    .tp_flags = Py_TPFLAGS_DEFAULT | Py_TPFLAGS_BASETYPE,
     .tp_methods = Polyline_methods,
+    .tp_new = PyType_GenericNew,
+};
+
+/* Subscriptable through the __class_getitem__ they inherit (numpy's inexact and floating under number). */
+static PyTypeObject PolygonType = {
+    PyVarObject_HEAD_INIT(NULL, 0)
+    .tp_name = "rasterlib._geometry.Polygon",
+    .tp_basicsize = sizeof(PyObject),
+    .tp_flags = Py_TPFLAGS_DEFAULT | Py_TPFLAGS_BASETYPE,
+    .tp_new = PyType_GenericNew,
+};
+
+static PyTypeObject SquareType = {
+    PyVarObject_HEAD_INIT(NULL, 0)
+    .tp_name = "rasterlib._geometry.Square",
+    .tp_basicsize = sizeof(PyObject),
+    .tp_flags = Py_TPFLAGS_DEFAULT,
     .tp_new = PyType_GenericNew,
 };
 
@@ -240,7 +257,10 @@ static struct PyModuleDef geometry_module = {
 };
 
 PyMODINIT_FUNC PyInit__geometry(void) {
+    PolygonType.tp_base = &PolylineType;
+    SquareType.tp_base = &PolygonType;
     if (PyType_Ready(&PointType) < 0 || PyType_Ready(&ShapeType) < 0 || PyType_Ready(&PolylineType) < 0
+        || PyType_Ready(&PolygonType) < 0 || PyType_Ready(&SquareType) < 0
         || PyType_Ready(&HandleType) < 0 || PyType_Ready(&BlendType) < 0) return NULL;
     PyObject *m = PyModule_Create(&geometry_module);
     if (!m) return NULL;
@@ -258,6 +278,8 @@ PyMODINIT_FUNC PyInit__geometry(void) {
     if (!func || PyModule_AddObjectRef(m, "Point", (PyObject *)&PointType) < 0
         || PyModule_AddObjectRef(m, "Shape", (PyObject *)&ShapeType) < 0
         || PyModule_AddObjectRef(m, "Polyline", (PyObject *)&PolylineType) < 0
+        || PyModule_AddObjectRef(m, "Polygon", (PyObject *)&PolygonType) < 0
+        || PyModule_AddObjectRef(m, "Square", (PyObject *)&SquareType) < 0
         || PyModule_AddObjectRef(m, "_Handle", (PyObject *)&HandleType) < 0
         || PyModule_AddObjectRef(m, "unit_square", func) < 0
         || PyModule_AddObjectRef(m, "error", PyExc_OSError) < 0) {  /* select.error = OSError */
