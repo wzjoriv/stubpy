@@ -64,8 +64,8 @@ tinygeo-stubs/tinygeo-stubs/points.pyi
 tinygeo-stubs/tinygeo-stubs/py.typed
 ```
 
-The defaults typed the parameters of `__init__`, and `moved` returns a `Point`. The attributes stay `Any`, and
-`distance` has no hint at all.
+The defaults typed the parameters of `__init__` and the attributes stored from them, and `moved` returns a
+`Point`. `distance` has no hint at all.
 
 ```python
 stub = Path("dist-stubs/tinygeo-stubs/tinygeo-stubs/points.pyi")
@@ -73,11 +73,9 @@ print(stub.read_text(encoding="utf-8"))
 ```
 
 ```text
-from typing import Any
-
 class Point:
-    x: Any
-    y: Any
+    x: float
+    y: float
 
     def __init__(self, x: float = 0.0, y: float = 0.0) -> None: ...
     def moved(self, dx, dy) -> Point: ...
@@ -99,11 +97,9 @@ print(stub.read_text(encoding="utf-8"))
 ```
 
 ```text
-from typing import Any
-
 class Point:
-    x: Any
-    y: Any
+    x: float
+    y: float
 
     def __init__(self, x: float = 0.0, y: float = 0.0) -> None: ...
     def moved(self, dx, dy) -> Point: ...

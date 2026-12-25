@@ -2001,3 +2001,10 @@ def test_names_only_the_run_time_binds_are_in_the_imported_stub(corpus, source_o
     imported, unimported = _stub(corpus[1], "runtime.pyi"), _stub(source_only[1], "runtime.pyi")
     assert "def vermilion(alpha: float = 1.0) -> str: ..." in imported and "TINTS: int" in imported
     assert "vermilion" not in unimported and "TINTS" not in unimported
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_attribute_from_a_parameter_takes_its_default_type(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "margins.pyi")
+    for line in ("top: float", "left: int", "label: str", "hidden: bool", "ratio: float", "ref: Any"):
+        assert f"    {line}\n" in stub, (line, stub)
