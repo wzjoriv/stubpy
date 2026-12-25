@@ -99,6 +99,7 @@ class ASTHarvester(ast.NodeVisitor):
                 return self.result
         self._hint_names = hint_names(tree)
         self._shadowed = _builtins_rebound(tree)
+        self.result.bound_names = _module_bound_names(tree)
         for child in ast.iter_child_nodes(tree):
             self.visit(child)
         _note_type_ignores(self._source.splitlines(), self.result.functions, self.result.classes,
@@ -590,3 +591,25 @@ def _constructed(value: ast.expr, shadowed: frozenset[str]) -> str | None:
             and value.func.id not in shadowed:
         return value.func.id
     return None
+
+
+def _module_bound_names(tree: ast.Module) -> set[str]:
+    """The names *tree* binds in its module namespace, wherever the binding statement is (see ``bound_names``)."""
+    names: set[str] = set()
+    scopes = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
+    queue: list[ast.AST] = list(tree.body)
+    while queue:
+        node = queue.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        if isinstance(node, scopes):
+            names.update(n for sub in ast.walk(node) if isinstance(sub, ast.Global) for n in sub.names)
+            continue
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            names.add(node.id)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            names.update((a.asname or a.name).split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            names.add(node.name)
+        queue.extend(ast.iter_child_nodes(node))
+    return names

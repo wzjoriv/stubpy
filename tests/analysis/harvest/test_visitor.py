@@ -426,3 +426,19 @@ def test_an_import_error_fallback_import_of_a_found_name_is_dropped():
         "except ImportError:\n    from never_installed_backport import cached_property as cp\n"
     )
     assert [(i.module, i.local) for i in syms.imports] == [("functools", "cp")]
+
+
+def test_bound_names_cover_every_static_binding():
+    source = (
+        "import os.path\n"
+        "for k, v in {}.items():\n    pass\n"
+        "with open('f') as handle:\n    pass\n"
+        "try:\n    pass\nexcept OSError as err:\n    pass\n"
+        "if (found := 1):\n    pass\n"
+        "def arm():\n    global armed\n    armed = True\n    local = 1\n"
+        "class Box:\n    inner = 1\n"
+        "globals()['dynamic'] = 1\n"
+    )
+    names = ast_harvest(source).bound_names
+    assert {"os", "k", "v", "handle", "err", "found", "arm", "armed", "Box"} <= names
+    assert not {"local", "inner", "dynamic"} & names

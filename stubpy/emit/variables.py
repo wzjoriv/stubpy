@@ -13,6 +13,7 @@ import types as _builtin_types
 from typing import TYPE_CHECKING, Any
 
 from stubpy._constants import MODULE_HOOK_SIGNATURES
+from stubpy.analysis.exports import made_here
 from stubpy.analysis.harvest.models import FromCall, ImportInfo
 from stubpy.analysis.symbols.models import ClassSymbol, FunctionSymbol, OverloadGroup, VariableSymbol
 from stubpy.emit.typetext import (
@@ -43,8 +44,8 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
 
     Uses the source annotation, else the inferred type (noted as an INFO
     diagnostic).  ``name = func`` re-binding a function of the module stays
-    an assignment; an untyped name the module's ``__all__`` lists or another module of the run imports
-    becomes ``Incomplete``; anything else untyped returns ``""``.  A bare ``Final``
+    an assignment; a name bound to a function made at run time (``red = _make("red")``) becomes a ``def``
+    from its signature; anything else untyped becomes ``Incomplete``.  A bare ``Final``
     keeps an ``= ...`` initializer, which it needs to be valid. A ``functools.partial``
     becomes a ``def`` with the parameters left open (``partial[T]`` without a
     live module). ``name = helper(target)`` whose *helper* returns a class with a ``__call__`` becomes its
@@ -113,6 +114,8 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
         elif (target := _module_class(sym, ctx)) is not None:
             bind_written_names(["TypeAlias"], ctx)
             return f"{sym.name}: TypeAlias = {_class_value(sym, target, ctx)}"
+        elif isinstance(sym.live_value, _builtin_types.FunctionType) and made_here(sym.live_value, ctx.module_name):
+            return _live_function(sym, ctx)
         else:
             type_str = "Incomplete"
             Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
@@ -435,3 +438,10 @@ def _module_class(sym: VariableSymbol, ctx: StubContext) -> str | None:
     if not any(i.module is None and i.local == root for i in imports):
         return None
     return value if parts[-1][:1].isupper() else None
+
+
+def _live_function(sym: VariableSymbol, ctx: StubContext) -> str:
+    """The ``def`` of a module name bound to a function made at run time (``red = _make("red")``)."""
+    from .functions import generate_function_stub
+
+    return generate_function_stub(FunctionSymbol(sym.name, sym.lineno, live_func=sym.live_value), ctx)

@@ -513,6 +513,19 @@ def runtime_home(obj: Any, name: str, here: str, namespace: dict[str, Any] | Non
     return found
 
 
+def made_here(function: Any, here: str) -> bool:
+    """Whether no module but *here* can name *function*: it was defined in *here*, or it is a closure.
+
+    >>> def outer():
+    ...     def inner(): ...
+    ...     return inner
+    >>> made_here(outer(), "elsewhere"), made_here(len, "elsewhere")
+    (True, False)
+    """
+    qualname = getattr(function, "__qualname__", "")
+    return getattr(function, "__module__", None) == here or isinstance(qualname, str) and "<locals>" in qualname
+
+
 def bound_elsewhere(cls: type, here: str, namespace: dict[str, Any] | None = None) -> bool:
     """True unless *here* is the only static source of class *cls*: no other module binds it without getting it
     from *here* (numpy's scalar types: ``numerictypes`` fills ``globals()`` with classes whose ``__module__`` is

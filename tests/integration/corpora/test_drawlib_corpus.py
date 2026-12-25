@@ -1345,7 +1345,7 @@ def test_copied_signature_spells_a_typing_name_the_module_shadows(fixture, reque
 
 def test_value_of_a_generic_decorator_factory_keeps_no_unsolved_type_variables(corpus):
     text = _stub(corpus[1], "relay/encode.pyi")
-    assert "held: Incomplete" in text and "Callable[P, R]" not in text
+    assert "def held(x: int) -> int: ..." in text and "Callable[P, R]" not in text and "P.args" not in text
 
 
 @pytest.mark.parametrize("fixture", ["corpus", "source_only"])
@@ -1989,3 +1989,15 @@ def test_public_computed_value_is_declared_even_without_all(corpus, source_only)
     unimported = _stub(source_only[1], "runtime.pyi")
     assert "BUILD: Incomplete" in unimported
     assert "codec: Incomplete" not in unimported and "import json as codec" in unimported
+
+
+def test_function_a_factory_returns_is_a_def(corpus, source_only):
+    assert "def crimson(alpha: float = 1.0) -> str: ..." in _stub(corpus[1], "runtime.pyi")
+    assert "crimson: Incomplete" in _stub(source_only[1], "runtime.pyi")
+    assert not [d for r in corpus[0].results for d in r.diagnostics if "crimson" in str(d) and "uninformative" in str(d)]
+
+
+def test_names_only_the_run_time_binds_are_in_the_imported_stub(corpus, source_only):
+    imported, unimported = _stub(corpus[1], "runtime.pyi"), _stub(source_only[1], "runtime.pyi")
+    assert "def vermilion(alpha: float = 1.0) -> str: ..." in imported and "TINTS: int" in imported
+    assert "vermilion" not in unimported and "TINTS" not in unimported
