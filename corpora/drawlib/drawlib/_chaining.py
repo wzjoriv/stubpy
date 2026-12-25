@@ -26,6 +26,13 @@ def counted(f: Callable[P, object]) -> Callable[P, int]:
     return wrapper
 
 
+def logged(f: Callable[P, R]) -> Callable[P, R]:
+    @functools.wraps(f)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        return f(*args, **kwargs)
+    return wrapper
+
+
 def keyed(f: Callable[P, R]) -> Callable[[str], R]:
     return lambda key: f()  # type: ignore[call-arg]
 
