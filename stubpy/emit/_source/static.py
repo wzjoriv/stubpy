@@ -166,6 +166,7 @@ def bound_text(text: str, there: SourceModule, ctx: StubContext) -> str | None:
     if found is None:
         return None
     binder = Binder(ctx)
+    found = {name: binder.unshadowed(binding) for name, binding in found.items()}
     for binding in found.values():
         binder.record(binding)
     return respelled(text, found)

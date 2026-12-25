@@ -4,6 +4,7 @@ The reachability engine: how one name, object or class becomes reachable in the 
 from __future__ import annotations
 
 import builtins
+import importlib.util
 import sys
 import types
 import typing
@@ -98,6 +99,28 @@ class Binder:
         if binding.statement is not None:
             self._keep(binding.root, binding, overwrite)
         return binding.name
+
+    def unshadowed(self, binding: Binding) -> Binding:
+        """*binding* module-qualified when it would import a class by a builtin's name (``from ._errors import
+        TimeoutError``) that the module being written does not bind itself: the import would rebind the builtin for
+        the whole stub. The caller writes the returned spelling."""
+        ctx, root = self.ctx, binding.root
+        if ctx is None or binding.statement is None or binding.name != root or not hasattr(builtins, root):
+            return binding
+        if ctx.import_map.get(root) or root in (ctx.module_namespace or {}):
+            return binding  # the source rebinds it too
+        parts = binding.statement.split()
+        if len(parts) != 4 or parts[0] != "from" or parts[2:] != ["import", root]:
+            return binding
+        module, here = parts[1], ctx.source_module
+        if module.startswith("."):
+            name, package = (here.name, here.is_package) if here is not None else (
+                ctx.module_name, "__path__" in (ctx.module_namespace or {}))
+            try:
+                module = importlib.util.resolve_name(module, name if package else name.rpartition(".")[0])
+            except (ImportError, ValueError):
+                return binding
+        return binding if module == "builtins" else self._module_qualified(module, root, here)
 
     def record_import(self, root: str, statement: str, *, overwrite: bool = True) -> None:
         """Record *statement* as the import binding *root* (a fixed statement such as ``from typing import Any``)."""

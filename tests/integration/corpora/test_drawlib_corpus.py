@@ -498,9 +498,12 @@ def test_class_of_a_private_module_is_written_through_its_public_package(corpus,
         assert "-> palette.Spectrum: ..." in stub and "_spectrum" not in stub
 
 
-def test_forwarded_class_named_like_a_builtin_keeps_its_import_without_importing(source_only):
+def test_forwarded_class_named_like_a_builtin_is_module_qualified_without_importing(source_only):
+    """``redraw`` forwards to ``retry(failure: TimeoutError | None)``, that module's own class: imported bare,
+    ``TimeoutError`` would mean drawlib's class everywhere in the stub."""
     stub = _stub(source_only[1], "theme.pyi")
-    assert "failure: TimeoutError | None = None" in stub and "from ._errors import TimeoutError" in stub
+    assert "failure: _errors.TimeoutError | None = None" in stub, stub
+    assert not re.search(r"^from \S+ import (.*, )?TimeoutError\b", stub, re.M), stub
 
 
 def test_forwarded_class_shadowed_by_the_module_is_module_qualified(corpus, source_only):
