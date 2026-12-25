@@ -2040,3 +2040,10 @@ def test_a_name_imported_per_flag_binds_the_import_that_ran(corpus):
     stub = _stub(corpus[1], "hosted.pyi")
     assert "from . import _host_primary as _host" in stub and "_host_secondary" not in stub, stub
     assert "CHANNEL: _host.Channel" in stub
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_a_chain_through_a_module_the_stub_does_not_export_is_bound_from_its_home(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "framebuffer.pyi")
+    assert "surface.core" not in stub and "def load() -> PixelGrid | None: ..." in stub, stub
+    assert "from ._pixels import PixelGrid" in stub or "from drawlib._pixels import PixelGrid" in stub

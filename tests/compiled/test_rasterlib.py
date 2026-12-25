@@ -411,6 +411,14 @@ def test_an_alias_through_a_submodule_with_no_file_keeps_its_chain(stubs):
     assert "from rasterlib._filters import errors as filter_errors" in text
 
 
+def test_a_chain_through_an_extension_bound_under_another_name_is_respelled(stubs, tmp_path):
+    imported = _read(stubs, "scan_jobs.pyi")
+    assert "scan_core.core" not in imported and "Rasterizer | None" in imported, imported
+    stubpy.generate(PACKAGE, tmp_path, config=stubpy.Config(imports="none"))
+    source_only = next(tmp_path.rglob("scan_jobs.pyi")).read_text(encoding="utf-8")
+    assert "from rasterlib import _scanline" in source_only and "-> _scanline.Rasterizer | None" in source_only
+
+
 def test_builtin_classes_bound_under_other_names_are_aliases(stubs):
     assert "\nerror = OSError\n" in _read(stubs, "_geometry.pyi")  # PyModule_AddObjectRef(m, "error", PyExc_OSError)
     assert "\nCodecIOError = OSError\n" in _read(stubs, "_codec.pyi")  # CodecIOError = IOError in the .pyx
