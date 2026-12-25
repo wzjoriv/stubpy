@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import dataclasses
 import textwrap
+import types
 
 from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
@@ -285,7 +286,8 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
         field_lines.extend(live_attribute_lines(cls, own_annotations, ctx, info, skip))
         declared = declared_names(field_lines, info) | set(own_annotations)
         presets = preset_assignment_lines(info, declared, ctx)
-        field_lines.extend(source_attribute_lines(info, declared | set(presets), ctx))
+        live_methods = {n for n, v in vars(cls).items() if type(v) is types.FunctionType}  # stubbed as methods
+        field_lines.extend(source_attribute_lines(info, declared | set(presets) | live_methods, ctx))
         field_lines.extend(line for lines in presets.values() for line in lines)
         field_lines.extend(_inlined_fields(cls, declared_names(field_lines, info) | set(own_annotations) | skip, ctx))
 

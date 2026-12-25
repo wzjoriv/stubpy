@@ -1916,6 +1916,15 @@ def test_a_dataclass_transform_keeps_field_defaults_and_marks_only_its_own_class
         assert stub.count("@dataclass_transform()\n") == 3, stub
 
 
+def test_a_helper_whose_set_name_puts_a_function_on_the_class_is_no_attribute_type(corpus, source_only):
+    """``get_xlabel = _forward("xaxis", "get_label")``, where ``_forward.__set_name__`` sets a function on the class:
+    the stub declared ``get_xlabel: _forward`` beside the live ``def get_xlabel`` (mypy no-redef)."""
+    stub = _stub(corpus[1], "forwarders.pyi")
+    assert "def get_xlabel(self" in stub and "get_xlabel: " not in stub, stub
+    stub = _stub(source_only[1], "forwarders.pyi")
+    assert "    get_xlabel: Any\n" in stub and "_forward\n" not in stub.split("class Plot")[1], stub
+
+
 def test_a_class_whose_package_gets_it_back_is_imported_from_where_it_is_defined(corpus):
     """``Base.__module__`` is ``drawlib.cyc``, which star-imports ``kinds``, the module using it (numpy's
     ``generic``: ``from .. import generic`` in numerictypes led back to itself, so ``np.generic`` was a module to

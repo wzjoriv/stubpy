@@ -126,13 +126,18 @@ def _substitute(text: str, mapping: dict[str, str]) -> str | None:
 
 
 _DESCRIPTOR_METHODS = frozenset({"__get__", "__set__", "__delete__"})
+_RENAMING = frozenset({"__set_name__"})
 
 
 def _is_descriptor(ref: ClassRef, ctx: StubContext) -> bool:
     """True when the class or a known ancestor defines ``__get__``, ``__set__`` or ``__delete__``: the attribute is
     then whatever the descriptor makes of it, not an instance of the class."""
+    return _defines(ref, _DESCRIPTOR_METHODS, ctx)
+
+
+def _defines(ref: ClassRef, names: frozenset[str], ctx: StubContext) -> bool:
     mro = static_mro(resolver_of(ctx.source_index).names, ref)
-    return any(isinstance(k, ClassRef) and any(m.name in _DESCRIPTOR_METHODS for m in k.info.methods) for k in mro)
+    return any(isinstance(k, ClassRef) and any(m.name in names for m in k.info.methods) for k in mro)
 
 
 def _descriptor_type(module: SourceModule, value: str, ctx: StubContext) -> str | None:
@@ -158,7 +163,11 @@ def _descriptor_type(module: SourceModule, value: str, ctx: StubContext) -> str 
     found = get_type(ref.info)
     if found is None:  # an instance of a class of this module (``plain = Slot()``), as its module level writes it
         local = ref.module is module and ref.info in module.symbols.classes
-        return ast.unparse(node.func) if local and not _is_descriptor(ref, ctx) else None
+        if not local or _is_descriptor(ref, ctx):
+            return None
+        if _defines(ref, _RENAMING, ctx):
+            return "Any"  # ``__set_name__`` may put another value on the class (matplotlib's _axis_method_wrapper)
+        return ast.unparse(node.func)
     params = type_params(ref)
     if params and not args:
         args = _constructor_args(node, ref, params, module, ctx)
