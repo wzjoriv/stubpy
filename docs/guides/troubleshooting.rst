@@ -66,17 +66,20 @@ overwrite the stub.
 ``Incomplete`` in the stub
 --------------------------
 
-**Symptom.** A type reads ``Incomplete`` (imported from ``_typeshed``), and a WARNING says
-``names the stub cannot bind were replaced: Gone, Missing``.
+**Symptom.** A type reads ``Incomplete`` (imported from ``_typeshed``). Either a WARNING says
+``names the stub cannot bind were replaced: Gone, Missing``, or a module variable reads
+``HOME: Incomplete`` with no warning.
 
-**Cause.** The source names something the stub has no import for, such as a name created at
-runtime or imported in a way stubpy cannot follow.
-Rather than write a stub that does not type-check, stubpy replaces each such name; the warning
-lists them.
+**Cause.** With the warning, the source names something the stub has no import for, such as a
+name created at runtime or imported in a way stubpy cannot follow. Rather than write a stub
+that does not type-check, stubpy replaces each such name; the warning lists them. Without it,
+the variable has no annotation and its value (``os.environ.get("HOME", "")``) says nothing
+stubpy can read without running it: the module was not imported (:doc:`imports`), or its
+runtime value is uninformative. The name is still declared, so code that uses it type-checks.
 
-**Fix.** Make the name importable from a public module, give the function a
-:func:`~stubpy.hint.signature`, or override the definition in a manual block
-(:doc:`merge`).
+**Fix.** Annotate the variable (``HOME: str = os.environ.get("HOME", "")``), let stubpy import
+the module, make a missing name importable from a public module, give a function a
+:func:`~stubpy.hint.signature`, or override the definition in a manual block (:doc:`merge`).
 
 The stub is stale in CI but not locally
 ---------------------------------------

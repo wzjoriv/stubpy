@@ -268,6 +268,8 @@ def bind_or_replace(text: str, header: str = "") -> tuple[str, list[str]]:
 def bound_stub(body: str, header_for: Callable[[str], str], ctx: StubContext, where: str) -> tuple[str, str]:
     """Return ``(header, body)`` for a stub whose body names nothing unbound; replaced names become a warning."""
     header = header_for(body)
+    if (unimported := _imported_over(body, header)) != body:
+        body, header = unimported, header_for(unimported)
     body, names = bind_or_replace(body, header)
     if not names:
         return header, body
@@ -276,3 +278,22 @@ def bound_stub(body: str, header_for: Callable[[str], str], ctx: StubContext, wh
     warnings.warn(f"{where}: {message} (a stubpy bug; the stub stays valid)", LastGateWarning, stacklevel=2)
     Binder(ctx).record_import(INCOMPLETE, f"from _typeshed import {INCOMPLETE}", overwrite=False)
     return header_for(body), body
+
+
+def _imported_over(body: str, header: str) -> str:
+    """*body* without its top-level ``name: Incomplete`` lines for names an import of *header* binds.
+
+    A module-level name the stub cannot type is declared ``Incomplete``; when the stub also imports that name
+    (``codec = importlib.import_module("json")`` used as ``codec.JSONEncoder``), the import says more and a second
+    binding would be a redefinition.
+    """
+    if not header or f": {INCOMPLETE}" not in body:
+        return body
+    try:
+        imported = {(a.asname or a.name).split(".")[0] for node in ast.parse(header).body
+                    if isinstance(node, (ast.Import, ast.ImportFrom)) for a in node.names}
+    except SyntaxError:
+        return body
+    lines = body.split("\n")
+    kept = [line for line in lines if line.partition(":")[0] not in imported or line != f"{line.partition(':')[0]}: {INCOMPLETE}"]
+    return body if len(kept) == len(lines) else "\n".join(kept)

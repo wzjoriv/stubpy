@@ -1084,9 +1084,9 @@ def test_forwarded_private_class_the_stub_cannot_name_is_incomplete_before_the_l
 
 
 def test_untyped_alias_the_stub_leaves_out_does_not_bind(source_only):
-    report, root = source_only  # without imports ``Moment`` is not written, so ``at`` cannot name it
+    report, root = source_only  # without imports ``Moment`` is only an ``Incomplete`` variable, so ``at`` cannot name it
     stub = _stub(root, "runtime.pyi")
-    assert "def at(when: Incomplete) -> None: ..." in stub and "Moment" not in stub
+    assert "def at(when: Incomplete) -> None: ..." in stub and "Moment: Incomplete" in stub and "when: Moment" not in stub
     assert not [d for r in report.results for d in r.diagnostics if "runtime" in str(d) and "were replaced" in str(d)]
 
 
@@ -1982,3 +1982,10 @@ def test_assigning_an_inherited_property_declares_no_attribute(corpus, source_on
     for _, root in (corpus, source_only):
         stub = _stub(root, "sheet.pyi")
         assert "background" not in stub.partition("def __init__")[0] and "    title: str\n" in stub, stub
+
+
+def test_public_computed_value_is_declared_even_without_all(corpus, source_only):
+    assert "BUILD: str" in _stub(corpus[1], "runtime.pyi")
+    unimported = _stub(source_only[1], "runtime.pyi")
+    assert "BUILD: Incomplete" in unimported
+    assert "codec: Incomplete" not in unimported and "import json as codec" in unimported

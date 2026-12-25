@@ -113,16 +113,9 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
         elif (target := _module_class(sym, ctx)) is not None:
             bind_written_names(["TypeAlias"], ctx)
             return f"{sym.name}: TypeAlias = {_class_value(sym, target, ctx)}"
-        elif listed:
+        else:
             type_str = "Incomplete"
             Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
-        else:
-            ctx.diagnostics.info(
-                Stage.EMIT,
-                sym.name,
-                f"No annotation and no inferrable type for {sym.name!r}; omitting from stub.",
-            )
-            return ""
 
     return f"{sym.name}: {type_str}"
 

@@ -15,6 +15,7 @@ from . import _predict as pred
 from .compat import MutableMapping
 
 codec = importlib.import_module("json")
+BUILD = ".".join(map(str, (1, 2)))  # public, computed: Incomplete from source, str when imported
 
 if TYPE_CHECKING:
     from datetime import tzinfo  # used only by a property return below
