@@ -1922,6 +1922,9 @@ def test_a_none_default_widens_an_annotation_that_leaves_none_out(corpus, source
         stub = one_line(_section(_stub(root, "implicit_none.pyi"), "def attach("))
         assert "parent: Node | None = None" in stub and "depth: int | None = None" in stub, stub
         assert "data: Any = None" in stub and "| None | None" not in stub
+        stub = one_line(_section(_stub(root, "implicit_none.pyi"), "def measure("))
+        assert "step: Decimal | None = None" in stub and "day: datetime.date | None = None" in stub, stub
+        assert "sizing: Sizing | None = None" in stub and "size: MaybeSize = None" in stub
 
 
 def test_a_builtin_the_module_rebinds_stays_qualified_in_a_foreign_annotation(corpus):

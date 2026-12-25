@@ -54,6 +54,13 @@ def _resolve(dotted: str) -> Any:
     return None
 
 
+def stdlib_object(module: SourceModule, name: str) -> Any:
+    """The live standard-library or builtin object *name* names in *module* (``Decimal`` under ``from decimal
+    import Decimal``), else ``None``; only the standard library is imported."""
+    origin = _origin(module, name, None)
+    return _resolve(origin) if origin else None
+
+
 def stdlib_params(module: SourceModule, name: str, caller: FunctionInfo | None) -> list | None:
     """The parameters of a standard-library or builtin callee *name*, from its live signature."""
     origin = _origin(module, name.removesuffix("()"), caller)

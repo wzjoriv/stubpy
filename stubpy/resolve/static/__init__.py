@@ -8,6 +8,7 @@ from ._lookup import ClassRef, FuncRef, PartialRef, generic_params, method_ref
 from ._mro import static_mro
 from ._raw import InferredType, SourceHints, literal_default, own_params
 from ._special import kind_of
+from ._stdlib import stdlib_object
 from .index import SourceIndex, SourceModule, dotted_name
 from .params import StaticResolver
 from .unpack import unpacked_typeddict
@@ -33,5 +34,6 @@ __all__ = [
     "own_params",
     "public_home",
     "static_mro",
+    "stdlib_object",
     "unpacked_typeddict",
 ]
