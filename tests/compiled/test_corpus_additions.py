@@ -260,6 +260,33 @@ def test_a_class_only_the_hand_stub_declares_is_written_with_its_decorator(patte
     assert text.count("class PointLike") == 1
 
 
+def test_a_callable_object_the_hand_stub_types_is_a_variable_of_that_type(pattern_package):
+    """numpy's ufuncs: ``blend`` is a callable object the hand stub declares ``Final[_Blend[L["blend"]]]``. It was
+    written ``def blend(x, /) -> float`` from its docstring with the variable's type as its return, and ``L["blend"]``
+    lost its quotes (``L`` is ``Literal`` imported under another name)."""
+    pkg, _ = pattern_package
+    built = _built("_geometry")
+    if built is None:
+        pytest.skip("rasterlib is not built for this interpreter")
+    shutil.copy(built, pkg / built.name)
+    shutil.copy(PACKAGE.parent / "hand" / "_geometry.pyi", pkg / "_geometry.pyi")
+    text = stubpy.render(pkg / built.name).text
+    assert 'blend: _Blend[Literal["blend"]]\n' in text and "def blend" not in text, text
+    assert "from typing import" in text and "Literal" in text and " as L" not in text
+
+
+def test_a_signature_line_returning_a_bare_tuple_states_no_return(pattern_package):
+    """``handler_version(a) -> int,None`` (numpy's ``get_handler_version``) gave ``-> (int, None)``, which no type
+    checker takes; whether it means a tuple or one of them is unknown, so the return is left out."""
+    pkg, _ = pattern_package
+    built = _built("_geometry")
+    if built is None:
+        pytest.skip("rasterlib is not built for this interpreter")
+    shutil.copy(built, pkg / built.name)
+    text = stubpy.render(pkg / built.name).text
+    assert "def handler_version(a): ..." in text, text
+
+
 def test_a_hand_stub_gives_the_signatures_a_binding_does_not_state(pattern_package):
     """Built without its C source beside it, ``_geometry`` states no signature; the hand stub's are used."""
     pkg, _ = pattern_package

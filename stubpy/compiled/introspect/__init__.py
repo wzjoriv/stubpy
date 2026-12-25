@@ -44,6 +44,7 @@ from ._hand_stub import (
     sibling_params,
     sibling_signatures,
     sibling_typevars,
+    sibling_variables,
 )
 from ._values import clear_instances, value_type
 
@@ -221,6 +222,7 @@ def build_compiled_table(
                   pyx={**capi_signatures(module), **pyx_signatures(module)})
     exported = runtime_all(module)
     aliases = sibling_aliases(module)
+    declared = sibling_variables(module)
     table = SymbolTable()
     with keep_array_metadata(array_metadata):
         try:
@@ -245,6 +247,8 @@ def build_compiled_table(
                     elif _builtin_alias(key, obj, namespace):  # ArrowIOError = IOError, select.error = OSError
                         info = VariableInfo(name=key, lineno=lineno, value_repr=obj.__name__)
                         _add(table, VariableSymbol(key, lineno, ast_info=info), visible)
+                elif key in declared and not isinstance(obj, _FUNCTION_TYPES) and (ann := scope.hand_type(key)):
+                    _add(table, VariableSymbol(key, lineno, annotation_str=ann), visible)  # a ufunc the stub types
                 elif is_compiled_callable(obj) or callable(obj) and _defined_here(obj, name) or _bound_here(obj, name):
                     if _defined_here(obj, name) or _bound_here(obj, name):
                         _add(table, _function_symbol(key, obj, scope, lineno), visible)

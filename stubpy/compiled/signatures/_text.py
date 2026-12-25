@@ -6,6 +6,8 @@ from __future__ import annotations
 import ast
 import re
 
+from stubpy.analysis.typeexpr import is_type_expression
+
 from ._arrays import NB_NDARRAY, nanobind_array
 
 __all__ = ["BUFFER_TYPE", "C_TYPES", "normalize_type", "default_text", "split_top", "matching_paren", "c_return_type"]
@@ -121,7 +123,7 @@ def normalize_type(text: str | None, c_style: bool = False) -> str | None:
         ast.parse(text, mode="eval")
     except SyntaxError:
         return None
-    return text
+    return text if is_type_expression(text) else None  # ``-> int,None``: a tuple of what, or one of them?
 
 
 def c_return_type(text: str | None) -> str | None:

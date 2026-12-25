@@ -15,7 +15,7 @@ _ALLOWED = (ast.Name, ast.Attribute, ast.Subscript, ast.Tuple, ast.List, ast.Con
 @lru_cache(maxsize=4096)
 def is_type_expression(text: str) -> bool:
     """True unless *text* uses a form no type expression has: a call (``Validated(int)``), a lambda, a comparison,
-    arithmetic other than ``|``. ``Annotated``'s metadata (everything after its first argument) may be anything.
+    arithmetic other than ``|``, a tuple or list outside a subscript (``-> (int, None)``). ``Annotated``'s metadata (everything after its first argument) may be anything.
 
     Examples
     --------
@@ -23,6 +23,8 @@ def is_type_expression(text: str) -> bool:
     (True, False)
     >>> is_type_expression("Annotated[int, Field(gt=0)]")
     True
+    >>> is_type_expression("(int, None)"), is_type_expression("Callable[[int], tuple[str, ...]]")
+    (False, True)
     """
     try:
         node = ast.parse(text.strip(), mode="eval").body
@@ -31,14 +33,19 @@ def is_type_expression(text: str) -> bool:
     return _valid(node)
 
 
-def _valid(node: ast.AST) -> bool:
+def _valid(node: ast.AST, in_slice: bool = False) -> bool:
+    """*in_slice*: *node* is a subscript's argument, the one place a tuple or a list (``Callable[[int], str]``) may be."""
     if isinstance(node, ast.Subscript) and _name(node.value) == "Annotated":
         first = node.slice.elts[0] if isinstance(node.slice, ast.Tuple) and node.slice.elts else node.slice
-        return _valid(first)
+        return _valid(first, in_slice=True)
     if isinstance(node, ast.BinOp):
         return isinstance(node.op, ast.BitOr) and _valid(node.left) and _valid(node.right)
-    if not isinstance(node, _ALLOWED):
+    if not isinstance(node, _ALLOWED) or isinstance(node, (ast.Tuple, ast.List)) and not in_slice:
         return False
+    if isinstance(node, ast.Subscript):
+        return _valid(node.value) and _valid(node.slice, in_slice=True)
+    if isinstance(node, ast.Tuple):
+        return all(_valid(e, in_slice=True) for e in node.elts)
     return all(_valid(child) for child in ast.iter_child_nodes(node))
 
 
