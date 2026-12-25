@@ -73,12 +73,11 @@ print(report.summary(), "| ok:", report.ok)
 Checked 1 stub: 1 stale, 0 failed. | ok: False
 ```
 
-Regenerating fixes it, the hand edit included, and the check passes again.
+Regenerating fixes it, and the hand edit survives.
 
 ```python
 print(stubpy.generate(config=config).summary())
 print(stub.read_text(encoding="utf-8"))
-print(stubpy.check(config=config).summary(), "| ok:", stubpy.check(config=config).ok)
 ```
 
 ```text
@@ -91,6 +90,13 @@ class Note:
     # stubpy: manual begin
     def tags(self) -> list[str]: ...
     # stubpy: manual end
+```
+
+The check passes again.
+
+```python
+report = stubpy.check(config=config)
+print(report.summary(), "| ok:", report.ok)
 ```
 
 ```text

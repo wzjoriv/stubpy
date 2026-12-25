@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.43.6</span>
+  <span class="sidebar-versions-label">1.45.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
@@ -423,17 +423,15 @@ tinygeo-stubs/tinygeo-stubs/points.pyi
 tinygeo-stubs/tinygeo-stubs/py.typed
 </pre></div>
 </div>
-<p>The defaults typed the parameters of <code class="docutils literal notranslate"><span class="pre">__init__</span></code>, and <code class="docutils literal notranslate"><span class="pre">moved</span></code> returns a <code class="docutils literal notranslate"><span class="pre">Point</span></code>. The attributes stay <code class="docutils literal notranslate"><span class="pre">Any</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">distance</span></code> has no hint at all.</p>
+<p>The defaults typed the parameters of <code class="docutils literal notranslate"><span class="pre">__init__</span></code> and the attributes stored from them, and <code class="docutils literal notranslate"><span class="pre">moved</span></code> returns a
+<code class="docutils literal notranslate"><span class="pre">Point</span></code>. <code class="docutils literal notranslate"><span class="pre">distance</span></code> has no hint at all.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">stub</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"dist-stubs/tinygeo-stubs/tinygeo-stubs/points.pyi"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">stub</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
 </pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from typing import Any
-
-class Point:
-    x: Any
-    y: Any
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Point:
+    x: float
+    y: float
 
     def __init__(self, x: float = 0.0, y: float = 0.0) -&gt; None: ...
     def moved(self, dx, dy) -&gt; Point: ...
@@ -452,11 +450,9 @@ regenerate, as you would for each new release of the library. The block survives
 <span class="nb">print</span><span class="p">(</span><span class="n">stub</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
 </pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from typing import Any
-
-class Point:
-    x: Any
-    y: Any
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Point:
+    x: float
+    y: float
 
     def __init__(self, x: float = 0.0, y: float = 0.0) -&gt; None: ...
     def moved(self, dx, dy) -&gt; Point: ...
@@ -539,7 +535,7 @@ packages = ["tinygeo-stubs"]
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=02e6d14f"></script>
+</div><script src="../../../_static/documentation_options.js?v=c2540340"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
