@@ -552,6 +552,14 @@ it no stub at all; see <a class="reference internal" href="../guides/hints.html"
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">render</span> <span class="pre">priv.py</span></code> gives only <code class="docutils literal notranslate"><span class="pre">a</span></code>. <code class="docutils literal notranslate"><span class="pre">--no-respect-all</span></code> adds <code class="docutils literal notranslate"><span class="pre">b</span></code>;
 <code class="docutils literal notranslate"><span class="pre">--include-private</span></code> adds <code class="docutils literal notranslate"><span class="pre">_c</span></code>.</p>
+<p>Two rules decide what an untyped public name becomes:</p>
+<ul class="simple">
+<li><p>A variable whose type nothing states (<code class="docutils literal notranslate"><span class="pre">HOME</span> <span class="pre">=</span> <span class="pre">os.environ.get(&quot;HOME&quot;,</span> <span class="pre">&quot;&quot;)</span></code> stubbed from source)
+is declared <code class="docutils literal notranslate"><span class="pre">HOME:</span> <span class="pre">Incomplete</span></code> rather than left out, so code that uses it still type-checks.</p></li>
+<li><p>With the import, names the run time binds that the source never assigns (<code class="docutils literal notranslate"><span class="pre">globals()[&quot;green&quot;]</span> <span class="pre">=</span>
+<span class="pre">make(&quot;green&quot;)</span></code>) are stubbed too, and a name bound to a function made in the module
+(<code class="docutils literal notranslate"><span class="pre">red</span> <span class="pre">=</span> <span class="pre">make(&quot;red&quot;)</span></code>, a closure) becomes a <code class="docutils literal notranslate"><span class="pre">def</span></code> with that function’s signature.</p></li>
+</ul>
 </section>
 <section id="lazy-module-attributes">
 <h2>Lazy module attributes<a class="headerlink" href="#lazy-module-attributes" title="Link to this heading">¶</a></h2>

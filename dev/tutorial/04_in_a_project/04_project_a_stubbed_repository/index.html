@@ -430,10 +430,9 @@ change that makes the stubs stale, and the check that catches it.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Checked 1 stub: 1 stale, 0 failed. | ok: False
 </pre></div>
 </div>
-<p>Regenerating fixes it, the hand edit included, and the check passes again.</p>
+<p>Regenerating fixes it, and the hand edit survives.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">stubpy</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">stub</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">stubpy</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="n">summary</span><span class="p">(),</span> <span class="s2">"| ok:"</span><span class="p">,</span> <span class="n">stubpy</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="n">ok</span><span class="p">)</span>
 </pre></div>
 </div>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Generated 1 stub, 0 failed.
@@ -445,6 +444,11 @@ class Note:
     # stubpy: manual begin
     def tags(self) -&gt; list[str]: ...
     # stubpy: manual end
+</pre></div>
+</div>
+<p>The check passes again.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">report</span> <span class="o">=</span> <span class="n">stubpy</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">summary</span><span class="p">(),</span> <span class="s2">"| ok:"</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">)</span>
 </pre></div>
 </div>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Checked 1 stub: 0 stale, 0 failed. | ok: True

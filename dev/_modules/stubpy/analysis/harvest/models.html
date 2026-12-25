@@ -613,6 +613,10 @@
 <span class="sd">        stub still declares one a kept name is typed by.</span>
 <span class="sd">    skip_file : bool</span>
 <span class="sd">        ``True`` when the file starts with a ``# stubpy: ignore`` directive.</span>
+<span class="sd">    bound_names : set of str</span>
+<span class="sd">        Every name the source binds in the module's namespace: module-level targets of any statement (``for``,</span>
+<span class="sd">        ``with``, ``except``, ``:=``) and names declared ``global`` in a function. A runtime name outside it was</span>
+<span class="sd">        bound by code the source does not show (``globals()["x"] = ...``).</span>
 <span class="sd">    type_checking_lines : list of tuple of int</span>
 <span class="sd">        ``(first, last)`` source lines of each module-level ``if TYPE_CHECKING:`` body: what is declared there is</span>
 <span class="sd">        written for type checkers, so it belongs in the stub whatever ``__all__`` lists.</span>
@@ -634,6 +638,7 @@
     <span class="n">deleted_imports</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ImportInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">deleted_classes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ClassInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">skip_file</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">bound_names</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">set</span><span class="p">)</span>
     <span class="n">type_checking_lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
 
 </pre></div>

@@ -172,6 +172,14 @@ These apply with or without the import:
 ``stubpy render priv.py`` gives only ``a``. ``--no-respect-all`` adds ``b``;
 ``--include-private`` adds ``_c``.
 
+Two rules decide what an untyped public name becomes:
+
+* A variable whose type nothing states (``HOME = os.environ.get("HOME", "")`` stubbed from source)
+  is declared ``HOME: Incomplete`` rather than left out, so code that uses it still type-checks.
+* With the import, names the run time binds that the source never assigns (``globals()["green"] =
+  make("green")``) are stubbed too, and a name bound to a function made in the module
+  (``red = make("red")``, a closure) becomes a ``def`` with that function's signature.
+
 Lazy module attributes
 ----------------------
 
