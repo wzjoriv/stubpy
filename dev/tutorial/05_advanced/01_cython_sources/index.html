@@ -420,7 +420,6 @@ properties. The <code class="docutils literal notranslate"><span class="pre">cde
 </div>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Generated 2 stubs, 0 failed.
 from enum import IntEnum
-from typing import Any
 
 class Units(IntEnum):
     MM = 0
@@ -433,7 +432,7 @@ class Box:
     @property
     def width(self) -&gt; float: ...
     @width.setter
-    def width(self, value: Any) -&gt; None: ...
+    def width(self, value: float) -&gt; None: ...
     @property
     def count(self) -&gt; int: ...
 

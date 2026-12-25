@@ -59,7 +59,6 @@ print(Path("stubs/fastgeo/_core.pyi").read_text(encoding="utf-8"))
 ```text
 Generated 2 stubs, 0 failed.
 from enum import IntEnum
-from typing import Any
 
 class Units(IntEnum):
     MM = 0
@@ -72,7 +71,7 @@ class Box:
     @property
     def width(self) -> float: ...
     @width.setter
-    def width(self, value: Any) -> None: ...
+    def width(self, value: float) -> None: ...
     @property
     def count(self) -> int: ...
 
