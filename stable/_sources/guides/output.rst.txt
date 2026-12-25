@@ -117,6 +117,28 @@ the names it defines, and the imports it needs.
        if sys.version_info >= (3, 12):
            def walk(self) -> list[Self]: ...
 
+A module-level ``assert`` of such a test tells type checkers that the rest of the module exists only
+where the test holds, whether written plainly or as ``assert not TYPE_CHECKING or <test>``, so the
+check never runs. The stub puts everything after it under ``if <test>:``; what comes before stays on
+every platform:
+
+.. stub-example::
+   :name: _epoll_backend.py
+
+   import sys
+   from typing import TYPE_CHECKING
+
+
+   class Waiters:
+       count: int = 0
+
+
+   assert not TYPE_CHECKING or sys.platform == "linux"
+
+
+   class EpollPoller:
+       def poll(self, timeout: float) -> list[int]: ...
+
 The imported module only holds the branch the running interpreter took: that
 branch is introspected as usual, the others are stubbed from the source. PEP 695 syntax inside
 a branch (``def f[T]``, ``class C[T]``, ``type X[T] = ...``) is rewritten with ``TypeVar``,
