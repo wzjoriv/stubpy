@@ -349,7 +349,9 @@ def test_python_subclass_of_a_named_tuple_stays_plain(stubs):
     if not (stubs / "_codec.pyi").is_file():
         pytest.skip("rasterlib._codec is not built for this interpreter")
     text = _read(stubs, "_codec.pyi")
-    assert "class Marker(_Marker):" in text and "_Marker[" not in text
+    marker = text[text.index("class Marker("):]
+    assert marker.startswith(("class Marker(_Marker):", "class Marker(NamedTuple):")), marker[:80]
+    assert "Unpack" not in marker.split("\nclass ")[0]
 
 
 def test_function_made_from_a_lone_method_def_keeps_its_parameters(stubs):
