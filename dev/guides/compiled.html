@@ -198,7 +198,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.47.0</span>
+  <span class="sidebar-versions-label">1.48.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -400,8 +400,11 @@ note). Writing to an output folder replaces it; <code class="docutils literal no
 <h3>Submodules inside one extension<a class="headerlink" href="#submodules-inside-one-extension" title="Link to this heading">¶</a></h3>
 <p>A binding can put several modules in one file: pybind11 <code class="docutils literal notranslate"><span class="pre">m.def_submodule(&quot;fft&quot;)</span></code> makes
 <code class="docutils literal notranslate"><span class="pre">mypkg.fft</span></code> a module object stored as an attribute of the <code class="docutils literal notranslate"><span class="pre">mypkg</span></code> extension, not a
-package that <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">mypkg.fft</span></code> finds. stubpy stubs every attribute whose <code class="docutils literal notranslate"><span class="pre">__name__</span></code> is
-<code class="docutils literal notranslate"><span class="pre">&lt;extension&gt;.&lt;attribute&gt;</span></code> as its own module, in a stub package:</p>
+package that <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">mypkg.fft</span></code> finds. pyo3 does the same with a module named just
+<code class="docutils literal notranslate"><span class="pre">fft</span></code>, and so does <code class="docutils literal notranslate"><span class="pre">types.ModuleType(&quot;fft&quot;)</span></code> built in C++. stubpy stubs every such
+attribute (no file of its own, <code class="docutils literal notranslate"><span class="pre">__name__</span></code> either <code class="docutils literal notranslate"><span class="pre">&lt;extension&gt;.&lt;attribute&gt;</span></code> or the bare
+attribute) as its own module, so the extension becomes a stub package and
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">mypkg</span> <span class="pre">import</span> <span class="pre">fft</span></code> type-checks:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>mypkg/__init__.pyi      # the extension's own members, plus "from . import fft as fft"
 mypkg/fft.pyi
 mypkg/linalg/__init__.pyi
@@ -413,8 +416,15 @@ mypkg/linalg/sparse.pyi # a submodule of a submodule
 <span class="gp">$ </span>stubpy<span class="w"> </span>render<span class="w"> </span>mypkg.fft
 </pre></div>
 </div>
-<p>Module objects under other names (an imported <code class="docutils literal notranslate"><span class="pre">numpy</span></code> kept as an attribute) are left
-out. With a single <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> as the output, only the extension’s own stub is written.</p>
+<p>Classes of a bare-named submodule claim that bare name (<code class="docutils literal notranslate"><span class="pre">fft.Plan</span></code>); stubs that use them
+import them from <code class="docutils literal notranslate"><span class="pre">mypkg.fft</span></code>. Module objects under other names (an imported <code class="docutils literal notranslate"><span class="pre">numpy</span></code>
+kept as an attribute) are left out.</p>
+<p>In place, the folder <code class="docutils literal notranslate"><span class="pre">mypkg/</span></code> holds only <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> files, so <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">mypkg</span></code> still loads
+the extension beside it, and a <code class="docutils literal notranslate"><span class="pre">mypkg.pyi</span></code> already there is kept as hand-written, as
+above: delete it to get the package. In an output folder the package replaces the
+<code class="docutils literal notranslate"><span class="pre">mypkg.pyi</span></code> of an earlier run, which <code class="docutils literal notranslate"><span class="pre">--prune</span></code> deletes. With a single <code class="docutils literal notranslate"><span class="pre">.pyi</span></code> as the
+output, only the extension’s own stub is written, with a WARNING naming the submodules left
+out.</p>
 </section>
 </section>
 <section id="where-signatures-come-from">
@@ -852,7 +862,7 @@ stays <code class="docutils literal notranslate"><span class="pre">...</span></c
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0bcba3c8"></script>
+</div><script src="../_static/documentation_options.js?v=7e491af7"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
