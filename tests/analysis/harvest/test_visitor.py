@@ -442,3 +442,9 @@ def test_bound_names_cover_every_static_binding():
     names = ast_harvest(source).bound_names
     assert {"os", "k", "v", "handle", "err", "found", "arm", "armed", "Box"} <= names
     assert not {"local", "inner", "dynamic"} & names
+
+
+def test_an_import_keeps_the_type_ignore_of_its_first_line():
+    syms = ast_harvest("from os import (  # type: ignore[attr-defined]\n    O_TTY_INIT as O_TTY_INIT,\n)\n"
+                       "from os import sep\n")
+    assert [i.type_ignore for i in syms.imports] == ["# type: ignore[attr-defined]", None]

@@ -103,8 +103,9 @@ class ASTHarvester(ast.NodeVisitor):
         self.result.bound_names = _module_bound_names(tree)
         for child in guarded_body(tree.body):  # trio's ``assert not TYPE_CHECKING or sys.platform == "linux"``
             self.visit(child)
-        _note_type_ignores(self._source.splitlines(), self.result.functions, self.result.classes,
-                           self.result.variables)
+        lines = self._source.splitlines()
+        _note_type_ignores(lines, self.result.functions, self.result.classes, self.result.variables)
+        _note_import_ignores(lines, self.result.imports)
         return self.result
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
@@ -559,6 +560,15 @@ def _note_type_ignores(lines: list[str], functions: list[FunctionInfo], classes:
             info.decorator_type_ignore = found.group(0)
     for cls in classes:
         _note_type_ignores(lines, cls.methods, cls.classes, cls.attributes)
+
+
+def _note_import_ignores(lines: list[str], imports: list[ImportInfo]) -> None:
+    """Record the ``# type: ignore[...]`` comment on each import statement's first line, where type checkers
+    honour it for every name of the statement (trio's ``from socket import (  # type: ignore[attr-defined]``)."""
+    for imp in imports:
+        found = _TYPE_IGNORE.search(lines[imp.lineno - 1]) if 0 < imp.lineno <= len(lines) else None
+        if found:
+            imp.type_ignore = found.group(0)
 
 
 _CONSTRUCTORS = frozenset({"bool", "int", "float", "complex", "str", "bytes", "bytearray", "frozenset",
