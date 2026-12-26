@@ -16,7 +16,7 @@ from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.replaced import replaced_by_instance
 from stubpy.analysis.typeexpr import constructed_generic
-from stubpy.emit.typetext import Binder, MemberKind, written_type
+from stubpy.emit.typetext import Binder, MemberKind, bind_written_name, written_type
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -113,6 +113,26 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
             preset = preset_method_lines(cls, value, decorated[name], ctx)
             lines.extend(preset if preset is not None else [f"    {name}: {_replacement_type(cls, value, ctx)}"])
     return lines
+
+
+def class_vars(lines: list[str], ctx: StubContext) -> list[str]:
+    """Wrap ``name: T`` attribute lines in ``ClassVar[T]``, for a class whose annotations are fields.
+
+    On a dataclass or ``dataclass_transform`` class an attribute the body does not annotate is no field, but a plain
+    annotation in the stub would make it one (one without a default after defaulted ones is an error).
+
+    Examples
+    --------
+    >>> class_vars(["    parameters: tuple", "    __hash__: ClassVar[None]"], StubContext())
+    ['    parameters: ClassVar[tuple]', '    __hash__: ClassVar[None]']
+    """
+    out = []
+    for line in lines:
+        name, sep, text = line.partition(": ")
+        if sep and " " not in name.strip() and not text.startswith(("ClassVar[", "typing.ClassVar[")):
+            line = f"{name}: {bind_written_name('ClassVar', ctx)}[{text}]"
+        out.append(line)
+    return out
 
 
 def _instance_type(value: object, name: str, info: Any, ctx: StubContext) -> str:
