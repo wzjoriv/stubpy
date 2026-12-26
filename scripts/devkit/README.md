@@ -68,7 +68,7 @@ The full description and a commented snippet of each table are in [NOTES.md](NOT
 | `tiers` | `test [tier] [-- args]` | `default`, `log_dir`, `memory_max`, `nice`, `omp_threads`, `runner`; per tier `help`, `args` or `parts`, `env` and any default | named, memory-capped, logged test runs |
 | `bench` | `bench A B [-- command]` | `rounds`, `build`, `keep_pythonpath`, `omp_threads`, `pattern` | interleaved A/B benchmarks |
 | `version` | `version show\|bump\|set` | `file` (required), `tag`, `also` | `__version__` and the files that repeat it |
-| `logo` | `logo build [--preset ...] [--check]` | `source` (required), `variants`, `output`, `png_sizes`, `formats`, `presets` | logo assets from one svgwriter function: web, iOS, Android, desktop |
+| `logo` | `logo build [--preset ...] [--check]` | `source` (required), `variants`, `output`, `png_sizes`, `formats`, `presets` | logo assets from one vecscript function: web, iOS, Android, desktop |
 | `notebooks` | `notebooks build\|check` | `source`, `out`, `pattern`, `exclude`, `execute`, `timeout`, `kernel`, `drop`, `outputs` | example scripts as executed Jupyter notebooks |
 | (always) | `deps [--install] [--check]` | | requirements of the enabled tools as a dev extra |
 | (always) | `doctor`, `--version` | | check the setup (exit 1 on a problem); the devkit version |

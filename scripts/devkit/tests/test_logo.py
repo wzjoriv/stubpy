@@ -1,9 +1,9 @@
-"""``logo`` renders every asset against the installed svgwriter."""
+"""``logo`` renders every asset against the installed vecscript."""
 import struct
 
 import pytest
 
-svgwriter = pytest.importorskip("svgwriter")
+vecscript = pytest.importorskip("vecscript")
 
 from devkit import logo  # noqa: E402
 
@@ -14,11 +14,11 @@ def _png_size(data: bytes) -> tuple[int, int]:
 
 
 def _logo(**_: object):
-    return svgwriter.Document(16, 16)
+    return vecscript.Document(16, 16)
 
 
 def _wide(**_: object):
-    return svgwriter.Document(32, 16)
+    return vecscript.Document(32, 16)
 
 
 def test_render_writes_square_pngs_of_each_size():

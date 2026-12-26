@@ -340,13 +340,13 @@ tutorial/
 
 # Logo
 
-`python scripts/dev.py logo build` renders every logo asset from one svgwriter function and writes it to
+`python scripts/dev.py logo build` renders every logo asset from one vecscript function and writes it to
 `output`; nothing is committed or published. `--check` writes nothing and exits 1 when a file on disk differs
-from what would be generated (svgwriter output is deterministic, so this is the "are the assets stale" check
-for CI). The project root is put on `sys.path` to import `source`; without svgwriter installed the command
-prints "pip install svgwriter (add it to your dev extra)" and exits 2.
+from what would be generated (vecscript output is deterministic, so this is the "are the assets stale" check
+for CI). The project root is put on `sys.path` to import `source`; without vecscript installed the command
+prints "pip install vecscript (add it to your dev extra)" and exits 2.
 
-`source` is `"package.module:function"`, a function `logo(**variant)` returning an `svgwriter.Document`. The
+`source` is `"package.module:function"`, a function `logo(**variant)` returning a `vecscript.Document`. The
 variant `default` (no keyword arguments) always exists; every other variant adds `logo-<name>` files.
 
 Per variant: `logo.svg`, `logo-<size>.png` for each size, `logo.ico` (the sizes up to 256) and `logo.icns`.
@@ -355,7 +355,7 @@ whose icons list points at `logo-192.png` and `logo-512.png` (added to the PNGs 
 
 ```toml
 [tool.devkit.logo]
-source = "mypkg.logo:logo"                   # "module:function" returning an svgwriter Document (required)
+source = "mypkg.logo:logo"                   # "module:function" returning a vecscript Document (required)
 variants = { dark = { theme = "dark" } }     # name -> keyword arguments of the function
 output = "docs/_static/logo"                 # output folder
 png_sizes = [16, 32, 48, 64, 128, 256, 512]  # square PNG sizes
@@ -392,7 +392,7 @@ reported instead of listed; its command says what to install and exits 2, and th
 | `tiers` | `pytest>=7.0` | |
 | `bench` | | `git` |
 | `version` | | |
-| `logo` | `svgwriter` | |
+| `logo` | `vecscript` | |
 | `notebooks` | `nbformat`, `nbclient`, `ipykernel` | |
 
 Each tool module declares `REQUIRES` and `EXTERNAL` (tuples of strings); `check` also has `requires(cfg)` for
@@ -520,9 +520,9 @@ For projects coming from an older copy of the devkit.
   after `--` (`dev.py test tier -- -v`). Exit codes are 0, 1 and 2 everywhere (see the README): a program a
   command runs (PyInstaller, Sphinx, pip, pytest) that fails now gives 1, not its own code, and a missing
   input (no `dist` for `release`, no licence catalogue, a runner or `diagrams` tool that is not found) gives 2.
-- 1.1.1: `logo build` asks svgwriter for PNGs with `pixels=` (its current option); an svgwriter that only
-  knows `size=` fails. `tests/test_logo.py` renders every asset against the installed svgwriter.
-- 1.1.2: icon PNGs ask for `pixels=(n, n)`, so they stay square whatever the logo page shape (svgwriter 2.49
+- 1.1.1: `logo build` asks vecscript for PNGs with `pixels=` (its current option); a vecscript that only
+  knows `size=` fails. `tests/test_logo.py` renders every asset against the installed vecscript.
+- 1.1.2: icon PNGs ask for `pixels=(n, n)`, so they stay square whatever the logo page shape (vecscript 2.49
   reads a single int as the longer side).
 - 1.1.3: `devkit.sphinx_nav`, a Sphinx extension for Furo docs: the sidebar keeps its scroll position from page to
   page and prefetches the page under the pointer. `import devkit` no longer imports typer (the app loads on first
