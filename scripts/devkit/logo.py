@@ -1,5 +1,5 @@
 """
-Logo tool: render every logo asset (SVG, PNGs, ICO, ICNS, favicon, web manifest) from one svgwriter function.
+Logo tool: render every logo asset (SVG, PNGs, ICO, ICNS, favicon, web manifest) from one vecscript function.
 """
 
 from __future__ import annotations
@@ -19,9 +19,9 @@ from .paths import ROOT, shown
 __all__ = ["render", "register"]
 
 WHERE = "tool.devkit.logo"
-REQUIRES: tuple[str, ...] = ("svgwriter",)
+REQUIRES: tuple[str, ...] = ("vecscript",)
 EXTERNAL: tuple[str, ...] = ()
-MISSING = "pip install pysvgwriter (imported as svgwriter; add it to your dev extra)"
+MISSING = "pip install vecscript (imported as vecscript; add it to your dev extra)"
 
 DEFAULT_VARIANT = "default"
 DEFAULT_OUTPUT = "docs/_static/logo"
@@ -74,7 +74,7 @@ def render(logo: Any, variants: dict[str, dict[str, Any]], png_sizes: list[int],
     Parameters
     ----------
     logo : callable
-        ``logo(**variant)`` returning an ``svgwriter.Document``.
+        ``logo(**variant)`` returning an ``vecscript.Document``.
     variants : dict
         Variant name -> keyword arguments of ``logo``; ``"default"`` is always rendered.
     png_sizes : list of int
@@ -90,7 +90,7 @@ def render(logo: Any, variants: dict[str, dict[str, Any]], png_sizes: list[int],
         files and the manifest.
     """
     try:
-        import svgwriter
+        import vecscript
     except ImportError as exc:
         typer.echo(MISSING, err=True)
         raise typer.Exit(USAGE) from exc
@@ -98,9 +98,9 @@ def render(logo: Any, variants: dict[str, dict[str, Any]], png_sizes: list[int],
     files: dict[str, bytes] = {}
     for variant, kwargs in {DEFAULT_VARIANT: {}, **variants}.items():
         doc = logo(**kwargs)
-        if not isinstance(doc, svgwriter.Document):
+        if not isinstance(doc, vecscript.Document):
             raise ConfigError(f"[{WHERE}] source returned {type(doc).__name__} for variant {variant!r}, "
-                              "not an svgwriter Document")
+                              "not a vecscript Document")
         stem = _stem(variant)
         main = variant == DEFAULT_VARIANT
         sizes = set(png_sizes) if "png" in formats else set()
@@ -168,7 +168,7 @@ def render_presets(logo: Any, presets: list[str]) -> dict[str, bytes]:
 def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     """Add the ``logo`` command group, configured by ``[tool.devkit.logo]`` (``cfg``)."""
     if "source" not in cfg:
-        raise ConfigError(f"[{WHERE}] needs source ('package.module:function' returning an svgwriter Document)")
+        raise ConfigError(f"[{WHERE}] needs source ('package.module:function' returning a vecscript Document)")
     source = typed(cfg, "source", str, "", WHERE)
     variants = typed(cfg, "variants", dict, {}, WHERE)
     for name, kwargs in variants.items():
@@ -188,7 +188,7 @@ def register(app: typer.Typer, cfg: dict[str, Any]) -> None:
     presets = typed(cfg, "presets", list, DEFAULT_PRESETS, WHERE)
     if unknown_presets := [p for p in presets if p not in PRESETS]:
         raise ConfigError(f"[{WHERE}] presets: unknown {unknown_presets}; use any of {', '.join(PRESETS)}")
-    group = typer.Typer(help="Render the logo assets from the svgwriter source function.", no_args_is_help=True,
+    group = typer.Typer(help="Render the logo assets from the vecscript source function.", no_args_is_help=True,
                         add_completion=False, context_settings=_HELP)
 
     @group.command("build")
