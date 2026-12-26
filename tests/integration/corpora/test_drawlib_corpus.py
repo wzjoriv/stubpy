@@ -2100,6 +2100,14 @@ def test_unannotated_override_of_a_base_classvar_inherits_it(which, request):
 
 
 @pytest.mark.parametrize("which", ["corpus", "source_only"])
+def test_metaclass_set_method_a_base_declares_is_inherited(which, request):
+    text = _stub(request.getfixturevalue(which)[1], "configured.pyi")
+    assert "encoder: ClassVar[Callable[[Any], Any]]" in _section(text, "class Model(")
+    assert "encoder" not in _section(text, "class Open(")
+    assert "encoder" not in _section(text, "class Contact(")
+
+
+@pytest.mark.parametrize("which", ["corpus", "source_only"])
 def test_stdlib_base_classvar_and_runtime_only_attribute_are_inherited(which, request):
     stub = _stub(request.getfixturevalue(which)[1], "templated.pyi")
     assert _section(stub, "class Percent(").rstrip() == "class Percent(Template): ..."

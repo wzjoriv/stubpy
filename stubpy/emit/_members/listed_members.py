@@ -17,6 +17,7 @@ from stubpy.state.context import StubContext
 from ..special.detect import is_enum
 from ..special.enum import public_enum_methods
 from ..typetext import bind_written_name
+from .base_declarations import declared_in_bases
 from .method_lookup import descriptor_function, methods_defined_on
 
 #: Class-body assignments whose value is a method (an alias such as ``__call__ = apply``), not a callable field
@@ -30,10 +31,19 @@ def _is_synthesized(cls: type, name: str) -> bool:
     return code is None or code.co_filename.startswith("<")
 
 
+def _injected(cls: type, name: str) -> bool:
+    """True when a metaclass set *name* on *cls* (no class body defines it) and a base declares it."""
+    value = cls.__dict__.get(name)
+    fn = getattr(value, "fget", None) or getattr(value, "__func__", value)
+    return not getattr(fn, "__qualname__", "").startswith(f"{cls.__qualname__}.") and declared_in_bases(
+        cls, name, runtime_only=True)
+
+
 def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubContext) -> list[str]:
     """Return the methods to stub, dropping private ones, generated dataclass methods and enum internals.
 
-    Members of an in-place build the source body does not bind (Cython's ``__reduce_cython__``) are dropped too.
+    Members of an in-place build the source body does not bind (Cython's ``__reduce_cython__``) are dropped too,
+    and so is a member a metaclass sets on a class without class decorators when a base declares it.
     """
     names = [
         n for n in methods_defined_on(cls)
@@ -43,6 +53,8 @@ def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubC
     if info is not None and source_names is not None:  # added at run time (pandas setattrs from a set): sorted
         written = source_names | {a.name for a in info.attributes}  # aliases keep their place in the body
         names = [n for n in names if n in written] + ([] if ctx.from_build else sorted(n for n in names if n not in written))
+        if not (info.decorators or is_dc):
+            names = [n for n in names if n in written or not _injected(cls, n)]
     if info is not None:
         assigned = {a.name for a in info.attributes} - source_names
         declared = {a.name for a in info.attributes if a.declares_only}
