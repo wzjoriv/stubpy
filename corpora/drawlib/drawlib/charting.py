@@ -1,5 +1,6 @@
 """A class decorator marked by ``dataclass_transform`` on its first overload, usable bare or called with a
-registry name; the stub keeps it on each class so a type checker synthesizes the fields' ``__init__``."""
+registry name; the stub keeps it on each class so a type checker synthesizes the fields' ``__init__``. The
+decorator also sets ``parameters`` on each class at run time, which must not become a field."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -22,6 +23,7 @@ def component(name: str | None = None, /, *, frozen: bool = False) -> Callable[[
 def component(target_or_name: Any = None, /, *, frozen: bool = False) -> Any:
     def register(cls: Any) -> Any:
         _REGISTRY[getattr(cls, "__name__", "")] = cls
+        cls.parameters = tuple(getattr(cls, "__annotations__", {}))  # run-time only: no field
         return cls
     return register(target_or_name) if isinstance(target_or_name, type) else register
 

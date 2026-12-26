@@ -1937,6 +1937,13 @@ def test_a_dataclass_transform_class_decorator_is_kept(corpus, source_only):
         assert "@entity\nclass Item" in _stub(root, "models.pyi")
 
 
+def test_a_run_time_attribute_of_a_dataclass_transform_class_is_a_class_variable(corpus):
+    """A decorator's ``setattr`` on a transformed class is no field: a bare annotation after defaulted fields is an error."""
+    stub = _stub(corpus[1], "charting.pyi")
+    assert "    parameters: ClassVar[tuple]" in stub, stub
+
+
+
 def test_a_helper_whose_set_name_puts_a_function_on_the_class_is_no_attribute_type(corpus, source_only):
     """``get_xlabel = _forward("xaxis", "get_label")``, where ``_forward.__set_name__`` sets a function on the class:
     the stub declared ``get_xlabel: _forward`` beside the live ``def get_xlabel`` (mypy no-redef)."""

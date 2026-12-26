@@ -25,6 +25,7 @@ from ._members.ast_attributes import (
 from ._members.attrs import attrs_init_lines as static_attrs_init
 from ._members.bases import base_names, unnameable_ancestors
 from ._members.class_attrs import (
+    class_vars,
     enum_member_lines,
     live_attribute_lines,
     mixin_enum_new,
@@ -294,7 +295,8 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
         field_lines.extend(typed_attrs_fields(attrs_field_lines(cls, set(own_annotations) | skip, ctx, info=info), info, ctx))
     presets: dict[str, list[str]] = {}
     if not is_enum(cls):
-        field_lines.extend(live_attribute_lines(cls, own_annotations, ctx, info, skip))
+        live = live_attribute_lines(cls, own_annotations, ctx, info, skip)
+        field_lines.extend(class_vars(live, ctx) if is_dc or transformed(cls, info, ctx) else live)
         declared = declared_names(field_lines, info) | set(own_annotations)
         presets = preset_assignment_lines(info, declared, ctx)
         live_methods = {n for n, v in vars(cls).items() if type(v) is types.FunctionType}  # stubbed as methods
