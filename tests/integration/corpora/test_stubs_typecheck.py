@@ -36,8 +36,6 @@ KNOWN = {
                                      "the def line, mypy reports the decorator line",
     ("assignment", "drawlib/engines/__init__.pyi"): "source-only keeps both star imports of a runtime-flag branch, as "
                                                     "mypy reads the source; import mode keeps the one that ran",
-    ("misc", "drawlib/templated.pyi"): "source-only cannot read that the standard library base declares delimiter a "
-                                       "ClassVar; import mode is checked by the drawlib corpus test",
     ("override", "rasterlib/raster/rasterizer.pyi"): "the subclass widens the compiled base's fill(rule) from int to str, as in the source",
 }
 

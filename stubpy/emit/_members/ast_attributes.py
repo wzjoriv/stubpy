@@ -8,7 +8,15 @@ import ast
 from stubpy._constants import ENUM_BASE_NAMES
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
-from stubpy.resolve.static import ClassRef, FuncRef, enum_by_source, literal_default, static_mro
+from stubpy.resolve.static import (
+    ClassRef,
+    FuncRef,
+    Opaque,
+    enum_by_source,
+    external_members,
+    literal_default,
+    static_mro,
+)
 from stubpy.state.context import StubContext
 
 from .._source.static import bound_text, resolver_of
@@ -160,12 +168,19 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
 
 
 def _ancestor_annotations(ci: ClassInfo, ctx: StubContext) -> set[str]:
-    """The class attributes the ancestors the source index resolves annotate: an override inherits the type."""
+    """The class attributes an override inherits the type of: those in-package ancestors annotate, and any
+    member an ancestor from outside the package binds (its stub may declare it ``ClassVar``)."""
     module, index = ctx.source_module, ctx.source_index
-    if module is None or index is None or not ci.bases:
+    if module is None or index is None or not ci.bases or not any(
+            a.annotation_str is None and a.inferred_type_str for a in ci.attributes):
         return set()
-    return {a.name for klass in static_mro(resolver_of(index).names, ClassRef(module, ci))[1:]
-            if isinstance(klass, ClassRef) for a in klass.info.attributes if a.annotation_str is not None}
+    found: set[str] = set()
+    for klass in static_mro(resolver_of(index).names, ClassRef(module, ci))[1:]:
+        if isinstance(klass, ClassRef):
+            found.update(a.name for a in klass.info.attributes if a.annotation_str is not None)
+        elif isinstance(klass, Opaque) and klass.origin is not None:
+            found |= external_members(klass.origin)
+    return found
 
 
 def _is_kw_only_sentinel(annotation: str) -> bool:
