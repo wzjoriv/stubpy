@@ -15,6 +15,8 @@ from tests.conftest import one_line
 
 CORPUS = Path(__file__).resolve().parents[2] / "corpora" / "rasterlib"
 PACKAGE = CORPUS / "rasterlib"
+EXTENSIONS = ("_scanline", "_pattern", "_filters", "_composite", "_codec")
+FILTERS = "_filters/__init__.pyi"  # a stub package: ``_filters`` builds the submodule ``errors``
 
 
 def _importable() -> bool:
@@ -46,6 +48,10 @@ def _read(stubs: Path, rel: str) -> str:
     return (stubs / rel).read_text(encoding="utf-8")
 
 
+def _stub(name: str) -> str:
+    return FILTERS if name == "_filters" else f"{name}.pyi"
+
+
 def _block(text: str, header: str) -> str:
     lines = text.splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith(header))
@@ -55,8 +61,8 @@ def _block(text: str, header: str) -> str:
 
 
 def test_every_extension_is_stubbed_and_every_stub_parses(stubs):
-    for name in ("_scanline", "_pattern", "_filters", "_composite", "_codec"):
-        assert (stubs / f"{name}.pyi").is_file(), name
+    for name in EXTENSIONS:
+        assert (stubs / _stub(name)).is_file(), name
     parsed = list(stubs.rglob("*.pyi"))
     assert len(parsed) > 10
     for stub in parsed:
@@ -68,14 +74,14 @@ def test_check_matches_generate(stubs):
 
 
 def test_pybind11_overloads(stubs):
-    text = _read(stubs, "_filters.pyi")
+    text = _read(stubs, FILTERS)
     for name in ("gaussian_blur", "flood"):
         assert text.count(f"def {name}(") == 2
         assert f"@overload\ndef {name}(" in text
 
 
 def test_pybind11_enum(stubs):
-    blend = _block(_read(stubs, "_filters.pyi"), "class BlendMode")
+    blend = _block(_read(stubs, FILTERS), "class BlendMode")
     assert "NORMAL: ClassVar[BlendMode]" in blend and "LIGHTEN: ClassVar[BlendMode]" in blend
     assert "def value(self) -> int: ..." in blend
 
@@ -86,7 +92,7 @@ def test_nanobind_enum(stubs):
 
 
 def test_read_only_and_writable_properties(stubs):
-    light = _block(_read(stubs, "_filters.pyi"), "class LightSource")
+    light = _block(_read(stubs, FILTERS), "class LightSource")
     assert "def kind(self) -> LightType: ..." in light and "@kind.setter" not in light
     assert "@position.setter" in light
     rasterizer = _block(_read(stubs, "_scanline.pyi"), "class Rasterizer")
@@ -95,13 +101,13 @@ def test_read_only_and_writable_properties(stubs):
 
 
 def test_constructor_overloads(stubs):
-    transfer = _block(_read(stubs, "_filters.pyi"), "class TransferFunction")
+    transfer = _block(_read(stubs, FILTERS), "class TransferFunction")
     assert transfer.count("def __init__(") == 4
 
 
 def test_no_extension_falls_back_to_generic_arguments(stubs):
-    for name in ("_scanline", "_pattern", "_filters", "_composite", "_codec"):
-        assert "*args: Any" not in _read(stubs, f"{name}.pyi"), name
+    for name in EXTENSIONS:
+        assert "*args: Any" not in _read(stubs, _stub(name)), name
     text = _read(stubs, "_geometry.pyi")
     for header in ("class Shape:", "class Polyline(", "class Polygon(", "class Square(", "class _Handle:", "def unit_square("):
         text = text.replace(_block(text, header), "")
@@ -154,7 +160,7 @@ def test_numba_functions_are_plain_defs(stubs):
 
 def test_docsync_round_trip(stubs, tmp_path, capsys):
     stub = tmp_path / "_filters.pyi"
-    shutil.copy(stubs / "_filters.pyi", stub)
+    shutil.copy(stubs / FILTERS, stub)
     original = stub.read_text(encoding="utf-8")
     sys.path.insert(0, str(CORPUS))
     try:
@@ -259,7 +265,7 @@ def test_cython_cdef_class_and_exception(stubs):
 
 
 def test_pybind11_resample_keyword_only_and_enum(stubs):
-    text = _read(stubs, "_filters.pyi")
+    text = _read(stubs, FILTERS)
     resample = _block(text, "def resample(")
     assert "height: SupportsInt | SupportsIndex,\n    width: SupportsInt | SupportsIndex,\n    *,\n" in resample
     assert "filter: ResampleFilter = ResampleFilter.BILINEAR," in resample
@@ -281,8 +287,8 @@ def test_nanobind_frame_packer_and_pixel_format(stubs):
 
 
 def test_compiled_stubs_parse_on_their_own(stubs):
-    for name in ("_scanline", "_pattern", "_filters", "_composite", "_codec"):
-        assert ast.parse(_read(stubs, f"{name}.pyi")).body, name
+    for name in EXTENSIONS:
+        assert ast.parse(_read(stubs, _stub(name))).body, name
 
 
 
@@ -307,7 +313,7 @@ def test_c_api_signatures_from_the_c_source(stubs):
 
 
 def test_pybind11_dtype_overloads_merge(stubs):
-    text = _read(stubs, "_filters.pyi")
+    text = _read(stubs, FILTERS)
     assert text.count("def mean(") == 1
     assert "\ndef mean(a: numpy.typing.ArrayLike) -> float | int: ..." in text
 
@@ -409,6 +415,13 @@ def test_an_alias_through_a_submodule_with_no_file_keeps_its_chain(stubs):
     text = _read(stubs, "filter_errors.pyi")  # ``errors`` is built by ``_filters``, as pyo3 builds its submodules
     assert "_Reason: TypeAlias = filter_errors._Reason" in text, text
     assert "from rasterlib._filters import errors as filter_errors" in text
+
+
+def test_a_submodule_with_no_file_makes_its_extension_a_stub_package(stubs):
+    assert not (stubs / "_filters.pyi").exists()
+    assert "from . import errors as errors" in _read(stubs, FILTERS)
+    reason = _block(_read(stubs, "_filters/errors.pyi"), "class _Reason")
+    assert "UNSUPPORTED" in reason and "BACKEND" in reason, reason
 
 
 def test_a_chain_through_an_extension_bound_under_another_name_is_respelled(stubs, tmp_path):

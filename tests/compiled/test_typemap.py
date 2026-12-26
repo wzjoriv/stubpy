@@ -1,6 +1,8 @@
 """Qualified binding type names mapped to stub annotations and imports."""
 from __future__ import annotations
 
+import importlib.machinery
+import json
 import json.decoder  # noqa: F401 - the module the mapper finds
 import sys
 import types
@@ -103,3 +105,21 @@ class TestBindingTypeText:
         sigs = docstring_signatures("sample", doc)
         assert [s.names for s in sigs] == [("self", "t", "spread")]
         assert strip_signature_lines("sample", doc) == "The color at t."
+
+
+def test_a_submodule_the_extension_builds_stays_qualified_without_an_import():
+    namespace = {"__name__": "pkg._ext", "errors": types.ModuleType("errors"), "json": json}
+    m = TypeMapper("pkg._ext", {"errors", "json"}, namespace=namespace)
+    assert m("errors._Reason") == "errors._Reason" and m.imports == {}
+    assert m("json.JSONDecoder") == "json.JSONDecoder" and m.imports == {"json": "import json"}
+
+
+def test_a_bare_submodule_another_extension_builds_is_imported_from_its_home(monkeypatch):
+    errors = types.ModuleType("errors_fake")
+    ext = types.ModuleType("pkg_fake._ext")
+    ext.__file__ = "/nowhere/_ext" + importlib.machinery.EXTENSION_SUFFIXES[0]
+    ext.errors_fake = errors
+    monkeypatch.setitem(sys.modules, "pkg_fake._ext", ext)
+    m = TypeMapper("pkg_fake._other")
+    assert m("errors_fake._Reason | None") == "pkg_fake._ext.errors_fake._Reason | None"
+    assert m.imports == {"pkg_fake": "import pkg_fake._ext.errors_fake"}

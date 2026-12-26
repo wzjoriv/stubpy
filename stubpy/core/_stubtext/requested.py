@@ -51,9 +51,9 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
             there = index.import_path(current, module)
             symbols = index.harvested(there) if there in wanted and there != path else None
             if symbols is None:
-                extension = extensions.get(_absolute(module, current) or "")
-                if extension is not None and name != "*":
-                    found.setdefault(extension, set()).add(name)  # its stub keeps the name, private or not
+                extension, member = _extension_of(_absolute(module, current) or "", extensions)
+                if extension is not None and name != "*":  # its stub keeps the name, private or not
+                    found.setdefault(extension, set()).add(f"{member}.{name}" if member else name)
                 continue
             if defined_only and name not in _defined(symbols):
                 continue
@@ -64,6 +64,36 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
     _through_stars(found, wanted, index)
     index.requested = found
     return found
+
+
+def member_names(names: set[str], member: str) -> set[str]:
+    """The names of *names*, requested of an extension, that its attribute submodule *member* keeps.
+
+    Names requested of a submodule the extension builds are recorded as ``<member>.<name>``; *member* ``""`` is
+    the extension itself.
+
+    Examples
+    --------
+    >>> sorted(member_names({"Mode", "errors._Reason", "errors.inner._Depth"}, "errors"))
+    ['_Reason']
+    >>> sorted(member_names({"Mode", "errors._Reason"}, ""))
+    ['Mode']
+    """
+    prefix = f"{member}." if member else ""
+    return {n[len(prefix):] for n in names if n.startswith(prefix) and "." not in n[len(prefix):]}
+
+
+def _extension_of(module: str, extensions: dict[str, Path]) -> tuple[Path | None, str]:
+    """The extension file among *extensions* that the dotted *module* is, or holds as an attribute submodule,
+    and that submodule's attribute path (``""`` for the extension itself)."""
+    if module in extensions:
+        return extensions[module], ""
+    parts = module.split(".")
+    for i in range(len(parts) - 1, 0, -1):
+        found = extensions.get(".".join(parts[:i]))
+        if found is not None:
+            return found, ".".join(parts[i:])
+    return None, ""
 
 
 def _through_stars(found: dict[Path, set[str]], wanted: set[Path], index: SourceIndex) -> None:

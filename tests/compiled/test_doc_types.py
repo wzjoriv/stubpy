@@ -58,5 +58,5 @@ def test_rasterlib_getset_types_and_overload_docs(tmp_path):
     assert report.ok, report.summary()
     codec = (tmp_path / "rasterlib" / "_codec.pyi").read_text(encoding="utf-8")
     assert "def counts(self) -> object:" in codec
-    filters = (tmp_path / "rasterlib" / "_filters.pyi").read_text(encoding="utf-8")
+    filters = (tmp_path / "rasterlib" / "_filters" / "__init__.pyi").read_text(encoding="utf-8")
     assert '"""feGaussianBlur with one deviation in pixels."""' in filters

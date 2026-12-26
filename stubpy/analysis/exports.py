@@ -15,6 +15,7 @@ from typing import Any
 
 from . import vfs
 from .harvest import ASTSymbols, ast_harvest
+from .held_submodules import held_home
 from .loading import installed_file
 from .origins import origin_of
 
@@ -409,7 +410,8 @@ def loaded_module(module: Any, qualname: Any, obj: Any) -> Any:
             found = getattr(found, part, None)
         if found is obj:
             return name
-    return module
+    held = held_home(module, qualname, obj)  # a class of a submodule an extension builds, named ``exceptions`` (pyo3)
+    return held if held is not None else module
 
 
 def _within(here: str | None, package: str) -> bool:
