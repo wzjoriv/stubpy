@@ -8,6 +8,7 @@ keys are a warning in every command.
 - [Check](#check)
 - [Docs](#docs)
 - [Docs translations](#docs-translations)
+- [Sphinx extensions](#sphinx-extensions)
 - [Build and release](#build-and-release)
 - [Licenses](#licenses)
 - [Diagrams](#diagrams)
@@ -99,6 +100,35 @@ glossary = "terms.json"                      # {lang: {term: translation}}: revi
 reuse = "mypkg_tools.i18n:known"             # "module:function" giving {lang: {text: translation}} known elsewhere
 about = "What the project is, for translators."
 ```
+
+# Sphinx extensions
+
+Loaded by Sphinx itself, not by a `dev.py` command, so they have no `[tool.devkit.*]` table. With `ROOT / "scripts"`
+on `sys.path` in `conf.py`, add them to `extensions`; neither imports typer.
+
+`devkit.sphinx_nav` (Furo docs) keeps the sidebar at the same scroll position from page to page and prefetches the
+page under the pointer.
+
+`devkit.tutorial_pages` (MyST docs) writes the `README.md` files of the tutorial folder to `docs/tutorial/` when the
+build starts (git-ignore that folder; every other file in it is removed), one `index.md` each, with the pictures of
+its `outputs/`. Links between lessons become page links, links to other files point at the repository, and a lesson
+page (two levels down) gets its number and links to its script and notebook. Link the overview with a `toctree`
+entry `tutorial/index`. The repository is the first of `Repository`, `Source`, `Source Code` and `Homepage` (any
+case) in `[project.urls]` of the nearest `pyproject.toml` above `conf.py`.
+
+```python
+extensions = ["devkit.tutorial_pages"]
+tutorial_source = "tutorial"               # folder of the READMEs, from the project root
+tutorial_repository = ""                   # repository URL (empty: from pyproject.toml)
+tutorial_branch = "main"                   # branch the repository links point at
+tutorial_overview_title = "Course overview"
+tutorial_skip = ["__pycache__", ".ipynb_checkpoints", "outputs"]   # folder names that are not lessons
+tutorial_scripts_first = True              # a lesson's scripts before its notebooks (False: by file name)
+tutorial_keep_missing_links = False        # leave a link to a missing file as written (False: its text and a warning)
+```
+
+A project's tests get the same pages without a build: `devkit.tutorial_pages.course(docs_folder, ...)` takes the
+values without their `tutorial_` prefix and has `page(folder)` and `generate(out)`.
 
 # Build and release
 
@@ -273,7 +303,9 @@ Python and remain the only source:
 
 A cell that should show a picture ends with an expression (`doc`), which a plain `python script.py` run
 ignores. Notebooks run in a temporary folder, so files the lessons save do not land in the repository. When a lesson is run by hand, git-ignore what it writes with patterns such as `tutorial/*/*/*.<ext>`.
-`build name ...` rebuilds only those scripts; `--no-run` writes the cells without outputs.
+`build name ...` rebuilds only those scripts; `--no-run` writes the cells without outputs. Consecutive prints to the same
+stream in one cell are joined into one output (the kernel splits them by timing), so rebuilding gives the same
+notebook and README.
 `notebooks check` exits 1 when a notebook is missing or its cells differ from its script. It compares
 cell sources only, not outputs, so it is fast and gives the same answer on every OS; use it in CI.
 Needs `nbformat`, `nbclient` and `ipykernel` (`dev.py deps` lists them).
@@ -527,3 +559,5 @@ For projects coming from an older copy of the devkit.
 - 1.1.3: `devkit.sphinx_nav`, a Sphinx extension for Furo docs: the sidebar keeps its scroll position from page to
   page and prefetches the page under the pointer. `import devkit` no longer imports typer (the app loads on first
   use of `make_app`), so Sphinx can load the extension in a docs environment without the dev tools.
+- 1.1.4: `devkit.tutorial_pages`, a Sphinx extension that replaces a project's own `docs/_ext/tutorial_pages.py`.
+  Remove that file, list `devkit.tutorial_pages` in `extensions`, and have tests that imported it use `course()`.

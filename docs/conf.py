@@ -33,7 +33,7 @@ extensions = [
     "sphinx_copybutton",
     "devkit.sphinx_nav",
     "stub_example",
-    "tutorial_pages",
+    "devkit.tutorial_pages",
 ]
 
 autodoc_default_options = {

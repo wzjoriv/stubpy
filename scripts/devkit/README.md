@@ -73,9 +73,14 @@ The full description and a commented snippet of each table are in [NOTES.md](NOT
 | (always) | `deps [--install] [--check]` | | requirements of the enabled tools as a dev extra |
 | (always) | `doctor`, `--version` | | check the setup (exit 1 on a problem); the devkit version |
 
-Furo docs: `extensions.append("devkit.sphinx_nav")` in `docs/conf.py` (with `ROOT / "scripts"` on `sys.path`) keeps
-the sidebar at the same scroll position from page to page and prefetches the page under the pointer; it needs only
-Sphinx.
+Two Sphinx extensions go in `extensions` of `docs/conf.py` (with `ROOT / "scripts"` on `sys.path`) and need no
+typer:
+
+- `devkit.sphinx_nav` (Furo docs) keeps the sidebar at the same scroll position from page to page and prefetches
+  the page under the pointer.
+- `devkit.tutorial_pages` (MyST docs) turns the READMEs of `tutorial/` into the site's Tutorial pages, with links to
+  the repository named in `pyproject.toml`; its `tutorial_*` config values are in
+  [NOTES.md](NOTES.md#sphinx-extensions).
 
 The project's own commands: `[tool.devkit] tools = ["module:attribute", ...]`, importable from `scripts/`
 (a `typer.Typer` becomes a command group, a function a command). Steps run by a tool (`before`, `hooks`) are

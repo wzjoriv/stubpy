@@ -19,9 +19,11 @@ TEXT_BLOCK = re.compile(r"^```text\n(.*?)^```$", re.M | re.S)
 TRIMMED = re.compile(r"\n\.\.\. \(\d+ more lines\)$")
 NO_PROCESSES = sys.platform in ("emscripten", "wasi")
 
-sys.path.insert(0, str(ROOT / "docs" / "_ext"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
-import tutorial_pages  # noqa: E402
+from devkit.tutorial_pages import course  # noqa: E402
+
+tutorial_pages = course(ROOT / "docs")
 
 
 def _run(script: Path, cwd: Path) -> str:
