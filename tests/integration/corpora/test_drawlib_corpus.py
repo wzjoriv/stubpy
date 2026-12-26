@@ -2069,3 +2069,15 @@ def test_an_ignored_import_keeps_its_comment_apart_from_plain_names(fixture, req
     stub = _stub(request.getfixturevalue(fixture)[1], "openflags.pyi")
     assert "from os import O_RDONLY as O_RDONLY\n" in stub, stub
     assert "from os import O_TTY_INIT as O_TTY_INIT, O_WRONLY as O_WRONLY  # type: ignore[attr-defined]" in stub
+
+
+@pytest.mark.parametrize("which", ["corpus", "source_only"])
+def test_unannotated_override_of_a_base_classvar_inherits_it(which, request):
+    text = _stub(request.getfixturevalue(which)[1], "configured.pyi")
+    assert "config: ClassVar[dict[str, object]]" in _section(text, "class Model(")
+    assert "config" not in _section(text, "class Open(")
+    assert "config" not in _section(text, "class Contact(")
+
+
+def test_stdlib_base_classvar_and_runtime_only_attribute_are_inherited(corpus):
+    assert _section(_stub(corpus[1], "templated.pyi"), "class Percent(").rstrip() == "class Percent(Template): ..."

@@ -24,7 +24,13 @@ from ._members.ast_attributes import (
 )
 from ._members.attrs import attrs_init_lines as static_attrs_init
 from ._members.bases import base_names, unnameable_ancestors
-from ._members.class_attrs import enum_member_lines, live_attribute_lines, mixin_enum_new, typed_attrs_fields
+from ._members.class_attrs import (
+    enum_member_lines,
+    live_attribute_lines,
+    mixin_enum_new,
+    stripped_annotations,
+    typed_attrs_fields,
+)
 from ._members.class_branches import branched_names, live_branch_lines
 from ._members.declarable_names import bare_final_default, declarable
 from ._members.instance_attrs import declared_names, source_attribute_lines
@@ -248,7 +254,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
     base_str = f"({', '.join(bases)})" if bases else ""
     lines.append(f"class {generic_name(cls.__name__, info, ctx)}{base_str}:")
 
-    own_annotations: dict = get_own_annotations(cls)
+    own_annotations: dict = get_own_annotations(cls) or stripped_annotations(info)
     skip = branched_names(info)
     field_lines: list[str] = []
     if is_namedtuple(cls):
