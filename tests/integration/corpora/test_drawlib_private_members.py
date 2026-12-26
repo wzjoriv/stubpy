@@ -24,6 +24,15 @@ def test_members_another_module_reads_are_kept_on_their_definer(tmp_path, import
 
 
 @pytest.mark.parametrize("imports", ["all", "none"])
+def test_a_named_tuple_keeps_a_used_private_method_but_not_a_class_attribute(tmp_path, imports):
+    report = stubpy.generate(str(CORPUS), str(tmp_path), config=Config(imports=imports))
+    assert report.ok, report.summary()
+    stub = (tmp_path / "drawlib" / "_internal" / "_extent.pyi").read_text(encoding="utf-8")
+    assert "    def _span(self) -> float: ..." in stub
+    assert "_empty" not in stub  # an underscore name in a NamedTuple stub body would be a field
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
 def test_keep_used_private_off_drops_them(tmp_path, imports):
     config = Config(imports=imports, keep_used_private=False)
     report = stubpy.generate(str(CORPUS), str(tmp_path), config=config)

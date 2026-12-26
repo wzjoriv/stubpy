@@ -68,7 +68,8 @@ def _start(use: MemberUse, module: SourceModule, resolver: Resolver) -> ClassRef
 def _definer(start: ClassRef, use: MemberUse, resolver: Resolver,
              mros: dict[int, list[ClassRef | Opaque]]) -> ClassRef | None:
     """The first class of *start*'s MRO (past *start* for ``super()``) that defines the member; ``None`` when an
-    unknown base comes first."""
+    unknown base comes first, or when the member is a class attribute of a ``NamedTuple`` class: its stub body can
+    only declare fields, which may not start with an underscore."""
     key = id(start.info)
     if key not in mros:
         mros[key] = static_mro(resolver, start)
@@ -76,13 +77,18 @@ def _definer(start: ClassRef, use: MemberUse, resolver: Resolver,
         if isinstance(klass, Opaque):
             return None
         if use.name in _defined(klass.info):
-            return klass
+            return None if _tuple_attribute(klass.info, use.name) else klass
     return None
 
 
 def _defined(info: ClassInfo) -> set[str]:
     return {m.name for m in info.methods} | {a.name for a in (*info.attributes, *info.instance_attributes)} | set(
         info.slots)
+
+
+def _tuple_attribute(info: ClassInfo, name: str) -> bool:
+    return any(b in ("NamedTuple", "typing.NamedTuple") for b in info.bases) and all(
+        m.name != name for m in info.methods)
 
 
 def _attribute_class(cls: ClassRef, attr: str, resolver: Resolver) -> ClassRef | None:
