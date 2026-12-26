@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.51.0</span>
+  <span class="sidebar-versions-label">1.52.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -464,6 +464,11 @@ Without either, the extension’s C sources (see <a class="reference internal" h
 </tbody>
 </table>
 </div>
+<p>A parameter a signature leaves untyped stays untyped even with a literal default: text
+signatures often carry a placeholder (numpy’s <code class="docutils literal notranslate"><span class="pre">float64(value=0,</span> <span class="pre">/)</span></code> takes any number), so
+<code class="docutils literal notranslate"><span class="pre">value:</span> <span class="pre">int</span></code> would reject valid calls. Types the binding writes (pybind11, nanobind, Cython C
+types) are kept, and Cython <code class="docutils literal notranslate"><span class="pre">binding=True</span></code> functions, whose defaults are real values, are typed
+from them as in Python source; <code class="docutils literal notranslate"><span class="pre">default_inference</span> <span class="pre">=</span> <span class="pre">&quot;all&quot;</span></code> types the rest too.</p>
 <p>A return type none of these state is read last from the docstring: <code class="docutils literal notranslate"><span class="pre">:rtype:</span></code>, the first line of a
 <code class="docutils literal notranslate"><span class="pre">Returns</span></code> section (<code class="docutils literal notranslate"><span class="pre">int:</span> <span class="pre">count</span></code>, <code class="docutils literal notranslate"><span class="pre">list</span> <span class="pre">of</span> <span class="pre">paths</span></code>) or a leading <code class="docutils literal notranslate"><span class="pre">Returns</span> <span class="pre">a</span> <span class="pre">list</span></code> sentence. A
 pybind11 or nanobind class with no <code class="docutils literal notranslate"><span class="pre">py::init</span></code> / <code class="docutils literal notranslate"><span class="pre">nb::init</span></code> gets no <code class="docutils literal notranslate"><span class="pre">__init__</span></code>; protocol dunders
@@ -858,7 +863,7 @@ stays <code class="docutils literal notranslate"><span class="pre">...</span></c
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=fbcf0e48"></script>
+</div><script src="../_static/documentation_options.js?v=569f7e84"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

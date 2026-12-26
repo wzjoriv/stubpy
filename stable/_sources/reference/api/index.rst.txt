@@ -57,6 +57,8 @@ See :doc:`config`.
      - Field type of ``Config.alias_style``: ``legacy``, ``pep695`` or ``auto``.
    * - :class:`~stubpy.config.OverriddenFinal`
      - Field type of ``Config.overridden_final``: ``drop`` or ``keep``.
+   * - :class:`~stubpy.config.DefaultInference`
+     - Field type of ``Config.default_inference``: ``source`` or ``all``.
 
 Results
 -------

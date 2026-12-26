@@ -133,7 +133,8 @@ read from docstrings need
      - Source of the type
    * - Parameter with a literal default
      - always
-     - The literal's type: ``n=3`` becomes ``n: int = 3``. ``None`` stays untyped.
+     - The literal's type: ``n=3`` becomes ``n: int = 3``. ``None`` stays untyped, and so does
+       a compiled callable's parameter unless :ref:`default_inference <config-default_inference>` is ``"all"``.
    * - Keyword forwarded from an unannotated callee
      - always (imported modules)
      - The callee's literal default, else its NumPy, Google or Sphinx docstring

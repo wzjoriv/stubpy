@@ -194,7 +194,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.51.0</span>
+  <span class="sidebar-versions-label">1.52.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="current">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -625,7 +625,16 @@ either way.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--infer-types</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-infer-types</span></code></p></td>
 <td><p>Fill missing parameter and return types from NumPy, Google or Sphinx docstrings. See <a class="reference internal" href="../guides/hints.html"><span class="doc">Fill in missing signatures and types</span></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-array-metadata"><code class="docutils literal notranslate"><span class="pre">array_metadata</span></code></p>
+<tr class="row-odd"><td><p id="config-default-inference"><code class="docutils literal notranslate"><span class="pre">default_inference</span></code></p>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;source&quot;</span></code> | <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;source&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--default-inference</span></code></p></td>
+<td><p>Where an unannotated parameter takes the type of its literal default (<code class="docutils literal notranslate"><span class="pre">n=3</span></code> gives <code class="docutils literal notranslate"><span class="pre">n:</span> <span class="pre">int</span> <span class="pre">=</span> <span class="pre">3</span></code>):
+<code class="docutils literal notranslate"><span class="pre">&quot;source&quot;</span></code> in Python functions only; <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> also in compiled callables, whose text signatures
+often carry placeholder defaults (<code class="docutils literal notranslate"><span class="pre">float64(value=0,</span> <span class="pre">/)</span></code> accepts any number). See <a class="reference internal" href="../guides/compiled.html"><span class="doc">Stub compiled modules</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p id="config-array-metadata"><code class="docutils literal notranslate"><span class="pre">array_metadata</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
@@ -868,7 +877,7 @@ either way.</p></td>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=fbcf0e48"></script>
+</div><script src="../_static/documentation_options.js?v=569f7e84"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
