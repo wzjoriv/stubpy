@@ -1,0 +1,16 @@
+# 5 Advanced
+
+- [5.1 Cython sources](01_cython_sources/index.md): stub a `.pyx` without building it
+- [5.2 Docstrings for native code](02_docstrings_for_native_code/index.md): keep a hand-written stub in step
+- [5.3 Custom annotations](03_custom_annotations/index.md): teach stubpy a library's annotation objects
+- [5.4 Project: a stub package](04_project_a_stub_package/index.md): ship stubs for a library as their own distribution
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+01_cython_sources/index
+02_docstrings_for_native_code/index
+03_custom_annotations/index
+04_project_a_stub_package/index
+```
