@@ -2122,3 +2122,17 @@ def test_signature_changing_decorators_and_method_aliases(corpus, source_only):
         assert "def fire" not in stub and "def sepia" not in stub
         assert "@overload\n    def __call__(self, *, name: str) -> Callable[[F], F]: ..." in stub
         assert "fn=None" not in stub and "rescale = scale" in stub
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_overridden_final_class_attributes_lose_final_with_a_warning(fixture, request):
+    report, root = request.getfixturevalue(fixture)
+    base = _section(_stub(root, "nodes/__init__.pyi"), "class Element(")
+    assert "tagname: str" in base and "valid_attributes: tuple[str, ...]" in base
+    assert "content_model: ClassVar[tuple[str, ...]]" in base and 'unique: Final = "kept"' in base
+    assert "tagname: str" in _section(_stub(root, "nodes/__init__.pyi"), "class Text(")
+    assert "list_attributes: tuple[str, ...]" in _section(_stub(root, "nodes/__init__.pyi"), "class Labeled:")
+    assert "valid_attributes: tuple[str, ...]" in _stub(root, "nodes/leaves.pyi")
+    warned = {d.symbol for r in report.results for d in r.warnings if "Final dropped" in d.message}
+    assert "drawlib.nodes.Element.valid_attributes" in warned and "drawlib.nodes.Text.tagname" in warned
+    assert "drawlib.nodes.Element.unique" not in warned

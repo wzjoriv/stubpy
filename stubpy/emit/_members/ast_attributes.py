@@ -26,6 +26,7 @@ from ..decorators import decorator_base_name
 from ..special.dataclass import class_wide_kw_only
 from ..typetext import Binder, MemberKind, bind_written_name, written_decorator
 from .declarable_names import bare_final_default
+from .final_overrides import unfinal
 from .transforms import transformed
 
 #: Bases whose annotated class attributes keep ``= ...``: a NamedTuple field default, a Protocol member a class
@@ -152,6 +153,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
         elif attr.annotation_str is not None:
             text = declared_type(signature_text(MemberKind.ATTRIBUTE, attr.annotation_str, ctx.module_namespace or None, ctx),
                             ctx)
+            text = unfinal(name, text, ci, ctx) or text
             default = " = ..." if keeps_defaults and attr.value_repr is not None else bare_final_default(text, attr.value_repr)
             lines.append(f"{indent}{name}: {text}{default}")
         elif attr.annotation_str is None and attr.value_repr in nested and attr.value_repr != name:

@@ -239,3 +239,11 @@ class TestAllowImports:
     def test_allow_imports_key(self, tmp_path):
         (tmp_path / "stubpy.toml").write_text('allow_imports = ["mypkg"]\n')
         assert load_config(tmp_path).allow_imports == ("mypkg",)
+
+
+def test_overridden_final_choice():
+    from stubpy.config import OverriddenFinal
+    assert Config().overridden_final is OverriddenFinal.DROP
+    assert Config.from_dict({"overridden_final": "keep"}).overridden_final is OverriddenFinal.KEEP
+    with pytest.raises(ValueError, match="overridden_final"):
+        Config.from_dict({"overridden_final": "maybe"})

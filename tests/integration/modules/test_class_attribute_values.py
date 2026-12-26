@@ -104,7 +104,7 @@ def test_bare_final_keeps_a_short_literal_value(tmp_path, imports):
     src.write_text(
         "from typing import Final\n"
         "def compute(): return 1\n"
-        "class Node:\n    tagname: str\n"
+        "class Node:\n    pass\n"
         "class Text(Node):\n    tagname: Final = '#text'\n    children: Final = ()\n    big: Final = compute()\n"
     )
     generate(src, tmp_path / "out", config=Config(imports=imports))

@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 
 from stubpy.config import renamed_value_message
-from stubpy.config.options import AliasStyle, Merge, UnionStyle, VersionBranches
+from stubpy.config.options import AliasStyle, Merge, OverriddenFinal, UnionStyle, VersionBranches
 
 from ._argparse import Parser
 from .docstrings import add_parser as add_docstrings_parser
@@ -206,6 +206,11 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
         "--alias-style", choices=[s.value for s in AliasStyle], type=_alias_style,
         metavar="{" + ",".join(s.value for s in AliasStyle) + "}",
         help="X: TypeAlias = ... (legacy, default), type X = ... (pep695), or auto",
+    )
+    content.add_argument(
+        "--overridden-final", choices=[s.value for s in OverriddenFinal],
+        help="for a Final class attribute a subclass overrides: drop the Final with a warning (drop, default) "
+             "or keep it (keep)",
     )
     content.add_argument(
         "--version-branches", choices=[s.value for s in VersionBranches],

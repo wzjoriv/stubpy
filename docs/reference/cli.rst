@@ -193,6 +193,12 @@ help does not list them.
      - :ref:`version_branches <config-version_branches>`
      - Copy ``sys.version_info`` / ``sys.platform`` branches into the stub, or keep only this interpreter's branch.
 
+   * - .. _cli-overridden-final:
+
+       ``--overridden-final {drop,keep}``
+     - :ref:`overridden_final <config-overridden_final>`
+     - Drop the ``Final`` of an overridden class attribute with a warning, or keep it.
+
    * - .. _cli-line-length:
 
        ``--line-length N``

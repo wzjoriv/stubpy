@@ -5,7 +5,7 @@ from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy
 from ._renamed import renamed_message, renamed_value_message
 from .files import find_config_file, load_config
-from .options import AliasStyle, Config, Merge, UnionStyle, VersionBranches
+from .options import AliasStyle, Config, Merge, OverriddenFinal, UnionStyle, VersionBranches
 
 __all__ = [
     "AliasStyle",
@@ -13,6 +13,7 @@ __all__ = [
     "DocstringTargets",
     "ImportPolicy",
     "Merge",
+    "OverriddenFinal",
     "UnionStyle",
     "VersionBranches",
     "find_config_file",
