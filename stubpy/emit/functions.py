@@ -23,7 +23,7 @@ from stubpy.state.context import StubContext
 from ._defs.ast_params import build_ast_only_params
 from ._defs.bound_typevars import substitute_bound_typevars
 from ._defs.branch_overloads import branch_overloads
-from ._defs.decorated import decorated_return
+from ._defs.decorated import decorated_return, kept_decorator
 from ._defs.forwarded_docs import forwarded_docstring, own_param_names
 from ._defs.inferred import default_type, documented_types, inferred_return_text, with_callee_types
 from ._defs.layout import format_def, hinted_def
@@ -113,7 +113,9 @@ def generate_function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
 
     if (value := decorated_value(sym, ctx)) is not None:
         return value
-    return substitute_bound_typevars(_function_stub(sym, ctx), sym.live_func, ctx)
+    stub = substitute_bound_typevars(_function_stub(sym, ctx), sym.live_func, ctx)
+    kept = kept_decorator(sym.ast_info, ctx) if stub.count("def ") == 1 else None
+    return f"@{kept}\n{stub}" if kept else stub
 
 
 def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:

@@ -79,7 +79,8 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
     raw = sym.annotation_str or None
     type_str = signature_text(MemberKind.VARIABLE, raw, ctx.module_namespace or None, ctx) or None
     if type_str is not None and type_str.rpartition(".")[2] == "Final":
-        return f"{sym.name}: {type_str} = ..."
+        made = _final_instance(sym, ctx)
+        return f"{sym.name}: {type_str}[{made}]" if made else f"{sym.name}: {type_str} = ..."
     if type_str is None and sym.live_value is None and sym.ast_info is not None:
         partial = partial_annotation(sym.ast_info.value_repr)
         value = sym.ast_info.value_repr or ""
@@ -121,6 +122,29 @@ def generate_variable_stub(sym: VariableSymbol, ctx: StubContext) -> str:
             Binder(ctx).record_import("Incomplete", "from _typeshed import Incomplete", overwrite=False)
 
     return f"{sym.name}: {type_str}"
+
+
+def _final_instance(sym: VariableSymbol, ctx: StubContext) -> str | None:
+    """The class of the instance a bare ``Final`` binds (``effect: Final = EFFECTS``, ``EFFECTS = Presets()``),
+    written and bound, found from the source; ``None`` otherwise."""
+    from stubpy.resolve.static import InstanceRef
+
+    from ._source.static import resolver_of
+    from .typetext import name_imports
+
+    value = sym.ast_info.value_repr if sym.ast_info is not None else None
+    module, index = ctx.source_module, ctx.source_index
+    if not value or module is None or index is None:
+        return None
+    made = resolver_of(index).names.expression(module, value, None)
+    if not isinstance(made, InstanceRef) or made.cls.info not in made.cls.module.symbols.classes:
+        return None
+    name = made.cls.info.name
+    needed = {} if made.cls.module is module else name_imports([name], made.cls.module, ctx)
+    if needed is None:
+        return None
+    Binder(ctx).record_imports(needed)
+    return written_type(MemberKind.VARIABLE, name, ctx) or None
 
 
 def _module_hook(name: str, ctx: StubContext) -> str:
@@ -215,7 +239,8 @@ def _runtime_type(sym: VariableSymbol) -> type | None:
 
 def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
     """The ``name: R`` line for a ``def`` its outermost decorator replaces: ``R`` is a class of the source, or an
-    alias of a ``Callable[...]`` without type variables, that a plain ``@decorator`` returns, or the
+    alias of a ``Callable[...]`` without type variables, that a plain ``@decorator`` (a function, or an instance
+    by its class's ``__call__``) returns, or the
     ``Callable[[...], R]`` an ``@factory(...)`` returns; ``None`` otherwise. Imported too, as type checkers read the
     decorator's annotation, not the function it wraps.
 
@@ -224,7 +249,7 @@ def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
     >>> decorated_value(FunctionSymbol("main", 1), StubContext()) is None
     True
     """
-    from stubpy.resolve.static import ClassRef
+    from stubpy.resolve.static import ClassRef, InstanceRef
 
     from ._defs.decorated import callable_alias
     from ._source.static import resolver_of
@@ -233,20 +258,45 @@ def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
     place = FromCall.of_decorator(info.decorators[0]) if info is not None and info.decorators else None
     if place is None:
         return None
-    found = _static_member(place, ctx)
+    found = _static_member(place, ctx) or _instance_member(info.decorators[0], ctx)
     member, needed = found if found is not None else (None, {})
     text = member.source.text if member is not None and member.source is not None else None
     if member is None or text is None or ctx.source_index is None or ctx.source_module is None:
         return None
     resolver = resolver_of(ctx.source_index).names
     callee = resolver.expression(ctx.source_module, place.callee, None)
-    home = getattr(callee, "module", None)
+    home = callee.cls.module if isinstance(callee, InstanceRef) else getattr(callee, "module", None)
     if home is None or not (isinstance(resolver.expression(home, text, None), ClassRef)
                             or callable_alias(ctx.source_index, home, text)):
         return None
     Binder(ctx).record_imports(needed)
     written = accept(render_type(member, ctx, incomplete=True), ctx)
     return f"{sym.name}: {written}" if written else None
+
+
+def _instance_member(decorator: str, ctx: StubContext) -> tuple[MemberType, dict[str, str]] | None:
+    """The type an instance's ``__call__`` gives the function a plain ``@instance`` decorates, with the imports
+    its text needs; ``None`` for a function decorator, or a return naming a type variable."""
+    from stubpy.resolve.static import InstanceRef
+
+    from ._defs.decorated import applied_return, type_variable
+    from ._source.static import names_in, resolver_of
+    from .typetext import name_imports
+
+    module, index = ctx.source_module, ctx.source_index
+    if module is None or index is None or "(" in decorator:
+        return None
+    if not isinstance(resolver_of(index).names.expression(module, decorator, None), InstanceRef):
+        return None
+    found = applied_return(decorator, ctx)
+    names = names_in(found[0]) if found is not None else None
+    if found is None or names is None:
+        return None
+    text, there = found
+    if any(type_variable(index, there, n) for n in names):
+        return None
+    needed = {} if there is module else name_imports(names, there, ctx)
+    return (MemberType(MemberKind.VARIABLE, source=SourceText(text)), needed) if needed is not None else None
 
 
 def _call_member(sym: VariableSymbol, ctx: StubContext) -> tuple[MemberType, dict[str, str]] | None:

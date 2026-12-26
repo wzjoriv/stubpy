@@ -2136,3 +2136,14 @@ def test_overridden_final_class_attributes_lose_final_with_a_warning(fixture, re
     warned = {d.symbol for r in report.results for d in r.warnings if "Final dropped" in d.message}
     assert "drawlib.nodes.Element.valid_attributes" in warned and "drawlib.nodes.Text.tagname" in warned
     assert "drawlib.nodes.Element.unique" not in warned
+
+
+def test_callable_instance_decorators(corpus, source_only):
+    """``@effect``, an instance whose ``__call__`` returns ``EffectFunction[P]``, stays on the def, as does a
+    function returning it; ``@history`` returns a plain Protocol, which the name takes."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "effect_presets.pyi")
+        assert "effect: Final[EffectPresets]" in stub, stub
+        assert "@effect\ndef fire(element: Element, *, animate: bool = True, seed: int = 0) -> None: ..." in stub
+        assert "@styled\ndef glow(element: Element, *, radius: float = 1.0) -> None: ..." in stub
+        assert "smoke: Undoable" in stub and "def smoke" not in stub

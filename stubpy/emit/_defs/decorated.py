@@ -72,17 +72,17 @@ def _effect(decorator: str, ctx: StubContext, *, method: bool) -> tuple[str, Any
     if taken is None or given is None or taken[:2] != given[:2]:
         return None
     prefix, ret = given[0], given[2]
-    if ret == taken[2] and ret not in prefix and _type_variable(index, ref.module, ret):
+    if ret == taken[2] and ret not in prefix and type_variable(index, ref.module, ret):
         return _KEEPS
     if method and prefix and ret == prefix[0]:
         return "Self", None
     names = names_in(ret)
-    if names is None or set(prefix) & set(names) or any(_type_variable(index, ref.module, n) for n in names):
+    if names is None or set(prefix) & set(names) or any(type_variable(index, ref.module, n) for n in names):
         return None
     return ret, ref.module
 
 
-def _type_variable(index: Any, there: Any, name: str, depth: int = 0) -> bool:
+def type_variable(index: Any, there: Any, name: str, depth: int = 0) -> bool:
     """Whether *name* in module *there* is a type variable: declared there, or imported from where it is
     (``from ._typing import P``); bound, when the module is loaded."""
     if any(d.name == name and d.kind in _TYPEVAR_KINDS for d in there.symbols.typevar_decls):
@@ -92,7 +92,7 @@ def _type_variable(index: Any, there: Any, name: str, depth: int = 0) -> bool:
         return True
     imp = next((i for i in there.symbols.imports if i.local == name and i.module and i.name != "*"), None)
     owner = index.import_from(there, imp.module) if imp is not None and depth < 8 else None
-    return owner is not None and _type_variable(index, owner, imp.name, depth + 1)
+    return owner is not None and type_variable(index, owner, imp.name, depth + 1)
 
 
 def callable_alias(index: Any, there: Any, name: str, depth: int = 0) -> bool:
@@ -106,10 +106,74 @@ def callable_alias(index: Any, there: Any, name: str, depth: int = 0) -> bool:
             return False
         names = names_in(decl.source_str) or []
         return (isinstance(node, ast.Subscript) and _last(node.value) == "Callable" and bool(names)
-                and not any(_type_variable(index, there, n) for n in names))
+                and not any(type_variable(index, there, n) for n in names))
     imp = next((i for i in there.symbols.imports if i.local == name and i.module and i.name != "*"), None)
     owner = index.import_from(there, imp.module) if imp is not None and depth < 8 else None
     return owner is not None and callable_alias(index, owner, imp.name, depth + 1)
+
+
+def applied_return(decorator: str, ctx: StubContext) -> tuple[str, Any] | None:
+    """``(return, module)`` a plain ``@name`` decorator annotates for the function it takes: a function's, or the
+    ``__call__`` of an instance's class (an alias of a method too); of the variant (overload) that takes the
+    function alone. ``None`` for a factory call, or when no variant is annotated so."""
+    from stubpy.resolve.static import FuncRef, InstanceRef
+
+    module, index = ctx.source_module, ctx.source_index
+    if module is None or index is None or "(" in decorator:
+        return None
+    resolver = resolver_of(index).names
+    ref = resolver.expression(module, decorator, None)
+    receiver = 0
+    if isinstance(ref, InstanceRef):
+        receiver = 1
+        alias = next((a.value_repr for a in ref.cls.info.attributes if a.name == "__call__"
+                      and a.annotation_str is None and (a.value_repr or "").isidentifier()), None)
+        ref = resolver.inherited_method(ref.cls, "__call__") or (
+            resolver.inherited_method(ref.cls, alias) if alias else None)
+    if not isinstance(ref, FuncRef):
+        return None
+    for variant in ref.overloads or [ref.info]:
+        params = variant.raw_params[receiver:]
+        if params and variant.raw_return_annotation and _takes_one(params):
+            return variant.raw_return_annotation, ref.module
+    return None
+
+
+def _takes_one(params: list[Any]) -> bool:
+    positional = [p for p in params if p.kind in ("POSITIONAL_ONLY", "POSITIONAL_OR_KEYWORD")]
+    return (bool(positional) and positional[0] is params[0] and params[0].default_repr is None
+            and all(p.default_repr is not None or p.kind.startswith("VAR_") for p in params[1:]))
+
+
+def kept_decorator(info: FunctionInfo | None, ctx: StubContext) -> str | None:
+    """The outermost decorator of *info* the stub keeps on the def, as a type checker solves its return from the
+    def's signature: an instance's ``__call__``, or a function, returning a generic class or alias in a type
+    variable of the def (``EffectFunction[P]``), which no written type can spell for keyword-only parameters.
+
+    Examples
+    --------
+    >>> kept_decorator(None, StubContext()) is None
+    True
+    """
+    from stubpy.resolve.static import ClassRef, FuncRef
+
+    if info is None or not info.decorators or stub_decorator(info.decorators[0]) is not None:
+        return None
+    decorator = info.decorators[0]
+    found = applied_return(decorator, ctx)
+    if found is None or any(part.startswith("_") for part in decorator.split(".")):
+        return None
+    ret, there = found
+    index = ctx.source_index
+    names = names_in(ret) or []
+    if not any(type_variable(index, there, n) for n in names) or type_variable(index, there, ret.strip()):
+        return None
+    resolver = resolver_of(index).names
+    if isinstance(resolver.expression(ctx.source_module, decorator, None), FuncRef):
+        head = ret.partition("[")[0].strip()
+        if not isinstance(resolver.expression(there, head, None), ClassRef):
+            return None
+    return bind_written_name(decorator, ctx)
 
 
 def callable_parts(text: str | None) -> tuple[tuple[str, ...], str, str] | None:
