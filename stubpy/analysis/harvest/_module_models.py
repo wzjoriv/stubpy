@@ -29,6 +29,8 @@ class ImportInfo:
         Source line.
     branch : tuple
         The version branches enclosing the import; ``()`` when unconditional.
+    type_ignore : str or None
+        The ``# type: ignore[...]`` comment on the statement's first line, kept on the stub's import.
 
     Examples
     --------
@@ -40,6 +42,7 @@ class ImportInfo:
     asname: str | None = None
     lineno: int = 0
     branch: Branch = ()
+    type_ignore: str | None = None
 
     @property
     def local(self) -> str:

@@ -1,12 +1,14 @@
 """
 Import statements as bound names: parse, deduplicate by priority, merge per module and render.
-Plain ``import x`` lines come first, then one ``from m import ...`` line per module.
+Plain ``import x`` lines come first, then one ``from m import ...`` line per module, and one more for the names
+imported under a ``# type: ignore``, which keeps its comment.
 """
 from __future__ import annotations
 
 import ast
+import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from stubpy.core._constants import IMPORT_LINE_LIMIT, TYPING_SINCE
 
@@ -17,6 +19,7 @@ class ImportEntry:
     module: str | None
     name: str
     asname: str | None = None
+    type_ignore: str | None = None
 
     @property
     def bound(self) -> str:
@@ -26,24 +29,38 @@ class ImportEntry:
         return self.name
 
 
+_TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[[^\]]*\])?")
+
+
 def parse_entries(stmt: str) -> list[ImportEntry]:
-    """Return the entries of one import statement; ``[]`` when it is not one."""
+    """Return the entries of one import statement, each carrying the ``# type: ignore[...]`` of the statement's
+    first line; ``[]`` when it is not one.
+
+    Examples
+    --------
+    >>> parse_entries("from os import sep as sep  # type: ignore[attr-defined]")[0].type_ignore
+    '# type: ignore[attr-defined]'
+    """
+    stmt = stmt.strip()
     try:
-        tree = ast.parse(stmt.strip())
+        tree = ast.parse(stmt)
     except SyntaxError:
         return []
     out: list[ImportEntry] = []
     for node in tree.body:
+        found = _TYPE_IGNORE.search(stmt.splitlines()[node.lineno - 1])
+        ignore = found.group(0) if found else None
         if isinstance(node, ast.ImportFrom):
             module = "." * node.level + (node.module or "")
-            out.extend(ImportEntry(module, a.name, a.asname) for a in node.names)
+            out.extend(ImportEntry(module, a.name, a.asname, ignore) for a in node.names)
         elif isinstance(node, ast.Import):
-            out.extend(ImportEntry(None, a.name, a.asname) for a in node.names)
+            out.extend(ImportEntry(None, a.name, a.asname, ignore) for a in node.names)
     return out
 
 
 class ImportSet:
-    """Imports keyed by bound name; the first entry added for a name wins, so add in priority order."""
+    """Imports keyed by bound name; the first entry added for a name wins, so add in priority order, except that
+    an import without a ``# type: ignore`` replaces the same import with one."""
 
     def __init__(self) -> None:
         self._entries: dict[str, ImportEntry] = {}
@@ -58,7 +75,9 @@ class ImportSet:
                 if entry.module not in self._stars:
                     self._stars.append(entry.module or "")
                 continue
-            self._entries.setdefault(entry.bound, entry)
+            held = self._entries.setdefault(entry.bound, entry)
+            if held.type_ignore and held == replace(entry, type_ignore=held.type_ignore):
+                self._entries[entry.bound] = entry  # the same name imported plainly needs no ignore
 
     def add_names(self, module: str, names: list[str] | set[str]) -> None:
         """Add ``from module import name`` for each of *names*."""
@@ -90,18 +109,19 @@ class ImportSet:
                   and not e.asname}  # ``import pkg.sub`` binds ``pkg`` too
         plain = sorted({_plain(e) for e in self._entries.values() if e.module is None
                         and (e.asname or "." in e.name or e.name not in dotted)}, key=_plain_key)
-        grouped: dict[str, set[str]] = {}
+        grouped: dict[tuple[str, str], set[str]] = {}
         for e in self._entries.values():
             if e.module is not None:
-                grouped.setdefault(e.module, set()).add(f"{e.name} as {e.asname}" if e.asname else e.name)
+                grouped.setdefault((e.module, e.type_ignore or ""), set()).add(
+                    f"{e.name} as {e.asname}" if e.asname else e.name)
         for module in self._stars:
-            grouped.setdefault(module, set())
+            grouped.setdefault((module, ""), set())
         lines = plain
-        for module in sorted(grouped, key=_module_key):
-            if module in self._stars:
+        for module, ignore in sorted(grouped, key=lambda k: (_module_key(k[0]), k[1])):
+            if not ignore and module in self._stars:
                 lines.append(f"from {module} import *")
-            if grouped[module]:
-                lines.append(_from_line(module, sorted(grouped[module], key=_name_key)))
+            if names := grouped[module, ignore]:
+                lines.append(_from_line(module, sorted(names, key=_name_key), ignore))
         return lines
 
 
@@ -117,7 +137,8 @@ def _plain_key(line: str) -> tuple[int, str, str]:
 
 
 def _plain(e: ImportEntry) -> str:
-    return f"import {e.name} as {e.asname}" if e.asname else f"import {e.name}"
+    line = f"import {e.name} as {e.asname}" if e.asname else f"import {e.name}"
+    return f"{line}  {e.type_ignore}" if e.type_ignore else line
 
 
 def _name_key(item: str) -> tuple[int, str]:
@@ -128,10 +149,18 @@ def _name_key(item: str) -> tuple[int, str]:
     return (1 if name[:1].isupper() else 2), item
 
 
-def _from_line(module: str, names: list[str]) -> str:
-    """Render ``from module import a, b``, wrapped in parentheses when longer than the line limit."""
+def _from_line(module: str, names: list[str], ignore: str = "") -> str:
+    """Render ``from module import a, b``, wrapped in parentheses when longer than the line limit, with *ignore*
+    on the first line, where type checkers honour it for every name.
+
+    Examples
+    --------
+    >>> _from_line("os", ["sep"], "# type: ignore[attr-defined]")
+    'from os import sep  # type: ignore[attr-defined]'
+    """
+    comment = f"  {ignore}" if ignore else ""
     line = f"from {module} import {', '.join(names)}"
     if len(line) <= IMPORT_LINE_LIMIT:
-        return line
+        return line + comment
     inner = "".join(f"    {n},\n" for n in names)
-    return f"from {module} import (\n{inner})"
+    return f"from {module} import ({comment}\n{inner})"

@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 import types
+from dataclasses import replace
 
 from stubpy._constants import TARGET_MODULE_PREFIX
 from stubpy._names import hidden
@@ -51,11 +52,12 @@ def _inside(module: str, package: str | None) -> bool:
 
 
 def _render(imp: ImportInfo) -> str:
+    comment = f"  {imp.type_ignore}" if imp.type_ignore else ""
     if imp.module is None:
         if imp.asname:
-            return f"import {imp.name} as {imp.asname}"
-        return f"import {imp.name}" if "." in imp.name else f"import {imp.name} as {imp.name}"
-    return f"from {imp.module} import {imp.name} as {imp.local}"
+            return f"import {imp.name} as {imp.asname}{comment}"
+        return f"import {imp.name}{comment}" if "." in imp.name else f"import {imp.name} as {imp.name}{comment}"
+    return f"from {imp.module} import {imp.name} as {imp.local}{comment}"
 
 
 def _module_alias(imp: ImportInfo, ctx: StubContext) -> str | None:
@@ -117,6 +119,7 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
                if imp.name == "*" and not imp.branch and _untaken_star(imp, defined, ctx, is_package)}
     starred_at = {i: _star_names(imp, defined, ctx) for i, imp in enumerate(ast_symbols.imports)
                   if imp.name == "*" and imp.module != "__future__" and not imp.branch and i not in untaken}
+    unignored = {(imp.module, imp.name, imp.local) for imp in ast_symbols.imports if not imp.type_ignore}
     last_binding: dict[str, int] = {}
     for i, imp in enumerate(ast_symbols.imports):
         if imp.module != "__future__" and not imp.branch and i not in untaken:
@@ -142,6 +145,8 @@ def reexport_lines(ast_symbols: ASTSymbols, ctx: StubContext, is_package: bool =
         elif imp.local in defined or imp.local in seen or not _is_exported(imp, ctx, is_package, package):
             continue
         else:
+            if imp.type_ignore and (imp.module, imp.name, imp.local) in unignored:
+                imp = replace(imp, type_ignore=None)  # the same import without the ignore needs none
             line = _module_alias(imp, ctx) or _render(imp)
             seen.add(imp.local)
         if line not in lines:

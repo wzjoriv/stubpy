@@ -104,7 +104,9 @@ def test_no_name_is_bound_twice(corpus):
 def test_one_import_line_per_module(corpus):
     _, root = corpus
     for path in root.rglob("*.pyi"):
-        modules = [(n.level, n.module) for n in ast.parse(path.read_text(encoding="utf-8")).body
+        text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()  # names under a ``# type: ignore`` keep a statement of their own
+        modules = [(n.level, n.module, "type: ignore" in lines[n.lineno - 1]) for n in ast.parse(text).body
                    if isinstance(n, ast.ImportFrom) and n.names[0].name != "*"]
         assert len(modules) == len(set(modules)), path
 
@@ -2060,3 +2062,10 @@ def test_a_platform_a_module_asserts_guards_what_follows(fixture, request):
     stub = _stub(request.getfixturevalue(fixture)[1], "_winonly.pyi")
     assert "import sys" in stub and 'if sys.platform != "win32":\n    class Poller:\n' in stub, stub
     assert "\nclass Waiters:\n" in stub  # before the assertion: on every platform
+
+
+@pytest.mark.parametrize("fixture", ["corpus", "source_only"])
+def test_an_ignored_import_keeps_its_comment_apart_from_plain_names(fixture, request):
+    stub = _stub(request.getfixturevalue(fixture)[1], "openflags.pyi")
+    assert "from os import O_RDONLY as O_RDONLY\n" in stub, stub
+    assert "from os import O_TTY_INIT as O_TTY_INIT, O_WRONLY as O_WRONLY  # type: ignore[attr-defined]" in stub
