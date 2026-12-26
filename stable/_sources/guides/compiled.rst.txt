@@ -39,8 +39,11 @@ Submodules inside one extension
 
 A binding can put several modules in one file: pybind11 ``m.def_submodule("fft")`` makes
 ``mypkg.fft`` a module object stored as an attribute of the ``mypkg`` extension, not a
-package that ``import mypkg.fft`` finds. stubpy stubs every attribute whose ``__name__`` is
-``<extension>.<attribute>`` as its own module, in a stub package:
+package that ``import mypkg.fft`` finds. pyo3 does the same with a module named just
+``fft``, and so does ``types.ModuleType("fft")`` built in C++. stubpy stubs every such
+attribute (no file of its own, ``__name__`` either ``<extension>.<attribute>`` or the bare
+attribute) as its own module, so the extension becomes a stub package and
+``from mypkg import fft`` type-checks:
 
 .. code-block:: text
 
@@ -56,8 +59,16 @@ A dotted name reaches one submodule and the ones below it:
    $ stubpy generate -m mypkg.fft -o stubs   # stubs/mypkg/fft.pyi
    $ stubpy render mypkg.fft
 
-Module objects under other names (an imported ``numpy`` kept as an attribute) are left
-out. With a single ``.pyi`` as the output, only the extension's own stub is written.
+Classes of a bare-named submodule claim that bare name (``fft.Plan``); stubs that use them
+import them from ``mypkg.fft``. Module objects under other names (an imported ``numpy``
+kept as an attribute) are left out.
+
+In place, the folder ``mypkg/`` holds only ``.pyi`` files, so ``import mypkg`` still loads
+the extension beside it, and a ``mypkg.pyi`` already there is kept as hand-written, as
+above: delete it to get the package. In an output folder the package replaces the
+``mypkg.pyi`` of an earlier run, which ``--prune`` deletes. With a single ``.pyi`` as the
+output, only the extension's own stub is written, with a WARNING naming the submodules left
+out.
 
 Where signatures come from
 --------------------------

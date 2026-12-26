@@ -1,0 +1,18 @@
+# 2 Forwarding
+
+- [2.1 `**kwargs` through `super()`](01_kwargs_through_super/index.md): subclasses that pass their arguments on
+- [2.2 Factories and wrappers](02_factories_and_wrappers/index.md): functions that forward to other functions
+- [2.3 When forwarding stops](03_when_forwarding_stops/index.md): hints for what stubpy cannot follow
+- [2.4 Project: a widget toolkit](04_project_a_widget_toolkit/index.md): a class tree full of `**kwargs`
+
+Next: [3 Source and runtime](../03_source_and_runtime/index.md).
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+01_kwargs_through_super/index
+02_factories_and_wrappers/index
+03_when_forwarding_stops/index
+04_project_a_widget_toolkit/index
+```
