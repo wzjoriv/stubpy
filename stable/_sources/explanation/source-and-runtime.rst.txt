@@ -182,6 +182,37 @@ Two rules decide what an untyped public name becomes:
   make("green")``) are stubbed too, and a name bound to a function made in the module
   (``red = make("red")``, a closure) becomes a ``def`` with that function's signature.
 
+.. _overridden-final:
+
+Overridden ``Final`` attributes
+-------------------------------
+
+A class attribute marked ``Final`` cannot be overridden, yet some packages do override one in a
+subclass, or use ``Final`` on an attribute a base declares writable. Python does not enforce it, but a
+type checker rejects the copied stub. stubpy declares such an attribute with its plain type instead and
+reports a warning for each one, with or without the import:
+
+.. code-block:: python
+
+   from typing import Final
+
+   class Node:
+       tagname: str
+
+   class Element(Node):
+       tagname: Final = "element"           # overrides the writable Node.tagname
+       valid: Final = ("ids", "classes")    # overridden below
+
+   class Paragraph(Element):
+       valid: Final = Element.valid + ("align",)
+
+becomes ``tagname: str`` in ``Element`` and ``valid: tuple[str, ...]`` in both classes. The type is
+the one ``Final[T]`` gives, else the annotation another class of the module writes, else the type of
+the value, widened (``str``, not ``Literal["element"]``) so every override fits; it is a ``ClassVar``
+when the other declaration is one. Every subclass in the package counts, in any module, and so does a
+second base that binds the same name. :ref:`overridden_final = "keep" <config-overridden_final>` keeps
+the author's ``Final``.
+
 Lazy module attributes
 ----------------------
 

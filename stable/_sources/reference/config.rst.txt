@@ -222,6 +222,14 @@ See :doc:`../guides/output`.
      - ``--version-branches``
      - ``emit`` copies ``sys.version_info`` / ``sys.platform`` blocks with every branch; ``resolve`` keeps only the branch the running interpreter takes.
 
+   * - .. _config-overridden_final:
+
+       ``overridden_final``
+     - ``"drop"`` or ``"keep"``
+     - ``"drop"``
+     - ``--overridden-final``
+     - ``drop`` declares a ``Final`` class attribute that a subclass overrides, or that overrides a writable base attribute, with its plain type and warns; ``keep`` keeps the ``Final``. See :ref:`overridden-final`.
+
    * - .. _config-line_length:
 
        ``line_length``
