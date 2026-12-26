@@ -3,8 +3,11 @@ Attribute, enum-member and typed ``attrs`` field lines of a live class.
 """
 from __future__ import annotations
 
+import ast
 import enum
 import functools
+import inspect
+import textwrap
 import types as _builtin_types
 from typing import Any
 
@@ -29,8 +32,45 @@ _PLAIN_VALUE_TYPES: tuple[type, ...] = (int, float, complex, str, bytes, bool, l
                                        range, bytearray, slice)
 
 
-def _annotated_in_bases(cls: type, name: str) -> bool:
-    return any(name in get_own_annotations(base) for base in cls.__mro__[1:])
+def _declared_in_bases(cls: type, name: str, runtime_only: bool) -> bool:
+    """Whether a base of *cls* declares *name*, so its stub's declaration is inherited.
+
+    A base declares a name it annotates (in its source too, when a metaclass drops the runtime annotations),
+    and a value it holds when *cls* gained *name* only at runtime or the base belongs to another package
+    (whose stub may declare it ``ClassVar``).
+    """
+    package = cls.__module__.partition(".")[0]
+    for base in cls.__mro__[1:-1]:
+        if name in get_own_annotations(base) or name in source_annotations(base):
+            return True
+        if name in vars(base) and (runtime_only or base.__module__.partition(".")[0] != package):
+            return True
+    return False
+
+
+def stripped_annotations(info: ClassInfo | None) -> dict[str, str]:
+    """The annotations the class body writes, for a class whose metaclass emptied its runtime annotations."""
+    return {a.name: a.annotation_str for a in info.attributes if a.annotation_str} if info is not None else {}
+
+
+@functools.cache
+def source_annotations(cls: type) -> frozenset[str]:
+    """The names the body of *cls* annotates when its runtime annotations are empty (a metaclass dropped them).
+
+    Examples
+    --------
+    >>> source_annotations(int)
+    frozenset()
+    """
+    if get_own_annotations(cls) or cls.__module__ == "builtins":
+        return frozenset()
+    try:
+        tree = ast.parse(textwrap.dedent(inspect.getsource(cls)))
+    except (OSError, TypeError, SyntaxError, IndentationError):
+        return frozenset()
+    body = tree.body[0].body if tree.body and isinstance(tree.body[0], ast.ClassDef) else []
+    return frozenset(node.target.id for node in body
+                     if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name))
 
 
 def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, info: ClassInfo | None,
@@ -62,7 +102,7 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
                 continue
         elif hidden(name, ctx.config):
             continue
-        if _annotated_in_bases(cls, name) or not declarable(name):
+        if _declared_in_bases(cls, name, info is not None and name not in written) or not declarable(name):
             continue
         if type(value) in _PLAIN_VALUE_TYPES:
             lines.append(f"    {name}: {type(value).__name__}")

@@ -8,7 +8,7 @@ import ast
 from stubpy._constants import ENUM_BASE_NAMES
 from stubpy._names import declared_dunder, hidden, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
-from stubpy.resolve.static import FuncRef, enum_by_source, literal_default
+from stubpy.resolve.static import ClassRef, FuncRef, enum_by_source, literal_default, static_mro
 from stubpy.state.context import StubContext
 
 from .._source.static import bound_text, resolver_of
@@ -112,6 +112,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
     sentinel = False
     members: dict[str, str] = {}
     nested = {c.name for c in ci.classes}
+    annotated_above = _ancestor_annotations(ci, ctx)
     for attr in ci.attributes:
         name = attr.name
         if is_dataclass and attr.annotation_str is not None:
@@ -149,13 +150,22 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
             continue  # written after the nested classes by nested_alias_lines
         elif (prop := _property_lines(attr, ci, ctx, indent)) is not None:
             lines.extend(prop)
-        elif attr.inferred_type_str and attr.inferred_type_str != "None":
+        elif attr.inferred_type_str and attr.inferred_type_str != "None" and name not in annotated_above:
             lines.append(f"{indent}{name}: {bind_written_name(attr.inferred_type_str, ctx)}")
     if keyword_fields:  # kw-only fields take no place in __init__'s positional order, so after KW_ONLY they mean the same
         if not sentinel:
             lines.append(f"{indent}_: {bind_written_name('KW_ONLY', ctx)}")
         lines.extend(keyword_fields)
     return lines
+
+
+def _ancestor_annotations(ci: ClassInfo, ctx: StubContext) -> set[str]:
+    """The class attributes the ancestors the source index resolves annotate: an override inherits the type."""
+    module, index = ctx.source_module, ctx.source_index
+    if module is None or index is None or not ci.bases:
+        return set()
+    return {a.name for klass in static_mro(resolver_of(index).names, ClassRef(module, ci))[1:]
+            if isinstance(klass, ClassRef) for a in klass.info.attributes if a.annotation_str is not None}
 
 
 def _is_kw_only_sentinel(annotation: str) -> bool:
