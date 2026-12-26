@@ -23,6 +23,7 @@ marked by `dataclass_transform` on an overload, unannotated
 overrides of a base `ClassVar` under a metaclass that drops annotations and sets
 a base-declared staticmethod on every subclass (and overrides
 of a standard library base), decorators typed to return a Protocol or a
-`Callable` alias, a class-body alias of an overloaded method
+`Callable` alias, callable instances as decorators (their `__call__` generic in
+a `ParamSpec` or not), a class-body alias of an overloaded method
 (`__call__ = register`), and hidden or non-identifier files that default
 excludes skip.

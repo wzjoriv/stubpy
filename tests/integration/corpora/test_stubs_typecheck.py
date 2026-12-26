@@ -90,6 +90,22 @@ def flat() -> None: ...
 """
 
 
+_PRESET_CALLS = """
+from drawlib.effect_presets import fire, glow, smoke
+from drawlib.effects import Element
+
+fire(Element(), animate=False)
+fire(Element(), seed=2)
+glow(Element(), radius=2.0)
+smoke(Element())
+smoke.undo()
+x: str = fire.preview() + glow.preview()
+fire(Element(), colour=1)  # E: call-arg
+glow(Element(), seed=1)  # E: call-arg
+fire.undo()  # E: attr-defined
+"""
+
+
 _CALLERS = """
 from drawlib.charting import Bar
 from drawlib.chart_kinds import Area, Line
@@ -116,11 +132,13 @@ def test_callers_type_check_against_the_stubs(stubs, corpus):
     assert not found, sorted(found)
 
 
+@pytest.mark.parametrize("snippet", [_CALLERS, _PRESET_CALLS], ids=["dataclass_transform", "instance_decorators"])
 @pytest.mark.parametrize("corpus", ["drawlib", "drawlib-source"])
-def test_dataclass_transform_decorated_classes_check_their_fields(stubs, corpus):
-    """Against the stubs, a class under a ``dataclass_transform`` decorator gets a field ``__init__``."""
+def test_callers_check_against_the_stubs(stubs, corpus, snippet):
+    """Against the stubs, a class under a ``dataclass_transform`` decorator gets a field ``__init__``; a def under
+    a callable instance or ``ParamSpec``-generic decorator keeps its parameters and gains the result's API."""
     root = stubs[corpus]
-    (root / "callers.py").write_text(_CALLERS, encoding="utf-8")
+    (root / "callers.py").write_text(snippet, encoding="utf-8")
     try:
         run = subprocess.run([sys.executable, "-m", "mypy", "callers.py", "--no-error-summary", "--cache-dir",
                               str(root.parent / "mypy-cache-callers")],
@@ -129,5 +147,5 @@ def test_dataclass_transform_decorated_classes_check_their_fields(stubs, corpus)
         (root / "callers.py").unlink()
     found = {(int(m["line"]), m["code"]) for m in re.finditer(r"^callers\.py:(?P<line>\d+): error: .*\[(?P<code>[\w-]+)\]$",
                                                                   run.stdout, re.MULTILINE)}
-    expected = {(n, line.rpartition("# E: ")[2]) for n, line in enumerate(_CALLERS.splitlines(), 1) if "# E: " in line}
+    expected = {(n, line.rpartition("# E: ")[2]) for n, line in enumerate(snippet.splitlines(), 1) if "# E: " in line}
     assert found == expected, run.stdout + run.stderr
