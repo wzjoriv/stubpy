@@ -119,6 +119,15 @@ See :doc:`../guides/configure`.
      - Stub names that start with ``_``. Dunders and display methods such as ``_repr_html_`` are kept
        either way.
 
+   * - .. _config-keep_used_private:
+
+       ``keep_used_private``
+     - ``bool``
+     - ``true``
+     - ``--keep-used-private``, ``--no-keep-used-private``
+     - Keep a private class member that another module of the package reads (``self._x`` in a subclass,
+       ``REGISTRY._x`` on an instance), on the class that defines it. No effect with ``include_private``.
+
    * - .. _config-respect_all:
 
        ``respect_all``

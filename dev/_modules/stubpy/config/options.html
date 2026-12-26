@@ -197,7 +197,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.52.1</span>
+  <span class="sidebar-versions-label">1.53.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
@@ -387,7 +387,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">._renamed</span><span class="w"> </span><span class="kn">import</span> <span class="n">unknown_option_message</span>
 
 <span class="n">_BOOL_FIELDS</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="s2">"include_private"</span><span class="p">,</span> <span class="s2">"respect_all"</span><span class="p">,</span> <span class="s2">"include_docstrings"</span><span class="p">,</span> <span class="s2">"infer_types"</span><span class="p">,</span>
+    <span class="s2">"include_private"</span><span class="p">,</span> <span class="s2">"keep_used_private"</span><span class="p">,</span> <span class="s2">"respect_all"</span><span class="p">,</span> <span class="s2">"include_docstrings"</span><span class="p">,</span> <span class="s2">"infer_types"</span><span class="p">,</span>
     <span class="s2">"forward_kwargs"</span><span class="p">,</span> <span class="s2">"forward_args"</span><span class="p">,</span> <span class="s2">"types_from_base"</span><span class="p">,</span> <span class="s2">"forward_docs"</span><span class="p">,</span> <span class="s2">"verbose"</span><span class="p">,</span> <span class="s2">"strict"</span><span class="p">,</span> <span class="s2">"array_metadata"</span><span class="p">,</span> <span class="s2">"cache"</span><span class="p">,</span> <span class="s2">"stub_package"</span><span class="p">,</span> <span class="s2">"typecheck"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">,</span>
     <span class="s2">"isolate_imports"</span><span class="p">,</span>
 <span class="p">)</span>
@@ -439,6 +439,11 @@
 <span class="sd">        so runs are slower.  No effect on Pyodide.  Defaults to ``False``.</span>
 <span class="sd">    include_private : bool</span>
 <span class="sd">        Stub names that start with ``_``.  Defaults to ``False``.</span>
+<span class="sd">    keep_used_private : bool</span>
+<span class="sd">        Keep a private class member (``_name``) that another module of the</span>
+<span class="sd">        package reads (``self._name`` in a subclass, ``REGISTRY._name`` on an</span>
+<span class="sd">        instance), so the package's own code type-checks against its stubs.</span>
+<span class="sd">        No effect with *include_private*.  Defaults to ``True``.</span>
 <span class="sd">    respect_all : bool</span>
 <span class="sd">        When a module defines ``__all__``, stub only the public names it</span>
 <span class="sd">        lists.  Defaults to ``True``.</span>
@@ -578,6 +583,7 @@
     <span class="n">import_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
     <span class="n">isolate_imports</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">include_private</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">keep_used_private</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">respect_all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">include_docstrings</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">infer_types</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
@@ -840,7 +846,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=ffdf0ae2"></script>
+</div><script src="../../../_static/documentation_options.js?v=3250aec0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
