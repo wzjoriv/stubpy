@@ -35,7 +35,7 @@ from ._members.class_branches import branched_names, live_branch_lines
 from ._members.declarable_names import bare_final_default, declarable
 from ._members.instance_attrs import declared_names, source_attribute_lines
 from ._members.listed_members import nested_aliases, public_nested, stub_method_names
-from ._members.transforms import transformed
+from ._members.transforms import transform_decorators, transformed
 from ._presets.assignments import preset_assignment_lines
 from .annotations.source import declared_type, member_text, written_annotation
 from .ast_only import ast_member_names, emit_class_from_ast, emit_method_from_ast, method_aliases
@@ -121,6 +121,7 @@ def _class_decorators(cls: type, info: ClassInfo | None, ctx: StubContext) -> li
     for dec in source:
         if decorator_base_name(dec) in _AST_ONLY_CLASS_DECORATORS and f"@{dec}" not in lines:
             lines.append(f"@{dec}")
+    lines += [f"@{dec}" for dec in transform_decorators(info, ctx) if f"@{dec}" not in lines]
     return [bind_written_name(line, ctx) for line in lines]
 
 

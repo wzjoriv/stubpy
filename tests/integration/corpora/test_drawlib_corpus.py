@@ -1924,6 +1924,19 @@ def test_a_dataclass_transform_keeps_field_defaults_and_marks_only_its_own_class
         assert stub.count("@dataclass_transform()\n") == 3, stub
 
 
+def test_a_dataclass_transform_class_decorator_is_kept(corpus, source_only):
+    """``@component("charts.bar")``, whose first overload carries ``dataclass_transform``, was dropped: a checker
+    then used the base's ``__init__(*args, **kwargs)`` and never checked the fields."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "charting.pyi").replace("'", '"')
+        assert '@component("charts.bar")\nclass Bar(Chart):' in stub, stub
+        kinds = _stub(root, "chart_kinds.pyi").replace("'", '"')
+        for line in ("@component\nclass Line(", '@charting.component("charts.area", frozen=True)\nclass Area(',
+                     "@component(frozen=True)\nclass Pie(", "from drawlib.charting import Chart, component"):
+            assert line in kinds, (line, kinds)
+        assert "@entity\nclass Item" in _stub(root, "models.pyi")
+
+
 def test_a_helper_whose_set_name_puts_a_function_on_the_class_is_no_attribute_type(corpus, source_only):
     """``get_xlabel = _forward("xaxis", "get_label")``, where ``_forward.__set_name__`` sets a function on the class:
     the stub declared ``get_xlabel: _forward`` beside the live ``def get_xlabel`` (mypy no-redef)."""
