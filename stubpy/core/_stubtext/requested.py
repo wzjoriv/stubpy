@@ -15,23 +15,25 @@ from stubpy.analysis.loading import is_extension_file, module_stem
 from stubpy.resolve.static import SourceIndex, SourceModule, dotted_name
 
 from .._parsed import parse_file
+from .used_members import used_members
 
 _DOTTED_RE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
 
 
-def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, set[str]]:
+def requested_names(sources: Iterable[Path], index: SourceIndex, members: bool = False) -> dict[Path, set[str]]:
     """Map each module file of *sources* to the names the other modules import from it.
 
     A name counts as imported when an import names it or when it is reached as an attribute of an imported
     module (``mod._Base`` in a base class or an annotation), so every private name a sibling's stub writes stays
     defined. Each file is parsed and harvested once into *index*, which also keeps the map (``index.requested``)
-    and what the pipeline needs from the parse (``index.parsed``) until the file is rendered.
+    and what the pipeline needs from the parse (``index.parsed``) until the file is rendered. With *members*, the
+    private class members other modules read are requested too, as ``Class:_member`` (see :func:`used_members`).
     """
     paths = [Path(s).resolve() for s in sources]
     wanted = set(paths)
     for path in paths:
         if index.harvested(path) is None:
-            symbols, parsed = parse_file(path)
+            symbols, parsed = parse_file(path, members)
             index.record(path, symbols)
             if parsed is not None:
                 index.parsed[path] = parsed
@@ -62,6 +64,9 @@ def requested_names(sources: Iterable[Path], index: SourceIndex) -> dict[Path, s
             elif names := listed & {v.name for v in symbols.variables}:
                 found.setdefault(there, set()).update(names)  # re-exported by the star, listed in __all__
     _through_stars(found, wanted, index)
+    if members:
+        for there, keys in used_members(paths, index).items():
+            found.setdefault(there, set()).update(keys)
     index.requested = found
     return found
 
@@ -70,16 +75,18 @@ def member_names(names: set[str], member: str) -> set[str]:
     """The names of *names*, requested of an extension, that its attribute submodule *member* keeps.
 
     Names requested of a submodule the extension builds are recorded as ``<member>.<name>``; *member* ``""`` is
-    the extension itself.
+    the extension itself, which also keeps the class members requested of a source module (``Outer.Inner:_x``).
 
     Examples
     --------
     >>> sorted(member_names({"Mode", "errors._Reason", "errors.inner._Depth"}, "errors"))
     ['_Reason']
-    >>> sorted(member_names({"Mode", "errors._Reason"}, ""))
-    ['Mode']
+    >>> sorted(member_names({"Mode", "errors._Reason", "Outer.Inner:_x"}, ""))
+    ['Mode', 'Outer.Inner:_x']
     """
-    prefix = f"{member}." if member else ""
+    if not member:
+        return {n for n in names if "." not in n or ":" in n}
+    prefix = f"{member}."
     return {n[len(prefix):] for n in names if n.startswith(prefix) and "." not in n[len(prefix):]}
 
 

@@ -12,6 +12,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from stubpy._names import hidden, member_key
 from stubpy.state.context import StubContext
 
 from ._binder import _BUILTIN_TYPES, SHADOWED, Binder, Binding
@@ -34,27 +35,49 @@ def module_scope(ctx: StubContext) -> Iterator[None]:
 
 
 NESTED: ContextVar[tuple[StubContext, dict[str, str]] | None] = ContextVar("stubpy_nested", default=None)
+OWNER: ContextVar[tuple[StubContext, str] | None] = ContextVar("stubpy_owner", default=None)
 
 
 @contextmanager
 def class_scope(members: Iterable[str], ctx: StubContext | None, nested: dict[str, str] | None = None,
-                ) -> Iterator[None]:
+                owner: str = "") -> Iterator[None]:
     """Write a class body with its *members* in scope (a nested class does not see its outer class's).
 
     *nested* maps the names of the class's own nested classes to their dotted names in the module
-    (``Ctx`` -> ``Renderer.Ctx``), which :func:`nested_qualified` writes in the body's annotations.
+    (``Ctx`` -> ``Renderer.Ctx``), which :func:`nested_qualified` writes in the body's annotations. *owner* is the
+    class's dotted name in its module, whose used private members :func:`hidden_member` keeps.
     """
     outer = SHADOWED.get()
     module = outer[1] if outer is not None and outer[0] is ctx else frozenset()
     token = SHADOWED.set((ctx, module, frozenset(members))) if ctx is not None else None
     inner = NESTED.set((ctx, dict(nested or {}))) if ctx is not None else None
+    named = OWNER.set((ctx, owner)) if ctx is not None else None
     try:
         yield
     finally:
+        if named is not None:
+            OWNER.reset(named)
         if inner is not None:
             NESTED.reset(inner)
         if token is not None:
             SHADOWED.reset(token)
+
+
+def hidden_member(name: str, ctx: StubContext) -> bool:
+    """True when member *name* of the class being written is left out: private, and no other module of the run
+    reads it (``keep_used_private``).
+
+    Examples
+    --------
+    >>> ctx = StubContext(requested_names={"Registry:_add"})
+    >>> with class_scope((), ctx, owner="Registry"):
+    ...     hidden_member("_add", ctx), hidden_member("_other", ctx), hidden_member("add", ctx)
+    (False, True, False)
+    """
+    if not hidden(name, ctx.config):
+        return False
+    scope = OWNER.get()
+    return scope is None or scope[0] is not ctx or member_key(scope[1], name) not in ctx.requested_names
 
 
 def nested_qualified(text: str | None, ctx: StubContext) -> str | None:

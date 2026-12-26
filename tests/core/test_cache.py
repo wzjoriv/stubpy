@@ -63,7 +63,7 @@ def test_an_unchanged_run_parses_no_file(tmp_path, monkeypatch):
     _run(pkg, out, cfg, monkeypatch)
     parsed: list[str] = []
     real_requested, real_imports = _cache.requested_names, _cache._imports
-    monkeypatch.setattr(_cache, "requested_names", lambda paths, index: parsed.append("requested") or real_requested(paths, index))
+    monkeypatch.setattr(_cache, "requested_names", lambda *a: parsed.append("requested") or real_requested(*a))
     monkeypatch.setattr(_cache, "_imports", lambda path, *a: parsed.append(path.name) or real_imports(path, *a))
     assert _run(pkg, out, cfg, monkeypatch) == [] and parsed == []
     (pkg / "other.py").write_text("y: int = 2\n")

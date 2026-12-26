@@ -3,7 +3,6 @@ AST-only ``attrs`` classes: typed field lines and the synthesised ``__init__``.
 """
 from __future__ import annotations
 
-from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.resolve.static import ClassRef, attrs_fields, kind_of
 from stubpy.state.context import StubContext
@@ -13,7 +12,7 @@ from .._source.static import bind_foreign, resolver_of
 from ..annotations import format_param
 from ..annotations.source import declared_type
 from ..signature import render_params, with_separators
-from ..typetext import MemberKind, written_type
+from ..typetext import MemberKind, hidden_member, written_type
 
 
 def _ref(ci: ClassInfo, ctx: StubContext) -> ClassRef | None:
@@ -30,7 +29,7 @@ def attrs_field_lines(ci: ClassInfo, ctx: StubContext, indent: str, declared: se
         return []
     lines = []
     for f in attrs_fields(cref):
-        if f.name in declared or hidden(f.name, ctx.config):
+        if f.name in declared or hidden_member(f.name, ctx):
             continue
         text = declared_type(written_type(MemberKind.FIELD, f.type, ctx), ctx) if f.type else \
             written_type(MemberKind.FIELD, "Any", ctx)

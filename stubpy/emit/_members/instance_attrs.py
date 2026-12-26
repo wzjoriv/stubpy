@@ -5,14 +5,13 @@ from __future__ import annotations
 
 import ast
 
-from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo
 from stubpy.resolve.static import ClassRef, SourceModule, generic_params, static_mro
 from stubpy.state.context import StubContext
 
 from .._source.static import bind_names, names_in, resolver_of
 from ..annotations.source import declared_type, signature_text
-from ..typetext import MemberKind, written_type
+from ..typetext import MemberKind, hidden_member, written_type
 from .declarable_names import bare_final_default, declarable
 
 _GENERIC_BASES: frozenset[str] = frozenset({"Generic", "Protocol", "typing.Generic", "typing.Protocol"})
@@ -284,7 +283,7 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
     seen = set(declared)
 
     def add(name: str, text: str, *, written: bool = False, structural: bool = False) -> None:
-        if name in seen or not declarable(name) or (hidden(name, ctx.config) and not structural):
+        if name in seen or not declarable(name) or (hidden_member(name, ctx) and not structural):
             return
         seen.add(name)
         if written:
@@ -309,7 +308,7 @@ def source_attribute_lines(info: ClassInfo | None, declared: set[str], ctx: Stub
     defined = {a.name for a in info.instance_attributes} | {m.name for m in info.methods}
     for name, text in (_protocol_annotations(info, ctx) if defined else {}).items():
         if name in defined:  # the protocol only annotates it: an explicit subclass that implements it declares it
-            if hidden(name, ctx.config):
+            if hidden_member(name, ctx):
                 seen.discard(name)  # a private method is not written, so it declares nothing
             add(name, text, written=text != "Any", structural=True)
     return lines

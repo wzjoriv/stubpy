@@ -188,6 +188,8 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
 
     content = p.add_argument_group("stub content")
     _switch(content, "--include-private", field="include_private", text="stub names starting with '_' (default: off)")
+    _switch(content, "--keep-used-private", field="keep_used_private",
+            text="keep private class members that other modules of the package use (default: on)")
     _switch(content, "--respect-all", field="respect_all",
             text="stub only the names __all__ lists, when it is defined (default: on)")
     _switch(content, "--include-docstrings", field="include_docstrings",

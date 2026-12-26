@@ -120,6 +120,44 @@ Line(points=[1.0], colour=1)  # E: call-arg
 """
 
 
+_PRIVATE_USES = """\
+from drawlib._internal._plugins import PluginRegistry
+from drawlib.renderers import RENDERERS
+
+
+class Mine(PluginRegistry):
+    def setup(self) -> None:
+        self._add_builtin("x", print)
+
+
+RENDERERS._add_builtin("y", print)
+PluginRegistry("k")._clear()
+PluginRegistry("k")._unused()  # E: attr-defined
+"""
+
+
+def _snippet_errors(root: Path, snippet: str) -> set[tuple[int, str]]:
+    """Run mypy on *snippet* beside the stubs in *root*; return the ``(line, code)`` of each error."""
+    (root / "snippet.py").write_text(snippet, encoding="utf-8")
+    try:
+        run = subprocess.run([sys.executable, "-m", "mypy", "snippet.py", "--no-error-summary", "--cache-dir",
+                              str(root.parent / "mypy-cache-snippet")],
+                             cwd=root, capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL)
+    finally:
+        (root / "snippet.py").unlink()
+    return {(int(m["line"]), m["code"]) for m in re.finditer(
+        r"^snippet\.py:(?P<line>\d+): error: .*\[(?P<code>[\w-]+)\]$", run.stdout, re.MULTILINE)}
+
+
+@pytest.mark.parametrize("corpus", ["drawlib", "drawlib-source"])
+def test_private_members_the_package_reads_type_check(stubs, corpus):
+    """The package's own reads of a private member (a subclass's ``self._x``, an instance's ``REG._x``) check
+    against the stubs; a member nothing reads stays out."""
+    expected = {(n, line.rpartition("# E: ")[2]) for n, line in enumerate(_PRIVATE_USES.splitlines(), 1)
+                if "# E: " in line}
+    assert _snippet_errors(stubs[corpus], _PRIVATE_USES) == expected
+
+
 @pytest.mark.parametrize("corpus", ["drawlib", "drawlib-source"])
 def test_callers_type_check_against_the_stubs(stubs, corpus):
     """Calls the source allows type-check against the stubs: keywords a decorator adds, a ``__call__`` alias."""

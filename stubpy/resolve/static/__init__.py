@@ -5,7 +5,7 @@ from ._attrs import AttrsField, attrs_fields
 from ._enums import enum_by_source
 from ._external import external_members
 from ._homes import origin, public_home
-from ._lookup import ClassRef, FuncRef, InstanceRef, PartialRef, generic_params, method_ref
+from ._lookup import ClassRef, FuncRef, InstanceRef, PartialRef, Resolver, generic_params, method_ref
 from ._mro import Opaque, static_mro
 from ._raw import InferredType, SourceHints, literal_default, own_params
 from ._special import kind_of
@@ -22,6 +22,7 @@ __all__ = [
     "InstanceRef",
     "Opaque",
     "PartialRef",
+    "Resolver",
     "SourceHints",
     "SourceIndex",
     "SourceModule",
