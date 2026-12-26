@@ -371,7 +371,7 @@
 <h1>Command line<a class="headerlink" href="#command-line" title="Link to this heading">¶</a></h1>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>stubpy [generate] [TARGET ...] [-m MODULE] [-o OUT] [--dry-run] [--diff] [OPTIONS]
 stubpy check [TARGET ...] [-m MODULE] [-o OUT] [--diff] [OPTIONS]
-stubpy render TARGET [OPTIONS]
+stubpy render (TARGET | -m MODULE) [OPTIONS]
 stubpy docstrings {list,sync,check,verify} [-m MODULE] [--no-config] [-q] [STUB ...]
 stubpy --version
 </pre></div>
@@ -397,7 +397,7 @@ when one is missing or stale. See <a class="reference internal" href="../guides/
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">render</span></code></p></td>
 <td><p>Print one module’s stub to stdout. Takes exactly one target: a file or a dotted module
-name (a glob only when it matches a single file).</p></td>
+name (a glob only when it matches a single file), or <code class="docutils literal notranslate"><span class="pre">-m</span> <span class="pre">MODULE</span></code> as for <code class="docutils literal notranslate"><span class="pre">generate</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">docstrings</span></code></p></td>
 <td><p>Keep a hand-written stub of a compiled module in step with it. See
