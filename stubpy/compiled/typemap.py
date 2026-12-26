@@ -13,6 +13,7 @@ from typing import Any
 
 from stubpy._constants import TYPING_CANDIDATES
 from stubpy.analysis.exports import public_home
+from stubpy.analysis.held_submodules import held_home, is_held_submodule
 from stubpy.analysis.imports import add_module_import
 from stubpy.analysis.origins import relative_module
 
@@ -179,6 +180,11 @@ class TypeMapper(ast.NodeTransformer):
             return _name_chain(parts[len(own):])
         if parts[0] in self.local_names and not isinstance(self.namespace.get(parts[0]), types.ModuleType):
             return node  # ``_ParamsT.args``, ``Mode.FAST``: a name of this stub, not a module to import
+        if is_held_submodule(self.namespace, parts[0]):
+            return node  # a submodule this extension builds: the stub package re-exports it under that name
+        if parts[0] not in sys.modules and (home := held_home(parts[0])) is not None:
+            add_module_import(self.imports, home)
+            return _name_chain([*home.split("."), *parts[1:]])
         split = module_of(parts)
         module, rest = ".".join(parts[:split]), parts[split:]
         if module in _BARE_MODULES and len(rest) == 1 and rest[0] not in self.local_names:

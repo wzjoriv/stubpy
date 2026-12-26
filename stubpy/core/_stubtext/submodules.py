@@ -1,5 +1,5 @@
 """
-Submodules that live as attributes of one compiled extension (pybind11 ``def_submodule``), stubbed as a package.
+Submodules that live as attributes of one compiled extension (pybind11 ``def_submodule``, pyo3), stubbed as a package.
 """
 from __future__ import annotations
 
@@ -9,7 +9,9 @@ from dataclasses import replace
 from pathlib import Path
 
 from stubpy._constants import STUB_SUFFIX
+from stubpy.analysis.held_submodules import is_held_submodule
 from stubpy.analysis.loading import is_extension_file
+from stubpy.state.diagnostics import Diagnostic, Level, Stage
 
 from ..results import StubResult
 
@@ -17,16 +19,13 @@ _INIT = f"__init__{STUB_SUFFIX}"
 
 
 def attribute_submodules(module: types.ModuleType) -> list[str]:
-    """The attribute names of *module* holding its own submodules (``__name__`` is ``<module>.<attribute>``).
+    """The attribute names of *module* holding submodules it builds with no file of their own.
 
-    A submodule loaded from a file of its own (a compiled package's ``black.const``) is an ordinary submodule
-    with its own stub, so only those without a file, or sharing *module*'s file, count.
+    pybind11's ``def_submodule`` names them ``<module>.<attribute>``, pyo3 the bare attribute; a submodule loaded
+    from a file of its own (a compiled package's ``black.const``) is an ordinary submodule with its own stub.
     """
-    name = module.__name__
-    own = getattr(module, "__file__", None)
-    return [k for k, v in list(vars(module).items())
-            if isinstance(v, types.ModuleType) and getattr(v, "__name__", None) == f"{name}.{k}"
-            and getattr(v, "__file__", None) in (None, own)]
+    namespace = vars(module)
+    return [k for k in list(namespace) if is_held_submodule(namespace, k)]
 
 
 def extension_member(name: str) -> tuple[Path, str] | None:
@@ -39,10 +38,10 @@ def extension_member(name: str) -> tuple[Path, str] | None:
             continue
         obj = module
         for part in parts[i:]:
-            obj = getattr(obj, part, None)
-        if isinstance(obj, types.ModuleType) and obj.__name__ == name:
-            return Path(file), ".".join(parts[i:])
-        return None
+            if not is_held_submodule(vars(obj), part):
+                return None
+            obj = getattr(obj, part)
+        return Path(file), ".".join(parts[i:])
     return None
 
 
@@ -58,3 +57,11 @@ def package_layout(result: StubResult, member: str, children: list[str]) -> tupl
     folder = out.parent if out is not None and out.name == _INIT else Path(out or "").with_suffix("")
     moved = replace(result, output=folder / _INIT)
     return moved, [(f"{member}.{c}" if member else c, folder / f"{c}{STUB_SUFFIX}") for c in children]
+
+
+def single_file(result: StubResult, children: list[str]) -> StubResult:
+    """*result* with a WARNING that its submodules *children* get no stub: a single ``.pyi`` output is one module."""
+    note = Diagnostic(Level.WARNING, Stage.GENERATOR, result.source.name if result.source else "",
+                      f"submodules {', '.join(children)} get no stub in a single .pyi output; give an output folder "
+                      "to write the stub package")
+    return replace(result, diagnostics=(*result.diagnostics, note))

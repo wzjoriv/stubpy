@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from stubpy.config import Config
 from stubpy.core._compiled import render_live_module
-from stubpy.core._stubtext.requested import requested_names
+from stubpy.core._stubtext.requested import member_names, requested_names
 from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
 
@@ -19,6 +19,19 @@ def test_private_names_imported_from_an_extension_are_requested_from_it(tmp_path
     (pkg / "front.py").write_text("from ._native import _State, run\nfrom pkg._native import _limit\n")
     found = requested_names([pkg / "front.py", ext], SourceIndex())
     assert found == {ext.resolve(): {"_State", "run", "_limit"}}
+
+
+def test_names_reached_through_an_extension_submodule_are_requested_as_dotted(tmp_path):
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    ext = pkg / "_native.cp311-win_amd64.pyd"
+    ext.write_bytes(b"")
+    (pkg / "front.py").write_text("from pkg._native import errors as e\nfrom pkg._native.errors import _Code\n\n"
+                                  "_Reason = e._Reason\n")
+    found = requested_names([pkg / "front.py", ext], SourceIndex())
+    assert found == {ext.resolve(): {"errors", "errors._Code", "errors._Reason"}}
+    assert member_names(found[ext.resolve()], "errors") == {"_Code", "_Reason"}
 
 
 def test_extension_stub_writes_a_requested_private_name():

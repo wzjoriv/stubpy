@@ -7,6 +7,7 @@ import types
 from pathlib import Path
 
 from stubpy.analysis import vfs
+from stubpy.analysis.held_submodules import is_held_submodule
 from stubpy.analysis.loading import (
     ModuleLoadError,
     describe_load_error,
@@ -58,11 +59,10 @@ def render_compiled(path: Path, ctx: StubContext) -> str:
     ctx.diagnostics.info(Stage.LOAD, path.name, f"Compiled module {loaded.name} imported from {path.name}")
     module = loaded.module
     for part in filter(None, ctx.submodule.split(".")):
-        child = getattr(module, part, None)
-        if not isinstance(child, types.ModuleType):
+        if not is_held_submodule(vars(module), part):
             raise ExtensionImportError(f"{module.__name__} has no submodule {part!r}")
-        module = child
-    return render_live_module(module, ctx)
+        module = getattr(module, part)
+    return render_live_module(module, ctx, name=f"{loaded.module.__name__}.{ctx.submodule}" if ctx.submodule else None)
 
 
 def _from_c(path: Path, ctx: StubContext, why: str) -> str | None:
@@ -75,13 +75,15 @@ def _from_c(path: Path, ctx: StubContext, why: str) -> str | None:
     return render_live_module(module, ctx)
 
 
-def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_public: bool = False) -> str:
+def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_public: bool = False,
+                       name: str | None = None) -> str:
     """Return the stub text of an imported compiled *module*, introspected through its symbol table.
 
     With *every_public*, ``__all__`` does not limit the names (a module standing in for another, whose importers
-    reach past its ``__all__``).
+    reach past its ``__all__``).  *name* is the module's import path when its ``__name__`` is not (a submodule
+    pyo3 builds, named ``exceptions`` but imported as ``pkg._rust.exceptions``).
     """
-    name = module.__name__
+    name = name or module.__name__
     ctx.module_name = name
     ctx.module_namespace = vars(module)
     cfg = ctx.config

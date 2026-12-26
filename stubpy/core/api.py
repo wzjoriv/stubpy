@@ -20,8 +20,8 @@ from stubpy.state.hooks import run_stub_hooks
 
 from ._compiled import ExtensionImportError
 from ._constants import NEWER_SYNTAX_PREFIX
-from ._stubtext.requested import requested_names
-from ._stubtext.submodules import package_layout
+from ._stubtext.requested import member_names, requested_names
+from ._stubtext.submodules import package_layout, single_file
 from ._writing.cache import RunCache
 from ._writing.output import (
     finish_result,
@@ -234,7 +234,7 @@ def _run(
                     finish_result(kept_result(job), report)
                     continue
                 ctx = StubContext(config=cfg, module_loader=loader, source_index=index, submodule=job.member)
-                ctx.requested_names = requested.get(job.source.resolve(), set())
+                ctx.requested_names = member_names(requested.get(job.source.resolve(), set()), job.member)
                 key = None
                 if cache is not None and job.source.suffix == ".py" and not job.member:
                     key = cache.key(job.source, modules) + "|" + ",".join(sorted(ctx.requested_names))
@@ -250,6 +250,8 @@ def _run(
                 if ctx.submodules and rendered_member and result.ok and result.output is not None and not single:
                     result, children = package_layout(result, job.member, ctx.submodules)
                     queue[:0] = [Job(job.source, stub, job.explicit, member) for member, stub in children]
+                elif ctx.submodules and rendered_member and result.ok and single:
+                    result = single_file(result, ctx.submodules)
                 merged, raw = merged_result(result, cfg)
                 finish_result(merged, report, raw=raw)
     for job in plan.placeholders:

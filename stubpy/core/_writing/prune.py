@@ -6,19 +6,22 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from stubpy._constants import STUB_SUFFIX
 from stubpy._process import run_bounded
 
 from ..results import Report
 from ..targets import Plan
 
 _SKIPPED_DIRS = ("__pycache__", "build", "dist", "node_modules")
+_INIT = f"__init__{STUB_SUFFIX}"
 
 
 def orphan_stubs(plan: Plan, report: Report) -> list[Path]:
     """Return the ``.pyi`` files under each folder target's stub tree that the run did not produce.
 
     A stub tracked by git is never an orphan (it may be hand-written), nor is one in a hidden or build
-    folder. Folder targets only: a single file or module target has no tree to clean.
+    folder; the ``mod.pyi`` that an extension's stub package ``mod/`` replaces is one. Folder targets only:
+    a single file or module target has no tree to clean.
 
     Parameters
     ----------
@@ -33,7 +36,8 @@ def orphan_stubs(plan: Plan, report: Report) -> list[Path]:
         The orphan stubs, sorted.
     """
     produced = {r.output.resolve() for r in report.results if r.output is not None}
-    produced |= {job.output.resolve() for _, jobs in plan.groups for job in jobs}
+    packaged = {p.parent.with_suffix(STUB_SUFFIX) for p in produced if p.name == _INIT}  # an extension with submodules
+    produced |= {job.output.resolve() for _, jobs in plan.groups for job in jobs} - packaged
     produced |= {job.output.resolve() for job in plan.placeholders}
     orphans: set[Path] = set()
     for root, jobs in plan.groups:
