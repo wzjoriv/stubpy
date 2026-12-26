@@ -1,0 +1,18 @@
+# 4 In a project
+
+- [4.1 Configure in `pyproject.toml`](01_configure_in_pyproject/index.md): settings in `[tool.stubpy]`
+- [4.2 Keep your edits](02_keep_your_edits/index.md): manual blocks that regeneration keeps
+- [4.3 Check in CI](03_check_in_ci/index.md): fail a build when a stub is stale
+- [4.4 Project: a stubbed repository](04_project_a_stubbed_repository/index.md): configuration, edits and checks together
+
+Next: [5 Advanced](../05_advanced/index.md).
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+01_configure_in_pyproject/index
+02_keep_your_edits/index
+03_check_in_ci/index
+04_project_a_stubbed_repository/index
+```
