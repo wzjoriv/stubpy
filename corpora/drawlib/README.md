@@ -18,7 +18,8 @@ forwarding, `#` inside string defaults, module aliases imported from a private
 sibling that only imports them, a module in Cython's pure Python mode
 (`import cython as cy`, `x: cy.int`) that runs as plain Python when Cython is
 installed, a private name kept in `__all__` and star-imported by its package,
-private bases reached as attributes of a sibling module, unannotated
+private bases reached as attributes of a sibling module, class decorators
+marked by `dataclass_transform` on an overload, unannotated
 overrides of a base `ClassVar` under a metaclass that drops annotations (and of
 a standard library base), decorators typed to return a Protocol or a
 `Callable` alias, a class-body alias of an overloaded method

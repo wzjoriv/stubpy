@@ -90,6 +90,20 @@ def flat() -> None: ...
 """
 
 
+_CALLERS = """
+from drawlib.charting import Bar
+from drawlib.chart_kinds import Area, Line
+
+Bar(data=1, width=2.0)
+Bar(1)
+Line([1.0], smooth=True)
+Area()
+Bar(1, width="x")  # E: arg-type
+Bar()  # E: call-arg
+Line(points=[1.0], colour=1)  # E: call-arg
+"""
+
+
 @pytest.mark.parametrize("corpus", ["drawlib", "drawlib-source"])
 def test_callers_type_check_against_the_stubs(stubs, corpus):
     """Calls the source allows type-check against the stubs: keywords a decorator adds, a ``__call__`` alias."""
@@ -100,3 +114,20 @@ def test_callers_type_check_against_the_stubs(stubs, corpus):
     finally:
         (root / "use_effects.py").unlink()
     assert not found, sorted(found)
+
+
+@pytest.mark.parametrize("corpus", ["drawlib", "drawlib-source"])
+def test_dataclass_transform_decorated_classes_check_their_fields(stubs, corpus):
+    """Against the stubs, a class under a ``dataclass_transform`` decorator gets a field ``__init__``."""
+    root = stubs[corpus]
+    (root / "callers.py").write_text(_CALLERS, encoding="utf-8")
+    try:
+        run = subprocess.run([sys.executable, "-m", "mypy", "callers.py", "--no-error-summary", "--cache-dir",
+                              str(root.parent / "mypy-cache-callers")],
+                             cwd=root, capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL)
+    finally:
+        (root / "callers.py").unlink()
+    found = {(int(m["line"]), m["code"]) for m in re.finditer(r"^callers\.py:(?P<line>\d+): error: .*\[(?P<code>[\w-]+)\]$",
+                                                                  run.stdout, re.MULTILINE)}
+    expected = {(n, line.rpartition("# E: ")[2]) for n, line in enumerate(_CALLERS.splitlines(), 1) if "# E: " in line}
+    assert found == expected, run.stdout + run.stderr
