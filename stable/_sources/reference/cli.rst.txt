@@ -121,6 +121,12 @@ help does not list them.
      - :ref:`include_private <config-include_private>`
      - Stub names starting with ``_``.
 
+   * - .. _cli-keep-used-private:
+
+       ``--keep-used-private``, ``--no-keep-used-private``
+     - :ref:`keep_used_private <config-keep_used_private>`
+     - Keep private class members that other modules of the package read (the default).
+
    * - .. _cli-no-respect-all:
 
        ``--respect-all``, ``--no-respect-all``
