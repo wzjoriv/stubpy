@@ -13,7 +13,7 @@ import typer
 from ..config import ConfigError
 from .settings import WHERE
 
-__all__ = ["OutputHook", "execute", "output_hook"]
+__all__ = ["OutputHook", "execute", "merge_streams", "output_hook"]
 
 OutputHook = Callable[[dict[str, Any]], dict[str, Any]]
 
@@ -71,6 +71,30 @@ def drop_mimetypes(outputs: list[dict[str, Any]], drop: list[str]) -> None:
             output["data"] = kept
 
 
+def merge_streams(outputs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Join consecutive stream outputs of the same stream: the kernel splits one cell's prints by timing.
+
+    Examples
+    --------
+    >>> merge_streams([{"output_type": "stream", "name": "stdout", "text": "a\\n"},
+    ...                {"output_type": "stream", "name": "stdout", "text": ["b\\n"]}])
+    [{'output_type': 'stream', 'name': 'stdout', 'text': 'a\\nb\\n'}]
+    """
+    merged: list[dict[str, Any]] = []
+    for output in outputs:
+        last = merged[-1] if merged else None
+        if output.get("output_type") == "stream" and last is not None and last.get("output_type") == "stream" \
+                and last.get("name") == output.get("name"):
+            last["text"] = _joined(last["text"]) + _joined(output["text"])
+        else:
+            merged.append({**output, "text": _joined(output["text"])} if output.get("output_type") == "stream" else output)
+    return merged
+
+
+def _joined(text: str | list[str]) -> str:
+    return text if isinstance(text, str) else "".join(text)
+
+
 def execute(notebook: dict[str, Any], workdir: Path, timeout: int, kernel: str,
             drop: list[str], hook: OutputHook | None = None) -> dict[str, Any]:
     """Run *notebook* in *workdir* and return it with outputs, stripped of run-specific metadata.
@@ -91,6 +115,8 @@ def execute(notebook: dict[str, Any], workdir: Path, timeout: int, kernel: str,
     result["cells"].pop(0)
     for cell in result["cells"]:
         cell.get("metadata", {}).pop("execution", None)
+        if "outputs" in cell:
+            cell["outputs"] = merge_streams(cell["outputs"])
         titles = [item for output in cell.get("outputs", []) for item in output.get("data", {}).get(TITLES, [])]
         cell["outputs"] = [o for o in cell.get("outputs", []) if TITLES not in o.get("data", {})]
         if titles:
