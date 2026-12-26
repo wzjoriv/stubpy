@@ -58,7 +58,7 @@ def config_from_args(args: argparse.Namespace) -> Config:
     >>> config_from_args(ns).strict
     True
     """
-    targets = getattr(args, "targets", None) or ([args.target] if getattr(args, "target", None) else [])
+    targets = getattr(args, "targets", None) or ([t] if (t := getattr(args, "target", None) or getattr(args, "module", None)) else [])
     if getattr(args, "config", None) and args.no_config:
         raise ValueError("--config and --no-config cannot be used together")
     if getattr(args, "config", None):
@@ -192,7 +192,7 @@ def run_render(args: argparse.Namespace, cfg: Config) -> int:
     Parameters
     ----------
     args : argparse.Namespace
-        The parsed command line; ``args.target`` names the module.
+        The parsed command line; ``args.target`` (or ``-m``) names the module.
     cfg : Config
         The effective configuration.
 
@@ -206,7 +206,7 @@ def run_render(args: argparse.Namespace, cfg: Config) -> int:
     --------
     run_generate : Write the stubs to disk instead.
     """
-    result = render(args.target, config=cfg)
+    result = render(args.target or args.module, config=cfg)
     Printer(args.quiet, cfg.verbose).diagnostics(Report(results=[result], strict=cfg.strict))
     if result.ok:
         sys.stdout.write(result.text)

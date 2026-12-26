@@ -60,6 +60,17 @@ class TestVersionAndUsage:
             main(["render"])
         assert exc.value.code == 2
 
+    def test_render_takes_the_module_by_m_as_generate_does(self, tmp_path, capsys, monkeypatch):
+        (tmp_path / "rendered_by_m.py").write_text("def f(x: int) -> int:\n    return x\n")
+        monkeypatch.syspath_prepend(str(tmp_path))
+        assert main(["render", "-m", "rendered_by_m", "--no-config"]) == 0
+        assert "def f(x: int) -> int: ..." in capsys.readouterr().out
+
+    def test_render_rejects_a_target_and_m_together(self):
+        with pytest.raises(SystemExit) as exc:
+            main(["render", "a.py", "-m", "b"])
+        assert exc.value.code == 2
+
     def test_unknown_target_is_exit_2(self, tmp_path, capsys):
         assert main([str(tmp_path / "missing.py")]) == 2
         assert "stubpy: error:" in capsys.readouterr().err

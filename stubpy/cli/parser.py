@@ -93,7 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
         "render", parents=[_shared_options(render=True)], help="print one module's stub to stdout",
         description="Print the stub of one module to stdout; nothing is written.",
     )
-    ren.add_argument("target", metavar="TARGET", help="a .py file, an extension module or a dotted module name")
+    named = ren.add_mutually_exclusive_group(required=True)
+    named.add_argument("target", metavar="TARGET", nargs="?",
+                       help="a .py file, an extension module or a dotted module name")
+    named.add_argument("-m", "--module", dest="module", metavar="MODULE",
+                       help="an importable module to render by dotted name, as for generate and check")
     add_docstrings_parser(sub)
     return parser
 
