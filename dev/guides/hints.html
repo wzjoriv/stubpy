@@ -198,7 +198,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.51.0</span>
+  <span class="sidebar-versions-label">1.52.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../search.html" role="search">
@@ -500,7 +500,8 @@ read from docstrings need
 <tbody>
 <tr class="row-even"><td><p>Parameter with a literal default</p></td>
 <td><p>always</p></td>
-<td><p>The literal’s type: <code class="docutils literal notranslate"><span class="pre">n=3</span></code> becomes <code class="docutils literal notranslate"><span class="pre">n:</span> <span class="pre">int</span> <span class="pre">=</span> <span class="pre">3</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> stays untyped.</p></td>
+<td><p>The literal’s type: <code class="docutils literal notranslate"><span class="pre">n=3</span></code> becomes <code class="docutils literal notranslate"><span class="pre">n:</span> <span class="pre">int</span> <span class="pre">=</span> <span class="pre">3</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> stays untyped, and so does
+a compiled callable’s parameter unless <a class="reference internal" href="../reference/config.html#config-default-inference"><span class="std std-ref">default_inference</span></a> is <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Keyword forwarded from an unannotated callee</p></td>
 <td><p>always (imported modules)</p></td>
@@ -756,7 +757,7 @@ with <code class="docutils literal notranslate"><span class="pre">--no-import</s
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=fbcf0e48"></script>
+</div><script src="../_static/documentation_options.js?v=569f7e84"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

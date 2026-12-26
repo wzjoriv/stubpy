@@ -197,7 +197,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.51.0</span>
+  <span class="sidebar-versions-label">1.52.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
@@ -475,6 +475,10 @@
 <span class="sd">        Body docstring for ``include_docstrings`` stubs; set for compiled callables.</span>
 <span class="sd">    branch : tuple</span>
 <span class="sd">        The version branches enclosing the definition; ``()`` when unconditional.</span>
+<span class="sd">    text_signature : bool</span>
+<span class="sd">        The parameters come from a compiled callable's text signature, whose</span>
+<span class="sd">        defaults may be placeholders: they type nothing unless</span>
+<span class="sd">        ``default_inference="all"``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -521,6 +525,7 @@
     <span class="n">branch</span><span class="p">:</span> <span class="n">Branch</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">type_ignore</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">decorator_type_ignore</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">text_signature</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
 
 <span class="nd">@dataclass</span>
@@ -673,7 +678,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=fbcf0e48"></script>
+</div><script src="../../../../_static/documentation_options.js?v=569f7e84"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

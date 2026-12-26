@@ -197,7 +197,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.51.0</span>
+  <span class="sidebar-versions-label">1.52.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
@@ -358,7 +358,8 @@
         <article role="main" id="furo-main-content">
           <h1>Source code for stubpy.config._choices</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""</span>
-<span class="sd">The string choices a :class:`Config` option takes: merge mode, union, alias and version-branch styles, overridden ``Final``.</span>
+<span class="sd">The string choices a :class:`Config` option takes: merge mode, union, alias and version-branch styles,</span>
+<span class="sd">overridden ``Final``, and where parameter types are inferred from defaults.</span>
 <span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
@@ -520,6 +521,34 @@
     <span class="n">DROP</span> <span class="o">=</span> <span class="s2">"drop"</span>
     <span class="n">KEEP</span> <span class="o">=</span> <span class="s2">"keep"</span></div>
 
+
+
+<div class="viewcode-block" id="DefaultInference">
+<a class="viewcode-back" href="../../../reference/api/config.html#stubpy.DefaultInference">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DefaultInference</span><span class="p">(</span><span class="n">_Choice</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Which unannotated parameters get the type of their default (``x=0`` gives ``x: int = 0``).</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    SOURCE</span>
+<span class="sd">        Python functions and Cython ``binding=True`` functions only.  The</span>
+<span class="sd">        default.  Other compiled callables state their signature as text</span>
+<span class="sd">        (``__text_signature__`` or a docstring line such as</span>
+<span class="sd">        ``float64(value=0, /)``) whose defaults are often placeholders, so</span>
+<span class="sd">        their untyped parameters stay untyped.</span>
+<span class="sd">    ALL</span>
+<span class="sd">        Compiled callables too.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; DefaultInference("all") is DefaultInference.ALL</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; str(DefaultInference.SOURCE)</span>
+<span class="sd">    'source'</span>
+<span class="sd">    """</span>
+    <span class="n">SOURCE</span> <span class="o">=</span> <span class="s2">"source"</span>
+    <span class="n">ALL</span> <span class="o">=</span> <span class="s2">"all"</span></div>
+
 </pre></div>
         </article>
       </div>
@@ -552,7 +581,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=fbcf0e48"></script>
+</div><script src="../../../_static/documentation_options.js?v=569f7e84"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

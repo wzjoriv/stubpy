@@ -197,7 +197,7 @@
   <span class="sidebar-brand-text">stubpy</span>
   
 </a><div class="sidebar-versions">
-  <span class="sidebar-versions-label">1.51.0</span>
+  <span class="sidebar-versions-label">1.52.0</span>
   <a href="https://wzjoriv.github.io/stubpy/stable/" class="">stable</a>
   <a href="https://wzjoriv.github.io/stubpy/dev/" class="current">dev</a>
 </div><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
@@ -358,7 +358,8 @@
         <article role="main" id="furo-main-content">
           <h1>Source code for stubpy.config.options</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""</span>
-<span class="sd">Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle`, :class:`VersionBranches` and :class:`OverriddenFinal` enums.</span>
+<span class="sd">Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle`,</span>
+<span class="sd">:class:`VersionBranches`, :class:`OverriddenFinal` and :class:`DefaultInference` enums.</span>
 <span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
@@ -372,7 +373,15 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_EXCLUDE</span><span class="p">,</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.config._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_TARGET_PYTHON</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">._choices</span><span class="w"> </span><span class="kn">import</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="n">Merge</span><span class="p">,</span> <span class="n">OverriddenFinal</span><span class="p">,</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="n">VersionBranches</span><span class="p">,</span> <span class="n">_Choice</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._choices</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">AliasStyle</span><span class="p">,</span>
+    <span class="n">DefaultInference</span><span class="p">,</span>
+    <span class="n">Merge</span><span class="p">,</span>
+    <span class="n">OverriddenFinal</span><span class="p">,</span>
+    <span class="n">UnionStyle</span><span class="p">,</span>
+    <span class="n">VersionBranches</span><span class="p">,</span>
+    <span class="n">_Choice</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._docstrings</span><span class="w"> </span><span class="kn">import</span> <span class="n">DocstringTargets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImportPolicy</span><span class="p">,</span> <span class="n">coerce_imports</span><span class="p">,</span> <span class="n">coerce_patterns</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._renamed</span><span class="w"> </span><span class="kn">import</span> <span class="n">unknown_option_message</span>
@@ -386,6 +395,7 @@
 <span class="n">_CHOICE_FIELDS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">type</span><span class="p">[</span><span class="n">_Choice</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"merge"</span><span class="p">:</span> <span class="n">Merge</span><span class="p">,</span> <span class="s2">"union_style"</span><span class="p">:</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="s2">"alias_style"</span><span class="p">:</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="s2">"version_branches"</span><span class="p">:</span> <span class="n">VersionBranches</span><span class="p">,</span>
     <span class="s2">"overridden_final"</span><span class="p">:</span> <span class="n">OverriddenFinal</span><span class="p">,</span>
+    <span class="s2">"default_inference"</span><span class="p">:</span> <span class="n">DefaultInference</span><span class="p">,</span>
 <span class="p">}</span>
 
 
@@ -439,6 +449,11 @@
 <span class="sd">        Fill in missing parameter and return types from NumPy, Google or</span>
 <span class="sd">        Sphinx docstrings.  Defaults to ``False``.  Safe return types and the</span>
 <span class="sd">        docstring types of forwarded keywords are inferred either way.</span>
+<span class="sd">    default_inference : DefaultInference or str</span>
+<span class="sd">        Where an unannotated parameter takes the type of its default</span>
+<span class="sd">        (``x=0`` gives ``x: int = 0``): ``"source"`` for Python functions</span>
+<span class="sd">        only, ``"all"`` for compiled callables too, whose text signatures</span>
+<span class="sd">        often carry placeholder defaults.  Defaults to ``"source"``.</span>
 <span class="sd">    merge : Merge or str</span>
 <span class="sd">        Merge the generated stub into an existing ``.pyi``, keeping what</span>
 <span class="sd">        the user wrote: edits outside ``# stubpy: generated begin/end``</span>
@@ -566,6 +581,7 @@
     <span class="n">respect_all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">include_docstrings</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">infer_types</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">default_inference</span><span class="p">:</span> <span class="n">DefaultInference</span> <span class="o">=</span> <span class="n">DefaultInference</span><span class="o">.</span><span class="n">SOURCE</span>
     <span class="n">merge</span><span class="p">:</span> <span class="n">Merge</span> <span class="o">=</span> <span class="n">Merge</span><span class="o">.</span><span class="n">AUTO</span>
     <span class="n">forward_kwargs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">forward_args</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
@@ -824,7 +840,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=fbcf0e48"></script>
+</div><script src="../../../_static/documentation_options.js?v=569f7e84"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

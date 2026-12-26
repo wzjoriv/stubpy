@@ -139,6 +139,12 @@ help does not list them.
      - :ref:`infer_types <config-infer_types>`
      - Fill missing types from NumPy, Google or Sphinx docstrings.
 
+   * - .. _cli-default-inference:
+
+       ``--default-inference {source,all}``
+     - :ref:`default_inference <config-default_inference>`
+     - Type unannotated parameters from their defaults in Python functions only, or in compiled callables too.
+
    * - .. _cli-array-metadata:
 
        ``--array-metadata``, ``--no-array-metadata``

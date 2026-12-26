@@ -262,6 +262,16 @@ See :doc:`../guides/output`.
      - ``--infer-types``, ``--no-infer-types``
      - Fill missing parameter and return types from NumPy, Google or Sphinx docstrings. See :doc:`../guides/hints`.
 
+   * - .. _config-default_inference:
+
+       ``default_inference``
+     - ``"source"`` | ``"all"``
+     - ``"source"``
+     - ``--default-inference``
+     - Where an unannotated parameter takes the type of its literal default (``n=3`` gives ``n: int = 3``):
+       ``"source"`` in Python functions only; ``"all"`` also in compiled callables, whose text signatures
+       often carry placeholder defaults (``float64(value=0, /)`` accepts any number). See :doc:`../guides/compiled`.
+
    * - .. _config-array_metadata:
 
        ``array_metadata``
