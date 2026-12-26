@@ -594,35 +594,42 @@ either way.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--version-branches</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">emit</span></code> copies <code class="docutils literal notranslate"><span class="pre">sys.version_info</span></code> / <code class="docutils literal notranslate"><span class="pre">sys.platform</span></code> blocks with every branch; <code class="docutils literal notranslate"><span class="pre">resolve</span></code> keeps only the branch the running interpreter takes.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-line-length"><code class="docutils literal notranslate"><span class="pre">line_length</span></code></p>
+<tr class="row-even"><td><p id="config-overridden-final"><code class="docutils literal notranslate"><span class="pre">overridden_final</span></code></p>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;drop&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;keep&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;drop&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--overridden-final</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">drop</span></code> declares a <code class="docutils literal notranslate"><span class="pre">Final</span></code> class attribute that a subclass overrides, or that overrides a writable base attribute, with its plain type and warns; <code class="docutils literal notranslate"><span class="pre">keep</span></code> keeps the <code class="docutils literal notranslate"><span class="pre">Final</span></code>. See <a class="reference internal" href="../explanation/source-and-runtime.html#overridden-final"><span class="std std-ref">Overridden Final attributes</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p id="config-line-length"><code class="docutils literal notranslate"><span class="pre">line_length</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">88</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--line-length</span></code></p></td>
 <td><p>Columns a <code class="docutils literal notranslate"><span class="pre">def</span></code> may use on one line; a longer signature gets one parameter per line. Without a stubpy setting, ruff’s <code class="docutils literal notranslate"><span class="pre">line-length</span></code> is used. <code class="docutils literal notranslate"><span class="pre">0</span></code> splits every signature with more than two parameters.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-target-python"><code class="docutils literal notranslate"><span class="pre">target_python</span></code></p>
+<tr class="row-even"><td><p id="config-target-python"><code class="docutils literal notranslate"><span class="pre">target_python</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;3.10&quot;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--target-python</span></code></p></td>
 <td><p>Oldest Python the stubs must import on. <code class="docutils literal notranslate"><span class="pre">typing</span></code> names added later (<code class="docutils literal notranslate"><span class="pre">Self</span></code>, <code class="docutils literal notranslate"><span class="pre">override</span></code>, <code class="docutils literal notranslate"><span class="pre">TypeIs</span></code>, …) are imported from <code class="docutils literal notranslate"><span class="pre">typing_extensions</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-include-docstrings"><code class="docutils literal notranslate"><span class="pre">include_docstrings</span></code></p>
+<tr class="row-odd"><td><p id="config-include-docstrings"><code class="docutils literal notranslate"><span class="pre">include_docstrings</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--include-docstrings</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-include-docstrings</span></code></p></td>
 <td><p>Use each symbol’s docstring as its stub body instead of <code class="docutils literal notranslate"><span class="pre">...</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p id="config-infer-types"><code class="docutils literal notranslate"><span class="pre">infer_types</span></code></p>
+<tr class="row-even"><td><p id="config-infer-types"><code class="docutils literal notranslate"><span class="pre">infer_types</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">--infer-types</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-infer-types</span></code></p></td>
 <td><p>Fill missing parameter and return types from NumPy, Google or Sphinx docstrings. See <a class="reference internal" href="../guides/hints.html"><span class="doc">Fill in missing signatures and types</span></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p id="config-array-metadata"><code class="docutils literal notranslate"><span class="pre">array_metadata</span></code></p>
+<tr class="row-odd"><td><p id="config-array-metadata"><code class="docutils literal notranslate"><span class="pre">array_metadata</span></code></p>
 </td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>

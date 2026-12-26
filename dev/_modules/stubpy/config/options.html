@@ -358,7 +358,7 @@
         <article role="main" id="furo-main-content">
           <h1>Source code for stubpy.config.options</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""</span>
-<span class="sd">Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle` and :class:`VersionBranches` enums.</span>
+<span class="sd">Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle`, :class:`VersionBranches` and :class:`OverriddenFinal` enums.</span>
 <span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
@@ -372,7 +372,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_EXCLUDE</span><span class="p">,</span> <span class="n">DEFAULT_IMPORT_TIMEOUT</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stubpy.config._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_TARGET_PYTHON</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">._choices</span><span class="w"> </span><span class="kn">import</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="n">Merge</span><span class="p">,</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="n">VersionBranches</span><span class="p">,</span> <span class="n">_Choice</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._choices</span><span class="w"> </span><span class="kn">import</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="n">Merge</span><span class="p">,</span> <span class="n">OverriddenFinal</span><span class="p">,</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="n">VersionBranches</span><span class="p">,</span> <span class="n">_Choice</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._docstrings</span><span class="w"> </span><span class="kn">import</span> <span class="n">DocstringTargets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImportPolicy</span><span class="p">,</span> <span class="n">coerce_imports</span><span class="p">,</span> <span class="n">coerce_patterns</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._renamed</span><span class="w"> </span><span class="kn">import</span> <span class="n">unknown_option_message</span>
@@ -385,6 +385,7 @@
 <span class="n">_LIST_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"exclude"</span><span class="p">,</span> <span class="s2">"extend_exclude"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">,</span> <span class="s2">"modules"</span><span class="p">)</span>
 <span class="n">_CHOICE_FIELDS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">type</span><span class="p">[</span><span class="n">_Choice</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"merge"</span><span class="p">:</span> <span class="n">Merge</span><span class="p">,</span> <span class="s2">"union_style"</span><span class="p">:</span> <span class="n">UnionStyle</span><span class="p">,</span> <span class="s2">"alias_style"</span><span class="p">:</span> <span class="n">AliasStyle</span><span class="p">,</span> <span class="s2">"version_branches"</span><span class="p">:</span> <span class="n">VersionBranches</span><span class="p">,</span>
+    <span class="s2">"overridden_final"</span><span class="p">:</span> <span class="n">OverriddenFinal</span><span class="p">,</span>
 <span class="p">}</span>
 
 
@@ -472,6 +473,10 @@
 <span class="sd">        ``"emit"`` copies ``if sys.version_info ...`` / ``if sys.platform ...``</span>
 <span class="sd">        blocks into the stub with every branch; ``"resolve"`` keeps only the</span>
 <span class="sd">        branch the running interpreter takes.  Defaults to ``"emit"``.</span>
+<span class="sd">    overridden_final : OverriddenFinal or str</span>
+<span class="sd">        ``"drop"`` declares a ``Final`` class attribute a subclass overrides, or</span>
+<span class="sd">        that overrides a writable base attribute, with its plain type and warns;</span>
+<span class="sd">        ``"keep"`` keeps the ``Final``.  Defaults to ``"drop"``.</span>
 <span class="sd">    exclude : sequence of str</span>
 <span class="sd">        Patterns of files and folders a folder run skips; setting it</span>
 <span class="sd">        replaces the defaults (hidden names ``.*``, ``__pycache__``,</span>
@@ -570,6 +575,7 @@
     <span class="n">union_style</span><span class="p">:</span> <span class="n">UnionStyle</span> <span class="o">=</span> <span class="n">UnionStyle</span><span class="o">.</span><span class="n">MODERN</span>
     <span class="n">alias_style</span><span class="p">:</span> <span class="n">AliasStyle</span> <span class="o">=</span> <span class="n">AliasStyle</span><span class="o">.</span><span class="n">LEGACY</span>
     <span class="n">version_branches</span><span class="p">:</span> <span class="n">VersionBranches</span> <span class="o">=</span> <span class="n">VersionBranches</span><span class="o">.</span><span class="n">EMIT</span>
+    <span class="n">overridden_final</span><span class="p">:</span> <span class="n">OverriddenFinal</span> <span class="o">=</span> <span class="n">OverriddenFinal</span><span class="o">.</span><span class="n">DROP</span>
     <span class="n">exclude</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">DEFAULT_EXCLUDE</span>
     <span class="n">extend_exclude</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">tuple</span><span class="p">)</span>
     <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
