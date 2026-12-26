@@ -95,6 +95,23 @@ def _type_variable(index: Any, there: Any, name: str, depth: int = 0) -> bool:
     return owner is not None and _type_variable(index, owner, imp.name, depth + 1)
 
 
+def callable_alias(index: Any, there: Any, name: str, depth: int = 0) -> bool:
+    """Whether *name* in module *there* is a type alias of a ``Callable[...]`` naming no type variable (``Effect =
+    Callable[..., None]``), declared there or imported from where it is."""
+    decl = next((d for d in there.symbols.typevar_decls if d.name == name and d.kind == "TypeAlias"), None)
+    if decl is not None:
+        try:
+            node = ast.parse(decl.source_str or "", mode="eval").body
+        except SyntaxError:
+            return False
+        names = names_in(decl.source_str) or []
+        return (isinstance(node, ast.Subscript) and _last(node.value) == "Callable" and bool(names)
+                and not any(_type_variable(index, there, n) for n in names))
+    imp = next((i for i in there.symbols.imports if i.local == name and i.module and i.name != "*"), None)
+    owner = index.import_from(there, imp.module) if imp is not None and depth < 8 else None
+    return owner is not None and callable_alias(index, owner, imp.name, depth + 1)
+
+
 def callable_parts(text: str | None) -> tuple[tuple[str, ...], str, str] | None:
     """``(prefix, paramspec, return)`` of ``Callable[Concatenate[A, P], R]`` or ``Callable[P, R]``, else ``None``.
 

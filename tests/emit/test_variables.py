@@ -1,6 +1,8 @@
 """Tests for module-level variable stubs."""
 from __future__ import annotations
 
+import pytest
+
 from stubpy.analysis.harvest import VariableInfo
 from stubpy.analysis.symbols import VariableSymbol
 from stubpy.emit import generate_variable_stub
@@ -9,6 +11,7 @@ from stubpy.state.diagnostics import Level, Stage
 from tests.conftest import (
     assert_valid_syntax,
     make_stub,
+    make_stub_ctx,
 )
 
 
@@ -118,3 +121,35 @@ class TestVariableStubGeneration:
 
     def test_declaration_without_value(self):
         assert "x: int" in make_stub("x: int\n")
+
+
+_EFFECT = """
+    import functools
+    from typing import Callable, Protocol
+
+    class Effect(Protocol):
+        def __call__(self, x: int, *, strength: float = 1.0) -> None: ...
+
+    Tint = Callable[..., None]
+
+    def effect(fn: Callable[[int], None]) -> Effect:
+        @functools.wraps(fn)
+        def run(x: int, *, strength: float = 1.0) -> None: ...
+        return run
+
+    def tint(fn: Callable[[int], None]) -> Tint:
+        return fn
+
+    @effect
+    def fire(x: int) -> None: ...
+
+    @tint
+    def sepia(x: int) -> None: ...
+"""
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_a_decorator_returning_a_protocol_or_callable_alias_types_the_name(imports):
+    stub, _ = make_stub_ctx(_EFFECT, imports=imports)
+    assert "fire: Effect" in stub and "sepia: Tint" in stub, stub
+    assert "def fire" not in stub and "def sepia" not in stub

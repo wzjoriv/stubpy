@@ -20,5 +20,7 @@ sibling that only imports them, a module in Cython's pure Python mode
 installed, a private name kept in `__all__` and star-imported by its package,
 private bases reached as attributes of a sibling module, unannotated
 overrides of a base `ClassVar` under a metaclass that drops annotations (and of
-a standard library base), and hidden or non-identifier files that default
+a standard library base), decorators typed to return a Protocol or a
+`Callable` alias, a class-body alias of an overloaded method
+(`__call__ = register`), and hidden or non-identifier files that default
 excludes skip.

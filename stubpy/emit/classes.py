@@ -38,7 +38,7 @@ from ._members.listed_members import nested_aliases, public_nested, stub_method_
 from ._members.transforms import transformed
 from ._presets.assignments import preset_assignment_lines
 from .annotations.source import declared_type, member_text, written_annotation
-from .ast_only import ast_member_names, emit_class_from_ast, emit_method_from_ast
+from .ast_only import ast_member_names, emit_class_from_ast, emit_method_from_ast, method_aliases
 from .decorators import decorator_base_name, stub_decorators
 from .docstrings import make_docstring_body
 from .methods import generate_method_stub
@@ -135,6 +135,10 @@ def _method_stubs(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubConte
     for m in info.methods if info is not None else []:
         if m.is_overload:
             overloads.setdefault(m.name, []).append(m)
+    for alias in method_aliases(info, ctx) if info is not None else []:  # __call__ = register
+        live = cls.__dict__.get(alias.name)
+        if alias.is_overload and live is not None and getattr(live, "__name__", alias.name) != alias.name:
+            overloads.setdefault(alias.name, []).append(alias)
 
     method_names = [n for n in stub_method_names(cls, info, is_dc or is_attrs(cls), ctx)
                     if n not in skip and declarable(n)]

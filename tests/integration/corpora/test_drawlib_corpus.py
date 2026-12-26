@@ -2083,3 +2083,14 @@ def test_unannotated_override_of_a_base_classvar_inherits_it(which, request):
 def test_stdlib_base_classvar_and_runtime_only_attribute_are_inherited(which, request):
     stub = _stub(request.getfixturevalue(which)[1], "templated.pyi")
     assert _section(stub, "class Percent(").rstrip() == "class Percent(Template): ..."
+
+
+def test_signature_changing_decorators_and_method_aliases(corpus, source_only):
+    """``@effect`` returns a Protocol and ``@tint`` a ``Callable`` alias: the name takes that type, not the def's
+    signature; ``__call__ = register`` keeps register's overloads."""
+    for _, root in (corpus, source_only):
+        stub = _stub(root, "effects.pyi")
+        assert "fire: EffectFunction" in stub and "sepia: Tint" in stub, stub
+        assert "def fire" not in stub and "def sepia" not in stub
+        assert "@overload\n    def __call__(self, *, name: str) -> Callable[[F], F]: ..." in stub
+        assert "fn=None" not in stub and "rescale = scale" in stub

@@ -261,13 +261,13 @@ def method_lines(ci: ClassInfo, ctx: StubContext, indent: str, owner: ClassInfo 
                 lines.extend(accessor[0])
                 minfo = accessor[1]
             lines.extend(emit_method_from_ast(minfo, ctx, indent, owner))
-    for alias in _method_aliases(ci, ctx):
+    for alias in method_aliases(ci, ctx):
         if keeps_method(alias.name, ctx):
             lines.extend(emit_method_from_ast(alias, ctx, indent, owner))
     return lines
 
 
-def _method_aliases(ci: ClassInfo, ctx: StubContext) -> list[FunctionInfo]:
+def method_aliases(ci: ClassInfo, ctx: StubContext) -> list[FunctionInfo]:
     """The class-body aliases of methods (``__call__ = apply``, ``name = Base.method``), each as the aliased
     method renamed; overloads and a property's setter and deleter (``@c.setter``) come along."""
     own: dict[str, list[FunctionInfo]] = {}

@@ -214,9 +214,10 @@ def _runtime_type(sym: VariableSymbol) -> type | None:
 
 
 def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
-    """The ``name: R`` line for a ``def`` its outermost decorator replaces, without importing: ``R`` is a class of the
-    source that a plain ``@decorator`` returns, or the ``Callable[[...], R]`` an ``@factory(...)`` returns; ``None``
-    otherwise.
+    """The ``name: R`` line for a ``def`` its outermost decorator replaces: ``R`` is a class of the source, or an
+    alias of a ``Callable[...]`` without type variables, that a plain ``@decorator`` returns, or the
+    ``Callable[[...], R]`` an ``@factory(...)`` returns; ``None`` otherwise. Imported too, as type checkers read the
+    decorator's annotation, not the function it wraps.
 
     Examples
     --------
@@ -225,11 +226,12 @@ def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
     """
     from stubpy.resolve.static import ClassRef
 
+    from ._defs.decorated import callable_alias
     from ._source.static import resolver_of
 
     info = sym.ast_info
     place = FromCall.of_decorator(info.decorators[0]) if info is not None and info.decorators else None
-    if ctx.module_namespace or sym.live_func is not None or place is None:
+    if place is None:
         return None
     found = _static_member(place, ctx)
     member, needed = found if found is not None else (None, {})
@@ -239,7 +241,8 @@ def decorated_value(sym: FunctionSymbol, ctx: StubContext) -> str | None:
     resolver = resolver_of(ctx.source_index).names
     callee = resolver.expression(ctx.source_module, place.callee, None)
     home = getattr(callee, "module", None)
-    if home is None or not isinstance(resolver.expression(home, text, None), ClassRef):
+    if home is None or not (isinstance(resolver.expression(home, text, None), ClassRef)
+                            or callable_alias(ctx.source_index, home, text)):
         return None
     Binder(ctx).record_imports(needed)
     written = accept(render_type(member, ctx, incomplete=True), ctx)

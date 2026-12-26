@@ -76,3 +76,27 @@ def test_corpus_stubs_type_check(stubs, corpus, version):
         pytest.skip("rasterlib is not built for this interpreter")
     new = _errors(stubs[corpus], version) - KNOWN.keys()
     assert not new, sorted(new)
+
+
+_USAGE = """\
+from drawlib.effects import Element, fire, registry, sepia
+
+fire(Element(), strength=2.0)
+sepia(Element(), strength=2.0)
+
+
+@registry(name="flat")
+def flat() -> None: ...
+"""
+
+
+@pytest.mark.parametrize("corpus", ["drawlib", "drawlib-source"])
+def test_callers_type_check_against_the_stubs(stubs, corpus):
+    """Calls the source allows type-check against the stubs: keywords a decorator adds, a ``__call__`` alias."""
+    root = stubs[corpus]
+    (root / "use_effects.py").write_text(_USAGE, encoding="utf-8")
+    try:
+        found = {(code, path) for code, path in _errors(root, None) if path == "use_effects.py"}
+    finally:
+        (root / "use_effects.py").unlink()
+    assert not found, sorted(found)
