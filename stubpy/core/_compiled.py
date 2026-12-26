@@ -19,6 +19,7 @@ from stubpy.analysis.loading import (
 from stubpy.compiled.capi import source_module
 from stubpy.compiled.introspect import build_compiled_table
 from stubpy.compiled.pyx import synthetic_module
+from stubpy.config import DefaultInference
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
@@ -90,7 +91,7 @@ def render_live_module(module: types.ModuleType, ctx: StubContext, *, every_publ
     built = build_compiled_table(
         module, diagnostics=ctx.diagnostics, include_private=cfg.include_private,
         include_docstrings=cfg.include_docstrings, respect_all=cfg.respect_all and not every_public,
-        array_metadata=cfg.array_metadata,
+        array_metadata=cfg.array_metadata, infer_defaults=cfg.default_inference is DefaultInference.ALL,
     )
     ctx.symbol_table = built.table
     ctx.import_map = built.imports  # the module's own imports: a line written into the stub binds through them

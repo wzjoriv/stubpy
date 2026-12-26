@@ -117,7 +117,15 @@ def test_no_extension_falls_back_to_generic_arguments(stubs):
 def test_text_signatures_keep_positional_only(stubs):
     text = _read(stubs, "_scanline.pyi")
     assert "def polygon_area(points, /) -> float: ..." in text
-    assert "samples: int = 4, /) -> None: ..." in one_line(_block(text, "def fill_polygons("))
+    assert "rule=0, samples=4, /) -> None: ..." in one_line(_block(text, "def fill_polygons("))
+
+
+def test_text_signature_defaults_typed_under_default_inference_all(tmp_path):
+    extension = next(p for p in PACKAGE.glob("_scanline.*") if p.suffix in (".pyd", ".so"))
+    report = stubpy.generate(extension, tmp_path, config=stubpy.Config(default_inference="all"))
+    assert report.ok, report.summary()
+    text = next(tmp_path.rglob("_scanline.pyi")).read_text(encoding="utf-8")
+    assert "rule: int = 0, samples: int = 4, /) -> None: ..." in one_line(_block(text, "def fill_polygons("))
 
 
 def test_cython_c_types(stubs):

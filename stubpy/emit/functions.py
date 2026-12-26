@@ -25,7 +25,7 @@ from ._defs.bound_typevars import substitute_bound_typevars
 from ._defs.branch_overloads import branch_overloads
 from ._defs.decorated import decorated_return
 from ._defs.forwarded_docs import forwarded_docstring, own_param_names
-from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
+from ._defs.inferred import default_type, documented_types, inferred_return_text, with_callee_types
 from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
 from ._defs.reads import with_reads
@@ -38,7 +38,7 @@ from .annotations.source import hint_text, return_text
 from .decorators import bare_in_source, decorator_base_name, stub_decorators
 from .docstrings import docstring_block, make_docstring_body
 from .methods import function_ast_infos
-from .signature import generic_name, infer_default_type, render_params, structural_return, with_separators
+from .signature import generic_name, render_params, structural_return, with_separators
 
 
 def _live_params(sym: FunctionSymbol, ctx: StubContext) -> list[ParamWithHints]:
@@ -181,7 +181,7 @@ def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
         p, h, ctx,
         raw_ann_override=raw_anns.get(raw_key(p)),
         docstring_type=types.get(p.name) if types else None,
-        inferred_type=infer_default_type(p, types),
+        inferred_type=default_type(p, types, live_fn, sym.ast_info, ctx),
     ))
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""
     fn = unwrap_callable(live_fn) if live_fn is not None else None

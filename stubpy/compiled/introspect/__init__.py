@@ -167,6 +167,7 @@ def build_compiled_table(
     include_docstrings: bool = False,
     respect_all: bool = True,
     array_metadata: bool = False,
+    infer_defaults: bool = False,
 ) -> CompiledTable:
     """Introspect a compiled *module* into a symbol table.
 
@@ -188,6 +189,9 @@ def build_compiled_table(
     array_metadata : bool, optional
         As the :class:`~stubpy.Config` field of the same name.
         Defaults to ``False``.
+    infer_defaults : bool, optional
+        Type untyped parameters from their text-signature defaults
+        (``default_inference="all"``).  Defaults to ``False``.
 
     Returns
     -------
@@ -215,7 +219,7 @@ def build_compiled_table(
     hand_classes = {k: v for k, v in sibling_classes(module).items() if k not in namespace}
     mapper = TypeMapper(name, {*namespace, *typevars, *hand_classes}, sibling_imports(module), namespace, set(local_classes.values()))
     scope = Scope(name, mapper, diagnostics if diagnostics is not None else DiagnosticCollector(),
-                  include_docstrings=include_docstrings, include_private=include_private,
+                  include_docstrings=include_docstrings, include_private=include_private, infer_defaults=infer_defaults,
                   hand={**capi_attribute_types(module), **pyx_attribute_types(module), **sibling_annotations(module)},
                   hand_bases=sibling_bases(module), hand_ignores=sibling_ignores(module), hand_params=sibling_params(module),
                   hand_signatures=sibling_signatures(module),

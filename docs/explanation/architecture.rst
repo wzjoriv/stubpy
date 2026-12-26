@@ -86,7 +86,7 @@ Sub-package map
      - Contents
    * - ``stubpy.config``
      - ``Config`` (``options``) and its choices ``Merge``, ``UnionStyle``, ``AliasStyle``,
-       ``VersionBranches``, ``OverriddenFinal`` (``_choices``); finding and loading ``stubpy.toml`` /
+       ``VersionBranches``, ``OverriddenFinal``, ``DefaultInference`` (``_choices``); finding and loading ``stubpy.toml`` /
        ``[tool.stubpy]`` (``files``).
    * - ``stubpy.state``
      - The run state every later layer shares: the run context (``context``) and the

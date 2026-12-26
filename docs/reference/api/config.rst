@@ -7,7 +7,8 @@ Configuration
    :members: from_dict, replace, may_import, import_policy
    :member-order: bysource
 
-The choice enums are the types of the ``merge``, ``union_style``, ``alias_style``, ``version_branches`` and ``overridden_final`` fields. They are not
+The choice enums are the types of the ``merge``, ``union_style``, ``alias_style``, ``version_branches``,
+``overridden_final`` and ``default_inference`` fields. They are not
 exported at the top level; import them from ``stubpy.config``, or pass the plain strings.
 
 .. autoclass:: stubpy.config.Merge
@@ -27,6 +28,7 @@ exported at the top level; import them from ``stubpy.config``, or pass the plain
    :undoc-members:
 
 .. autoclass:: stubpy.config.OverriddenFinal
+.. autoclass:: stubpy.config.DefaultInference
    :members:
    :undoc-members:
 

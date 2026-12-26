@@ -46,7 +46,7 @@ from ._defs.branch_overloads import branch_overloads
 from ._defs.decorated import decorated_return
 from ._defs.forwarded import forwarded_overloads
 from ._defs.forwarded_docs import forwarded_docstring, own_param_names
-from ._defs.inferred import documented_types, inferred_return_text, with_callee_types
+from ._defs.inferred import default_type, documented_types, inferred_return_text, with_callee_types
 from ._defs.inherited import Inherited, live_inherited
 from ._defs.layout import format_def, hinted_def
 from ._defs.overload_forward import forwarded_python_overloads, under_each_overload
@@ -65,7 +65,6 @@ from .decorators import bare_in_source, decorator_base_name, stub_decorators
 from .docstrings import docstring_block, make_docstring_body
 from .signature import (
     generic_name,
-    infer_default_type,
     receiver_name,
     receiver_text,
     render_params,
@@ -110,14 +109,15 @@ def _method_params(cls: type, method_name: str, ctx: StubContext,
 
 
 def _note_unannotated(cls: type, method_name: str, params_with_hints: list, raw_anns: dict[str, str],
-                      ds_types: dict[str, str], ctx: StubContext) -> None:
+                      ds_types: dict[str, str], fn: Any, info: FunctionInfo | None,
+                      ctx: StubContext) -> None:
     """Record an INFO diagnostic for each parameter left without any type."""
     for p, h in params_with_hints:
         if p.name in (KW_SEP_NAME, POS_SEP_NAME, "self", "cls"):
             continue
         if p.kind in (inspect.Parameter.VAR_KEYWORD, inspect.Parameter.VAR_POSITIONAL):
             continue
-        has_ann = _has_own_type(p, h, raw_anns, ds_types) or infer_default_type(p, ds_types) is not None
+        has_ann = _has_own_type(p, h, raw_anns, ds_types) or default_type(p, ds_types, fn, info, ctx) is not None
         if not has_ann:
             ctx.diagnostics.info(
                 Stage.EMIT,
@@ -391,7 +391,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
     ds_types = with_callee_types(params_with_hints, raw, method_info, ds_types, cls, method_name)
     own = _own_kinds(raw)
 
-    _note_unannotated(cls, method_name, params_with_hints, raw_anns, ds_types, ctx)
+    _note_unannotated(cls, method_name, params_with_hints, raw_anns, ds_types, unwrap_descriptor(raw), method_info, ctx)
 
     self_prefix = [] if is_sta else [_receiver(raw, method_info, receiver, ctx)]
     protocol = dunder_param_types(method_name, [p for p, _ in params_with_hints])
@@ -399,7 +399,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
         p, h, ctx,
         raw_ann_override=raw_anns.get(raw_key(p)),
         docstring_type=ds_types.get(p.name) if ds_types else None,
-        inferred_type=infer_default_type(p, ds_types) or protocol.get(p.name),
+        inferred_type=default_type(p, ds_types, unwrap_descriptor(raw), method_info, ctx) or protocol.get(p.name),
         inherited=_inherited_param(inherited, p, h, own, raw_anns, ds_types),
     ))
     ret_part = f" -> {rebind(ret_str, ctx)}" if ret_str else ""

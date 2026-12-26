@@ -116,6 +116,10 @@ class FunctionInfo:
         Body docstring for ``include_docstrings`` stubs; set for compiled callables.
     branch : tuple
         The version branches enclosing the definition; ``()`` when unconditional.
+    text_signature : bool
+        The parameters come from a compiled callable's text signature, whose
+        defaults may be placeholders: they type nothing unless
+        ``default_inference="all"``.
 
     Examples
     --------
@@ -162,6 +166,7 @@ class FunctionInfo:
     branch: Branch = ()
     type_ignore: str | None = None
     decorator_type_ignore: str | None = None
+    text_signature: bool = False
 
 
 @dataclass

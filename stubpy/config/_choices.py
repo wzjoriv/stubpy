@@ -1,5 +1,6 @@
 """
-The string choices a :class:`Config` option takes: merge mode, union, alias and version-branch styles, overridden ``Final``.
+The string choices a :class:`Config` option takes: merge mode, union, alias and version-branch styles,
+overridden ``Final``, and where parameter types are inferred from defaults.
 """
 from __future__ import annotations
 
@@ -146,3 +147,28 @@ class OverriddenFinal(_Choice):
     """
     DROP = "drop"
     KEEP = "keep"
+
+
+class DefaultInference(_Choice):
+    """Which unannotated parameters get the type of their default (``x=0`` gives ``x: int = 0``).
+
+    Attributes
+    ----------
+    SOURCE
+        Python functions and Cython ``binding=True`` functions only.  The
+        default.  Other compiled callables state their signature as text
+        (``__text_signature__`` or a docstring line such as
+        ``float64(value=0, /)``) whose defaults are often placeholders, so
+        their untyped parameters stay untyped.
+    ALL
+        Compiled callables too.
+
+    Examples
+    --------
+    >>> DefaultInference("all") is DefaultInference.ALL
+    True
+    >>> str(DefaultInference.SOURCE)
+    'source'
+    """
+    SOURCE = "source"
+    ALL = "all"

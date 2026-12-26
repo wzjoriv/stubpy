@@ -12,6 +12,7 @@ from stubpy.analysis.loading import is_extension_file
 __all__ = [
     "is_compiled_module",
     "is_compiled_callable",
+    "has_text_signature",
     "SLOT_WRAPPER_TYPES",
 ]
 
@@ -74,3 +75,29 @@ def is_compiled_callable(obj: Any) -> bool:
     if isinstance(obj, (staticmethod, classmethod)):
         return is_compiled_callable(obj.__func__)
     return callable(obj) and not hasattr(obj, "py_func")
+
+
+def has_text_signature(obj: Any) -> bool:
+    """Report whether a compiled callable's signature is only text, so its defaults may be placeholders.
+
+    C API, pybind11 and nanobind callables state their signature in a
+    ``__text_signature__`` or docstring line; a Cython ``binding=True``
+    function keeps real default values beside a ``__code__`` object.
+
+    Parameters
+    ----------
+    obj : Any
+        The object to test.
+
+    Returns
+    -------
+    bool
+        ``True`` for a compiled callable without a code object.
+
+    Examples
+    --------
+    >>> has_text_signature(len), has_text_signature(lambda x=0: x)
+    (True, False)
+    """
+    func = getattr(obj, "__func__", obj)
+    return is_compiled_callable(func) and not hasattr(func, "__code__")

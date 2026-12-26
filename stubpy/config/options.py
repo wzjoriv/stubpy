@@ -1,5 +1,6 @@
 """
-Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle`, :class:`VersionBranches` and :class:`OverriddenFinal` enums.
+Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle`,
+:class:`VersionBranches`, :class:`OverriddenFinal` and :class:`DefaultInference` enums.
 """
 from __future__ import annotations
 
@@ -13,7 +14,15 @@ from typing import Any
 from stubpy._constants import DEFAULT_EXCLUDE, DEFAULT_IMPORT_TIMEOUT
 from stubpy.config._constants import DEFAULT_TARGET_PYTHON
 
-from ._choices import AliasStyle, Merge, OverriddenFinal, UnionStyle, VersionBranches, _Choice
+from ._choices import (
+    AliasStyle,
+    DefaultInference,
+    Merge,
+    OverriddenFinal,
+    UnionStyle,
+    VersionBranches,
+    _Choice,
+)
 from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy, coerce_imports, coerce_patterns
 from ._renamed import unknown_option_message
@@ -27,6 +36,7 @@ _LIST_FIELDS = ("exclude", "extend_exclude", "targets", "modules")
 _CHOICE_FIELDS: dict[str, type[_Choice]] = {
     "merge": Merge, "union_style": UnionStyle, "alias_style": AliasStyle, "version_branches": VersionBranches,
     "overridden_final": OverriddenFinal,
+    "default_inference": DefaultInference,
 }
 
 
@@ -78,6 +88,11 @@ class Config:
         Fill in missing parameter and return types from NumPy, Google or
         Sphinx docstrings.  Defaults to ``False``.  Safe return types and the
         docstring types of forwarded keywords are inferred either way.
+    default_inference : DefaultInference or str
+        Where an unannotated parameter takes the type of its default
+        (``x=0`` gives ``x: int = 0``): ``"source"`` for Python functions
+        only, ``"all"`` for compiled callables too, whose text signatures
+        often carry placeholder defaults.  Defaults to ``"source"``.
     merge : Merge or str
         Merge the generated stub into an existing ``.pyi``, keeping what
         the user wrote: edits outside ``# stubpy: generated begin/end``
@@ -205,6 +220,7 @@ class Config:
     respect_all: bool = True
     include_docstrings: bool = False
     infer_types: bool = False
+    default_inference: DefaultInference = DefaultInference.SOURCE
     merge: Merge = Merge.AUTO
     forward_kwargs: bool = True
     forward_args: bool = True
