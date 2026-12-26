@@ -5,7 +5,7 @@ Command line
 
    stubpy [generate] [TARGET ...] [-m MODULE] [-o OUT] [--dry-run] [--diff] [OPTIONS]
    stubpy check [TARGET ...] [-m MODULE] [-o OUT] [--diff] [OPTIONS]
-   stubpy render TARGET [OPTIONS]
+   stubpy render (TARGET | -m MODULE) [OPTIONS]
    stubpy docstrings {list,sync,check,verify} [-m MODULE] [--no-config] [-q] [STUB ...]
    stubpy --version
 
@@ -22,7 +22,7 @@ Command line
        when one is missing or stale. See :doc:`../guides/ci`.
    * - ``render``
      - Print one module's stub to stdout. Takes exactly one target: a file or a dotted module
-       name (a glob only when it matches a single file).
+       name (a glob only when it matches a single file), or ``-m MODULE`` as for ``generate``.
    * - ``docstrings``
      - Keep a hand-written stub of a compiled module in step with it. See
        :doc:`../guides/compiled`.
