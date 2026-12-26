@@ -4,22 +4,16 @@ Descriptions of expanded ``*args`` / ``**kwargs`` parameters, carried into the s
 from __future__ import annotations
 
 import ast
-import functools
 from typing import Any
 
 from stubpy._constants import VAR_KW, VAR_POS
-from stubpy.analysis.docstrings.params import ParamDoc, add_param_docs, detect_style, param_docs, type_matches
+from stubpy.analysis.docstrings.params import ParamDoc, add_param_docs, param_docs, type_matches
 from stubpy.analysis.harvest.models import FunctionInfo
 from stubpy.resolve import ParamWithHints, signature_of
 from stubpy.state.context import StubContext
 
-from .doc_sources import doc_sources
+from ._doc_index import doc_index
 from .layout import comment_start
-
-
-@functools.lru_cache(maxsize=512)
-def _entries(doc: str) -> dict[str, ParamDoc]:
-    return param_docs(doc) or {}
 
 
 def _annotations(param_strs: list[str]) -> dict[str, str | None]:
@@ -96,22 +90,22 @@ def forwarded_docstring(
     entries: list[ParamDoc] = []
     labels: list[str] = []
     styles: list[str | None] = []
+    index = doc_index(ctx)
     for p, hints in params:
         if p.name in own_names or p.name in documented or p.kind in (VAR_POS, VAR_KW):
             continue
-        for label, doc in doc_sources(hints, cls, method_name):
-            entry = _entries(doc).get(p.name)
-            if entry is None:
-                continue
-            if entry.type and annotations is None:
-                annotations = _annotations(param_strs)
-            if entry.type and not type_matches(entry.type, (annotations or {}).get(p.name)):
-                entry = ParamDoc(entry.name, "", entry.description)
-            entries.append(entry)
-            if label not in labels:
-                labels.append(label)
-            styles.append(detect_style(doc))
-            break
+        found = index.find(hints, p.name, cls, method_name)
+        if found is None or found.entry is None:
+            continue
+        entry = found.entry
+        if entry.type and annotations is None:
+            annotations = _annotations(param_strs)
+        if entry.type and not type_matches(entry.type, (annotations or {}).get(p.name)):
+            entry = ParamDoc(entry.name, "", entry.description)
+        entries.append(entry)
+        if found.label not in labels:
+            labels.append(found.label)
+        styles.append(found.doc.style)
     if not entries:
         return None
     fallback = next((s for s in styles if s not in (None, "plain")), "numpy")

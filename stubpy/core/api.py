@@ -12,6 +12,7 @@ from stubpy.analysis import vfs
 from stubpy.analysis.loading import ModuleLoader
 from stubpy.analysis.syntax import NewerSyntaxError
 from stubpy.config.options import Config
+from stubpy.emit import DocIndex
 from stubpy.resolve import introspection_cache
 from stubpy.resolve.static import SourceIndex
 from stubpy.state.context import StubContext
@@ -222,6 +223,7 @@ def _run(
     cache = RunCache(Path(cfg.cache_dir), cfg) if cfg.cache else None
     for root, jobs in plan.groups:
         index = SourceIndex()
+        docs = DocIndex()
         sources = [job.source for job in jobs]
         requested = cache.requested(sources, index) if cache is not None else requested_names(
             sources, index, cfg.keep_used_private and not cfg.include_private)
@@ -234,7 +236,8 @@ def _run(
                 if keeps_handwritten(job, out, cfg):
                     finish_result(kept_result(job), report)
                     continue
-                ctx = StubContext(config=cfg, module_loader=loader, source_index=index, submodule=job.member)
+                ctx = StubContext(config=cfg, module_loader=loader, source_index=index, doc_index=docs,
+                                 submodule=job.member)
                 ctx.requested_names = member_names(requested.get(job.source.resolve(), set()), job.member)
                 key = None
                 if cache is not None and job.source.suffix == ".py" and not job.member:

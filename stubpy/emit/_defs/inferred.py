@@ -4,12 +4,11 @@ and parameter types from defaults.
 """
 from __future__ import annotations
 
-import functools
 import inspect
 from typing import Any
 
 from stubpy._constants import SELF_RETURN
-from stubpy.analysis.docstrings import DocstringTypes, parse_docstring_types
+from stubpy.analysis.docstrings import DocstringTypes
 from stubpy.analysis.harvest.models import FunctionInfo
 from stubpy.analysis.symbols.models import ClassSymbol
 from stubpy.compiled.detect import has_text_signature
@@ -18,9 +17,9 @@ from stubpy.resolve import ParamWithHints, unwrap_callable
 from stubpy.state.context import StubContext
 from stubpy.state.diagnostics import Stage
 
-from ..annotations.params import documented_type, is_plain_annotation, literal_strings
+from ..annotations.params import documented_type, literal_strings
 from ..signature import infer_default_type
-from .doc_sources import doc_sources
+from ._doc_index import doc_index
 
 _SELF_SINCE = (3, 11)
 
@@ -61,7 +60,10 @@ def documented_types(fn: Any, info: FunctionInfo | None, ctx: StubContext, repor
     doc = getattr(fn, "__doc__", None) if fn is not None else None
     if not isinstance(doc, str) or not doc.strip():
         doc = info.docstring if info is not None else None
-    parsed = parse_docstring_types(doc)
+    if not doc or not doc.strip():
+        return DocstringTypes()
+    found = doc_index(ctx).parsed(doc).types
+    parsed = DocstringTypes(dict(found.params), found.returns)
     loose = [f"{k}: {v}" for k, v in parsed.params.items() if documented_type(literal_strings(v), ctx) is None]
     if parsed.returns:
         returns = documented_type(parsed.returns, ctx)
@@ -78,31 +80,26 @@ def documented_types(fn: Any, info: FunctionInfo | None, ctx: StubContext, repor
     return parsed
 
 
-@functools.lru_cache(maxsize=256)
-def _documented(doc: str) -> dict[str, str]:
-    return {k: v for k, v in parse_docstring_types(doc).params.items() if is_plain_annotation(v)}
-
-
 def with_callee_types(
-    params: list[ParamWithHints], own: Any, info: FunctionInfo | None, types: dict[str, str],
+    params: list[ParamWithHints], own: Any, info: FunctionInfo | None, types: dict[str, str], ctx: StubContext,
     cls: type | None = None, method_name: str | None = None,
 ) -> dict[str, str]:
     """Return *types* plus the docstring types of parameters forwarded from another callable.
 
     A forwarded parameter takes its type from the nearest docstring that documents it, the same one its forwarded
-    description comes from (:func:`~stubpy.emit._defs.doc_sources.doc_sources`: along the MRO, from source or at
-    run time). Only types made of builtins and ``typing`` names are taken; parameters of *own* itself are left to
+    description comes from (:meth:`DocIndex.find <stubpy.emit._defs._doc_index.DocIndex.find>`: along the MRO,
+    from source or at run time). Only types made of builtins and ``typing`` names are taken; parameters of *own* itself are left to
     ``infer_types``.
     """
     own_fn = unwrap_callable(own) if own is not None else None
     own_names = {rp.name for rp in info.raw_params} if info is not None else set()
     out = dict(types)
+    index = doc_index(ctx)
     for p, hints in params:
         owner = getattr(hints, "owner", None)
         if p.name in out or p.name in own_names or (owner is not None and unwrap_callable(owner) is own_fn):
             continue
-        found = next((t for _, doc in doc_sources(hints, cls, method_name) if (t := _documented(doc).get(p.name))),
-                     None)
-        if found:
-            out[p.name] = found
+        found = index.find(hints, p.name, cls, method_name, types=True)
+        if found is not None:
+            out[p.name] = found.type
     return out
