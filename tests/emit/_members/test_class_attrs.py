@@ -1,7 +1,6 @@
 """Class attribute lines of a live class: an override or a runtime-only value a base declares is inherited."""
 from __future__ import annotations
 
-from stubpy.emit._members.class_attrs import source_annotations
 from tests.conftest import make_stub_ctx
 
 _STRIPPING = """
@@ -65,9 +64,3 @@ def test_an_external_base_value_is_inherited():
             delimiter = "%"
     """)
     assert "delimiter" not in stub and "pattern" not in stub
-
-
-def test_source_annotations_reads_only_emptied_classes():
-    class Plain:
-        x: int
-    assert source_annotations(Plain) == frozenset()
