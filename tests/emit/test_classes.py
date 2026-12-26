@@ -10,6 +10,7 @@ from tests.conftest import (
     assert_valid_syntax,
     flatten,
     make_stub,
+    make_stub_ctx,
 )
 
 
@@ -184,3 +185,23 @@ class TestSpecialClassIntegration:
         arc_section = c.split("class Arc")[1].split("\nclass ")[0]
         assert "angle: float" in arc_section
         assert "**kwargs" not in arc_section
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_a_class_body_alias_of_an_overloaded_method_keeps_its_overloads(imports):
+    stub, _ = make_stub_ctx("""
+        from typing import Callable, TypeVar, overload
+
+        F = TypeVar("F")
+
+        class Registry:
+            @overload
+            def register(self, fn: F, /) -> F: ...
+            @overload
+            def register(self, *, name: str) -> Callable[[F], F]: ...
+            def register(self, fn=None, /, *, name=None): ...
+            __call__ = register
+    """, imports=imports)
+    assert "def __call__(self, fn: F, /) -> F: ..." in stub, stub
+    assert "def __call__(self, *, name: str) -> Callable[[F], F]: ..." in stub
+    assert "fn=None" not in stub
