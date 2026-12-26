@@ -46,7 +46,8 @@ class SourceIndex:
 
     *resolver* caches the run's :class:`StaticResolver`; *parsed* holds, per file still to
     render, what the caller learned from parsing it, so the file is parsed once; *requested* maps each
-    module file of the run to the names its sibling modules import from it.
+    module file of the run to the names its sibling modules import from it; *descendants* holds, per package
+    folder, the subclasses of each of its classes.
     """
     _by_path: dict[Path, SourceModule | None] = field(default_factory=dict)
     resolver: Any = None
@@ -54,6 +55,7 @@ class SourceIndex:
     requested: dict[Path, set[str]] = field(default_factory=dict)
     homes: dict[tuple[Path, str, int], tuple[list[str], list[str]]] = field(default_factory=dict, repr=False)
     reexports: dict[tuple[Path, str, int], str] = field(default_factory=dict, repr=False)
+    descendants: dict[Path, Any] = field(default_factory=dict, repr=False)
     _resolved: dict[Path, Path] = field(default_factory=dict, init=False, repr=False)
     _files: dict[tuple[Path, str], Path | None] = field(default_factory=dict, init=False, repr=False)
     _branched: dict[Path, frozenset[str]] = field(default_factory=dict, init=False, repr=False)

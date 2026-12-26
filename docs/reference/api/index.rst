@@ -55,6 +55,8 @@ See :doc:`config`.
      - Field type of ``Config.union_style``: ``modern`` or ``legacy``.
    * - :class:`~stubpy.config.AliasStyle`
      - Field type of ``Config.alias_style``: ``legacy``, ``pep695`` or ``auto``.
+   * - :class:`~stubpy.config.OverriddenFinal`
+     - Field type of ``Config.overridden_final``: ``drop`` or ``keep``.
 
 Results
 -------

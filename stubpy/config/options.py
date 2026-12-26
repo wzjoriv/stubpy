@@ -1,5 +1,5 @@
 """
-Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle` and :class:`VersionBranches` enums.
+Run options: :class:`Config` and its :class:`Merge`, :class:`UnionStyle`, :class:`AliasStyle`, :class:`VersionBranches` and :class:`OverriddenFinal` enums.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from typing import Any
 from stubpy._constants import DEFAULT_EXCLUDE, DEFAULT_IMPORT_TIMEOUT
 from stubpy.config._constants import DEFAULT_TARGET_PYTHON
 
-from ._choices import AliasStyle, Merge, UnionStyle, VersionBranches, _Choice
+from ._choices import AliasStyle, Merge, OverriddenFinal, UnionStyle, VersionBranches, _Choice
 from ._docstrings import DocstringTargets
 from ._imports import ImportPolicy, coerce_imports, coerce_patterns
 from ._renamed import unknown_option_message
@@ -26,6 +26,7 @@ _BOOL_FIELDS = (
 _LIST_FIELDS = ("exclude", "extend_exclude", "targets", "modules")
 _CHOICE_FIELDS: dict[str, type[_Choice]] = {
     "merge": Merge, "union_style": UnionStyle, "alias_style": AliasStyle, "version_branches": VersionBranches,
+    "overridden_final": OverriddenFinal,
 }
 
 
@@ -111,6 +112,10 @@ class Config:
         ``"emit"`` copies ``if sys.version_info ...`` / ``if sys.platform ...``
         blocks into the stub with every branch; ``"resolve"`` keeps only the
         branch the running interpreter takes.  Defaults to ``"emit"``.
+    overridden_final : OverriddenFinal or str
+        ``"drop"`` declares a ``Final`` class attribute a subclass overrides, or
+        that overrides a writable base attribute, with its plain type and warns;
+        ``"keep"`` keeps the ``Final``.  Defaults to ``"drop"``.
     exclude : sequence of str
         Patterns of files and folders a folder run skips; setting it
         replaces the defaults (hidden names ``.*``, ``__pycache__``,
@@ -209,6 +214,7 @@ class Config:
     union_style: UnionStyle = UnionStyle.MODERN
     alias_style: AliasStyle = AliasStyle.LEGACY
     version_branches: VersionBranches = VersionBranches.EMIT
+    overridden_final: OverriddenFinal = OverriddenFinal.DROP
     exclude: tuple[str, ...] = DEFAULT_EXCLUDE
     extend_exclude: tuple[str, ...] = field(default_factory=tuple)
     output_dir: str | None = None

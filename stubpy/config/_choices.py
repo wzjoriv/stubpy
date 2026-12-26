@@ -1,5 +1,5 @@
 """
-The string choices a :class:`Config` option takes: merge mode, union, alias and version-branch styles.
+The string choices a :class:`Config` option takes: merge mode, union, alias and version-branch styles, overridden ``Final``.
 """
 from __future__ import annotations
 
@@ -122,3 +122,27 @@ class VersionBranches(_Choice):
     """
     EMIT = "emit"
     RESOLVE = "resolve"
+
+
+class OverriddenFinal(_Choice):
+    """What happens to a class attribute the source marks ``Final`` while a subclass overrides it.
+
+    Type checkers reject overriding a ``Final`` attribute, and a ``Final`` one overriding a
+    writable attribute of a base.
+
+    Attributes
+    ----------
+    DROP
+        Declare the attribute with its plain type and warn.  The default.
+    KEEP
+        Keep the author's ``Final``.
+
+    Examples
+    --------
+    >>> OverriddenFinal("keep") is OverriddenFinal.KEEP
+    True
+    >>> str(OverriddenFinal.DROP)
+    'drop'
+    """
+    DROP = "drop"
+    KEEP = "keep"

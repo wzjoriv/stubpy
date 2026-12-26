@@ -211,3 +211,8 @@ def test_merge_help_states_each_mode(capsys):
     text = " ".join(capsys.readouterr().out.split())
     assert "always: also wrap new stubs in a generated region" in text
     assert "never: overwrite every stub" in text
+
+
+def test_overridden_final():
+    assert _cfg("--overridden-final", "keep").overridden_final.value == "keep"
+    assert _cfg().overridden_final.value == "drop"

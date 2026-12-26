@@ -34,6 +34,8 @@ from ._members.class_attrs import (
 )
 from ._members.class_branches import branched_names, live_branch_lines
 from ._members.declarable_names import bare_final_default, declarable
+from ._members.final_overrides import NO_VALUE as _NO_VALUE
+from ._members.final_overrides import unfinal
 from ._members.instance_attrs import declared_names, source_attribute_lines
 from ._members.listed_members import nested_aliases, public_nested, stub_method_names
 from ._members.transforms import transform_decorators, transformed
@@ -289,6 +291,8 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
                 field_lines.append(disabled_hash_line(ctx))
                 continue
             value = next((a.value_repr for a in info.attributes if a.name == attr_name), None) if info else None
+            if (plain := unfinal(attr_name, text, info, ctx, cls=cls, value=vars(cls).get(attr_name, _NO_VALUE))):
+                text = plain
             default = bare_final_default(text, value) or (" = ..." if value is not None and fields_keep_defaults else "")
             field_lines.append(f"    {attr_name}: {text}{default}")  # a protocol member with a value is implemented
     if is_attrs(cls):
