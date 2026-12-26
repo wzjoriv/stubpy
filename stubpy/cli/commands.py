@@ -18,7 +18,8 @@ from ._report import Printer
 _OLDEST_TARGET = Config().target_version
 
 _OVERRIDES = (
-    "imports", "import_timeout", "isolate_imports", "include_private", "include_docstrings", "infer_types", "merge",
+    "imports", "import_timeout", "isolate_imports", "include_private", "include_docstrings", "infer_types", "default_inference",
+    "merge",
     "forward_kwargs", "forward_args", "types_from_base", "forward_docs", "forward_docs_limit", "respect_all", "union_style",
     "alias_style", "version_branches", "overridden_final",
     "verbose", "strict", "target_python", "line_length", "array_metadata", "cache", "cache_dir", "stub_package",

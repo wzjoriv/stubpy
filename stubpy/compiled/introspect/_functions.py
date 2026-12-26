@@ -25,6 +25,7 @@ from stubpy.analysis.typeexpr import admits_none
 from stubpy.compiled._constants import COMPILED_DUNDER_PARAMS, COMPILED_RECEIVER_NAMES
 from stubpy.state.diagnostics import DiagnosticCollector, Stage
 
+from ..detect import has_text_signature
 from ..pyx import merge_signature
 from ..signatures import (
     Param,
@@ -47,6 +48,7 @@ class Scope:
     diagnostics: DiagnosticCollector
     include_docstrings: bool = False
     include_private: bool = False
+    infer_defaults: bool = False
     hand: dict[str, str] = field(default_factory=dict)
     hand_bases: dict[str, list[str]] = field(default_factory=dict)
     hand_params: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -96,10 +98,10 @@ def _member_default(param: Param, mapper: TypeMapper) -> str | None:
     return default
 
 
-def _raw(param: Param, mapper: TypeMapper) -> RawParam:
-    annotation = mapper(param.annotation)
-    inferred = None if annotation else _literal_type(param.default)
-    return RawParam(param.name, param.kind.name, annotation, inferred, _member_default(param, mapper))
+def _raw(param: Param, scope: Scope, text: bool) -> RawParam:
+    annotation = scope.mapper(param.annotation)
+    inferred = None if annotation or (text and not scope.infer_defaults) else _literal_type(param.default)
+    return RawParam(param.name, param.kind.name, annotation, inferred, _member_default(param, scope.mapper))
 
 
 def _receiver_free(sig: Signature, owner: type | None, mapper: TypeMapper) -> Signature:
@@ -116,9 +118,12 @@ def _receiver_free(sig: Signature, owner: type | None, mapper: TypeMapper) -> Si
 
 def info_from_signature(name: str, sig: Signature, scope: Scope, *, receiver: str | None = None,
                         decorators: list[str] | None = None, docstring: str | None = None,
-                        returns: str | None = None) -> FunctionInfo:
-    """A :class:`FunctionInfo` for *sig*; *receiver* (``self`` / ``cls``) is prepended for methods."""
-    raw = [_raw(p, scope.mapper) for p in sig.params]
+                        returns: str | None = None, text: bool = True) -> FunctionInfo:
+    """A :class:`FunctionInfo` for *sig*; *receiver* (``self`` / ``cls``) is prepended for methods.
+
+    *text* says the defaults come from a text signature and may be placeholders.
+    """
+    raw = [_raw(p, scope, text) for p in sig.params]
     if receiver is not None:
         if raw and raw[0].name in ("self", "cls", receiver) and not raw[0].kind.startswith("VAR_"):
             raw = raw[1:]
@@ -131,6 +136,7 @@ def info_from_signature(name: str, sig: Signature, scope: Scope, *, receiver: st
         raw_arg_inferred_types={p.name: p.inferred_type_str for p in raw if p.inferred_type_str},
         raw_return_annotation=ret,
         docstring=docstring,
+        text_signature=text,
     )
 
 
@@ -225,6 +231,7 @@ def callable_infos(name: str, obj: Any, scope: Scope, *, owner: type | None = No
         )
         sigs = [generic_signature()]
     overloaded = len(sigs) > 1
+    text = has_text_signature(obj)
     infos = []
     for i, sig in enumerate(sigs):
         decos = list(decorators or [])
@@ -235,7 +242,7 @@ def callable_infos(name: str, obj: Any, scope: Scope, *, owner: type | None = No
             numbered = variant_docs(getattr(obj, "__doc__", None)) if scope.include_docstrings else []
             variant_doc = numbered[i] if i < len(numbered) else None
         info = info_from_signature(name, sig, scope, receiver=receiver, decorators=decos,
-                                   docstring=variant_doc or None)
+                                   docstring=variant_doc or None, text=text)
         info.is_overload = overloaded
         if not overloaded:
             use_hand_params(info, label, scope, receiver=receiver)

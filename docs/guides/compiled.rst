@@ -100,6 +100,12 @@ leaves behind, best source first:
    * - numba
      - The Python function behind the dispatcher (``py_func``), with its annotations.
 
+A parameter a signature leaves untyped stays untyped even with a literal default: text
+signatures often carry a placeholder (numpy's ``float64(value=0, /)`` takes any number), so
+``value: int`` would reject valid calls. Types the binding writes (pybind11, nanobind, Cython C
+types) are kept, and Cython ``binding=True`` functions, whose defaults are real values, are typed
+from them as in Python source; ``default_inference = "all"`` types the rest too.
+
 A return type none of these state is read last from the docstring: ``:rtype:``, the first line of a
 ``Returns`` section (``int: count``, ``list of paths``) or a leading ``Returns a list`` sentence. A
 pybind11 or nanobind class with no ``py::init`` / ``nb::init`` gets no ``__init__``; protocol dunders

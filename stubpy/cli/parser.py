@@ -6,7 +6,14 @@ from __future__ import annotations
 import argparse
 
 from stubpy.config import renamed_value_message
-from stubpy.config.options import AliasStyle, Merge, OverriddenFinal, UnionStyle, VersionBranches
+from stubpy.config.options import (
+    AliasStyle,
+    DefaultInference,
+    Merge,
+    OverriddenFinal,
+    UnionStyle,
+    VersionBranches,
+)
 
 from ._argparse import Parser
 from .docstrings import add_parser as add_docstrings_parser
@@ -187,6 +194,9 @@ def _shared_options(render: bool = False) -> argparse.ArgumentParser:
             text="use docstrings as stub bodies (default: off)")
     _switch(content, "--infer-types", field="infer_types",
             text="fill missing types from NumPy / Google / Sphinx docstrings (default: off)")
+    content.add_argument("--default-inference", choices=[s.value for s in DefaultInference],
+                         help="type unannotated parameters from their defaults in Python functions only "
+                              "(source, default) or in compiled callables too (all)")
     _switch(content, "--forward-kwargs", field="forward_kwargs",
             text="expand **kwargs into the parameters it forwards to (default: on)")
     _switch(content, "--forward-args", field="forward_args",
