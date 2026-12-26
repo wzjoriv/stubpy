@@ -159,6 +159,12 @@ These apply with or without the import:
 * Names that start with ``_`` are left out unless ``include_private`` is on. Dunders and the
   notebook display methods (``_repr_html_``, ``_repr_svg_``, ``_ipython_display_`` and the rest of
   IPython's display protocol) are public API and always kept.
+* A private name the package's own code reaches from another module stays, since a type checker
+  that reads one module of the package takes the others from their stubs: a module-level name a
+  sibling imports, and a class member another module reads, such as ``self._register()`` in a
+  subclass or ``RENDERERS._register()`` on an instance. A member is kept on the class that defines
+  it, and only when the source shows the receiver's class; ``keep_used_private = false`` drops
+  members.
 * A ``# stubpy: ignore`` comment in a file's header (before the first statement, docstring included) gives
   it no stub at all; see :doc:`../guides/hints`.
 * ``@hint.ignore`` leaves one function or class out; see :doc:`../guides/hints`.

@@ -53,6 +53,17 @@ def hidden(name: str, config: Any) -> bool:
     return name.startswith("_") and name not in DISPLAY_PROTOCOL and not getattr(config, "include_private", False)
 
 
+def member_key(owner: str, name: str) -> str:
+    """The requested name that keeps the private member *name* of the class *owner*, dotted in its module.
+
+    Examples
+    --------
+    >>> member_key("Outer.Registry", "_add")
+    'Outer.Registry:_add'
+    """
+    return f"{owner}:{name}"
+
+
 def declarable(name: str) -> bool:
     """True when *name* can be declared in a stub: an identifier that is not a keyword.
 

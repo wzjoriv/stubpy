@@ -28,7 +28,7 @@ from ._imports import ImportPolicy, coerce_imports, coerce_patterns
 from ._renamed import unknown_option_message
 
 _BOOL_FIELDS = (
-    "include_private", "respect_all", "include_docstrings", "infer_types",
+    "include_private", "keep_used_private", "respect_all", "include_docstrings", "infer_types",
     "forward_kwargs", "forward_args", "types_from_base", "forward_docs", "verbose", "strict", "array_metadata", "cache", "stub_package", "typecheck", "prune",
     "isolate_imports",
 )
@@ -78,6 +78,11 @@ class Config:
         so runs are slower.  No effect on Pyodide.  Defaults to ``False``.
     include_private : bool
         Stub names that start with ``_``.  Defaults to ``False``.
+    keep_used_private : bool
+        Keep a private class member (``_name``) that another module of the
+        package reads (``self._name`` in a subclass, ``REGISTRY._name`` on an
+        instance), so the package's own code type-checks against its stubs.
+        No effect with *include_private*.  Defaults to ``True``.
     respect_all : bool
         When a module defines ``__all__``, stub only the public names it
         lists.  Defaults to ``True``.
@@ -217,6 +222,7 @@ class Config:
     import_timeout: float = DEFAULT_IMPORT_TIMEOUT
     isolate_imports: bool = False
     include_private: bool = False
+    keep_used_private: bool = True
     respect_all: bool = True
     include_docstrings: bool = False
     infer_types: bool = False

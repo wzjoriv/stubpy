@@ -9,8 +9,8 @@ import ast
 import dataclasses
 import re
 
-from stubpy._names import hidden
 from stubpy.analysis.harvest.models import ClassInfo, FunctionInfo, RawParam
+from stubpy.emit.typetext import hidden_member
 from stubpy.resolve.static import ClassRef, FuncRef, SourceModule, static_mro
 from stubpy.state.context import StubContext
 
@@ -390,7 +390,7 @@ def preset_assignment_lines(info: ClassInfo | None, declared: set[str], ctx: Stu
     for attr in info.attributes:
         if attr.annotation_str is not None or attr.name in declared or not attr.value_repr:
             continue
-        if hidden(attr.name, ctx.config):
+        if hidden_member(attr.name, ctx):
             continue
         try:
             lines = _method(attr.name, attr.value_repr, module, ClassRef(module, info), ctx, indent)

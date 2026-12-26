@@ -9,7 +9,7 @@ from stubpy.cli.commands import config_from_args
 from stubpy.cli.parser import COMMANDS, build_parser
 
 PAIRS = {
-    "include-private": "include_private", "isolate-imports": "isolate_imports", "cache": "cache", "typecheck": "typecheck",
+    "include-private": "include_private", "keep-used-private": "keep_used_private", "isolate-imports": "isolate_imports", "cache": "cache", "typecheck": "typecheck",
     "prune": "prune", "strict": "strict", "include-docstrings": "include_docstrings", "infer-types": "infer_types",
     "verbose": "verbose", "array-metadata": "array_metadata", "stub-package": "stub_package",
     "respect-all": "respect_all", "forward-kwargs": "forward_kwargs", "forward-args": "forward_args",

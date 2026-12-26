@@ -5,9 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from stubpy._names import hidden
 from stubpy.emit.annotations.source import member_text, written_annotation
-from stubpy.emit.typetext import MemberKind, written_type
+from stubpy.emit.typetext import MemberKind, hidden_member, written_type
 from stubpy.state.context import StubContext
 
 
@@ -20,7 +19,7 @@ def attrs_field_lines(cls: type, declared: set[str], ctx: StubContext, indent: s
     lines: list[str] = []
     for field in getattr(cls, "__attrs_attrs__", ()):
         name = field.name
-        if name in declared or hidden(name, ctx.config):
+        if name in declared or hidden_member(name, ctx):
             continue
         text = member_text(MemberKind.FIELD, cls, written_annotation(info, name), field.type, ctx) \
             if field.type is not None else ""

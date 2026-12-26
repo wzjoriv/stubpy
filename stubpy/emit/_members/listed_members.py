@@ -16,7 +16,7 @@ from stubpy.state.context import StubContext
 
 from ..special.detect import is_enum
 from ..special.enum import public_enum_methods
-from ..typetext import bind_written_name
+from ..typetext import bind_written_name, hidden_member
 from .base_declarations import declared_in_bases
 from .method_lookup import descriptor_function, methods_defined_on
 
@@ -47,7 +47,7 @@ def stub_method_names(cls: type, info: ClassInfo | None, is_dc: bool, ctx: StubC
     """
     names = [
         n for n in methods_defined_on(cls)
-        if (ctx.config.include_private or not is_private_name(n)) and not _typing_synthesized(cls, n)
+        if not (is_private_name(n) and hidden_member(n, ctx)) and not _typing_synthesized(cls, n)
     ]
     source_names = {m.name for m in info.methods} if info is not None else None
     if info is not None and source_names is not None:  # added at run time (pandas setattrs from a set): sorted

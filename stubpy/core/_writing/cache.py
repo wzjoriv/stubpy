@@ -38,6 +38,7 @@ class RunCache:
 
         self.path = folder / CACHE_FILE
         self.salt = f"{__version__}|{sys.version}|{config!r}"
+        self._members = config.keep_used_private and not config.include_private
         self.entries: dict[str, dict[str, object]] = {}
         self.hits = 0
         self._digests: dict[Path, str] = {}
@@ -67,7 +68,7 @@ class RunCache:
             found = {Path(p): set(n) for p, n in names.items()}
             index.requested = found
         else:
-            found = requested_names(paths, index)
+            found = requested_names(paths, index, self._members)
         self._requested_now[key] = {str(p): sorted(n) for p, n in found.items()}
         return found
 

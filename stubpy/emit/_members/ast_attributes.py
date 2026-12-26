@@ -6,7 +6,7 @@ from __future__ import annotations
 import ast
 
 from stubpy._constants import ENUM_BASE_NAMES
-from stubpy._names import declared_dunder, hidden, is_dunder
+from stubpy._names import declared_dunder, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo, VariableInfo
 from stubpy.resolve.static import (
     ClassRef,
@@ -24,7 +24,7 @@ from ..annotations.defaults import ELLIPSIS, render_default
 from ..annotations.source import declared_type, return_text, signature_text
 from ..decorators import decorator_base_name
 from ..special.dataclass import class_wide_kw_only
-from ..typetext import Binder, MemberKind, bind_written_name, written_decorator
+from ..typetext import Binder, MemberKind, bind_written_name, hidden_member, written_decorator
 from .declarable_names import bare_final_default
 from .final_overrides import unfinal
 from .transforms import transformed
@@ -59,7 +59,7 @@ def nested_alias_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str
     nested = {c.name for c in ci.classes}
     return [f"{indent}{a.name}: {bind_written_name('TypeAlias', ctx)} = {a.value_repr}" for a in ci.attributes
             if a.annotation_str is None and a.value_repr in nested and a.value_repr != a.name
-            and not hidden(a.name, ctx.config)]
+            and not hidden_member(a.name, ctx)]
 
 
 def with_type_ignores(lines: list[str], ci: ClassInfo | None) -> list[str]:
@@ -129,7 +129,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
                 lines.append(f"{indent}{name}: {bind_written_name(attr.annotation_str, ctx)}")
                 sentinel = True
                 continue
-            if (field := _field_keywords(attr.value_repr)) is not None and not hidden(name, ctx.config):
+            if (field := _field_keywords(attr.value_repr)) is not None and not hidden_member(name, ctx):
                 text = declared_type(signature_text(MemberKind.ATTRIBUTE, attr.annotation_str,
                                                     ctx.module_namespace or None, ctx), ctx)
                 if _is_constant(field.get("init"), False):
@@ -146,7 +146,7 @@ def attribute_lines(ci: ClassInfo, ctx: StubContext, indent: str) -> list[str]:
         if (is_dunder(name) and not declared_dunder(name) and attr.annotation_str is None) or (
                 is_enum and name.startswith("_") and name.endswith("_")):
             continue  # an annotated dunder (``__slots__: ClassVar[...]``) is a declaration: keep it
-        if hidden(name, ctx.config) and not is_enum and not is_dunder(name):
+        if hidden_member(name, ctx) and not is_enum and not is_dunder(name):
             continue
         if is_enum and attr.annotation_str is None:
             lines.append(_enum_member_line(attr, members, indent))

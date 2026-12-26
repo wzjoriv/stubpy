@@ -10,7 +10,7 @@ import types
 from stubpy._names import hidden, is_private_name
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.hints import is_ignored
-from stubpy.emit.typetext import MemberKind, bind_written_name, class_scope
+from stubpy.emit.typetext import MemberKind, bind_written_name, class_scope, hidden_member
 from stubpy.resolve import get_own_annotations
 from stubpy.state.context import StubContext
 
@@ -227,7 +227,7 @@ def generate_class_stub(cls: type, ctx: StubContext) -> str:
     <BLANKLINE>
         def __init__(self, x: float) -> None: ...
     """
-    with class_scope(_member_names(cls, class_ast_info(cls, ctx)), ctx, _nested_names(cls)):
+    with class_scope(_member_names(cls, class_ast_info(cls, ctx)), ctx, _nested_names(cls), owner=cls.__qualname__):
         return _class_stub(cls, ctx)
 
 
@@ -283,7 +283,7 @@ def _class_stub(cls: type, ctx: StubContext) -> str:
         fields_keep_defaults = is_protocol(cls) or transformed(cls, info, ctx)
         for attr_name, ann in own_annotations.items():
             if attr_name in skip or attr_name in members or (
-                is_private_name(attr_name) and not ctx.config.include_private
+                is_private_name(attr_name) and hidden_member(attr_name, ctx)
             ):
                 continue
             text = declared_type(member_text(MemberKind.ATTRIBUTE, cls, written_annotation(info, attr_name), ann, ctx), ctx)
@@ -350,7 +350,7 @@ def _declared_only(cls: type, info: ClassInfo, taken: set[str], ctx: StubContext
             continue
         methods.append(emit_class_from_ast(nested, ctx, indent="    "))
     for m in info.methods:
-        if m.name in runtime or m.name in taken or m.name in seen or hidden(m.name, ctx.config):
+        if m.name in runtime or m.name in taken or m.name in seen or hidden_member(m.name, ctx):
             continue
         group = [v for v in info.methods if v.name == m.name and v.is_overload] or [m]
         seen.add(m.name)

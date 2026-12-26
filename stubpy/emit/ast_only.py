@@ -15,6 +15,7 @@ from stubpy.emit.typetext import (
     bind_written_name,
     binds_in_stub,
     class_scope,
+    hidden_member,
     rebind,
     written_decorator,
 )
@@ -208,7 +209,7 @@ def keeps_method(name: str, ctx: StubContext) -> bool:
     """
     if is_dunder(name):
         return declared_dunder(name)
-    return not hidden(name, ctx.config)
+    return not hidden_member(name, ctx)
 
 
 def method_lines(ci: ClassInfo, ctx: StubContext, indent: str, owner: ClassInfo | None = None) -> list[str]:
@@ -442,7 +443,7 @@ def emit_class_from_ast(ci: ClassInfo, ctx: StubContext, indent: str = "") -> st
     nested = {c.name: f"{dotted}.{c.name}" for c in ci.classes}
     nested |= {a.name: nested[a.value_repr] for a in ci.attributes
                if a.annotation_str is None and a.value_repr in nested and a.value_repr != a.name}
-    with class_scope(ast_member_names(ci), ctx, nested):
+    with class_scope(ast_member_names(ci), ctx, nested, owner=dotted):
         return _class_from_ast(ci, ctx, indent)
 
 

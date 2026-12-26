@@ -9,11 +9,11 @@ import types as _builtin_types
 from typing import Any
 
 from stubpy._constants import CLASS_MACHINERY
-from stubpy._names import declared_dunder, hidden, is_dunder
+from stubpy._names import declared_dunder, is_dunder
 from stubpy.analysis.harvest.models import ClassInfo
 from stubpy.analysis.replaced import replaced_by_instance
 from stubpy.analysis.typeexpr import constructed_generic
-from stubpy.emit.typetext import Binder, MemberKind, bind_written_name, written_type
+from stubpy.emit.typetext import Binder, MemberKind, bind_written_name, hidden_member, written_type
 from stubpy.state.context import StubContext
 
 from .._nameable import nameable_class
@@ -61,7 +61,7 @@ def live_attribute_lines(cls: type, own_annotations: dict, ctx: StubContext, inf
         if is_dunder(name):
             if name not in assigned or not declared_dunder(name):  # only one the body writes (``__array_priority__ = 1000``)
                 continue
-        elif hidden(name, ctx.config):
+        elif hidden_member(name, ctx):
             continue
         if declared_in_bases(cls, name, info is not None and name not in written) or not declarable(name):
             continue

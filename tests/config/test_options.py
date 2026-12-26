@@ -33,6 +33,7 @@ class TestConfig:
         cfg = Config()
         assert cfg.imports == "all"
         assert cfg.include_private is False
+        assert cfg.keep_used_private is True
         assert cfg.respect_all     is True
         assert cfg.verbose         is False
         assert cfg.strict          is False

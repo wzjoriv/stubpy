@@ -223,7 +223,8 @@ def _run(
     for root, jobs in plan.groups:
         index = SourceIndex()
         sources = [job.source for job in jobs]
-        requested = cache.requested(sources, index) if cache is not None else requested_names(sources, index)
+        requested = cache.requested(sources, index) if cache is not None else requested_names(
+            sources, index, cfg.keep_used_private and not cfg.include_private)
         modules = {module_name_of(job.source): job.source for job in jobs if job.source.suffix == ".py"}
         with ModuleLoader(root, policy=cfg.import_policy, import_timeout=cfg.import_timeout,
                           isolate=cfg.isolate_imports) as loader, introspection_cache(), vfs.frozen_sources():
