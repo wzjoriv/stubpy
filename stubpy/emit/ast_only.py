@@ -165,7 +165,7 @@ def emit_method_from_ast(minfo: FunctionInfo, ctx: StubContext, indent: str = " 
     params_with_hints = with_separators(params_with_hints)
     self_prefix = [] if is_sta else [receiver_text(receiver_as, rebind(receiver, ctx))]
     protocol = dunder_param_types(minfo.name, [p for p, _ in params_with_hints]) if owner is not None else {}
-    ds_types = with_callee_types(params_with_hints, None, minfo, dict(documented.params))
+    ds_types = with_callee_types(params_with_hints, None, minfo, dict(documented.params), ctx)
     param_strs = self_prefix + render_params(params_with_hints, lambda p, h: format_param(
         p, h, ctx,
         raw_ann_override=raw_anns.get(raw_key(p)),

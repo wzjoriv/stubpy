@@ -177,7 +177,7 @@ def _function_stub(sym: FunctionSymbol, ctx: StubContext) -> str:
     warn_dynamic_kwargs(sym.name, params_with_hints, sym.ast_info, ctx)
     note_compiled_overloads(sym.name, params_with_hints, forwarding_callees(sym.ast_info, ctx.module_namespace), ctx)
     params_with_hints = with_separators(params_with_hints)
-    types = with_callee_types(params_with_hints, live_fn, sym.ast_info, _inferred_param_types(sym, ctx))
+    types = with_callee_types(params_with_hints, live_fn, sym.ast_info, _inferred_param_types(sym, ctx), ctx)
 
     param_strs = render_params(params_with_hints, lambda p, h: format_param(
         p, h, ctx,

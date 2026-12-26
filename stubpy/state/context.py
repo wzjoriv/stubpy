@@ -83,6 +83,8 @@ class StubContext:
         inside their branch instead of the header.
     source_index : SourceIndex or None
         Harvested sources shared by a run, for back-tracing without imports.
+    doc_index : DocIndex or None
+        Docstrings shared by a run, each parsed once; made on first use when ``None``.
     source_module : SourceModule or None
         The module being stubbed in that index; variadics are resolved from
         it when the module was not imported (``module_namespace`` is empty).
@@ -123,6 +125,7 @@ class StubContext:
     module_loader: Any | None = field(default=None)
     branch_imports: list[Any] = field(default_factory=list)
     source_index: Any | None = field(default=None)
+    doc_index: Any | None = field(default=None)
     source_module: Any | None = field(default=None)
     requested_names: set[str] = field(default_factory=set)
     submodule: str = ""

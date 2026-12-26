@@ -1,6 +1,7 @@
 """
 Stub text emission for classes, methods, functions, variables, aliases and overloads.
 """
+from ._defs import DocIndex
 from ._members.method_lookup import methods_defined_on
 from .aliases import generate_alias_stub
 from .ast_only import emit_class_from_ast, emit_method_from_ast
@@ -13,6 +14,7 @@ from .signature import insert_kw_separator, insert_pos_separator
 from .variables import generate_variable_stub
 
 __all__ = [
+    "DocIndex",
     "emit_class_from_ast",
     "emit_method_from_ast",
     "generate_alias_stub",

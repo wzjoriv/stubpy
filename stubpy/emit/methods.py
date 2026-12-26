@@ -388,7 +388,7 @@ def _method_stub(cls: type, method_name: str, raw: Any, method_info: FunctionInf
 
     ret_str = ret_str or documented.returns or ""
     ds_types = dict(documented.params)
-    ds_types = with_callee_types(params_with_hints, raw, method_info, ds_types, cls, method_name)
+    ds_types = with_callee_types(params_with_hints, raw, method_info, ds_types, ctx, cls, method_name)
     own = _own_kinds(raw)
 
     _note_unannotated(cls, method_name, params_with_hints, raw_anns, ds_types, unwrap_descriptor(raw), method_info, ctx)
