@@ -48,7 +48,39 @@ def used_members(paths: list[Path], index: SourceIndex) -> dict[Path, set[str]]:
                 qual = _qualname(owner)
                 if qual is not None:
                     found.setdefault(owner.module.path, set()).add(member_key(qual, use.name))
+    _overrides(paths, index, resolver, mros, found)
     return found
+
+
+def _overrides(paths: list[Path], index: SourceIndex, resolver: Resolver,
+               mros: dict[int, list[ClassRef | Opaque]], found: dict[Path, set[str]]) -> None:
+    """Keep a subclass's own definition of a private member its base keeps: without it the stub shows the
+    base's (an abstract method stays abstract, a signature reads as not overridden)."""
+    kept = {path: {k.partition(":")[0]: set() for k in keys} for path, keys in found.items()}
+    for path, keys in found.items():
+        for key in keys:
+            owner, _, name = key.partition(":")
+            if name:
+                kept[path][owner].add(name)
+    for path in paths:
+        module = index.module_at(path)
+        if module is None:
+            continue
+        pending = [(c, c.name) for c in module.symbols.classes]
+        while pending:
+            info, qual = pending.pop()
+            pending.extend((c, f"{qual}.{c.name}") for c in info.classes)
+            start = ClassRef(module, info)
+            if id(info) not in mros:
+                mros[id(info)] = static_mro(resolver, start)
+            own = _defined(info)
+            for klass in mros[id(info)][1:]:
+                if isinstance(klass, Opaque):
+                    break
+                base = _qualname(klass)
+                for name in kept.get(klass.module.path, {}).get(base or "", ()):
+                    if name in own:
+                        found.setdefault(path, set()).add(member_key(qual, name))
 
 
 def _start(use: MemberUse, module: SourceModule, resolver: Resolver) -> ClassRef | None:

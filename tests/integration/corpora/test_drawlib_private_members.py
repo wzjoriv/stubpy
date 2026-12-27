@@ -33,6 +33,27 @@ def test_a_named_tuple_keeps_a_used_private_method_but_not_a_class_attribute(tmp
 
 
 @pytest.mark.parametrize("imports", ["all", "none"])
+def test_a_private_type_a_decorator_returns_stays_in_its_home_stub(tmp_path, imports):
+    report = stubpy.generate(str(CORPUS), str(tmp_path), config=Config(imports=imports))
+    assert report.ok, report.summary()
+    rules = (tmp_path / "drawlib" / "visit_rules.pyi").read_text(encoding="utf-8")
+    home = (tmp_path / "drawlib" / "_internal" / "_visits.pyi").read_text(encoding="utf-8")
+    assert "visit_rename: _Visitor" in rules
+    assert "class _Visitor(Protocol):" in home  # imported by visit_rules.pyi, so it must stay defined
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
+def test_a_subclass_keeps_its_override_of_a_kept_private_member(tmp_path, imports):
+    report = stubpy.generate(str(CORPUS), str(tmp_path), config=Config(imports=imports))
+    assert report.ok, report.summary()
+    base = (tmp_path / "drawlib" / "_internal" / "_runners.pyi").read_text(encoding="utf-8")
+    sub = (tmp_path / "drawlib" / "runner_kinds.pyi").read_text(encoding="utf-8")
+    assert "def _execute(self) -> str: ..." in base
+    assert "def _execute(self) -> str: ..." in sub  # else ShellRunner reads as abstract
+    assert "_quiet" not in sub
+
+
+@pytest.mark.parametrize("imports", ["all", "none"])
 def test_keep_used_private_off_drops_them(tmp_path, imports):
     config = Config(imports=imports, keep_used_private=False)
     report = stubpy.generate(str(CORPUS), str(tmp_path), config=config)
