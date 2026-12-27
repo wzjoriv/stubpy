@@ -60,12 +60,30 @@ class Stage(Enum):
     GENERATOR = "generator"
     TYPECHECK = "typecheck"
 
+    @property
+    def label(self) -> str:
+        """The word a printed diagnostic shows for this stage.
+
+        Examples
+        --------
+        >>> Stage.AST_PASS.label
+        'source'
+        """
+        return _LABELS[self]
+
+
+_LABELS = {
+    Stage.LOAD: "import", Stage.AST_PASS: "source", Stage.SYMBOL_TABLE: "source", Stage.ALIAS: "source",
+    Stage.RESOLVE: "forwarding", Stage.EMIT: "stub", Stage.IMPORT: "stub imports", Stage.GENERATOR: "write",
+    Stage.TYPECHECK: "typecheck",
+}
+
 
 @dataclass(frozen=True)
 class Diagnostic:
     """An immutable record of one issue detected during stub generation.
 
-    ``str(diagnostic)`` gives ``[LEVEL] (stage) symbol: message``.
+    ``str(diagnostic)`` gives ``[LEVEL] (stage) symbol: message``, where *stage* is :attr:`Stage.label`.
 
     Parameters
     ----------
@@ -87,7 +105,7 @@ class Diagnostic:
     >>> d = Diagnostic(Level.WARNING, Stage.RESOLVE,
     ...                "Child.__init__", "Could not resolve kwargs")
     >>> str(d)
-    '[WARNING] (resolve) Child.__init__: Could not resolve kwargs'
+    '[WARNING] (forwarding) Child.__init__: Could not resolve kwargs'
     """
     level: Level
     stage: Stage
@@ -96,6 +114,6 @@ class Diagnostic:
 
     def __str__(self) -> str:
         return (
-            f"[{self.level.name}] ({self.stage.value})"
+            f"[{self.level.name}] ({self.stage.label})"
             f" {self.symbol}: {self.message}"
         )

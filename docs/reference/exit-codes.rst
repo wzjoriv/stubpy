@@ -68,8 +68,12 @@ being processed and a message.
        source using syntax newer than the running Python is a WARNING and is skipped instead.
      - The module is not written; exit code ``1``. The other modules still run.
 
-Stages: ``load``, ``ast_pass``, ``symbol_table``, ``alias``, ``resolve``, ``emit``,
-``import`` and ``generator``.
+A printed diagnostic names its stage in brackets: ``(import)`` loading the module, ``(source)``
+reading its source, ``(forwarding)`` resolving ``*args`` / ``**kwargs``, ``(stub)`` writing the
+stub text, ``(stub imports)`` assembling its imports, ``(write)`` writing and merging files and
+``(typecheck)``. ``Diagnostic.stage`` keeps the :class:`~stubpy.extend.Stage` values (``load``,
+``ast_pass``, ``symbol_table``, ``alias``, ``resolve``, ``emit``, ``import``, ``generator``,
+``typecheck``) for code that matches on them; ``Stage.label`` is the printed word.
 
 .. code-block:: python
 
