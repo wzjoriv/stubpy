@@ -9,7 +9,8 @@ import inspect
 import os
 import shlex
 import subprocess
-from typing import Annotated, Any, Callable, get_type_hints
+import typing
+from typing import Annotated, Any, Callable
 
 import typer
 
@@ -58,7 +59,7 @@ def is_verbose() -> bool:
 def flags(fn: Callable[..., Any]) -> Callable[..., Any]:
     """Give the command ``fn`` the ``--quiet`` and ``--verbose`` options (both together is a usage error)."""
     signature = inspect.signature(fn)
-    hints = get_type_hints(fn, include_extras=True)
+    hints = _hints(fn)
     params = [p.replace(annotation=hints.get(p.name, p.annotation)) for p in signature.parameters.values()]
     @functools.wraps(fn)
     def command(*args: Any, quiet: bool = False, verbose: bool = False, **kwargs: Any) -> Any:
@@ -73,3 +74,15 @@ def flags(fn: Callable[..., Any]) -> Callable[..., Any]:
     command.__signature__ = signature.replace(parameters=[*params, *extra])  # type: ignore[attr-defined]
     command.__annotations__ = {**hints, "quiet": Quiet, "verbose": Verbose}
     return command
+
+
+def _hints(fn: Callable[..., Any]) -> dict[str, Any]:
+    """``fn``'s type hints with their ``Annotated`` extras, without the ``Optional`` Python < 3.11 wraps around an
+    ``Annotated`` parameter defaulting to None (typer would not see its ``Argument`` / ``Option``)."""
+    hints = typing.get_type_hints(fn, include_extras=True)
+    for name, hint in hints.items():
+        if typing.get_origin(hint) is typing.Union:
+            inner = [a for a in typing.get_args(hint) if typing.get_origin(a) is Annotated]
+            if inner:
+                hints[name] = inner[0]
+    return hints

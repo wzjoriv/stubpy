@@ -165,7 +165,10 @@ def _repository(root: Path) -> str:
     if sys.version_info >= (3, 11):
         import tomllib
     else:  # Python 3.10
-        import tomli as tomllib
+        try:
+            import tomli as tomllib  # pyright: ignore[reportMissingImports]
+        except ImportError as exc:  # the dev extra installs it
+            raise ImportError("the devkit needs tomli on Python < 3.11: pip install tomli") from exc
 
     with open(root / "pyproject.toml", "rb") as file:
         urls = tomllib.load(file).get("project", {}).get("urls", {})
