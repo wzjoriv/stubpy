@@ -1729,7 +1729,7 @@ record issues without raising.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">c</span> <span class="o">=</span> <span class="n">DiagnosticCollector</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">c</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">Stage</span><span class="o">.</span><span class="n">LOAD</span><span class="p">,</span> <span class="s2">"mod"</span><span class="p">,</span> <span class="s2">"loaded"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">format_all</span><span class="p">())</span>
-<span class="go">[INFO] (load) mod: loaded</span>
+<span class="go">[INFO] (import) mod: loaded</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -1812,6 +1812,17 @@ type-checking the written stubs (<code class="docutils literal notranslate"><spa
 <dt class="sig sig-object py" id="stubpy.extend.Stage.TYPECHECK">
 <span class="sig-name descname"><span class="pre">TYPECHECK</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'typecheck'</span></span><a class="headerlink" href="#stubpy.extend.Stage.TYPECHECK" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="stubpy.extend.Stage.label">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">label</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#stubpy.extend.Stage.label" title="Link to this definition">¶</a></dt>
+<dd><p>The word a printed diagnostic shows for this stage.</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Stage</span><span class="o">.</span><span class="n">AST_PASS</span><span class="o">.</span><span class="n">label</span>
+<span class="go">'source'</span>
+</pre></div>
+</div>
+</dd></dl>
 
 </dd></dl>
 
@@ -2025,6 +2036,7 @@ type-checking the written stubs (<code class="docutils literal notranslate"><spa
 <li><a class="reference internal" href="#stubpy.extend.Stage.IMPORT"><code class="docutils literal notranslate"><span class="pre">Stage.IMPORT</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.extend.Stage.GENERATOR"><code class="docutils literal notranslate"><span class="pre">Stage.GENERATOR</span></code></a></li>
 <li><a class="reference internal" href="#stubpy.extend.Stage.TYPECHECK"><code class="docutils literal notranslate"><span class="pre">Stage.TYPECHECK</span></code></a></li>
+<li><a class="reference internal" href="#stubpy.extend.Stage.label"><code class="docutils literal notranslate"><span class="pre">Stage.label</span></code></a></li>
 </ul>
 </li>
 </ul>
