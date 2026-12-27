@@ -64,7 +64,7 @@ To import a package while stubbing it, run stubpy in that package's environment 
 
 ```bash
 stubpy src/mypkg -o stubs        # write stubs/mypkg/**/*.pyi
-stubpy check --diff              # exit 1 when a stub is stale
+stubpy check --diff              # exit 1 when a stub is stale (targets from [tool.stubpy])
 stubpy render mypkg/core.py      # print one stub
 ```
 
