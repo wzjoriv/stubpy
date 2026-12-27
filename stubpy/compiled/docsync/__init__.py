@@ -80,7 +80,8 @@ def sync_docstrings(
         sits next to the stub with the same stem (``pkg/_x.pyx`` or
         ``pkg/_x.*.pyd`` for ``pkg/_x.pyi``).
     write : bool, optional
-        Rewrite the stub when it changes; ``False`` only reports.
+        Rewrite the stub when it changes; ``False`` only reports, as ``stubpy docstrings check`` does
+        (``True`` is ``stubpy docstrings sync``).
         Defaults to ``True``.
 
     Returns
