@@ -14,7 +14,7 @@ if sys.version_info >= (3, 11):
     import tomllib
 else:  # Python 3.10
     try:
-        import tomli as tomllib
+        import tomli as tomllib  # pyright: ignore[reportMissingImports]
     except ImportError as exc:  # the dev extra installs it
         raise ImportError("the devkit needs tomli on Python < 3.11: pip install tomli") from exc
 

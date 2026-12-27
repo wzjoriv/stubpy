@@ -560,4 +560,5 @@ For projects coming from an older copy of the devkit.
   page and prefetches the page under the pointer. `import devkit` no longer imports typer (the app loads on first
   use of `make_app`), so Sphinx can load the extension in a docs environment without the dev tools.
 - 1.1.4: `devkit.tutorial_pages`, a Sphinx extension that replaces a project's own `docs/_ext/tutorial_pages.py`.
+- 1.1.5: the 3.10-only `import tomli` in `tutorial_pages` and `config` carries `# pyright: ignore[reportMissingImports]`, so pyright on 3.10 without tomli passes; `tutorial_pages` raises the same install hint as `config`.
   Remove that file, list `devkit.tutorial_pages` in `extensions`, and have tests that imported it use `course()`.
