@@ -592,7 +592,8 @@ endings, comments, formatting, <code class="docutils literal notranslate"><span 
 object.  Defaults to <code class="docutils literal notranslate"><span class="pre">None</span></code>, which imports the module whose file
 sits next to the stub with the same stem (<code class="docutils literal notranslate"><span class="pre">pkg/_x.pyx</span></code> or
 <code class="docutils literal notranslate"><span class="pre">pkg/_x.*.pyd</span></code> for <code class="docutils literal notranslate"><span class="pre">pkg/_x.pyi</span></code>).</p></li>
-<li><p><strong>write</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – Rewrite the stub when it changes; <code class="docutils literal notranslate"><span class="pre">False</span></code> only reports.
+<li><p><strong>write</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – Rewrite the stub when it changes; <code class="docutils literal notranslate"><span class="pre">False</span></code> only reports, as <code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">docstrings</span> <span class="pre">check</span></code> does
+(<code class="docutils literal notranslate"><span class="pre">True</span></code> is <code class="docutils literal notranslate"><span class="pre">stubpy</span> <span class="pre">docstrings</span> <span class="pre">sync</span></code>).
 Defaults to <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p></li>
 </ul>
 </dd>
