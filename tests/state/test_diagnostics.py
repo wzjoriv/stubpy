@@ -50,7 +50,7 @@ class TestDiagnosticRecord:
         d = self._make()
         s = str(d)
         assert "[ERROR]" in s
-        assert "(emit)"  in s
+        assert "(stub)" in s
         assert "Foo"     in s
         assert "bad"     in s
 
@@ -59,7 +59,7 @@ class TestDiagnosticRecord:
                        symbol="Bar", message="warn msg")
         s = str(d)
         assert "[WARNING]" in s
-        assert "(resolve)" in s
+        assert "(forwarding)" in s
         assert "Bar"       in s
         assert "warn msg"  in s
 

@@ -94,7 +94,7 @@ source with an INFO diagnostic:
 
 .. code-block:: text
 
-   [INFO] (load) ext.py: Import blocked by stubpy import policy: mypkg.ext; stubbing from the source
+   [INFO] (import) ext.py: Import blocked by stubpy import policy: mypkg.ext; stubbing from the source
 
 .. warning::
 

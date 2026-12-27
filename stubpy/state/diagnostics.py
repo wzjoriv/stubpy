@@ -266,7 +266,7 @@ class DiagnosticCollector:
     >>> c = DiagnosticCollector()
     >>> c.info(Stage.LOAD, "mod", "loaded")
     >>> print(c.format_all())
-    [INFO] (load) mod: loaded
+    [INFO] (import) mod: loaded
     """
         return "\n".join(str(d) for d in self._items)
 

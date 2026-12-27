@@ -24,7 +24,7 @@ def test_failed_imports_are_warned_and_counted(tmp_path, capsys):
     assert main(["generate", str(root / "fpkg"), "-o", str(tmp_path / "out"), "--no-config"]) == 0
     captured = capsys.readouterr()
     assert captured.err.count("[WARNING] ") == 2
-    assert "(load)" not in captured.err
+    assert "(import)" not in captured.err
     assert "not_installed_dependency_xyz" in captured.err and "boom" in captured.err
     assert "2 modules stubbed from source only: import failed." in captured.out
 
@@ -64,4 +64,4 @@ def test_result_lists_its_import_failures():
 def test_verbose_keeps_the_stage_name(tmp_path, capsys):
     root = write_tree(tmp_path, FILES)
     main(["generate", str(root / "fpkg"), "-o", str(tmp_path / "out"), "--no-config", "--verbose"])
-    assert "[WARNING] (load)" in capsys.readouterr().err
+    assert "[WARNING] (import)" in capsys.readouterr().err
