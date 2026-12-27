@@ -64,6 +64,7 @@ def requested_names(sources: Iterable[Path], index: SourceIndex, members: bool =
             elif names := listed & {v.name for v in symbols.variables}:
                 found.setdefault(there, set()).update(names)  # re-exported by the star, listed in __all__
     _through_stars(found, wanted, index)
+    _return_privates(found, index)
     if members:
         for there, keys in used_members(paths, index).items():
             found.setdefault(there, set()).update(keys)
@@ -141,6 +142,25 @@ def _hand_stub(path: Path) -> SourceModule | None:
     stub = path.with_name(module_stem(path) + ".pyi")
     symbols = harvest_file(stub) if vfs.is_file(stub) else None
     return SourceModule(stub, dotted_name(stub), symbols) if symbols is not None else None
+
+
+_NAME_RE = re.compile(r"(?<![\w.])_\w+")
+
+
+def _return_privates(found: dict[Path, set[str]], index: SourceIndex) -> None:
+    """Request the private names a requested function's return annotation uses from its own module.
+
+    A decorator applied in another module writes its return type there (``visit: _CompilerProtocol`` from
+    ``compiles() -> Callable[[_CompilerProtocol], _CompilerProtocol]``), so the home stub must keep the name.
+    """
+    for there, names in found.items():
+        symbols = index.harvested(there)
+        if symbols is None:
+            continue
+        defined = _defined(symbols)
+        for fn in symbols.functions:
+            if fn.name in names and fn.raw_return_annotation:
+                names.update(n for n in _NAME_RE.findall(fn.raw_return_annotation) if n in defined)
 
 
 def _defined(symbols: ASTSymbols) -> set[str]:
